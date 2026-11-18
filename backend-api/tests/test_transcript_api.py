@@ -135,11 +135,13 @@ async def test_legacy_edit_endpoints_go_through_the_editor_and_keep_their_shapes
         f"{base}/rename-speaker", headers=owner.headers,
         json={"old_speaker_label": "Speaker 2", "new_speaker_label": "Dũng"},
     )
-    assert renamed.json() == {"affected_segments": 1, "new_speaker_label": "Dũng"}
+    assert renamed.json() == {
+        "affected_segments": 1, "new_speaker_label": "Dũng", "transcript_revision": 2
+    }
     deleted = await client.post(
         f"{base}/delete-segments", headers=owner.headers, json={"segment_ids": [str(segments[2].id)]}
     )
-    assert deleted.json() == {"deleted_segments": 1}
+    assert deleted.json() == {"deleted_segments": 1, "transcript_revision": 3}
 
     history = (await client.get(f"{base}/change-sets", headers=owner.headers)).json()
     assert [h["revision"] for h in history] == [3, 2, 1]
@@ -163,3 +165,90 @@ async def test_reindex_and_summary_regeneration_queue_jobs_for_ready_meetings(
     for path in ("reindex", "summary:regenerate"):
         blocked = await client.post(f"/api/v1/meetings/{busy.id}/{path}", headers=owner.headers)
         assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "INVALID_MEETING_STATE"
+
+
+@pytest.mark.asyncio
+async def test_single_edits_report_the_new_revision_and_reject_a_stale_one(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession
+) -> None:
+    """TC-TR-16: two editors on the same revision never overwrite each other silently."""
+    owner = await register_user("owner@example.com")
+    meeting, segments = await seeded(db_session, make_meeting, owner.id)
+    url = f"/api/v1/meetings/{meeting.id}/transcript/segments/{segments[0].id}"
+
+    first = await client.patch(
+        url, headers=owner.headers, json={"content": "Bản của tab A", "expected_revision": 0}
+    )
+    assert first.status_code == 200
+    assert first.json()["transcript_revision"] == 1
+
+    stale = await client.patch(
+        url, headers=owner.headers, json={"content": "Bản của tab B", "expected_revision": 0}
+    )
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "TRANSCRIPT_REVISION_CONFLICT"
+
+    current = await client.get(f"/api/v1/meetings/{meeting.id}/transcript", headers=owner.headers)
+    assert current.json()[0]["content"] == "Bản của tab A"
+
+    retried = await client.patch(
+        url, headers=owner.headers, json={"content": "Bản của tab B", "expected_revision": 1}
+    )
+    assert retried.status_code == 200 and retried.json()["transcript_revision"] == 2
+
+
+@pytest.mark.asyncio
+async def test_rename_and_delete_honour_expected_revision(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession
+) -> None:
+    owner = await register_user("owner@example.com")
+    meeting, segments = await seeded(db_session, make_meeting, owner.id)
+    base = f"/api/v1/meetings/{meeting.id}/transcript"
+    await client.patch(
+        f"{base}/segments/{segments[0].id}", headers=owner.headers, json={"content": "đã đổi"}
+    )
+
+    rename = await client.post(
+        f"{base}/rename-speaker", headers=owner.headers,
+        json={"old_speaker_label": "Speaker 2", "new_speaker_label": "Dũng", "expected_revision": 0},
+    )
+    delete = await client.post(
+        f"{base}/delete-segments", headers=owner.headers,
+        json={"segment_ids": [str(segments[2].id)], "expected_revision": 0},
+    )
+
+    assert rename.status_code == 409 and delete.status_code == 409
+    assert rename.json()["error"]["code"] == "TRANSCRIPT_REVISION_CONFLICT"
+    remaining = await client.get(base, headers=owner.headers)
+    assert len(remaining.json()) == len(segments)
+
+    accepted = await client.post(
+        f"{base}/delete-segments", headers=owner.headers,
+        json={"segment_ids": [str(segments[2].id)], "expected_revision": 1},
+    )
+    assert accepted.status_code == 200 and accepted.json()["transcript_revision"] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_no_op_edit_still_reports_the_current_revision(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession
+) -> None:
+    owner = await register_user("owner@example.com")
+    meeting, segments = await seeded(db_session, make_meeting, owner.id)
+    base = f"/api/v1/meetings/{meeting.id}/transcript"
+    await client.patch(
+        f"{base}/segments/{segments[0].id}", headers=owner.headers, json={"content": "đã đổi"}
+    )
+
+    unchanged = await client.patch(
+        f"{base}/segments/{segments[0].id}", headers=owner.headers,
+        json={"content": "đã đổi", "expected_revision": 1},
+    )
+    renamed = await client.post(
+        f"{base}/rename-speaker", headers=owner.headers,
+        json={"old_speaker_label": "Speaker 2", "new_speaker_label": "Speaker 2", "expected_revision": 1},
+    )
+
+    assert unchanged.status_code == 200 and unchanged.json()["transcript_revision"] == 1
+    assert renamed.status_code == 200
+    assert renamed.json()["affected_segments"] == 0 and renamed.json()["transcript_revision"] == 1

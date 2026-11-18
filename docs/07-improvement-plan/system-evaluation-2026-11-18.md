@@ -147,11 +147,25 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 | EV-30 | P1 | Test | Thiếu test tự động cho các test case `TODO` | `backend-api/tests`, `frontend/e2e` (mới) | 3 ngày |
 | EV-31 | P2 | Maintainability | Mypy hẹp, chưa có kiểm tra kiến trúc tự động, chưa đo coverage | CI | 1 ngày |
 
+### 3.1. Trạng thái thực hiện
+
+Cập nhật 18/11/2026. Các thay đổi nằm trên nhánh `refactor/phase-1-security-and-processing`, chưa commit.
+
+| Đợt | Hạng mục | Trạng thái |
+|---|---|---|
+| 1 | EV-01, EV-07, EV-08, EV-16, EV-18 | Đã xử lý |
+| 1 | EV-21 (a, b, c) | Đã xử lý; EV-21 (d, e) thuộc Đợt 3, chưa làm |
+| 2–5 | Các hạng mục còn lại | Chưa làm |
+
+Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) và 465 đạt (PostgreSQL); ai-service 84 đạt; frontend 21 đạt, `eslint`, `tsc`, `next build` sạch; `alembic upgrade head` và `alembic check` sạch; `pip-audit` và `pnpm audit --prod` không có lỗ hổng.
+
 ---
 
 ## 4. Chi tiết hạng mục
 
 ### EV-01 (P0) — RAG tự gắn citation khi mô hình không trích
+
+- **Đã xử lý ngày 18/11/2026 (chưa commit).** Hằng số `NOT_FOUND_ANSWER` và `is_not_found_answer` ở `ai-service/app/core/messages.py`, dùng chung cho prompt RAG, prompt agent và so khớp từ chối (so khớp toàn câu, không dùng chuỗi con). Không còn citation mặc định. `RAGAnswerResponse` có `grounded`; backend nhận qua DTO `RagAnswer` (thay cho tuple), lưu vào cột `agent_messages.grounded` (migration `0006`), trả trong `ChatMessageResponse` và trong sự kiện SSE `done` của đường hỏi đáp; UI hiển thị "Câu trả lời không có trích dẫn". Đường agent không đặt cờ (null).
 
 - **Vị trí:** `ai-service/app/rag/generator.py:197-198`.
 - **Vấn đề:** nếu câu trả lời không có nhãn `[S#]` và không chứa "không tìm thấy", code thêm citation trỏ vào đoạn truy hồi đầu tiên. Người dùng thấy một trích dẫn không hề hỗ trợ câu trả lời, vi phạm NFR-REL-06 và FR-RAG-07; đây là "misinformation" theo OWASP LLM09. Ngoài ra phát hiện từ chối bằng chuỗi con `"không tìm thấy"` rất dễ sai (câu trả lời hợp lệ có thể chứa cụm này).
@@ -211,6 +225,8 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 
 ### EV-07 (P0) — Sửa song song ghi đè nhau ở UI
 
+- **Đã xử lý ngày 18/11/2026 (chưa commit).** Ba route đơn lẻ nhận `expected_revision` và trả `transcript_revision` (có response model kiểu rõ ràng). `useTranscriptOperations` lấy revision từ cache meeting, cập nhật cache sau mỗi lần thành công (không lùi), và đổi lỗi 409 `TRANSCRIPT_REVISION_CONFLICT` thành thông báo "Transcript đã được thay đổi ở nơi khác, đã tải lại" kèm hoàn tác lạc quan và tải lại dữ liệu. Chưa làm: kiểm thử Playwright hai context (UAT-TR-07); chưa chuyển UI sang `POST .../transcript/operations` (thuộc EV-29).
+
 - **Vị trí:** `frontend/src/lib/api/transcript.ts:22` (PATCH segment không gửi revision), `renameSpeaker`, `deleteTranscriptSegments`; backend `endpoints/transcripts.py:41-63` gọi `editor.apply(..., expected_revision=None)`.
 - **Vấn đề:** command layer hỗ trợ optimistic concurrency nhưng UI bỏ qua. Hai tab sửa cùng segment: bản sau ghi đè âm thầm. Test case E2E-12 trong test plan cũ khẳng định có cảnh báo xung đột nhưng hành vi thật không có.
 - **Thay đổi:**
@@ -220,6 +236,8 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 - **Tài liệu:** SRS FR-TR-08 → Implemented; OpenAPI.
 
 ### EV-08 (P0) — Phụ thuộc có lỗ hổng hoặc hết hỗ trợ
+
+- **Đã xử lý ngày 18/11/2026 (chưa commit).** `python-jose` thay bằng PyJWT 2.15 (`algorithms` cố định, bắt buộc `exp`, `sub`, `type`, thêm `aud` cho token agent). Next 14.2.7 lên 16.4.6 cùng React 19 (không dừng ở 14.2.35 vì nhánh 14 đã hết hỗ trợ); ESLint 9 với cấu hình flat `eslint.config.mjs` và script `lint` là `eslint .` (Next 16 đã bỏ `next lint`); trang meeting dùng `useParams`; sửa ba lỗi lint mới của React 19 (`settings/profile`, `ShareTokenProvider`, `AuthProvider`). `frontend/Dockerfile` dùng `node:22-alpine`. CI cài frontend bằng `pnpm install --frozen-lockfile` và thêm bước `pip-audit` (hai service) và `pnpm audit --prod --audit-level=high`. Đã kiểm cục bộ: hai lệnh audit sạch, `next build` đạt, giao diện đăng nhập, route guard, trang meeting chạy đúng trên Next 16. Chưa kiểm: chạy CI thật, build image Docker.
 
 - **Vị trí:** `backend-api/app/core/security.py:7` và `requirements.txt` (`python-jose[cryptography]~=3.5.0`); `frontend/package.json` (`next 14.2.7`, `eslint ^8`); `frontend/Dockerfile` (`node:20-alpine`), CI dùng Node 22.
 - **Vấn đề:** `python-jose` gần như ngừng bảo trì, có lịch sử CVE; Next 14.2.7 nằm trong dải bị ảnh hưởng của nhiều advisory (ví dụ CVE-2025-29927); Node 20 hết hỗ trợ 04/2026; image và CI lệch phiên bản (vi phạm dev/prod parity).
@@ -285,6 +303,8 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 
 ### EV-16 (P0) — Cấu hình mặc định nguy hiểm ở production
 
+- **Đã xử lý ngày 18/11/2026 (chưa commit).** `debug` mặc định `false`; `sql_echo` (`SQL_ECHO`) tách riêng và là cờ duy nhất điều khiển `echo` của engine; `environment` là `Literal["development", "test", "production"]` (chuẩn hóa hoa thường); validator production từ chối `APP_DEBUG`, `SQL_ECHO`, số tài khoản và tên chủ tài khoản VietQR mặc định hoặc rỗng; `docker-compose.prod.yml` bắt buộc `SEPAY_ACCOUNT_NUMBER`; `.env.example` và hướng dẫn triển khai cập nhật. Cấu hình của ai-service giữ nguyên.
+
 - **Vị trí:** `backend-api/app/core/config.py:22` (`debug=True` mặc định, dùng làm `echo` SQL), dòng 50–51 (`sepay_account_number="0987654321"`, `"DEMO ACCOUNT HOLDER"`); `docker-compose.prod.yml` cũng có default số tài khoản.
 - **Vấn đề:** thiếu `APP_DEBUG=false` thì production ghi toàn bộ SQL kèm tham số (lộ dữ liệu); quên cấu hình thì QR chuyển tiền vào tài khoản mặc định.
 - **Thay đổi:** `debug` mặc định `False`; tách `sql_echo`; `environment: Literal["development","test","production"]`; `validate_production_secrets` từ chối `debug=True`, số tài khoản/tên chủ tài khoản mặc định hoặc rỗng; bỏ default trong compose prod.
@@ -297,6 +317,8 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 - **Chấp nhận:** TC-REL-05; `test_worker_container.py` kiểm cấu hình.
 
 ### EV-18 (P0) — Nâng quyền share link nâng mọi link cũ
+
+- **Đã xử lý ngày 18/11/2026 (chưa commit).** Bảng `meeting_share_links` (migration `0007`, đã chuyển token cũ thành một dòng đã băm theo quyền hiện tại rồi bỏ `meetings.share_token` và `share_permission`; đã kiểm hai chiều upgrade/downgrade và `alembic check` trên PostgreSQL). `ShareLinkService` tạo link mới mỗi lần gọi `POST .../share` (token chỉ trả lúc tạo, lưu SHA-256), hỗ trợ `expires_in_days`, `GET .../share-links` và `DELETE .../share-links/{id}`; `MeetingAccessPolicy` tra bảng, kiểm hết hạn và thu hồi. `MeetingResponse` không còn lộ token hay quyền link (trước đây người xem dự án đọc được token editor). `ShareDialog` có chọn quyền và nút tạo link; dialog không còn tự tạo link mỗi lần mở. Chưa làm: danh sách và nút thu hồi link trên UI.
 
 - **Vị trí:** `backend-api/app/services/meeting_service.py:119-128`: một `share_token` cho mỗi meeting; gọi lại với `permission="editor"` chỉ đổi `share_permission`, token giữ nguyên.
 - **Vấn đề:** creator gửi link xem cho 10 người, sau đó tạo link biên tập cho 1 người: cả 10 người lập tức có quyền sửa. Vi phạm nguyên tắc least privilege, OWASP API1:2023 (Broken Object Level Authorization theo nghĩa rộng).
@@ -317,6 +339,8 @@ Kết quả rà soát toàn bộ route (`backend-api/app/api/v1/endpoints/*.py`,
 - **Chấp nhận:** RAG-G08.
 
 ### EV-21 (P0) — UI thiếu chức năng và hiển thị sai quyền
+
+- **Đã xử lý một phần ngày 18/11/2026 (chưa commit): mục a, b, c.** `MeetingDetailResponse` có `my_permission` và `can_use_agent_tools` (policy tính theo lô, một truy vấn thành viên cho cả danh sách). Route group `(app)` với `AppShell`: header có tên người dùng và "Đăng xuất" (xóa token và cache truy vấn), guard chuyển về `/login?next=...` (chỉ nhận đường dẫn cùng site), trừ trang meeting có `share`; khách thấy liên kết "Đăng nhập". `MeetingWorkspace` truyền `readOnly`, `canEdit`, `canDelete` theo `my_permission`; nút "Chia Sẻ" chỉ khi `manage`; trợ lý ẩn gợi ý và truy vấn đề xuất nếu gói không có công cụ. Chưa làm: mục d (sửa, thêm, xóa action item trên UI) và e (đổi tên/xóa meeting, quản lý dự án và thành viên, avatar), thuộc Đợt 3.
 
 - **Vị trí và vấn đề:**
 

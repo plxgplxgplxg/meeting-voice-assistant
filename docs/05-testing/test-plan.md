@@ -98,7 +98,7 @@ CI (`.github/workflows/ci.yml`) chạy: backend trên PostgreSQL service (kèm `
 | E2E-09 | Restart Compose | DB/audio còn, container healthy |
 | E2E-10 | `/live` qua HTTPS | Browser cấp mic, WebM upload và xử lý batch |
 | E2E-11 | Trợ lý: "đổi tên Speaker 1 thành An" | Thẻ đề xuất có diff; duyệt thì transcript đổi, tóm tắt/chỉ mục thành stale rồi tự dựng lại; hoàn tác trả về nguyên trạng |
-| E2E-12 | Hai tab sửa cùng meeting | Tab sau nhận thông báo xung đột, không ghi đè (hiện **chưa đạt**: UI không gửi `expected_revision`, xem EV-07) |
+| E2E-12 | Hai tab sửa cùng meeting | Tab sau nhận thông báo xung đột, không ghi đè (đã xử lý EV-07: UI gửi `expected_revision`; còn thiếu kiểm thử trình duyệt hai tab) |
 | E2E-13 | Trợ lý soạn biên bản DOCX với tiêu đề tiếng Việt | Tải về được, mở được, tên file đúng |
 | E2E-14 | Dừng Redis giữa lúc upload, bật lại | Job vẫn chạy (outbox) |
 | E2E-15 | Gói Free hỏi trợ lý sửa transcript | Không có công cụ; hỏi đáp thuần hoạt động |

@@ -1,8 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/types/api";
-import { AUTH_EXPIRED_EVENT, clearTokens, storeTokens } from "./api";
+import { AUTH_EXPIRED_EVENT, clearTokens, hasStoredSession, storeTokens } from "./api";
 import { getCurrentUser, loginRequest, registerRequest } from "./api/auth";
 
 export type { User };
@@ -18,30 +26,46 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function loadCurrentUser(): Promise<User | null> {
+  if (!hasStoredSession()) return null;
+  try {
+    return await getCurrentUser();
+  } catch {
+    clearTokens();
+    return null;
+  }
+}
+
+/**
+ * Hold the signed-in user and the session actions for the whole app.
+ *
+ * Signing out drops every cached query so the next account never sees the previous
+ * account's meetings. The route guard then moves the visitor to the login page, or
+ * leaves them on a meeting opened through a share link as a guest.
+ *
+ * @param props - Children to wrap.
+ * @returns The auth context provider.
+ */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const refreshUser = async () => {
-    const token = localStorage.getItem("access_token");
-    if (!token) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      setUser(await getCurrentUser());
-    } catch {
-      clearTokens();
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const refreshUser = useCallback(async () => {
+    setUser(await loadCurrentUser());
+    setIsLoading(false);
+  }, []);
 
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    void loadCurrentUser().then((current) => {
+      if (!active) return;
+      setUser(current);
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -50,46 +74,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     storeTokens(await loginRequest(email, password));
     setUser(await getCurrentUser());
-  };
+  }, []);
 
-  const register = async (
-    email: string,
-    fullName: string,
-    password: string
-  ) => {
-    const result = await registerRequest(email, fullName, password);
-
-    storeTokens(result.tokens);
-    setUser(result.user);
-  };
-
-  const logout = () => {
-    clearTokens();
-    setUser(null);
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
-    }
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        login,
-        register,
-        logout,
-        refreshUser,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const register = useCallback(
+    async (email: string, fullName: string, password: string) => {
+      const result = await registerRequest(email, fullName, password);
+      storeTokens(result.tokens);
+      setUser(result.user);
+    },
+    []
   );
+
+  const logout = useCallback(() => {
+    clearTokens();
+    queryClient.clear();
+    setUser(null);
+  }, [queryClient]);
+
+  const value = useMemo<AuthContextType>(
+    () => ({ user, isLoading, login, register, logout, refreshUser }),
+    [user, isLoading, login, register, logout, refreshUser]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/**
+ * Read the auth context.
+ *
+ * @returns The current user and session actions.
+ * @throws Error when used outside an AuthProvider.
+ */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -27,8 +28,6 @@ class MeetingResponse(MeetingBase):
     status: str
     duration_seconds: float
     created_by: uuid.UUID | None = None
-    share_token: str | None = None
-    share_permission: str = "viewer"
     is_deleted: bool = False
     summary_status: str = "none"
     index_status: str = "none"
@@ -40,9 +39,35 @@ class MeetingResponse(MeetingBase):
     updated_at: datetime
 
 
+class MeetingDetailResponse(MeetingResponse):
+    """Meeting plus what the requesting actor may do with it.
+
+    The UI must derive every edit, delete, share and assistant control from these two
+    fields instead of guessing from whether the user is signed in.
+    """
+    my_permission: Literal["view", "edit", "manage"]
+    can_use_agent_tools: bool
+
+
 class MeetingShareLinkResponse(BaseModel):
-    """Schema returning a public or restricted shareable link."""
+    """Schema returning a freshly created share link.
+
+    The plain token is only available in this response; the server keeps its hash.
+    """
+    id: uuid.UUID
     meeting_id: uuid.UUID
     share_token: str
     share_url: str
     share_permission: str
+    expires_at: datetime | None = None
+
+
+class ShareLinkInfo(BaseModel):
+    """Schema describing an issued share link without its secret."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    permission: str
+    created_at: datetime
+    expires_at: datetime | None = None
+    revoked_at: datetime | None = None

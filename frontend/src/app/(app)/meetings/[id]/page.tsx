@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { MeetingHeader } from "@/components/meeting/MeetingHeader";
 import { MeetingStatusBanner } from "@/components/meeting/MeetingStatusBanner";
@@ -64,16 +64,13 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
   );
 }
 
-export default function MeetingDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function MeetingDetailPage() {
+  const { id } = useParams<{ id: string }>();
   const shareToken = useSearchParams().get("share");
 
   return (
     <ShareTokenProvider token={shareToken}>
-      <MeetingDetail meetingId={params.id} />
+      <MeetingDetail meetingId={id} />
     </ShareTokenProvider>
   );
 }

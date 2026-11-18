@@ -3,7 +3,7 @@
 | Thuộc tính | Giá trị |
 |---|---|
 | Sản phẩm | Meeting Voice Assistant |
-| Phiên bản tài liệu | 3.1 |
+| Phiên bản tài liệu | 3.2 |
 | Ngày đối chiếu code | 18/11/2026 (nhánh `refactor/phase-1-security-and-processing`, commit `60b46f6`) |
 | Chuẩn tham chiếu | ISO/IEC/IEEE 29148:2018 (đặc tả yêu cầu), ISO/IEC 25010:2023 (mô hình chất lượng), OWASP ASVS 4.0.3 |
 | Nguồn chuẩn | Code trong `frontend`, `backend-api`, `ai-service`, `docker-compose*.yml`, `nginx/` |
@@ -15,6 +15,7 @@
 |---|---|---|
 | 3.0 | 17/11/2026 | Đối chiếu sau Phase 1–5 của roadmap |
 | 3.1 | 18/11/2026 | Bổ sung yêu cầu còn thiếu so với code (playback, reindex, danh sách đề xuất, artifact REST, health, embeddings, route cũ); tách trạng thái `Partial (API)` khi backend có nhưng UI chưa có; sửa máy trạng thái (thêm `indexing`); thêm thuộc tính ưu tiên và phương pháp kiểm chứng; viết lại yêu cầu phi chức năng thành chỉ tiêu đo được theo ISO/IEC 25010 |
+| 3.2 | 18/11/2026 | Cập nhật trạng thái sau Đợt 1 của [system-evaluation-2026-11-18.md](../07-improvement-plan/system-evaluation-2026-11-18.md): EV-01, EV-07, EV-08, EV-16, EV-18, EV-21 (a–c); thêm FR-AUTH-08; FR-SHARE-01 và FR-SHARE-04 theo mô hình link riêng từng quyền |
 
 ## 1. Mục đích và phạm vi
 
@@ -98,8 +99,9 @@ flowchart LR
 | FR-AUTH-03 | Hệ thống phải đổi refresh token lấy cặp mới; refresh token chỉ dùng một lần, dùng lại sẽ thu hồi cả chuỗi (`REFRESH_TOKEN_REUSED`) | `POST /api/v1/auth/refresh` | M | T | Implemented |
 | FR-AUTH-04 | Hệ thống phải trả hồ sơ của người dùng hiện tại | `GET /api/v1/auth/me` | M | T | Implemented |
 | FR-AUTH-05 | Frontend phải tự refresh access token khi gặp 401 (single-flight) và thử lại request đúng một lần | `lib/api/client.ts` | M | T, D | Implemented |
-| FR-AUTH-06 | Người dùng phải đăng xuất được; frontend xóa token và chuyển về `/login` | `auth-context.tsx` (`logout`) | M | D | Partial (API): hàm có nhưng không có nút đăng xuất trên UI |
+| FR-AUTH-06 | Người dùng phải đăng xuất được; frontend xóa token và toàn bộ cache truy vấn rồi chuyển về `/login` | `AppHeader.tsx` (nút Đăng xuất), `auth-context.tsx` (`logout`) | M | D | Implemented (EV-21) |
 | FR-AUTH-07 | Các loại token (access, refresh, agent) không được dùng thay thế nhau; lỗi token không lộ chi tiết parser | `api/deps.py`, `core/security.py` | M | T | Implemented |
+| FR-AUTH-08 | Trang cần tài khoản phải chuyển về `/login?next=<trang đã mở>` khi chưa đăng nhập và không gọi API trước đó; sau khi đăng nhập quay lại `next` (chỉ nhận đường dẫn cùng site); ngoại lệ là trang meeting có tham số `share` | `AppShell.tsx`, `lib/auth-redirect.ts` | M | T, D | Implemented (EV-21) |
 | FR-USER-01 | Người dùng phải cập nhật được họ tên và avatar URL (≤ 2048 ký tự) | `PATCH /api/v1/users/me`, `/settings/profile` | S | T, D | Partial: UI chỉ sửa họ tên |
 | FR-USER-02 | Người dùng phải đổi mật khẩu sau khi xác thực mật khẩu cũ (`INVALID_CURRENT_PASSWORD` nếu sai); mọi token cũ mất hiệu lực, hệ thống trả token mới | `POST /api/v1/users/me/change-password` | M | T, D | Implemented |
 
@@ -119,7 +121,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | FR-MTG-01 | Người dùng đã đăng nhập phải tạo được meeting; danh sách chỉ gồm meeting mình tạo hoặc truy cập qua dự án; hỗ trợ tìm theo tiêu đề (`search`) và lọc trạng thái (`status`) | `GET/POST /api/v1/meetings`, dashboard | M | T, D | Implemented |
 | FR-MTG-02 | Người có quyền EDIT phải sửa được tiêu đề; người có quyền MANAGE phải xóa mềm được meeting; client không gán được `status` | `PATCH/DELETE /api/v1/meetings/{id}` | M | T | Partial (API): UI chưa có đổi tên/xóa |
-| FR-MTG-03 | Hệ thống phải trả chi tiết meeting (trạng thái, `failure_stage`, `failure_reason`, `summary_status`, `index_status`, `transcript_revision`, `is_demo`) cho người có quyền VIEW | `GET /api/v1/meetings/{id}` | M | T | Implemented |
+| FR-MTG-03 | Hệ thống phải trả chi tiết meeting (trạng thái, `failure_stage`, `failure_reason`, `summary_status`, `index_status`, `transcript_revision`, `is_demo`) cùng `my_permission` (`view`/`edit`/`manage`) và `can_use_agent_tools` của người gọi, là nguồn duy nhất cho quyền trên UI cho người có quyền VIEW | `GET /api/v1/meetings/{id}` | M | T | Implemented |
 | FR-AUD-01 | Hệ thống phải nhận `.wav`, `.mp3`, `.m4a`, `.aac`, `.flac`, `.ogg`, `.webm`, `.mp4` và kiểm tra magic bytes; sai định dạng trả 400 (`UNSUPPORTED_AUDIO_TYPE`, `INVALID_AUDIO_CONTENT`) và không để lại file | `POST /api/v1/audio/upload` | M | T, D | Implemented |
 | FR-AUD-02 | Người có quyền EDIT phải gắn được file vào meeting có sẵn; meeting đang xử lý trả 409 | `POST /api/v1/meetings/{id}/audio` | M | T | Implemented |
 | FR-AUD-03 | Hệ thống phải lưu file theo `storage_key` sinh từ ID (không ghi đè, chống path traversal) và ghi `processing_job` + `outbox_event` trong cùng transaction | PostgreSQL, Redis/Celery | M | T | Implemented |
@@ -173,7 +175,7 @@ Nếu thiếu `GLADIA_API_KEY`, meeting kết thúc `failed` với lý do "ASR p
 | FR-TR-05 | UI phải đồng bộ segment đang phát với audio, tua ±5 giây, tự cuộn và nhảy tới citation | `SpeakerTimeline`, `TranscriptFeed` | M | D | Implemented |
 | FR-TR-06 | Sau chỉnh sửa, summary và chỉ mục phải chuyển `stale`; chỉ mục tự dựng lại (debounce, một job theo revision); summary chỉ tạo lại khi người dùng yêu cầu | Event `TranscriptEdited` | M | T, D | Implemented |
 | FR-TR-07 | Hệ thống phải hỗ trợ thao tác hàng loạt `update_text`, `replace_text`, `rename_speaker`, `reassign_speaker`, `delete_segments`, `split_segment`, `merge_segments` (tối đa 200 thao tác) kèm xem trước không ghi | `POST .../transcript/operations`, `operations:preview` | S | T | Partial (API): UI chỉ dùng qua thẻ đề xuất của trợ lý |
-| FR-TR-08 | Mọi chỉnh sửa từ UI phải gửi `expected_revision`; khi xung đột UI phải báo và tải lại thay vì ghi đè | `TranscriptFeed`, `lib/api/transcript.ts` | M | T, D | Defect (EV-07): UI gọi route đơn lẻ không gửi revision, chỉnh sửa song song ghi đè nhau |
+| FR-TR-08 | Mọi chỉnh sửa từ UI phải gửi `expected_revision`; khi xung đột UI phải báo và tải lại thay vì ghi đè | `useTranscriptOperations`, `lib/api/transcript.ts`, route đơn lẻ nhận `expected_revision` và trả `transcript_revision` | M | T, D | Implemented (EV-07); chưa có kiểm thử trình duyệt hai tab (UAT-TR-07) |
 | FR-TR-09 | UI phải tìm kiếm được trong transcript theo nội dung hoặc người nói | `TranscriptFeed` | S | D | Implemented |
 
 #### Phiên bản và hoàn tác (FR-REV, UC-11)
@@ -207,7 +209,7 @@ Nếu thiếu `GLADIA_API_KEY`, meeting kết thúc `failed` với lý do "ASR p
 | FR-RAG-04 | Nhấn citation phải tua audio tới mốc bắt đầu | Frontend | M | D | Implemented |
 | FR-RAG-05 | Chỉ mục vector phải bền vững trong pgvector (HNSW + GIN), dựng bởi job `index`, thay thế (không nhân đôi) khi dựng lại | `transcript_chunks` | M | T | Implemented |
 | FR-RAG-06 | Gói Free giới hạn 20 câu hỏi mỗi tháng (`features.rag_questions`), vượt trả 402 `RAG_QUESTION_LIMIT` | Billing | M | T | Implemented |
-| FR-RAG-07 | Citation chỉ được sinh từ nhãn `[S#]` mà mô hình thực sự trích; câu trả lời không có nhãn hợp lệ phải không có citation (hoặc bị từ chối), không bao giờ gắn citation mặc định | `RAGAnswerGenerator` | M | T | Defect (EV-01): khi không có nhãn, code tự gắn citation vào đoạn đầu tiên |
+| FR-RAG-07 | Citation chỉ được sinh từ nhãn `[S#]` mà mô hình thực sự trích; câu trả lời không có nhãn hợp lệ phải không có citation (hoặc bị từ chối), không bao giờ gắn citation mặc định | `RAGAnswerGenerator` | M | T | Implemented (EV-01): không nhãn thì `citations=[]` và `grounded=false`; UI hiển thị "Câu trả lời không có trích dẫn" |
 | FR-RAG-08 | Khi chưa có chỉ mục phải trả 409 `INDEX_NOT_READY` trước khi gọi AI; khi AI lỗi trả 503 `AI_UNAVAILABLE`, lưu tin nhắn `status=error`, không trình bày kết quả tìm từ khóa như câu trả lời | `ChatService` | M | T | Implemented |
 | FR-RAG-09 | Câu hỏi nối tiếp phải được viết lại thành câu hỏi độc lập (dựa trên lịch sử) trước khi truy hồi | `ChatService` | S | T | Planned (EV-12) |
 
@@ -222,10 +224,10 @@ Nếu thiếu `GLADIA_API_KEY`, meeting kết thúc `failed` với lý do "ASR p
 
 | ID | Yêu cầu | Interface | Ưu tiên | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|---|
-| FR-SHARE-01 | Người có quyền MANAGE (creator) phải tạo được token `viewer` hoặc `editor`; gọi lại trả cùng token | `POST /api/v1/meetings/{id}/share`, `ShareDialog` | M | T, D | Implemented |
+| FR-SHARE-01 | Người có quyền MANAGE (creator) phải tạo được token `viewer` hoặc `editor`; mỗi lần gọi tạo một link mới có token riêng, quyền cố định theo link (cấp link `editor` không nâng quyền link `viewer` cũ); chỉ lưu hash SHA-256 của token | `POST /api/v1/meetings/{id}/share`, `ShareDialog` (chọn quyền) | M | T, D | Implemented (EV-18) |
 | FR-SHARE-02 | Guest phải đọc được meeting bằng query `share` | `GET /api/v1/meetings/{id}?share=` | M | T, D | Implemented |
 | FR-SHARE-03 | Quyền token phải áp thống nhất qua `MeetingAccessPolicy` cho mọi route con (transcript, summary, chat, export, audio, history, proposal, artifact) | Ma trận route × 7 vai trò | M | T | Implemented |
-| FR-SHARE-04 | Thu hồi/hết hạn link | — | S | — | Planned |
+| FR-SHARE-04 | Link phải hết hạn được (`expires_in_days` 1–365) và thu hồi được từng link; link hết hạn hoặc bị thu hồi không cấp quyền | `POST .../share?expires_in_days=`, `GET .../share-links`, `DELETE .../share-links/{id}` | S | T | Partial (API): backend đủ, UI chưa có danh sách và nút thu hồi |
 | FR-SHARE-05 | Share token không được xuất hiện trong query string của request API và access log | `client.ts`, nginx | S | T, I | Planned (EV-05) |
 
 Share token chỉ cho VIEW hoặc EDIT, không bao giờ cho MANAGE, không cho upload và không cho dùng công cụ ghi của trợ lý.
@@ -295,11 +297,11 @@ Mỗi yêu cầu có chỉ tiêu đo được và phương pháp kiểm chứng.
 | NFR-SEC-03 | Webhook kiểm tra API key bằng so sánh hằng thời gian | 401 khi thiếu/sai | T | Đạt |
 | NFR-SEC-04 | Microphone ngoài `localhost` bắt buộc HTTPS | — | D | Đạt (cần chứng chỉ) |
 | NFR-SEC-05 | Refresh token không truy cập được từ JavaScript | Cookie `HttpOnly; Secure; SameSite=Strict` | T, I | Chưa đạt |
-| NFR-SEC-06 | Production từ chối khởi động với secret mặc định/ngắn hơn 32 ký tự, CORS `*`, `debug=true`, tài khoản VietQR mặc định | Validator khởi động | T | Một phần: chưa kiểm `debug` và tài khoản VietQR (EV-16) |
+| NFR-SEC-06 | Production từ chối khởi động với secret mặc định/ngắn hơn 32 ký tự, CORS `*`, `debug=true`, tài khoản VietQR mặc định | Validator khởi động | T | Đạt (EV-16): validator từ chối thêm `APP_DEBUG`, `SQL_ECHO`, số tài khoản và tên chủ tài khoản VietQR mặc định hoặc rỗng |
 | NFR-SEC-07 | AI Service chỉ nhận `X-Service-Token` và chỉ đọc file trong `STORAGE_ROOT` | Test path traversal | T | Đạt |
 | NFR-SEC-08 | Mọi route theo meeting kiểm tra quyền qua `MeetingAccessPolicy`; agent không vượt quyền người dùng | Ma trận route × vai trò 100% đạt | T | Đạt |
 | NFR-SEC-09 | Giới hạn tần suất cho đăng nhập, đăng ký, refresh, trợ lý, upload | 429 + `Retry-After` khi vượt ngưỡng (vd. 10 lần/phút/IP cho login) | T | Chưa đạt (EV-06) |
-| NFR-SEC-10 | Phụ thuộc không có CVE mức High/Critical đã biết | `pip-audit`, `pnpm audit` sạch trong CI | T | Chưa đạt (`python-jose`, Next 14.2.7; EV-08) |
+| NFR-SEC-10 | Phụ thuộc không có CVE mức High/Critical đã biết | `pip-audit`, `pnpm audit` sạch trong CI | T | Đạt cục bộ (EV-08): đã thay `python-jose` bằng PyJWT, nâng Next 16; `pip-audit` và `pnpm audit` sạch ngày 18/11/2026; bước quét đã thêm vào CI, chưa chạy trên CI thật |
 | NFR-SEC-11 | Container chạy non-root, image runtime không có công cụ build | CIS Docker 4.1 | I | Chưa đạt (EV-10) |
 | NFR-SEC-12 | Header bảo mật: CSP, HSTS (HTTPS), nosniff, X-Frame-Options, Referrer-Policy | Kiểm tra bằng `curl -I` | T | Một phần: thiếu CSP, HSTS |
 | NFR-SEC-13 | Nội dung transcript/tài liệu truy hồi được coi là dữ liệu không tin cậy; agent không thể ghi trực tiếp | Bộ test injection đạt 100% | T, A | Đạt với agent giả lập; chưa đánh giá trên mô hình thật |
@@ -313,7 +315,7 @@ Mỗi yêu cầu có chỉ tiêu đo được và phương pháp kiểm chứng.
 | NFR-REL-03 | Schema do Alembic quản lý; `alembic check` không lệch | CI | T | Đạt |
 | NFR-REL-04 | Worker chỉ chạy sau Backend và AI Service healthy | `depends_on: service_healthy` | I | Đạt |
 | NFR-REL-05 | Backup PostgreSQL và `meeting_storage` | RPO ≤ 24 h, RTO ≤ 4 h, có kịch bản khôi phục đã thử | T | Chưa đạt |
-| NFR-REL-06 | Không hiển thị/lưu nội dung do hệ thống bịa ra trong production | 0 trường hợp trong test và E2E | T | Chưa đạt (EV-01 citation mặc định) |
+| NFR-REL-06 | Không hiển thị/lưu nội dung do hệ thống bịa ra trong production | 0 trường hợp trong test và E2E | T | Đạt (EV-01) |
 | NFR-REL-07 | Không mất job khi Redis ngừng | Outbox giữ sự kiện cho tới khi broker sống lại | T | Đạt |
 | NFR-REL-08 | Không giữ khóa hàng/transaction trong lúc gọi mạng ra ngoài | Sửa transcript khi job summarize đang chạy không bị chặn quá 1 s | T | Chưa đạt (EV-02) |
 | NFR-REL-09 | Task Celery có time limit và trạng thái dead-letter | `task_time_limit`, job `dead` hiển thị được | T, I | Chưa đạt (EV-17) |
@@ -343,7 +345,7 @@ Mỗi yêu cầu có chỉ tiêu đo được và phương pháp kiểm chứng.
 | ID | Yêu cầu | Chỉ tiêu | Kiểm chứng | Hiện trạng |
 |---|---|---|---|---|
 | NFR-CMP-01 | Trình duyệt | Chrome, Edge, Firefox, Safari 2 phiên bản mới nhất; màn hình ≥ 1280 px và mobile 375 px (đọc) | D | Chưa kiểm trên Safari/mobile |
-| NFR-CMP-02 | Runtime | Python 3.12, Node 22 LTS cho cả CI và image; PostgreSQL 16 + pgvector, Redis 7 | I | Chưa đạt (image Node 20; EV-08) |
+| NFR-CMP-02 | Runtime | Python 3.12, Node 22 LTS cho cả CI và image; PostgreSQL 16 + pgvector, Redis 7 | I | Đạt (EV-08): Dockerfile và CI cùng Node 22 |
 | NFR-CMP-03 | Đổi nhà cung cấp LLM/ASR không sửa code nghiệp vụ | Đổi bằng biến môi trường, tên model đọc từ env cho mọi đường | I, T | Một phần (tên model hard-code; EV-11) |
 | NFR-PRT-01 | Triển khai tham chiếu | Ubuntu 22.04/24.04, Docker Engine + Compose v2, một lệnh `docker compose up -d` | D | Đạt |
 

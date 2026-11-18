@@ -57,7 +57,8 @@ erDiagram
 | `projects` | `id`, `name`, `description`, `owner_id` | Owner FK user |
 | `project_members` | `project_id`, `user_id`, `role` | Unique `(project_id, user_id)`; CHECK role owner/editor/viewer |
 | `project_meetings` | `project_id`, `meeting_id`, `added_by` | Unique `(project_id, meeting_id)` |
-| `meetings` | `title`, `status`, `summary_status`, `index_status`, `transcript_revision`, `failure_stage`, `failure_reason`, `is_demo`, `duration_seconds`, `created_by`, `share_token`, `share_permission`, `is_deleted` | Soft delete; `share_token` unique/indexed; `transcript_revision` tăng mỗi lần transcript đổi, là cơ sở của khóa lạc quan; CHECK cho `status`, `summary_status`, `index_status`, `share_permission` |
+| `meetings` | `title`, `status`, `summary_status`, `index_status`, `transcript_revision`, `failure_stage`, `failure_reason`, `is_demo`, `duration_seconds`, `created_by`, `is_deleted` | Soft delete; `share_token` unique/indexed; `transcript_revision` tăng mỗi lần transcript đổi, là cơ sở của khóa lạc quan; CHECK cho `status`, `summary_status`, `index_status` |
+| `meeting_share_links` | `id`, `meeting_id`, `token_hash`, `permission`, `created_by`, `created_at`, `expires_at`, `revoked_at` | Mỗi link một token và một quyền; chỉ lưu SHA-256 của token (`token_hash` unique), token rõ chỉ trả ở lần tạo; `expires_at`/`revoked_at` vô hiệu hóa link; CHECK `permission` viewer/editor; cascade theo meeting |
 | `audio_files` | `meeting_id`, `file_name`, `storage_key`, `mime_type`, `duration_seconds`, `file_size_bytes`, `upload_status` | `storage_key` tương đối `<meeting_id>/<audio_file_id><ext>`; tên gốc chỉ nằm trong DB |
 | `transcript_segments` | `meeting_id`, `speaker_label`, `start_time`, `end_time`, `content`, `sequence_order`, `version` | Unique `(meeting_id, sequence_order)`; `version` tăng khi segment đổi |
 | `meeting_summaries` | `meeting_id`, `executive_summary`, `key_points` | `meeting_id` unique; pipeline upsert |
@@ -83,7 +84,7 @@ erDiagram
 | Bảng | Trường chính | Ghi chú |
 |---|---|---|
 | `agent_conversations` | `meeting_id`, `user_id`, `langgraph_thread_id`, `created_at` | Unique `(meeting_id, user_id)`; khách share-link có hội thoại với `user_id` NULL và chỉ dùng hỏi đáp thuần, không dùng công cụ của agent |
-| `agent_messages` | `conversation_id`, `role`, `content`, `citations` (JSONB), `tool_calls` (JSONB), `status`, `created_at` | `role`: `user`, `assistant`, `tool`; `status`: `ok`, `error` |
+| `agent_messages` | `conversation_id`, `role`, `content`, `citations` (JSONB), `tool_calls` (JSONB), `status`, `grounded`, `created_at` | `role`: `user`, `assistant`, `tool`; `status`: `ok`, `error`; `grounded` nullable: `false` khi câu trả lời hỏi đáp không có citation và không phải câu từ chối chuẩn, `null` khi không áp dụng |
 | `agent_actions` | `conversation_id`, `meeting_id`, `user_id`, `kind`, `payload`, `preview`, `base_revision`, `status`, `result`, `change_set_id`, `created_at`, `decided_at` | `kind`: `transcript_ops`, `action_item_ops`, `summary_regenerate`; `status`: `proposed`, `approved`, `rejected`, `applied`, `failed`, `expired`; hạn 30 phút tính từ `created_at` ở tầng service; `change_set_id` trỏ tới change set khi được áp dụng |
 | `meeting_artifacts` | `meeting_id`, `created_by`, `kind`, `title`, `storage_key`, `mime_type`, `size_bytes`, `source_revision`, `agent_action_id`, `created_at` | `kind`: `minutes_docx`, `email_draft`, `srt`, `custom_md`; `source_revision` ghi lại revision transcript dùng để sinh |
 
@@ -117,7 +118,7 @@ Các cột trạng thái dùng `String` kèm CHECK constraint (tên theo naming 
 
 ### Đã có
 
-- Unique/index: `users.email`, `meetings.share_token`, `plan_configs.slug`, `payment_orders.order_code`, `sepay_webhook_events.sepay_transaction_id`, `refresh_tokens.jti`, `processing_jobs.idempotency_key`, `(meeting_id, revision)` của change set, `(meeting_id, chunk_index)` của chunk, `(meeting_id, user_id)` của hội thoại.
+- Unique/index: `users.email`, `meeting_share_links.token_hash`, `plan_configs.slug`, `payment_orders.order_code`, `sepay_webhook_events.sepay_transaction_id`, `refresh_tokens.jti`, `processing_jobs.idempotency_key`, `(meeting_id, revision)` của change set, `(meeting_id, chunk_index)` của chunk, `(meeting_id, user_id)` của hội thoại.
 - Index vector và văn bản: HNSW cosine trên `transcript_chunks.embedding`, GIN trên `transcript_chunks.tsv`.
 - Partial index cho hàng đợi: `ix_outbox_events_pending`.
 - Index khóa ngoại: `meetings.created_by`, `audio_files.meeting_id`, `transcript_segments.meeting_id`, `action_items.meeting_id`, `project_members.project_id/user_id`, `project_meetings.project_id/meeting_id`, `subscriptions.user_id`, `payment_orders.user_id`, `meeting_quota_usage_events.user_id`, `transcript_segment_changes.segment_id`, và khóa ngoại của các bảng agent.

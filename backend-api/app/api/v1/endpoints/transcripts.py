@@ -12,11 +12,15 @@ from app.api.deps import (
 )
 from app.core.errors import ValidationFailedError
 from app.domain.enums import Permission
+from app.models.meeting import MeetingModel
 from app.schemas.transcript import (
     BulkRenameSpeakerRequest,
     DeleteSegmentsRequest,
+    DeleteSegmentsResponse,
+    RenameSpeakerResponse,
     TranscriptSegmentResponse,
     TranscriptSegmentUpdate,
+    TranscriptSegmentUpdateResponse,
 )
 from app.schemas.transcript_ops import (
     ChangeSetDetailResponse,
@@ -42,11 +46,17 @@ async def update_one_segment(
     editor: TranscriptEditorDep,
     service: TranscriptServiceDep,
     actor: ActorDep,
-    meeting_id: uuid.UUID,
+    meeting: MeetingModel,
     segment_id: uuid.UUID,
     payload: TranscriptSegmentUpdate,
-) -> TranscriptSegmentResponse:
-    """Apply a single-segment edit through the editor and return the stored segment."""
+) -> TranscriptSegmentUpdateResponse:
+    """Apply a single-segment edit through the editor and return the stored segment.
+
+    Raises:
+        ConflictError: With code ``TRANSCRIPT_REVISION_CONFLICT`` when
+            ``expected_revision`` is stale.
+    """
+    meeting_id = meeting.id
     await service.get_segment(meeting_id, segment_id)
     operations = []
     if payload.content is not None:
@@ -55,12 +65,19 @@ async def update_one_segment(
         operations.append(ReassignSpeaker(segment_ids=[segment_id], new_label=payload.speaker_label))
     if operations:
         try:
-            await editor.apply(actor, meeting_id, operations, expected_revision=None)
+            await editor.apply(
+                actor, meeting_id, operations, expected_revision=payload.expected_revision
+            )
         except ValidationFailedError as exc:
             if exc.code != "NO_CHANGES":
                 raise
     segment = await service.get_segment(meeting_id, segment_id)
-    return TranscriptSegmentResponse.model_validate(segment)
+    return TranscriptSegmentUpdateResponse.model_validate(
+        {
+            **TranscriptSegmentResponse.model_validate(segment).model_dump(),
+            "transcript_revision": meeting.transcript_revision,
+        }
+    )
 
 
 @router.get("/meetings/{meeting_id}/transcript", response_model=list[TranscriptSegmentResponse])
@@ -75,7 +92,7 @@ async def get_segments(
 
 @router.patch(
     "/meetings/{meeting_id}/transcript/segments/{segment_id}",
-    response_model=TranscriptSegmentResponse,
+    response_model=TranscriptSegmentUpdateResponse,
 )
 async def update_segment(
     segment_id: uuid.UUID,
@@ -84,12 +101,12 @@ async def update_segment(
     actor: ActorDep,
     editor: TranscriptEditorDep,
     service: TranscriptServiceDep,
-) -> TranscriptSegmentResponse:
+) -> TranscriptSegmentUpdateResponse:
     """Update text or speaker of a transcript segment."""
-    return await update_one_segment(editor, service, actor, meeting.id, segment_id, payload)
+    return await update_one_segment(editor, service, actor, meeting, segment_id, payload)
 
 
-@legacy_router.patch("/segments/{segment_id}", response_model=TranscriptSegmentResponse)
+@legacy_router.patch("/segments/{segment_id}", response_model=TranscriptSegmentUpdateResponse)
 async def update_segment_legacy(
     segment_id: uuid.UUID,
     payload: TranscriptSegmentUpdate,
@@ -97,46 +114,61 @@ async def update_segment_legacy(
     policy: AccessPolicy,
     editor: TranscriptEditorDep,
     service: TranscriptServiceDep,
-) -> TranscriptSegmentResponse:
+) -> TranscriptSegmentUpdateResponse:
     """Deprecated: update a segment without the meeting id in the path."""
     meeting_id = await service.get_segment_meeting_id(segment_id)
     meeting = await policy.require(actor, meeting_id, Permission.EDIT)
-    return await update_one_segment(editor, service, actor, meeting.id, segment_id, payload)
+    return await update_one_segment(editor, service, actor, meeting, segment_id, payload)
 
 
-@router.post("/meetings/{meeting_id}/transcript/rename-speaker")
-@legacy_router.post("/{meeting_id}/rename-speaker")
+@router.post(
+    "/meetings/{meeting_id}/transcript/rename-speaker", response_model=RenameSpeakerResponse
+)
+@legacy_router.post("/{meeting_id}/rename-speaker", response_model=RenameSpeakerResponse)
 async def bulk_rename_speaker(
     payload: BulkRenameSpeakerRequest,
     meeting: MeetingForEdit,
     actor: ActorDep,
     editor: TranscriptEditorDep,
-) -> dict[str, int | str]:
+) -> RenameSpeakerResponse:
     """Rename a speaker across all segments in this meeting."""
     operation = RenameSpeaker(old_label=payload.old_speaker_label, new_label=payload.new_speaker_label)
     try:
-        result = await editor.apply(actor, meeting.id, [operation], expected_revision=None)
+        result = await editor.apply(
+            actor, meeting.id, [operation], expected_revision=payload.expected_revision
+        )
         affected = len(result.affected_segment_ids)
     except ValidationFailedError as exc:
         if exc.code != "NO_CHANGES":
             raise
         affected = 0
-    return {"affected_segments": affected, "new_speaker_label": payload.new_speaker_label}
+    return RenameSpeakerResponse(
+        affected_segments=affected,
+        new_speaker_label=payload.new_speaker_label,
+        transcript_revision=meeting.transcript_revision,
+    )
 
 
-@router.post("/meetings/{meeting_id}/transcript/delete-segments")
-@legacy_router.post("/{meeting_id}/delete-segments")
+@router.post(
+    "/meetings/{meeting_id}/transcript/delete-segments", response_model=DeleteSegmentsResponse
+)
+@legacy_router.post("/{meeting_id}/delete-segments", response_model=DeleteSegmentsResponse)
 async def delete_segments(
     payload: DeleteSegmentsRequest,
     meeting: MeetingForEdit,
     actor: ActorDep,
     editor: TranscriptEditorDep,
-) -> dict[str, int]:
+) -> DeleteSegmentsResponse:
     """Delete multiple transcript segments."""
     result = await editor.apply(
-        actor, meeting.id, [DeleteSegments(segment_ids=payload.segment_ids)], expected_revision=None
+        actor,
+        meeting.id,
+        [DeleteSegments(segment_ids=payload.segment_ids)],
+        expected_revision=payload.expected_revision,
     )
-    return {"deleted_segments": len(result.affected_segment_ids)}
+    return DeleteSegmentsResponse(
+        deleted_segments=len(result.affected_segment_ids), transcript_revision=result.revision
+    )
 
 
 @router.post(

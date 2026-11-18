@@ -161,7 +161,7 @@ class AssistantService:
         yield sse("token", {"text": answer.content})
         for citation in answer.citations:
             yield sse("citation", citation)
-        yield sse("done", {"message_id": str(answer.id)})
+        yield sse("done", {"message_id": str(answer.id), "grounded": answer.grounded})
 
     async def _run_agent(
         self, prepared: PreparedTurn, meeting: MeetingModel, user: UserModel

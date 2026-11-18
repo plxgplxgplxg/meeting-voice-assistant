@@ -6,6 +6,7 @@ import structlog
 
 from app.core.config import ai_settings
 from app.core.errors import ProviderError
+from app.core.messages import NOT_FOUND_ANSWER, is_not_found_answer
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import LLMClientProtocol
 
@@ -32,14 +33,14 @@ Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm m
 }
 """
 
-SYSTEM_PROMPT_RAG = """Bạn là trợ lý AI chuyên nghiệp phụ trách giải đáp thắc mắc về nội dung cuộc họp tiếng Việt dựa trên trích đoạn biên bản.
+SYSTEM_PROMPT_RAG = f"""Bạn là trợ lý AI chuyên nghiệp phụ trách giải đáp thắc mắc về nội dung cuộc họp tiếng Việt dựa trên trích đoạn biên bản.
 Bạn được cung cấp danh sách các đoạn trích từ cuộc họp trong thẻ <excerpts>.
 
 QUY TẮC BẮT BUỘC:
 1. Chỉ sử dụng thông tin có trong thẻ <excerpts> để trả lời.
 2. Mỗi luận điểm hoặc thông tin quan trọng BẮT BUỘC phải kèm thẻ trích dẫn dạng [S01], [S02] tương ứng với đoạn trích chứng minh ngay sau câu nói.
 3. Tuyệt đối không tự suy diễn, không bịa đặt mốc thời gian hay nội dung không có trong đoạn trích.
-4. Nếu trong đoạn trích không có thông tin để trả lời câu hỏi, hãy trả lời chính xác: "Tôi không tìm thấy thông tin này trong nội dung cuộc họp."
+4. Nếu trong đoạn trích không có thông tin để trả lời câu hỏi, hãy trả lời chính xác: "{NOT_FOUND_ANSWER}"
 """
 
 
@@ -153,17 +154,17 @@ class RAGAnswerGenerator:
             chat_history: Optional preceding conversational turns.
 
         Returns:
-            Dictionary with 'answer' and 'citations' list.
+            Dictionary with 'answer', 'citations' and 'grounded'. ``grounded`` is
+            False when the answer cites no excerpt and is not the standard
+            refusal, so callers can flag it instead of showing an unsupported
+            claim as verified.
 
         Raises:
             ProviderNotConfiguredError: If the LLM provider has no credentials.
             ProviderError: If the LLM request fails.
         """
         if not context_segments:
-            return {
-                "answer": "Tôi không tìm thấy thông tin này trong nội dung cuộc họp.",
-                "citations": [],
-            }
+            return {"answer": NOT_FOUND_ANSWER, "citations": [], "grounded": True}
 
         excerpts_text = self.format_excerpts(context_segments)
         messages: list[dict[str, str]] = [
@@ -194,10 +195,8 @@ class RAGAnswerGenerator:
                 seen_indices.add(idx)
                 citations.append(self._build_citation(context_segments[idx], idx))
 
-        if not citations and "không tìm thấy" not in raw_answer.lower():
-            citations.append(self._build_citation(context_segments[0], 0))
-
-        return {"answer": raw_answer, "citations": citations}
+        grounded = bool(citations) or is_not_found_answer(raw_answer)
+        return {"answer": raw_answer, "citations": citations, "grounded": grounded}
 
     @staticmethod
     def _build_citation(segment: dict[str, Any], index: int) -> dict[str, Any]:

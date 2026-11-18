@@ -1,19 +1,24 @@
-import secrets
 from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import ValidationFailedError
-from app.domain.enums import MeetingStatus, SharePermission
+from app.domain.actor import Actor
+from app.domain.enums import MeetingStatus, Permission
 from app.models.meeting import MeetingModel
 from app.models.user import UserModel
-from app.schemas.meeting import MeetingCreate, MeetingShareLinkResponse, MeetingUpdate
+from app.schemas.meeting import (
+    MeetingCreate,
+    MeetingDetailResponse,
+    MeetingResponse,
+    MeetingUpdate,
+)
 from app.services.access_policy import MeetingAccessPolicy
+from app.services.billing.quota_service import QuotaService
 
 
 class MeetingService:
-    """Service handling meeting lifecycle, listing, soft deletion, and share links.
+    """Service handling meeting lifecycle, listing, and soft deletion.
 
     Authorization is the caller's responsibility: endpoints resolve the target
     meeting through ``MeetingAccessPolicy`` before invoking mutations here.
@@ -23,15 +28,43 @@ class MeetingService:
         self,
         session: AsyncSession,
         access_policy: MeetingAccessPolicy | None = None,
+        quota: QuotaService | None = None,
     ) -> None:
         """Initialize the service.
 
         Args:
             session: Active SQLAlchemy session.
             access_policy: Policy providing the visibility predicate.
+            quota: Plan lookups for the assistant capability; defaults to one on ``session``.
         """
         self.session = session
         self.access_policy = access_policy or MeetingAccessPolicy(session)
+        self.quota = quota or QuotaService(session)
+
+    async def describe_for_actor(
+        self, meetings: Sequence[MeetingModel], actor: Actor, user: UserModel | None
+    ) -> list[MeetingDetailResponse]:
+        """Attach the actor's permission and assistant capability to meetings.
+
+        Args:
+            meetings: Meetings the actor already reached through the access policy.
+            actor: Identity making the request, guests included.
+            user: Signed-in user, or None for share-link guests.
+
+        Returns:
+            One response per meeting, in the same order. A meeting for which the policy
+            unexpectedly grants nothing is reported as view-only, the least privilege.
+        """
+        permissions = await self.access_policy.granted_permissions(actor, meetings)
+        can_use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
+        return [
+            MeetingDetailResponse(
+                **MeetingResponse.model_validate(meeting).model_dump(),
+                my_permission=(permissions[meeting.id] or Permission.VIEW).value,
+                can_use_agent_tools=can_use_agent,
+            )
+            for meeting in meetings
+        ]
 
     async def list_meetings(
         self,
@@ -97,33 +130,3 @@ class MeetingService:
         """Soft delete a meeting already authorized for management."""
         meeting.is_deleted = True
         await self.session.flush()
-
-    async def generate_share_link(
-        self, meeting: MeetingModel, permission: str
-    ) -> MeetingShareLinkResponse:
-        """Create or update the share link of a meeting.
-
-        Args:
-            meeting: Meeting already authorized for management.
-            permission: ``viewer`` or ``editor``.
-
-        Returns:
-            Share link details.
-
-        Raises:
-            ValidationFailedError: If the permission value is unknown.
-        """
-        if permission not in {p.value for p in SharePermission}:
-            raise ValidationFailedError(f"Unknown share permission '{permission}'.")
-
-        if not meeting.share_token:
-            meeting.share_token = secrets.token_urlsafe(24)
-        meeting.share_permission = permission
-        await self.session.flush()
-
-        return MeetingShareLinkResponse(
-            meeting_id=meeting.id,
-            share_token=meeting.share_token,
-            share_url=f"/meetings/{meeting.id}?share={meeting.share_token}",
-            share_permission=meeting.share_permission,
-        )

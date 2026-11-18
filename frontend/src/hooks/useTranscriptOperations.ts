@@ -8,7 +8,8 @@ import {
 } from "@/lib/api/transcript";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
-import type { TranscriptSegment } from "@/types/api";
+import { explainConflict, withRevision } from "@/lib/transcript-revision";
+import type { Meeting, TranscriptSegment } from "@/types/api";
 
 interface TranscriptSnapshot {
   previous: TranscriptSegment[] | undefined;
@@ -31,6 +32,10 @@ interface RenameSpeakerInput {
  * when the request fails, and refetches the transcript and meeting afterwards
  * (editing can mark the summary outdated).
  *
+ * Every request carries the transcript revision the edit is based on. When another
+ * tab or user changed the transcript first, the server answers 409, the edit is rolled
+ * back and the error explains that the transcript was reloaded.
+ *
  * @param meetingId - Meeting identifier.
  * @returns Mutations to update a segment, rename a speaker and delete segments.
  */
@@ -38,6 +43,22 @@ export function useTranscriptOperations(meetingId: string) {
   const queryClient = useQueryClient();
   const shareToken = useShareToken();
   const transcriptKey = queryKeys.transcript(meetingId, shareToken);
+  const meetingKey = queryKeys.meeting(meetingId, shareToken);
+
+  const guarded = async <T extends { transcript_revision: number }>(
+    send: (expectedRevision: number | undefined) => Promise<T>
+  ): Promise<T> => {
+    const expected = queryClient.getQueryData<Meeting>(meetingKey)?.transcript_revision;
+    try {
+      const result = await send(expected);
+      queryClient.setQueryData<Meeting>(meetingKey, (meeting) =>
+        withRevision(meeting, result.transcript_revision)
+      );
+      return result;
+    } catch (error: unknown) {
+      throw explainConflict(error);
+    }
+  };
 
   const applyOptimistic = async (
     update: (segments: TranscriptSegment[]) => TranscriptSegment[]
@@ -59,15 +80,15 @@ export function useTranscriptOperations(meetingId: string) {
   const refresh = async (): Promise<void> => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: transcriptKey }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.meeting(meetingId, shareToken),
-      }),
+      queryClient.invalidateQueries({ queryKey: meetingKey }),
     ]);
   };
 
   const updateSegment = useMutation({
     mutationFn: ({ segmentId, content }: UpdateSegmentInput) =>
-      updateTranscriptSegment(meetingId, segmentId, content),
+      guarded((revision) =>
+        updateTranscriptSegment(meetingId, segmentId, content, revision)
+      ),
     onMutate: ({ segmentId, content }) =>
       applyOptimistic((segments) =>
         segments.map((segment) =>
@@ -80,7 +101,7 @@ export function useTranscriptOperations(meetingId: string) {
 
   const renameSpeakerLabel = useMutation({
     mutationFn: ({ oldLabel, newLabel }: RenameSpeakerInput) =>
-      renameSpeaker(meetingId, oldLabel, newLabel),
+      guarded((revision) => renameSpeaker(meetingId, oldLabel, newLabel, revision)),
     onMutate: ({ oldLabel, newLabel }) =>
       applyOptimistic((segments) =>
         segments.map((segment) =>
@@ -95,7 +116,7 @@ export function useTranscriptOperations(meetingId: string) {
 
   const deleteSegments = useMutation({
     mutationFn: (segmentIds: string[]) =>
-      deleteTranscriptSegments(meetingId, segmentIds),
+      guarded((revision) => deleteTranscriptSegments(meetingId, segmentIds, revision)),
     onMutate: (segmentIds) =>
       applyOptimistic((segments) =>
         segments.filter((segment) => !segmentIds.includes(segment.id))

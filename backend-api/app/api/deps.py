@@ -37,6 +37,7 @@ from app.services.meeting_service import MeetingService
 from app.services.processing.commands import ProcessingCommands
 from app.services.processing.jobs import JobService
 from app.services.retrieval_service import RetrievalService, TranscriptRetriever
+from app.services.share_link_service import ShareLinkService
 from app.services.storage_service import StorageService
 from app.services.summary_service import SummaryService
 from app.services.transcript_editor import TranscriptEditor
@@ -192,7 +193,12 @@ Storage = Annotated[StorageService, Depends(get_storage_service)]
 
 def get_meeting_service(db: DbSession, policy: AccessPolicy) -> MeetingService:
     """Provide the meeting service."""
-    return MeetingService(db, policy)
+    return MeetingService(db, policy, QuotaService(db))
+
+
+def get_share_link_service(db: DbSession) -> ShareLinkService:
+    """Provide the share link service."""
+    return ShareLinkService(db)
 
 
 def get_transcript_service(db: DbSession) -> TranscriptService:
@@ -256,6 +262,7 @@ def get_audio_service(
 
 
 MeetingServiceDep = Annotated[MeetingService, Depends(get_meeting_service)]
+ShareLinkServiceDep = Annotated[ShareLinkService, Depends(get_share_link_service)]
 TranscriptServiceDep = Annotated[TranscriptService, Depends(get_transcript_service)]
 SummaryServiceDep = Annotated[SummaryService, Depends(get_summary_service)]
 QuotaServiceDep = Annotated[QuotaService, Depends(get_quota_service)]

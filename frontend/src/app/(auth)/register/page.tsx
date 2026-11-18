@@ -2,13 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { UserPlus, Mail, Lock, User as UserIcon, AlertCircle } from "lucide-react";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { safeNextPath } from "@/lib/auth-redirect";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const next = useSearchParams().get("next");
   const { register } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,7 +25,7 @@ export default function RegisterPage() {
 
     try {
       await register(email, fullName, password);
-      router.push("/");
+      router.push(safeNextPath(next));
     } catch (error: unknown) {
       setError(getErrorMessage(error, "Không thể tạo tài khoản."));
     } finally {
@@ -118,7 +120,7 @@ export default function RegisterPage() {
         <div className="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-600">
           Đã có tài khoản?{" "}
           <Link
-            href="/login"
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
             className="font-semibold text-slate-900 hover:text-emerald-700 transition"
           >
             Đăng nhập ngay

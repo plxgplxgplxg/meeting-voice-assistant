@@ -13,8 +13,8 @@
 
 - REST endpoint được bảo vệ dùng `Authorization: Bearer <access_token>`. Access token chứa claim `tv` (token_version); đổi mật khẩu làm mọi token cũ mất hiệu lực.
 - Refresh token dùng một lần (rotation). Dùng lại token đã dùng sẽ thu hồi cả chuỗi token (`REFRESH_TOKEN_REUSED`). Client phải gọi refresh theo kiểu single-flight, vì gọi song song sẽ bị coi là reuse.
-- Mọi route theo meeting đi qua `MeetingAccessPolicy`: `GET` cần VIEW, thay đổi cần EDIT, xóa/chia sẻ cần MANAGE. Quy tắc: người tạo = MANAGE; owner/editor project = EDIT; viewer project = VIEW; share token = VIEW hoặc EDIT tùy `share_permission`, không bao giờ MANAGE.
-- Share token truyền bằng query `?share=<token>` trên **mọi** request thuộc meeting (không chỉ `GET /meetings/{id}`). Frontend gắn tự động trong `fetchApi`.
+- Mọi route theo meeting đi qua `MeetingAccessPolicy`: `GET` cần VIEW, thay đổi cần EDIT, xóa/chia sẻ cần MANAGE. Quy tắc: người tạo = MANAGE; owner/editor project = EDIT; viewer project = VIEW; share token = VIEW hoặc EDIT tùy quyền của đúng link đó (mỗi link có token riêng và một quyền cố định, có thể hết hạn hoặc bị thu hồi), không bao giờ MANAGE.
+- Share token truyền bằng query `?share=<token>` trên **mọi** request thuộc meeting (không chỉ `GET /meetings/{id}`). Frontend gắn tự động trong `fetchApi`. Token chỉ xuất hiện ở lần tạo link (`POST /meetings/{id}/share`); server lưu hash. `GET /meetings/{id}` trả `my_permission` và `can_use_agent_tools` của người gọi, UI dùng hai trường này để ẩn/hiện thao tác.
 - Webhook SePay: header `Authorization: Apikey <key>`; thiếu hoặc sai key trả `401`.
 - Tạo meeting, upload audio và liệt kê meeting yêu cầu đăng nhập.
 

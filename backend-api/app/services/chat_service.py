@@ -134,7 +134,7 @@ class ChatService:
 
         try:
             chunks = await self.retriever.search(meeting.id, query, RETRIEVAL_TOP_K)
-            answer, citations = await self.ai_client.rag_answer(
+            rag_answer = await self.ai_client.rag_answer(
                 query, [self._chunk_payload(c) for c in chunks], history
             )
         except AIUnavailableError as exc:
@@ -151,7 +151,11 @@ class ChatService:
             raise AIUnavailableError(exc.message, code=exc.code, commit_changes=True) from exc
 
         assistant_msg = AgentMessageModel(
-            conversation_id=chat_session.id, role="assistant", content=answer, citations=citations
+            conversation_id=chat_session.id,
+            role="assistant",
+            content=rag_answer.answer,
+            citations=rag_answer.citations,
+            grounded=rag_answer.grounded,
         )
         self.session.add(assistant_msg)
         await self.session.flush()

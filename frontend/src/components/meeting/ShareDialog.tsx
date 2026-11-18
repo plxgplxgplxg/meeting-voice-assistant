@@ -2,30 +2,43 @@
 
 import React, { useEffect, useState } from "react";
 import { AlertCircle, Check, Copy, Loader2, X } from "lucide-react";
+import type { SharePermission } from "@/types/api";
 
 interface ShareDialogProps {
   isOpen: boolean;
+  permission: SharePermission;
+  onPermissionChange: (permission: SharePermission) => void;
   shareUrl: string | null;
   isLoading: boolean;
   errorMessage: string | null;
-  onRetry: () => void;
+  onGenerate: () => void;
   onClose: () => void;
 }
 
 const COPIED_RESET_MS = 2000;
 
+const PERMISSION_OPTIONS: { value: SharePermission; label: string; hint: string }[] = [
+  { value: "viewer", label: "Chỉ xem", hint: "Đọc transcript, tóm tắt và hỏi đáp" },
+  { value: "editor", label: "Được chỉnh sửa", hint: "Sửa transcript và việc cần làm" },
+];
+
 /**
- * Dialog showing the guest link of a meeting with a copy action.
+ * Dialog that issues a guest link of a meeting with a chosen permission.
  *
- * @param props - Link state, retry handler and close handler.
+ * Every link is independent: creating an editor link never widens a viewer link sent
+ * earlier. The link is shown once, right after it is created.
+ *
+ * @param props - Permission choice, link state, generate handler and close handler.
  * @returns The dialog, or null when closed.
  */
 export function ShareDialog({
   isOpen,
+  permission,
+  onPermissionChange,
   shareUrl,
   isLoading,
   errorMessage,
-  onRetry,
+  onGenerate,
   onClose,
 }: ShareDialogProps) {
   const [copied, setCopied] = useState(false);
@@ -66,9 +79,6 @@ export function ShareDialog({
             >
               Chia Sẻ Cuộc Họp
             </h3>
-            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-              Chỉ xem
-            </span>
           </div>
           <button
             onClick={onClose}
@@ -78,6 +88,40 @@ export function ShareDialog({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        <div role="radiogroup" aria-label="Quyền của liên kết" className="space-y-2 mb-4">
+          {PERMISSION_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                permission === option.value
+                  ? "border-emerald-500 bg-emerald-50"
+                  : "border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              <input
+                type="radio"
+                name="share-permission"
+                value={option.value}
+                checked={permission === option.value}
+                onChange={() => onPermissionChange(option.value)}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-900">{option.label}</span>
+                <span className="block text-xs text-slate-600">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <button
+          onClick={onGenerate}
+          disabled={isLoading}
+          className="w-full mb-4 px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 transition"
+        >
+          {shareUrl ? "Tạo Liên Kết Mới" : "Tạo Liên Kết"}
+        </button>
 
         {isLoading && (
           <div className="flex items-center gap-2 py-3 text-sm text-slate-700">
@@ -93,7 +137,7 @@ export function ShareDialog({
               <span>{errorMessage}</span>
             </div>
             <button
-              onClick={onRetry}
+              onClick={onGenerate}
               className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition shrink-0"
             >
               Thử Lại

@@ -1,14 +1,17 @@
-import secrets
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utc_now
 from app.core.errors import NotFoundError, PermissionDeniedError
+from app.core.security import hash_share_token
 from app.domain.actor import Actor
 from app.domain.enums import PERMISSION_RANK, Permission, ProjectRole, SharePermission
 from app.models.meeting import MeetingModel
 from app.models.project import ProjectMeetingModel, ProjectMemberModel
+from app.models.share_link import MeetingShareLinkModel
 
 
 class MeetingAccessPolicy:
@@ -19,8 +22,9 @@ class MeetingAccessPolicy:
     - Creator: MANAGE (delete, share). Legacy meetings without a creator can
       never be managed.
     - Project owner or editor of a linked project: EDIT. Project viewer: VIEW.
-    - Share token: VIEW or EDIT according to the meeting's share permission,
-      never MANAGE. Agents cannot use share tokens.
+    - Share token: VIEW or EDIT according to the permission of the matching,
+      unrevoked and unexpired share link of the meeting, never MANAGE. Agents
+      cannot use share tokens.
     - Soft-deleted meetings do not exist for anyone.
     """
 
@@ -97,22 +101,39 @@ class MeetingAccessPolicy:
         Returns:
             The highest granted permission, or None when the actor has no access.
         """
-        grants: list[Permission] = []
+        return (await self.granted_permissions(actor, [meeting]))[meeting.id]
 
+    async def granted_permissions(
+        self, actor: Actor, meetings: Sequence[MeetingModel]
+    ) -> dict[uuid.UUID, Permission | None]:
+        """Compute the actor's highest permission on each of several meetings.
+
+        Project memberships are resolved with one query for the whole batch, so listing
+        many meetings does not cost one query per meeting.
+
+        Args:
+            actor: Identity performing the operation.
+            meetings: Loaded meetings.
+
+        Returns:
+            Highest granted permission per meeting id, or None where the actor has no access.
+        """
+        project_grants: dict[uuid.UUID, list[Permission]] = {}
         if actor.user_id is not None:
-            if meeting.created_by == actor.user_id:
+            others = [m.id for m in meetings if m.created_by != actor.user_id]
+            project_grants = await self._project_grants(actor.user_id, others)
+
+        result: dict[uuid.UUID, Permission | None] = {}
+        for meeting in meetings:
+            grants: list[Permission] = []
+            if actor.user_id is not None and meeting.created_by == actor.user_id:
                 grants.append(Permission.MANAGE)
-            else:
-                grants.extend(await self._project_grants(actor.user_id, meeting.id))
-
-        if self._share_token_matches(actor, meeting):
-            grants.append(
-                Permission.EDIT
-                if meeting.share_permission == SharePermission.EDITOR
-                else Permission.VIEW
-            )
-
-        return max(grants, key=PERMISSION_RANK.__getitem__, default=None)
+            grants.extend(project_grants.get(meeting.id, []))
+            share_grant = await self._share_grant(actor, meeting)
+            if share_grant is not None:
+                grants.append(share_grant)
+            result[meeting.id] = max(grants, key=PERMISSION_RANK.__getitem__, default=None)
+        return result
 
     def visible_meetings_clause(self, user_id: uuid.UUID) -> ColumnElement[bool]:
         """Build the SQL predicate selecting meetings a user can at least view.
@@ -132,30 +153,49 @@ class MeetingAccessPolicy:
         return or_(MeetingModel.created_by == user_id, MeetingModel.id.in_(linked_meetings))
 
     async def _project_grants(
-        self, user_id: uuid.UUID, meeting_id: uuid.UUID
-    ) -> list[Permission]:
-        linked_projects = select(ProjectMeetingModel.project_id).where(
-            ProjectMeetingModel.meeting_id == meeting_id
-        )
-        roles = set(
-            await self.session.scalars(
-                select(ProjectMemberModel.role).where(
-                    ProjectMemberModel.user_id == user_id,
-                    ProjectMemberModel.project_id.in_(linked_projects),
-                )
+        self, user_id: uuid.UUID, meeting_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[Permission]]:
+        if not meeting_ids:
+            return {}
+        rows = await self.session.execute(
+            select(ProjectMeetingModel.meeting_id, ProjectMemberModel.role)
+            .join(
+                ProjectMemberModel,
+                ProjectMemberModel.project_id == ProjectMeetingModel.project_id,
+            )
+            .where(
+                ProjectMemberModel.user_id == user_id,
+                ProjectMeetingModel.meeting_id.in_(meeting_ids),
             )
         )
-        grants: list[Permission] = []
-        if roles & {ProjectRole.OWNER, ProjectRole.EDITOR}:
-            grants.append(Permission.EDIT)
-        if ProjectRole.VIEWER in roles:
-            grants.append(Permission.VIEW)
+        roles: dict[uuid.UUID, set[str]] = {}
+        for meeting_id, role in rows:
+            roles.setdefault(meeting_id, set()).add(role)
+
+        grants: dict[uuid.UUID, list[Permission]] = {}
+        for meeting_id, meeting_roles in roles.items():
+            granted: list[Permission] = []
+            if meeting_roles & {ProjectRole.OWNER, ProjectRole.EDITOR}:
+                granted.append(Permission.EDIT)
+            if ProjectRole.VIEWER in meeting_roles:
+                granted.append(Permission.VIEW)
+            grants[meeting_id] = granted
         return grants
 
-    @staticmethod
-    def _share_token_matches(actor: Actor, meeting: MeetingModel) -> bool:
-        if actor.via == "agent" or not actor.share_token or not meeting.share_token:
-            return False
-        return secrets.compare_digest(
-            actor.share_token.encode(), meeting.share_token.encode()
+    async def _share_grant(self, actor: Actor, meeting: MeetingModel) -> Permission | None:
+        if actor.via == "agent" or not actor.share_token:
+            return None
+        link_permission = await self.session.scalar(
+            select(MeetingShareLinkModel.permission).where(
+                MeetingShareLinkModel.meeting_id == meeting.id,
+                MeetingShareLinkModel.token_hash == hash_share_token(actor.share_token),
+                MeetingShareLinkModel.revoked_at.is_(None),
+                or_(
+                    MeetingShareLinkModel.expires_at.is_(None),
+                    MeetingShareLinkModel.expires_at > utc_now(),
+                ),
+            )
         )
+        if link_permission is None:
+            return None
+        return Permission.EDIT if link_permission == SharePermission.EDITOR else Permission.VIEW

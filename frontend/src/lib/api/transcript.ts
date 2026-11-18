@@ -1,4 +1,9 @@
-import type { TranscriptSegment } from "@/types/api";
+import type {
+  DeleteSegmentsResult,
+  RenameSpeakerResult,
+  TranscriptSegment,
+  TranscriptSegmentUpdateResult,
+} from "@/types/api";
 import { fetchApi } from "./client";
 
 /**
@@ -17,16 +22,21 @@ export function getTranscript(meetingId: string): Promise<TranscriptSegment[]> {
  * @param meetingId - Meeting identifier.
  * @param segmentId - Segment identifier.
  * @param content - New text.
- * @returns The updated segment.
+ * @param expectedRevision - Transcript revision the edit is based on; a stale value is rejected with 409.
+ * @returns The updated segment and the transcript revision after the edit.
  */
 export function updateTranscriptSegment(
   meetingId: string,
   segmentId: string,
-  content: string
-): Promise<TranscriptSegment> {
-  return fetchApi<TranscriptSegment>(
+  content: string,
+  expectedRevision?: number
+): Promise<TranscriptSegmentUpdateResult> {
+  return fetchApi<TranscriptSegmentUpdateResult>(
     `/meetings/${meetingId}/transcript/segments/${segmentId}`,
-    { method: "PATCH", body: JSON.stringify({ content }) }
+    {
+      method: "PATCH",
+      body: JSON.stringify({ content, expected_revision: expectedRevision }),
+    }
   );
 }
 
@@ -36,18 +46,21 @@ export function updateTranscriptSegment(
  * @param meetingId - Meeting identifier.
  * @param oldLabel - Current speaker label.
  * @param newLabel - New speaker label.
- * @returns Number of affected segments and the stored label.
+ * @param expectedRevision - Transcript revision the edit is based on; a stale value is rejected with 409.
+ * @returns Number of affected segments, the stored label and the new revision.
  */
 export function renameSpeaker(
   meetingId: string,
   oldLabel: string,
-  newLabel: string
-): Promise<{ affected_segments: number; new_speaker_label: string }> {
-  return fetchApi(`/meetings/${meetingId}/transcript/rename-speaker`, {
+  newLabel: string,
+  expectedRevision?: number
+): Promise<RenameSpeakerResult> {
+  return fetchApi<RenameSpeakerResult>(`/meetings/${meetingId}/transcript/rename-speaker`, {
     method: "POST",
     body: JSON.stringify({
       old_speaker_label: oldLabel,
       new_speaker_label: newLabel,
+      expected_revision: expectedRevision,
     }),
   });
 }
@@ -57,14 +70,19 @@ export function renameSpeaker(
  *
  * @param meetingId - Meeting identifier.
  * @param segmentIds - Identifiers of the segments to remove.
- * @returns Number of deleted segments.
+ * @param expectedRevision - Transcript revision the edit is based on; a stale value is rejected with 409.
+ * @returns Number of deleted segments and the new revision.
  */
 export function deleteTranscriptSegments(
   meetingId: string,
-  segmentIds: string[]
-): Promise<{ deleted_segments: number }> {
-  return fetchApi(`/meetings/${meetingId}/transcript/delete-segments`, {
+  segmentIds: string[],
+  expectedRevision?: number
+): Promise<DeleteSegmentsResult> {
+  return fetchApi<DeleteSegmentsResult>(`/meetings/${meetingId}/transcript/delete-segments`, {
     method: "POST",
-    body: JSON.stringify({ segment_ids: segmentIds }),
+    body: JSON.stringify({
+      segment_ids: segmentIds,
+      expected_revision: expectedRevision,
+    }),
   });
 }

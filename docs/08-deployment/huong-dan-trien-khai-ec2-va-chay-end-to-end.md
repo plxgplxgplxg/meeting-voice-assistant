@@ -50,14 +50,14 @@ Sao chép `.env.example` thành `.env`. Không commit `.env`.
 | `EMBEDDING_MODEL_NAME` | Không | Hugging Face model ID | Mặc định multilingual E5 small |
 | `DEVICE` | Không | `cpu` | EC2 tham chiếu không GPU |
 | `SEPAY_BANK_CODE` | Có cho payment | VietQR/SePay | Phải đúng mã ngân hàng hỗ trợ |
-| `SEPAY_ACCOUNT_NUMBER` | Có cho payment | Tài khoản ngân hàng | Không dùng số demo |
-| `SEPAY_ACCOUNT_NAME` | Có cho payment | Tên chủ tài khoản | Dùng đúng thông tin ngân hàng |
+| `SEPAY_ACCOUNT_NUMBER` | Bắt buộc ở production | Tài khoản ngân hàng | Compose và validator từ chối số demo `0987654321` hoặc giá trị rỗng |
+| `SEPAY_ACCOUNT_NAME` | Bắt buộc ở production | Tên chủ tài khoản | Dùng đúng thông tin ngân hàng; từ chối `DEMO ACCOUNT HOLDER` hoặc rỗng |
 | `SEPAY_WEBHOOK_API_KEY` | Có | SePay webhook settings | Backend dùng để xác thực webhook |
 | `NEXT_PUBLIC_BACKEND_API_URL` | Chỉ local dev | `http://localhost:8000` | Production để rỗng/same-origin; public env bị đóng tại Next build |
 
 Production Compose tự đặt `BACKEND_API_URL` (AI Service gọi công cụ về Backend) và `AGENT_CHECKPOINT_DB_URL` (hội thoại của trợ lý lưu trong schema `langgraph` của cùng PostgreSQL, do thư viện tự tạo bảng). Không cần cấu hình thêm.
 
-`ENVIRONMENT=production` và `APP_DEBUG=false` đã được production Compose đặt trực tiếp.
+`ENVIRONMENT=production` và `APP_DEBUG=false` đã được production Compose đặt trực tiếp. Backend từ chối khởi động ở production nếu `APP_DEBUG` hoặc `SQL_ECHO` bật. `ENVIRONMENT` chỉ nhận `development`, `test`, `production`.
 
 ### Giá trị chưa được biến môi trường hóa
 

@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 3.1 — 18/11/2026, đối chiếu commit `60b46f6` |
+| Phiên bản | 3.2 — 18/11/2026, đối chiếu commit `60b46f6` cộng thay đổi Đợt 1 chưa commit |
 | Chuẩn | ISO/IEC/IEEE 29148:2018 mục 5.2.8 (truy vết hai chiều), ISO/IEC/IEEE 29119-3 |
 | Nguồn | [srs.md](srs.md), [use-cases.md](use-cases.md), [test-cases-functional.md](../05-testing/test-cases-functional.md), [test-cases-agent-rag.md](../05-testing/test-cases-agent-rag.md), [uat-ui-test-cases.md](../05-testing/uat-ui-test-cases.md) |
 
@@ -22,7 +22,7 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 
 | Use case | Yêu cầu chức năng | Yêu cầu phi chức năng chính |
 |---|---|---|
-| UC-01 Xác thực | FR-AUTH-01..07 | NFR-SEC-05, NFR-SEC-09 |
+| UC-01 Xác thực | FR-AUTH-01..08 | NFR-SEC-05, NFR-SEC-09 |
 | UC-02 Dự án | FR-PROJ-01..05 | NFR-SEC-08 |
 | UC-03 Upload và xử lý | FR-MTG-01, FR-MTG-03, FR-AUD-01..07, FR-AI-01..08, FR-PROC-01..04, FR-PROC-06, FR-PLAN-06 | NFR-PERF-03, NFR-PERF-05, NFR-REL-07..09, NFR-AIQ-01..02 |
 | UC-04 Transcript Studio | FR-TR-01..09, FR-REV-01..02 | NFR-REL-08 |
@@ -55,8 +55,9 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | FR-AUTH-03 | UC-01 | `auth_service.py`, `models/refresh_token.py` | TC-AUTH-08 | — | — | Implemented | Full |
 | FR-AUTH-04 | UC-01 | `api/deps.py` | TC-AUTH-11 | TC-AUTH-12, 13 | UAT-AUTH-05 | Implemented | Partial |
 | FR-AUTH-05 | UC-01 | `FE/lib/api/client.ts` | — | Playwright UAT-AUTH-06 | UAT-AUTH-06 | Implemented | None |
-| FR-AUTH-06 | UC-S06 | `FE/lib/auth-context.tsx` | — | Playwright UAT-AUTH-07 | UAT-AUTH-07 | Partial (API) | None |
+| FR-AUTH-06 | UC-S06 | `FE/components/layout/AppHeader.tsx`, `FE/lib/auth-context.tsx` | — | Playwright UAT-AUTH-07 | UAT-AUTH-07 | Implemented | Partial |
 | FR-AUTH-07 | UC-01 | `core/security.py`, `api/deps.py` | TC-AUTH-09, 10 | — | — | Implemented | Full |
+| FR-AUTH-08 | UC-01 | `FE/components/layout/AppShell.tsx`, `FE/lib/auth-redirect.ts` | `frontend/tests/auth-redirect.test.ts` | Playwright UAT-AUTH-05 | UAT-AUTH-05 | Implemented | Partial |
 | FR-USER-01 | UC-S02 | `services/user_service.py`, `FE/app/settings/profile` | — | TC-USER-01, 02 | UAT-PRF-01 | Partial | None |
 | FR-USER-02 | UC-S02 | `user_service.py` | TC-USER-03 | TC-USER-04 | UAT-PRF-02, 03 | Implemented | Partial |
 | FR-PROJ-01 | UC-02 | `services/project_service.py`, `FE/components/project/ProjectSelector.tsx` | TC-PROJ-02 | TC-PROJ-01, 03 | UAT-PROJ-01 | Partial | Partial |
@@ -108,7 +109,7 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | FR-TR-05 | UC-S04 | `FE/components/meeting/SpeakerTimeline.tsx`, `TranscriptFeed.tsx` | — | — | UAT-TR-01, UAT-AST-02 | Implemented | Partial (thủ công) |
 | FR-TR-06 | UC-04 | `event_bus.py`, `processing/handlers.py` | TC-TR-14 | — | UAT-TR-05 | Implemented | Full |
 | FR-TR-07 | UC-04 | `transcript_ops.py` (`TranscriptPlanner`), `transcript_editor.py` | TC-TR-06..12 | TC-TR-13 | — | Partial (API) | Partial |
-| FR-TR-08 | UC-04 | `FE/lib/api/transcript.ts`, `endpoints/transcripts.py` | — | TC-TR-16 | UAT-TR-07 | Defect (EV-07) | Fail |
+| FR-TR-08 | UC-04 | `FE/hooks/useTranscriptOperations.ts`, `FE/lib/transcript-revision.ts`, `endpoints/transcripts.py` | TC-TR-16 | Playwright UAT-TR-07 | UAT-TR-07 | Implemented | Partial |
 | FR-TR-09 | UC-04 | `TranscriptFeed.tsx` | — | — | UAT-TR-06 | Implemented | Partial (thủ công) |
 | FR-REV-01 | UC-11 | `transcript_editor.py`, `models/transcript_revision.py` | TC-REV-01 | — | UAT-HIST-01 | Implemented | Full |
 | FR-REV-02 | UC-04, UC-11 | `transcript_editor.py` | TC-REV-02, 03 | — | — | Implemented | Full |
@@ -132,15 +133,15 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | FR-RAG-04 | UC-06 | `FE/components/meeting/AssistantPane.tsx` | — | Playwright UAT-AST-02 | UAT-AST-02 | Implemented | None |
 | FR-RAG-05 | UC-06 | `retrieval_service.py`, `models/transcript_chunk.py`, `services/chunking.py` | RET-04, RET-06, TC-PROC-10 | — | — | Implemented | Full |
 | FR-RAG-06 | UC-06, UC-09 | `chat_service.py`, `billing/plan_service.py` | TC-RAG-05 | — | UAT-AST-12 | Implemented | Full |
-| FR-RAG-07 | UC-06 | `AI/rag/generator.py`, `AI/agent/runner.py` | AGT-02, RAG-G02, RAG-G06 | TC-RAG-08, RAG-G07 | UAT-AST-03 | Defect (EV-01) | Fail |
+| FR-RAG-07 | UC-06 | `AI/rag/generator.py`, `AI/core/messages.py`, `AI/agent/runner.py` | AGT-02, RAG-G02, RAG-G06, TC-RAG-08, RAG-G07 | — | UAT-AST-03 | Implemented | Full |
 | FR-RAG-08 | UC-06 | `chat_service.py` | TC-RAG-03, 04, AGT-45 | — | UAT-AST-14 | Implemented | Full |
 | FR-RAG-09 | UC-06 | — | — | RET-09 | — | Planned (EV-12) | None |
 | FR-EXP-01 | UC-07 | `services/export/` | TC-EXP-02, 03, 05 | — | UAT-EXP-01..03 | Implemented | Full |
 | FR-EXP-02 | UC-07 | `export/service.py`, `billing/plan_service.py` | TC-EXP-01 | TC-EXP-04 | UAT-EXP-04 | Implemented | Partial |
-| FR-SHARE-01 | UC-08 | `meeting_service.py`, `FE/components/meeting/ShareDialog.tsx` | TC-SHR-02 | TC-SHR-01, 03, 06 | UAT-SHR-01, 05 | Defect (EV-18) | Fail |
+| FR-SHARE-01 | UC-08 | `BE/services/share_link_service.py`, `BE/models/share_link.py`, `FE/components/meeting/ShareDialog.tsx` | TC-SHR-01, 02, 03, 06, 10 | — | UAT-SHR-01, 05 | Implemented | Full |
 | FR-SHARE-02 | UC-08 | `api/deps.py`, `FE/lib/share-token.tsx` | TC-SHR-04 | — | UAT-SHR-02, 06 | Implemented | Full |
 | FR-SHARE-03 | UC-08 | `services/access_policy.py` | TC-SHR-05, TC-ACL-01..03 | TC-ACL-04 | UAT-SHR-02..04 | Implemented | Partial |
-| FR-SHARE-04 | UC-08 | — | — | — | — | Planned | None |
+| FR-SHARE-04 | UC-08 | `BE/services/share_link_service.py`, `BE/services/access_policy.py` | TC-SHR-08, 09 | — | — | Partial (API) | Partial |
 | FR-SHARE-05 | UC-08 | `FE/lib/api/client.ts`, `nginx/nginx.conf` | — | TC-SHR-07 | — | Planned (EV-05) | None |
 | FR-PLAN-01 | UC-09 | `billing/plan_service.py`, `FE/components/billing/PricingModal.tsx` | TC-PLAN-01 | — | UAT-BIL-01 | Implemented | Full |
 | FR-PLAN-02 | UC-09 | `billing/subscription_service.py`, `QuotaBadge.tsx` | — | TC-PLAN-02 | UAT-BIL-01 | Implemented | None |
@@ -182,11 +183,11 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | NFR-SEC-03 | TC-PAY-04 | Tự động | Đạt | Full |
 | NFR-SEC-04 | UAT-LIVE-01 | UAT | Đạt | Partial |
 | NFR-SEC-05 | — | — | Chưa đạt | None |
-| NFR-SEC-06 | TC-SEC-01, TC-SEC-02, UAT-BIL-03 | Tự động | Một phần (EV-16) | Partial |
+| NFR-SEC-06 | TC-SEC-01, TC-SEC-02, UAT-BIL-03 | Tự động | Đạt (EV-16) | Full |
 | NFR-SEC-07 | TC-SEC-03, TC-PROC-21 | Tự động | Đạt | Full |
 | NFR-SEC-08 | TC-ACL-01..04, TC-TR-15, AGT-52, AGT-58 | Tự động | Đạt | Full |
 | NFR-SEC-09 | TC-SEC-04, 05 | Tự động | Chưa đạt (EV-06) | Fail |
-| NFR-SEC-10 | TC-SEC-06 | pip-audit, pnpm audit | Chưa đạt (EV-08) | Fail |
+| NFR-SEC-10 | TC-SEC-06, TC-AUTH-14 | pip-audit, pnpm audit, tự động | Đạt cục bộ (EV-08); CI chưa chạy | Partial |
 | NFR-SEC-11 | TC-SEC-07 | Thủ công | Chưa đạt (EV-10) | Fail |
 | NFR-SEC-12 | TC-SEC-08, 11 | Thủ công | Một phần | Partial |
 | NFR-SEC-13 | AGT-10, 11, 22, 46, INJ-01..12, UAT-AST-15 | Tự động + red team | Đạt với agent giả lập | Partial |
@@ -195,14 +196,14 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | NFR-REL-03 | TC-OPS-10 | CI | Đạt | Full |
 | NFR-REL-04 | Inspection `docker-compose.prod.yml` | I | Đạt | Full |
 | NFR-REL-05 | TC-REL-04 | Thủ công | Chưa đạt | None |
-| NFR-REL-06 | TC-PROC-03, TC-SUM-07, TC-RAG-03, TC-RAG-08, RAG-G07 | Tự động | Chưa đạt (EV-01) | Fail |
+| NFR-REL-06 | TC-PROC-03, TC-SUM-07, TC-RAG-03, TC-RAG-08, RAG-G07 | Tự động | Đạt (EV-01) | Full |
 | NFR-REL-07 | TC-PROC-17, TC-REL-02 | Tự động + thủ công | Đạt | Full |
 | NFR-REL-08 | TC-REL-01 | Tự động | Chưa đạt (EV-02) | Fail |
 | NFR-REL-09 | TC-REL-05 | Tự động | Chưa đạt (EV-17) | Fail |
 | NFR-MNT-01..06 | TC-MNT-01..05 | CI | Một phần | Partial |
 | NFR-USE-01..04 | UAT-ERR-01, UAT-DASH-04, UAT-AST-05, UAT-A11Y-01, 02 | UAT | Chưa chạy | None |
 | NFR-CMP-01 | UAT-ERR-04, 05 | UAT | Chưa chạy | None |
-| NFR-CMP-02 | Inspection Dockerfile/CI | I | Chưa đạt (EV-08) | Fail |
+| NFR-CMP-02 | Inspection Dockerfile/CI | I | Đạt (EV-08) | Partial |
 | NFR-PRT-01 | TC-OPS-04 | Thủ công | Đạt | Partial |
 | NFR-CMP-03 | AGT-35 | Tự động | Một phần (EV-11) | Partial |
 | NFR-AIQ-01..02 | Đo theo `evaluation-metrics.md` | A | Chưa đo | None |
@@ -222,7 +223,7 @@ Dùng để biết sửa một file test ảnh hưởng yêu cầu nào.
 | File test | Yêu cầu |
 |---|---|
 | `backend-api/tests/test_auth.py` | FR-AUTH-01, 02, 04 |
-| `test_tokens.py` | FR-AUTH-03, 07, FR-USER-02 |
+| `test_tokens.py` | FR-AUTH-03, 07, FR-USER-02, NFR-SEC-10 |
 | `test_projects.py` | FR-PROJ-01, 04, 05, FR-MTG-01, 02 |
 | `test_uploads.py` | FR-AUD-01..05, FR-PLAN-06, FR-PROC-02 |
 | `test_audio_probe.py` | FR-AUD-06 |
@@ -232,8 +233,8 @@ Dùng để biết sửa một file test ảnh hưởng yêu cầu nào.
 | `test_ai_client.py` | FR-AI-01, NFR-OBS-01 |
 | `test_transcript_ops.py` | FR-TR-03, 04, 07 |
 | `test_transcript_editor.py` | FR-TR-06, FR-REV-01..04 |
-| `test_transcript_api.py` | FR-TR-01, 02, 07, FR-REV-02, 04, FR-PROC-05, FR-SUM-05 |
-| `test_chat.py` | FR-RAG-01, 03, 08 |
+| `test_transcript_api.py` | FR-TR-01, 02, 07, 08, FR-REV-02, 04, FR-PROC-05, FR-SUM-05 |
+| `test_chat.py` | FR-RAG-01, 03, 07, 08 |
 | `test_retrieval.py` | FR-RAG-02, 03, 05 |
 | `test_chunking.py` | FR-RAG-05 |
 | `test_assistant_turns.py` | FR-AGENT-02..08, FR-RAG-06, 08, FR-SHARE-03 |
@@ -241,7 +242,8 @@ Dùng để biết sửa một file test ảnh hưởng yêu cầu nào.
 | `test_agent_actions.py` | FR-AGENT-03, 04, 09, FR-SUM-02, 06 |
 | `test_artifacts.py` | FR-AGENT-05, 08, 10 |
 | `test_exports.py` | FR-EXP-01, 02 |
-| `test_authorization.py` | FR-SHARE-01..03, FR-MTG-02, FR-OPS-04, NFR-SEC-08 |
+| `test_authorization.py` | FR-SHARE-01..03, FR-MTG-01..03, FR-OPS-04, NFR-SEC-08 |
+| `test_share_links.py` | FR-SHARE-01, 04, NFR-SEC-08 |
 | `test_billing.py` | FR-PLAN-01, 07, FR-AI-05, FR-PLAN-06 |
 | `test_payments.py` | FR-PLAN-03..05, 08 |
 | `test_payments_concurrency.py` | FR-PLAN-05, 08 |
@@ -261,15 +263,17 @@ Dùng để biết sửa một file test ảnh hưởng yêu cầu nào.
 | `test_protocols_and_di.py` | NFR-CMP-03 |
 | `frontend/tests/assistant-events.test.ts` | FR-AGENT-07 |
 | `frontend/tests/proposal-edits.test.ts` | FR-AGENT-03 |
+| `frontend/tests/transcript-revision.test.ts` | FR-TR-08 |
+| `frontend/tests/auth-redirect.test.ts` | FR-AUTH-08 |
 
 ## 6. Tổng hợp độ phủ
 
 | Nhóm | Số yêu cầu | Full | Partial | None | Fail |
 |---|---|---|---|---|---|
-| Chức năng (FR) | 101 | 54 | 26 | 17 | 4 |
-| Phi chức năng (NFR, tính theo dòng mục 4) | 42 | 7 | 11 | 16 | 8 |
+| Chức năng (FR) | 102 | 56 | 30 | 15 | 1 |
+| Phi chức năng (NFR, tính theo dòng mục 4) | 42 | 9 | 12 | 16 | 5 |
 
-Bốn yêu cầu chức năng `Fail` (FR-TR-08, FR-RAG-07, FR-SHARE-01, FR-AGENT-12) và tám dòng NFR `Fail` là đầu vào bắt buộc của [system-evaluation-2026-11-18.md](../07-improvement-plan/system-evaluation-2026-11-18.md).
+Sau Đợt 1 (18/11/2026) còn một yêu cầu chức năng `Fail` (FR-AGENT-12) và năm dòng NFR `Fail`, là đầu vào còn lại của [system-evaluation-2026-11-18.md](../07-improvement-plan/system-evaluation-2026-11-18.md).
 
 ## 7. Kiểm thử bắt buộc trước deploy
 

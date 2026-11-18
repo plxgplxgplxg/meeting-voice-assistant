@@ -6,7 +6,6 @@ import { useAudioStreamUrl } from "@/hooks/useAudioStreamUrl";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { useTranscriptOperations } from "@/hooks/useTranscriptOperations";
 import { getErrorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 import type { Meeting } from "@/types/api";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { AssistantPane } from "./AssistantPane";
@@ -41,13 +40,14 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("summary");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const { user } = useAuth();
 
   const transcript = useTranscript(meeting.id);
   const { updateSegment, renameSpeakerLabel, deleteSegments } =
     useTranscriptOperations(meeting.id);
   const audio = useAudioStreamUrl(meeting.id, meeting.status === "ready");
   const segments = transcript.data ?? EMPTY_SEGMENTS;
+  const canEdit = meeting.my_permission !== "view";
+  const canManage = meeting.my_permission === "manage";
 
   const handleSeek = (seconds: number): void => {
     timelineRef.current?.seekTo(seconds, { play: true });
@@ -112,6 +112,7 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
               onUpdateContent={handleUpdateSegment}
               onRenameSpeaker={handleRenameSpeaker}
               onDeleteSegment={handleDeleteSegment}
+              readOnly={!canEdit}
             />
           )}
         </div>
@@ -154,11 +155,17 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
                 summaryStatus={meeting.summary_status}
               />
             )}
-            {activeTab === "chat" && <AssistantPane meetingId={meeting.id} onSeek={handleSeek} />}
+            {activeTab === "chat" && (
+              <AssistantPane
+                meetingId={meeting.id}
+                canUseAgentTools={meeting.can_use_agent_tools}
+                onSeek={handleSeek}
+              />
+            )}
             {activeTab === "docs" && (
               <ArtifactsPanel
                 meetingId={meeting.id}
-                canDelete={user !== null && meeting.created_by === user.id}
+                canDelete={canManage}
               />
             )}
           </div>
@@ -169,7 +176,7 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
         meetingId={meeting.id}
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        canEdit={user !== null}
+        canEdit={canEdit}
       />
     </div>
   );

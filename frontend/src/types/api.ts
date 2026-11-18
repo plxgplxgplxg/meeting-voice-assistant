@@ -3,6 +3,7 @@ import type { MeetingStatus } from "@/lib/meeting-status";
 export type SummaryStatus = "none" | "pending" | "ready" | "stale" | "failed";
 export type IndexStatus = "none" | "pending" | "ready" | "stale" | "failed";
 export type SharePermission = "viewer" | "editor";
+export type MeetingPermission = "view" | "edit" | "manage";
 export type ActionItemStatus = "pending" | "completed";
 export type ChatRole = "user" | "assistant" | "tool";
 export type ChatMessageStatus = "ok" | "error";
@@ -40,8 +41,8 @@ export interface Meeting {
   status: MeetingStatus;
   duration_seconds: number;
   created_by: string | null;
-  share_token: string | null;
-  share_permission: SharePermission;
+  my_permission: MeetingPermission;
+  can_use_agent_tools: boolean;
   is_deleted: boolean;
   summary_status: SummaryStatus;
   index_status: IndexStatus;
@@ -53,11 +54,28 @@ export interface Meeting {
   updated_at: string;
 }
 
+export interface TranscriptSegmentUpdateResult extends TranscriptSegment {
+  transcript_revision: number;
+}
+
+export interface RenameSpeakerResult {
+  affected_segments: number;
+  new_speaker_label: string;
+  transcript_revision: number;
+}
+
+export interface DeleteSegmentsResult {
+  deleted_segments: number;
+  transcript_revision: number;
+}
+
 export interface MeetingShareLink {
+  id: string;
   meeting_id: string;
   share_token: string;
   share_url: string;
   share_permission: SharePermission;
+  expires_at: string | null;
 }
 
 export interface AudioUploadResult {
@@ -123,6 +141,8 @@ export interface ChatMessage {
   citations: Citation[];
   tool_calls?: ToolCall[];
   status: ChatMessageStatus;
+  /** False when an assistant answer cites no excerpt; null/undefined when not applicable. */
+  grounded?: boolean | null;
   created_at: string;
 }
 
@@ -307,5 +327,5 @@ export type AssistantEvent =
   | { type: "tool_end"; data: { name: string; summary?: string } }
   | { type: "proposal"; data: AgentAction }
   | { type: "citation"; data: Citation }
-  | { type: "done"; data: { message_id: string } }
+  | { type: "done"; data: { message_id: string; grounded?: boolean | null } }
   | { type: "error"; data: { code: string; message: string } };

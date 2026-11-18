@@ -142,6 +142,7 @@ async def test_rag_answer_cites_only_the_supplied_chunks(client_factory) -> None
     body = response.json()
     assert response.status_code == 200
     assert body["citations"][0]["segment_id"] == "s1"
+    assert body["grounded"] is True
 
 
 @pytest.mark.asyncio

@@ -1,12 +1,22 @@
-from datetime import datetime
+import uuid
+import warnings
+from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core import database
-from app.core.errors import ConflictError, DomainError
+from app.core.config import settings
+from app.core.errors import AuthenticationError, ConflictError, DomainError
+from app.core.security import (
+    create_access_token,
+    create_agent_token,
+    decode_agent_token,
+    decode_jwt_token,
+)
 from app.models.refresh_token import RefreshTokenModel
 from app.models.user import UserModel
 from tests.conftest import RegisterUser
@@ -121,3 +131,66 @@ async def test_db_dependency_commits_only_when_error_requests_it(test_engine) ->
     async with factory() as session:
         jtis = [row.jti for row in (await session.scalars(select(RefreshTokenModel))).all()]
     assert jtis == ["kept"]
+
+
+def forge(claims: dict, key: str | None = None, algorithm: str = "HS256") -> str:
+    """Sign arbitrary claims, defaulting to the application's real secret."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", jwt.warnings.InsecureKeyLengthWarning)
+        return jwt.encode(claims, key or settings.secret_key, algorithm=algorithm)
+
+
+def valid_claims(**overrides: object) -> dict:
+    now = datetime.now(UTC)
+    claims = {"sub": str(uuid.uuid4()), "type": "access", "iat": now, "exp": now + timedelta(minutes=5)}
+    claims.update(overrides)
+    return claims
+
+
+def test_a_well_formed_token_decodes() -> None:
+    claims = decode_jwt_token(forge(valid_claims()))
+    assert claims["type"] == "access"
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(forge(valid_claims(), key="x" * 40), id="wrong-signing-key"),
+        pytest.param(forge(valid_claims(exp=datetime.now(UTC) - timedelta(seconds=5))), id="expired"),
+        pytest.param(
+            jwt.encode(valid_claims(), key=None, algorithm="none"), id="unsigned-alg-none"
+        ),
+        pytest.param(
+            forge({k: v for k, v in valid_claims().items() if k != "exp"}), id="missing-exp"
+        ),
+        pytest.param(
+            forge({k: v for k, v in valid_claims().items() if k != "sub"}), id="missing-sub"
+        ),
+        pytest.param(
+            forge({k: v for k, v in valid_claims().items() if k != "type"}), id="missing-type"
+        ),
+        pytest.param(forge(valid_claims(), algorithm="HS512"), id="unexpected-algorithm"),
+        pytest.param(forge(valid_claims(aud="agent")), id="agent-audience-as-access-token"),
+        pytest.param("not-a-jwt", id="garbage"),
+    ],
+)
+def test_invalid_tokens_are_rejected_without_leaking_the_parser_error(token: str) -> None:
+    """TC-SEC-06: signature, algorithm, expiry and required-claim checks all fail closed."""
+    with pytest.raises(AuthenticationError) as exc:
+        decode_jwt_token(token)
+    assert exc.value.code == "INVALID_TOKEN"
+    assert exc.value.message == "Invalid or expired token."
+
+
+def test_agent_tokens_need_the_agent_audience_and_type() -> None:
+    meeting_id, conversation_id = uuid.uuid4(), uuid.uuid4()
+    token = create_agent_token(uuid.uuid4(), meeting_id, conversation_id, token_version=3)
+    claims = decode_agent_token(token)
+    assert claims["aud"] == "agent" and claims["scope"] == f"meeting:{meeting_id}"
+
+    wrong_type = forge(valid_claims(aud="agent", type="access"))
+    no_audience = forge(valid_claims(type="agent"))
+    other_audience = forge(valid_claims(type="agent", aud="someone-else"))
+    for bad in (wrong_type, no_audience, other_audience, create_access_token({"sub": "u"})):
+        with pytest.raises(AuthenticationError):
+            decode_agent_token(bad)

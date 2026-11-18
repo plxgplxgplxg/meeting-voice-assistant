@@ -6,7 +6,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.domain.enums import Permission
-from tests.conftest import Account, MakeMeeting, RegisterUser
+from tests.conftest import Account, MakeMeeting, RegisterUser, UpgradeToPro
 
 SHARE_TOKEN = "share-token-for-tests-0123456789"
 
@@ -265,3 +265,79 @@ async def test_legacy_segment_route_checks_the_owning_meeting(
         json={"content": "x"},
     )
     assert wrong_scope.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", [r for r, grant in ROLE_GRANTS.items() if grant is not None])
+async def test_meeting_reports_the_callers_permission(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, role: str
+) -> None:
+    """EV-21: the UI reads my_permission instead of guessing from being signed in."""
+    meeting_id, headers, share_query = await build_world(
+        client, register_user, make_meeting, role
+    )
+    suffix = f"?{share_query}" if share_query else ""
+
+    response = await client.get(f"/api/v1/meetings/{meeting_id}{suffix}", headers=headers)
+
+    assert response.status_code == 200, response.text
+    granted = ROLE_GRANTS[role]
+    assert granted is not None
+    assert response.json()["my_permission"] == granted.value
+    assert response.json()["can_use_agent_tools"] is False
+
+
+@pytest.mark.asyncio
+async def test_meeting_list_reports_permission_per_meeting(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting
+) -> None:
+    owner = await register_user("owner@example.com")
+    teammate = await register_user("teammate@example.com")
+    shared = await make_meeting(owner.id, title="Shared")
+    await make_meeting(owner.id, title="Private")
+    project = await client.post("/api/v1/projects", headers=owner.headers, json={"name": "W"})
+    project_id = project.json()["id"]
+    await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=owner.headers,
+        json={"email": teammate.email, "role": "viewer"},
+    )
+    await client.post(
+        f"/api/v1/projects/{project_id}/meetings/{shared.id}", headers=owner.headers
+    )
+
+    owner_view = {
+        m["title"]: m["my_permission"]
+        for m in (await client.get("/api/v1/meetings", headers=owner.headers)).json()
+    }
+    teammate_view = {
+        m["title"]: m["my_permission"]
+        for m in (await client.get("/api/v1/meetings", headers=teammate.headers)).json()
+    }
+
+    assert owner_view == {"Shared": "manage", "Private": "manage"}
+    assert teammate_view == {"Shared": "view"}
+
+
+@pytest.mark.asyncio
+async def test_agent_tool_capability_follows_the_plan(
+    client: AsyncClient,
+    register_user: RegisterUser,
+    make_meeting: MakeMeeting,
+    upgrade_to_pro: UpgradeToPro,
+) -> None:
+    free = await register_user("free@example.com")
+    pro = await register_user("pro@example.com")
+    await upgrade_to_pro(pro.id)
+    free_meeting = await make_meeting(free.id)
+    pro_meeting = await make_meeting(pro.id)
+
+    free_body = (
+        await client.get(f"/api/v1/meetings/{free_meeting.id}", headers=free.headers)
+    ).json()
+    pro_body = (
+        await client.get(f"/api/v1/meetings/{pro_meeting.id}", headers=pro.headers)
+    ).json()
+
+    assert free_body["can_use_agent_tools"] is False
+    assert pro_body["can_use_agent_tools"] is True

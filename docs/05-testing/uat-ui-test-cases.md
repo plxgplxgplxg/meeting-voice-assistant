@@ -40,9 +40,9 @@
 | UAT-AUTH-02 | Đăng ký email đã tồn tại | FR-AUTH-01 | D-FREE | Đăng ký lại bằng email của D-FREE | Thông báo lỗi tiếng Việt rõ ràng; vẫn ở trang đăng ký | M | Y | Ready |
 | UAT-AUTH-03 | Đăng nhập | FR-AUTH-02 | D-FREE | 1. Mở `/login`. 2. Nhập email, mật khẩu. 3. Bấm "Đăng Nhập" | Vào dashboard với danh sách meeting của mình | M | Y | Ready |
 | UAT-AUTH-04 | Đăng nhập sai mật khẩu | FR-AUTH-02 | D-FREE | Nhập sai mật khẩu | Thông báo "sai email hoặc mật khẩu"; không lộ email có tồn tại hay không | M | Y | Ready |
-| UAT-AUTH-05 | Truy cập trang cần đăng nhập khi chưa đăng nhập | FR-AUTH-04 | Trình duyệt sạch | Mở trực tiếp `/` và `/meetings/<id>` | Chuyển về `/login`; sau khi đăng nhập quay lại đúng trang đã mở | M | Y | Blocked (EV-21: không có route guard, trang hiển thị lỗi tải dữ liệu thay vì chuyển hướng) |
+| UAT-AUTH-05 | Truy cập trang cần đăng nhập khi chưa đăng nhập | FR-AUTH-08 | Trình duyệt sạch | Mở trực tiếp `/` và `/meetings/<id>` | Chuyển về `/login`; sau khi đăng nhập quay lại đúng trang đã mở | M | Y | Ready (đã kiểm tay 18/11/2026 với `/live`) |
 | UAT-AUTH-06 | Phiên tự gia hạn | FR-AUTH-05 | D-FREE | 1. Đăng nhập. 2. Sửa access token trong `localStorage` thành token hết hạn (DevTools). 3. Tải lại dashboard | Trang tải bình thường, không bị đăng xuất (refresh tự động) | S | Y | Ready |
-| UAT-AUTH-07 | Đăng xuất | FR-AUTH-06 | D-FREE | Tìm nút đăng xuất trên header, bấm | Về `/login`; nút Back không vào lại được dashboard | M | Y | Blocked (EV-21: không có nút đăng xuất) |
+| UAT-AUTH-07 | Đăng xuất | FR-AUTH-06 | D-FREE | Tìm nút đăng xuất trên header, bấm | Về `/login`; nút Back không vào lại được dashboard | M | Y | Ready (đã kiểm tay 18/11/2026: token bị xóa, về `/login`) |
 | UAT-PRF-01 | Cập nhật họ tên | FR-USER-01 | D-FREE | 1. Mở `/settings/profile`. 2. Sửa họ tên trong "Thông Tin Cá Nhân". 3. Lưu | Thông báo thành công; tên mới hiển thị ở header sau khi tải lại | S | Y | Ready |
 | UAT-PRF-02 | Đổi mật khẩu | FR-USER-02 | D-FREE | 1. Nhập mật khẩu cũ, mật khẩu mới. 2. Bấm "Đổi Mật Khẩu". 3. Đăng nhập ở tab khác bằng mật khẩu cũ | Bước 2 thành công, phiên hiện tại vẫn dùng được; bước 3 bị từ chối; mật khẩu mới đăng nhập được | M | Y | Ready |
 | UAT-PRF-03 | Đổi mật khẩu sai mật khẩu cũ | FR-USER-02 | D-FREE | Nhập sai mật khẩu cũ | Thông báo lỗi; mật khẩu không đổi | S | Y | Ready |
@@ -84,8 +84,8 @@
 | UAT-TR-04 | Xóa segment | FR-TR-04 | D-PRO | Bấm "Xóa đoạn này", xác nhận "Xóa đoạn này?" | Segment biến mất; còn sau tải lại | M | Y | Ready |
 | UAT-TR-05 | Tóm tắt chuyển "đã cũ" sau khi sửa | FR-TR-06 | Sau UAT-TR-02 | Mở tab "Tóm Tắt & Việc Cần Làm" | Banner "Tóm tắt đã cũ so với phiên âm" kèm nút "Tạo lại" | M | Y | Ready |
 | UAT-TR-06 | Tìm trong transcript | FR-TR-09 | Meeting `ready` | Gõ từ khóa vào "Tìm kiếm nội dung hoặc người nói..." | Chỉ hiện segment khớp; xóa từ khóa hiện lại đủ | S | Y | Ready |
-| UAT-TR-07 | Hai tab sửa cùng segment | FR-TR-08 | D-PRO, hai tab cùng meeting | 1. Tab A sửa segment 1, lưu. 2. Tab B (chưa tải lại) sửa segment 1, lưu | Tab B nhận thông báo xung đột và tải dữ liệu mới; nội dung của tab A không bị ghi đè âm thầm | M | Y | Blocked (EV-07) |
-| UAT-TR-08 | Viewer không thấy nút sửa | FR-TR-02, NFR-SEC-08 | D-VIEWER | Mở meeting của dự án | Không có nút sửa/xóa/đổi tên, không có "Hoàn tác" | M | Y | Blocked (EV-21: UI hiển thị nút sửa cho mọi người) |
+| UAT-TR-07 | Hai tab sửa cùng segment | FR-TR-08 | D-PRO, hai tab cùng meeting | 1. Tab A sửa segment 1, lưu. 2. Tab B (chưa tải lại) sửa segment 1, lưu | Tab B nhận thông báo xung đột và tải dữ liệu mới; nội dung của tab A không bị ghi đè âm thầm | M | Y | Ready (cần Playwright hai context; backend và hook đã có test) |
+| UAT-TR-08 | Viewer không thấy nút sửa | FR-TR-02, NFR-SEC-08 | D-VIEWER | Mở meeting của dự án | Không có nút sửa/xóa/đổi tên, không có "Hoàn tác" | M | Y | Ready (đã kiểm tay: viewer dự án không thấy nút Chia Sẻ; `readOnly` truyền theo `my_permission`) |
 | UAT-HIST-01 | Xem lịch sử thay đổi | FR-REV-04 | Sau UAT-TR-02..04 | Bấm biểu tượng "Lịch sử thay đổi" | Ngăn "Lịch Sử Thay Đổi" liệt kê từng thay đổi (Người dùng/Trợ lý, thời điểm); mở rộng thấy trước/sau | M | Y | Ready |
 | UAT-HIST-02 | Hoàn tác | FR-REV-03 | Sau UAT-HIST-01 | Bấm "Hoàn tác" trên thay đổi mới nhất | Văn bản trở lại như cũ; mục hiển thị "Đã hoàn tác"; một mục mới được thêm | M | Y | Ready |
 | UAT-HIST-03 | Hoàn tác bị chặn khi có sửa muộn hơn | FR-REV-03 | Sửa segment 1 hai lần | Hoàn tác lần sửa thứ nhất | Thông báo xung đột tiếng Việt; không thay đổi gì | S | Y | Ready |
@@ -131,10 +131,10 @@
 | UAT-EXP-03 | Xuất JSON/TXT | FR-EXP-01 | D-PRO | Chọn "Dữ liệu JSON (.json)", "Văn bản (.txt)" | JSON hợp lệ; TXT đọc được tiếng Việt (UTF-8) | M | Y | Ready |
 | UAT-EXP-04 | Gói Free bị giới hạn định dạng | FR-EXP-02 | D-FREE | Chọn DOCX | Thông báo cần nâng cấp; TXT/JSON vẫn tải được | M | Y | Ready |
 | UAT-SHR-01 | Tạo link người xem | FR-SHARE-01 | D-PRO | Bấm "Chia Sẻ", chọn quyền xem, bấm "Sao Chép" | Liên kết hiển thị trong "Liên kết chia sẻ"; nút đổi thành "Đã Chép" | M | Y | Ready |
-| UAT-SHR-02 | Mở link ở cửa sổ ẩn danh | FR-SHARE-02, FR-SHARE-03 | Link từ UAT-SHR-01 | Dán link vào cửa sổ ẩn danh | Xem được transcript, tóm tắt, phát audio, xuất TXT/JSON; không có nút sửa | M | Y | Blocked một phần (EV-21: nút sửa vẫn hiện) |
+| UAT-SHR-02 | Mở link ở cửa sổ ẩn danh | FR-SHARE-02, FR-SHARE-03 | Link từ UAT-SHR-01 | Dán link vào cửa sổ ẩn danh | Xem được transcript, tóm tắt, phát audio, xuất TXT/JSON; không có nút sửa | M | Y | Ready (đã kiểm tay: guest không thấy nút Chia Sẻ, không có thao tác sửa) |
 | UAT-SHR-03 | Khách hỏi đáp | FR-AGENT-08 | Link viewer | Hỏi một câu trong tab "Trợ Lý" | Trả lời có trích dẫn; nhờ sửa không tạo đề xuất | M | Y | Ready |
 | UAT-SHR-04 | Link biên tập | FR-SHARE-03 | Link editor | Sửa một segment ở cửa sổ ẩn danh | Lưu được; không thấy nút xóa meeting/chia sẻ | S | Y | Ready |
-| UAT-SHR-05 | Nâng quyền link không ảnh hưởng link cũ | FR-SHARE-01 | Đã gửi link viewer | Creator tạo link editor; mở lại link viewer cũ | Link cũ vẫn chỉ xem | M | Y | Blocked (EV-18) |
+| UAT-SHR-05 | Nâng quyền link không ảnh hưởng link cũ | FR-SHARE-01 | Đã gửi link viewer | Creator tạo link editor; mở lại link viewer cũ | Link cũ vẫn chỉ xem | M | Y | Ready (backend đã tách token theo quyền; ShareDialog có chọn quyền) |
 | UAT-SHR-06 | Link sai | FR-SHARE-02 | — | Sửa vài ký tự token trong URL | Trang báo không tìm thấy/không có quyền; không lộ dữ liệu | M | Y | Ready |
 
 ### 3.8. Gói cước và thanh toán

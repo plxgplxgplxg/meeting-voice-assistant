@@ -38,6 +38,22 @@ class TranscriptionStatus:
     error: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class RagAnswer:
+    """Answer produced from retrieved chunks.
+
+    Attributes:
+        answer: Answer text.
+        citations: Citation dicts, one per excerpt label the model actually cited.
+        grounded: False when the answer cites nothing and is not the standard
+            refusal, so the UI can warn that it is unsupported by the transcript.
+    """
+
+    answer: str
+    citations: list[dict[str, Any]] = field(default_factory=list)
+    grounded: bool = True
+
+
 class AIServiceClient(Protocol):
     """Interface the backend uses to reach the stateless AI service."""
 
@@ -96,7 +112,7 @@ class AIServiceClient(Protocol):
         query: str,
         chunks: list[dict[str, Any]],
         chat_history: list[dict[str, str]],
-    ) -> tuple[str, list[dict[str, Any]]]:
+    ) -> RagAnswer:
         """Answer a question from already-retrieved chunks with citations.
 
         Args:
@@ -105,7 +121,7 @@ class AIServiceClient(Protocol):
             chat_history: Recent conversation turns.
 
         Returns:
-            Tuple of answer text and citation dicts.
+            Answer text, its citations and whether it is grounded in them.
         """
         ...
 
@@ -166,14 +182,18 @@ class HttpAIServiceClient:
         query: str,
         chunks: list[dict[str, Any]],
         chat_history: list[dict[str, str]],
-    ) -> tuple[str, list[dict[str, Any]]]:
+    ) -> RagAnswer:
         data = await self._request(
             "POST",
             "/rag/answer",
             ANSWER_TIMEOUT_SECONDS,
             {"query": query, "chunks": chunks, "chat_history": chat_history},
         )
-        return str(data.get("answer", "")), list(data.get("citations", []))
+        return RagAnswer(
+            answer=str(data.get("answer", "")),
+            citations=list(data.get("citations", [])),
+            grounded=bool(data.get("grounded", True)),
+        )
 
     def _headers(self) -> dict[str, str]:
         headers = {"X-Service-Token": self.service_token}

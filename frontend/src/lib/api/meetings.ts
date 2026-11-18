@@ -88,11 +88,12 @@ export function getAudioStreamUrl(meetingId: string): Promise<AudioStreamUrl> {
 }
 
 /**
- * Create or refresh the share link of a meeting (creator only).
+ * Issue a new share link for a meeting (creator only). Every call creates an
+ * independent link, so a viewer link stays read-only after an editor link is issued.
  *
  * @param meetingId - Meeting identifier.
  * @param permission - Access level granted to link holders.
- * @returns Share token and path.
+ * @returns Share token and path; the token cannot be retrieved again.
  */
 export function createShareLink(
   meetingId: string,

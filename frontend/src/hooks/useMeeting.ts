@@ -6,6 +6,7 @@ import { createShareLink, getMeeting, reprocessMeeting } from "@/lib/api/meeting
 import { MeetingStatus, isProcessingStatus } from "@/lib/meeting-status";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
+import type { SharePermission } from "@/types/api";
 
 export const MEETING_POLL_INTERVAL_MS = 4000;
 
@@ -97,6 +98,6 @@ export function useReprocessMeeting(meetingId: string) {
  */
 export function useCreateShareLink(meetingId: string) {
   return useMutation({
-    mutationFn: () => createShareLink(meetingId, "viewer"),
+    mutationFn: (permission: SharePermission) => createShareLink(meetingId, permission),
   });
 }

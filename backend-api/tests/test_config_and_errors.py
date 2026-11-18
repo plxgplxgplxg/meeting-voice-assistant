@@ -2,14 +2,23 @@ import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
 
-from app.core.config import DEV_AI_SERVICE_TOKEN, DEV_SECRET_KEY, DEV_SEPAY_KEY, Settings
+from app.core.config import (
+    DEV_AI_SERVICE_TOKEN,
+    DEV_SECRET_KEY,
+    DEV_SEPAY_ACCOUNT_NAME,
+    DEV_SEPAY_ACCOUNT_NUMBER,
+    DEV_SEPAY_KEY,
+    Settings,
+)
 
 STRONG = "x" * 40
 
 
-def production(**overrides: str) -> Settings:
-    values = {
+def production(**overrides: object) -> Settings:
+    values: dict[str, object] = {
         "environment": "production",
+        "sepay_account_number": "1234567890123",
+        "sepay_account_name": "CONG TY TNHH MVA",
         "secret_key": STRONG,
         "sepay_webhook_api_key": STRONG,
         "ai_service_token": STRONG,
@@ -38,6 +47,41 @@ def test_production_refuses_default_or_short_secrets(field: str, value: str) -> 
     with pytest.raises(ValidationError) as exc:
         production(**{field: value})
     assert field.upper() in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("sepay_account_number", DEV_SEPAY_ACCOUNT_NUMBER),
+        ("sepay_account_number", "  "),
+        ("sepay_account_name", DEV_SEPAY_ACCOUNT_NAME),
+        ("sepay_account_name", ""),
+    ],
+)
+def test_production_refuses_placeholder_payout_account(field: str, value: str) -> None:
+    """TC-SEC-02, UAT-BIL-03: a forgotten account must not turn into a demo QR code."""
+    with pytest.raises(ValidationError) as exc:
+        production(**{field: value})
+    assert field.upper() in str(exc.value)
+
+
+@pytest.mark.parametrize("flag", ["APP_DEBUG", "SQL_ECHO"])
+def test_production_refuses_debug_and_sql_echo(flag: str) -> None:
+    with pytest.raises(ValidationError):
+        production(**{flag: True})
+
+
+def test_debug_and_sql_echo_are_off_by_default() -> None:
+    settings = Settings(_env_file=None)
+    assert settings.debug is False
+    assert settings.sql_echo is False
+
+
+def test_environment_is_normalized_and_restricted() -> None:
+    assert production(environment=" Production ").is_production
+    assert Settings(_env_file=None, environment="test").environment == "test"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, environment="staging")
 
 
 def test_production_refuses_wildcard_cors() -> None:

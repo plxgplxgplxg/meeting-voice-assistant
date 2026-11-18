@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.clock import utc_now
 from app.core.database import Base
-from app.domain.enums import IndexStatus, MeetingStatus, SharePermission, SummaryStatus
+from app.domain.enums import IndexStatus, MeetingStatus, SummaryStatus
 from app.models.constraints import enum_check
 from app.models.types import UTCDateTime
 
@@ -19,7 +19,6 @@ class MeetingModel(Base):
         enum_check("status", MeetingStatus, "status"),
         enum_check("summary_status", SummaryStatus, "summary_status"),
         enum_check("index_status", IndexStatus, "index_status"),
-        enum_check("share_permission", SharePermission, "share_permission"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -33,12 +32,6 @@ class MeetingModel(Base):
         ForeignKey("users.id", ondelete="SET NULL"),
         index=True,
         nullable=True,
-    )
-    share_token: Mapped[str | None] = mapped_column(
-        String(64), unique=True, index=True, nullable=True
-    )
-    share_permission: Mapped[str] = mapped_column(
-        String(20), default="viewer", nullable=False
     )
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     summary_status: Mapped[str] = mapped_column(String(20), default="none", nullable=False)

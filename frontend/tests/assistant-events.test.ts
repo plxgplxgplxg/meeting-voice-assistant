@@ -87,3 +87,17 @@ test("an unknown tool gets a neutral label", () => {
   const turn = reduceTurn(emptyTurn("q"), { type: "tool_start", data: { name: "brand_new_tool" } });
   assert.equal(turn.tools[0].label, "Đang xử lý");
 });
+
+test("the done event carries the grounded flag into the live turn", () => {
+  const started = emptyTurn("Hạn chót khi nào?");
+  assert.equal(started.grounded, null);
+
+  const ungrounded = reduceTurn(started, {
+    type: "done",
+    data: { message_id: "m1", grounded: false },
+  });
+  assert.equal(ungrounded.grounded, false);
+
+  const unspecified = reduceTurn(started, { type: "done", data: { message_id: "m2" } });
+  assert.equal(unspecified.grounded, null);
+});

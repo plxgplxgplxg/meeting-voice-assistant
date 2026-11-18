@@ -161,6 +161,7 @@ async def test_free_plan_gets_cited_qa_without_agent_tools(
     events = parse_sse(response)
     assert [e for e, _ in events] == ["token", "citation", "done"]
     assert events[0][1]["text"] == "Họp về Gemany [S01]."
+    assert events[-1][1]["grounded"] is True
     assert fake_agent.payloads == [] and len(fake_retriever.searches) == 1
 
 
@@ -180,7 +181,8 @@ async def test_share_link_guests_get_qa_only(
     )
     denied = await client.post(turn_url(meeting.id), json={"message": "hỏi"})
 
-    assert [e for e, _ in parse_sse(ok)] == ["token", "done"]
+    ok_events = parse_sse(ok)
+    assert [e for e, _ in ok_events] == ["token", "done"]
     assert denied.status_code == 403 and fake_agent.payloads == []
 
 

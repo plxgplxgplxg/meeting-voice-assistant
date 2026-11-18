@@ -7,13 +7,13 @@ import { useAgentActions } from "@/hooks/useAgentActions";
 import { useAssistant } from "@/hooks/useAssistant";
 import { useChangeSets } from "@/hooks/useChangeSets";
 import { getErrorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 import { formatDuration } from "@/lib/utils";
 import type { Citation } from "@/types/api";
 import { ProposalCard } from "./ProposalCard";
 
 interface AssistantPaneProps {
   meetingId: string;
+  canUseAgentTools: boolean;
   onSeek: (seconds: number) => void;
 }
 
@@ -21,8 +21,8 @@ interface AppliedChange {
   changeSetId: string;
 }
 
-const SUGGESTIONS = [
-  "Tóm tắt các quyết định quan trọng nhất trong cuộc họp?",
+const QUESTION_SUGGESTIONS = ["Tóm tắt các quyết định quan trọng nhất trong cuộc họp?"];
+const TOOL_SUGGESTIONS = [
   "Đổi tên Speaker 1 thành Linh",
   "Tạo biên bản cuộc họp dạng docx",
 ];
@@ -49,19 +49,29 @@ function CitationChips({ citations, onSeek }: { citations: Citation[]; onSeek: (
   );
 }
 
+function UngroundedNotice({ grounded }: { grounded: boolean | null | undefined }) {
+  if (grounded !== false) return null;
+  return (
+    <p className="mt-2 text-xs font-medium text-amber-700">Câu trả lời không có trích dẫn</p>
+  );
+}
+
 /**
  * Meeting assistant: streamed answers with citations, tool activity, and proposals to approve.
  *
  * The assistant never edits on its own. Proposals appear as cards under the conversation;
  * approving one applies it and shows an undo toast.
  *
- * @param props - Meeting identifier and the callback that seeks the audio.
+ * @param props - Meeting identifier, whether the caller's plan includes the assistant's
+ *   tools, and the callback that seeks the audio.
  * @returns The assistant pane.
  */
-export function AssistantPane({ meetingId, onSeek }: AssistantPaneProps) {
-  const { user } = useAuth();
+export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: AssistantPaneProps) {
   const assistant = useAssistant(meetingId);
-  const actions = useAgentActions(meetingId, user !== null);
+  const actions = useAgentActions(meetingId, canUseAgentTools);
+  const suggestions = canUseAgentTools
+    ? [...QUESTION_SUGGESTIONS, ...TOOL_SUGGESTIONS]
+    : QUESTION_SUGGESTIONS;
   const history = useChangeSets(meetingId, false);
   const [question, setQuestion] = useState("");
   const [applied, setApplied] = useState<AppliedChange | null>(null);
@@ -136,10 +146,12 @@ export function AssistantPane({ meetingId, onSeek }: AssistantPaneProps) {
           <div className="py-6 space-y-4">
             <div className="text-center">
               <Sparkles className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">Hỏi hoặc nhờ chỉnh sửa</p>
+              <p className="text-sm font-semibold text-slate-800">
+                {canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp"}
+              </p>
             </div>
             <div className="space-y-1.5 pt-2">
-              {SUGGESTIONS.map((suggestion) => (
+              {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   onClick={() => send(suggestion)}
@@ -175,6 +187,9 @@ export function AssistantPane({ meetingId, onSeek }: AssistantPaneProps) {
               >
                 <div className="whitespace-pre-wrap">{message.content}</div>
                 <CitationChips citations={message.citations} onSeek={onSeek} />
+                {message.role === "assistant" && message.status !== "error" && (
+                  <UngroundedNotice grounded={message.grounded} />
+                )}
               </div>
               {message.role === "user" && (
                 <div className="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -226,6 +241,7 @@ export function AssistantPane({ meetingId, onSeek }: AssistantPaneProps) {
                   >
                     <div className="whitespace-pre-wrap">{liveTurn.error ?? liveTurn.text}</div>
                     {!liveTurn.error && <CitationChips citations={liveTurn.citations} onSeek={onSeek} />}
+                    {!liveTurn.error && <UngroundedNotice grounded={liveTurn.grounded} />}
                     {liveTurn.error && (
                       <button
                         onClick={assistant.dismissError}
@@ -274,7 +290,7 @@ export function AssistantPane({ meetingId, onSeek }: AssistantPaneProps) {
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Hỏi hoặc nhờ chỉnh sửa"
+          placeholder={canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp"}
           className="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:bg-white transition"
         />
         <button

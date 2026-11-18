@@ -8,7 +8,8 @@ import { changePassword, updateProfile } from "@/lib/api/users";
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
-  const [fullName, setFullName] = useState(user?.full_name || "");
+  const [draftName, setFullName] = useState<string | null>(null);
+  const fullName = draftName ?? user?.full_name ?? "";
   const [profileMsg, setProfileMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
 
@@ -16,12 +17,6 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [passwordMsg, setPasswordMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
-
-  React.useEffect(() => {
-    if (user?.full_name) {
-      setFullName(user.full_name);
-    }
-  }, [user]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();

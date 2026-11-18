@@ -2,13 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn, Mail, Lock, AlertCircle } from "lucide-react";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { safeNextPath } from "@/lib/auth-redirect";
 
 export default function LoginPage() {
   const router = useRouter();
+  const next = useSearchParams().get("next");
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +24,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push("/");
+      router.push(safeNextPath(next));
     } catch (error: unknown) {
       setError(getErrorMessage(error, "Email hoặc mật khẩu không chính xác."));
     } finally {
@@ -101,7 +103,7 @@ export default function LoginPage() {
         <div className="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-600">
           Chưa có tài khoản?{" "}
           <Link
-            href="/register"
+            href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
             className="font-semibold text-emerald-600 hover:text-emerald-700 transition"
           >
             Đăng ký tài khoản mới

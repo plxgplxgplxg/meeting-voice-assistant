@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import { setShareToken } from "@/lib/api";
 
 const ShareTokenContext = createContext<string | null>(null);
@@ -13,25 +13,22 @@ interface ShareTokenProviderProps {
 /**
  * Scope a meeting view to a share-link token.
  *
- * The token is registered with the API client before any child mounts, so the
- * first request of every child query already carries it. Children render only
- * once the client holds the matching token.
+ * The token is registered with the API client while rendering, which runs before
+ * any child effect, so the first request of every child query already carries it.
+ * Registering is an idempotent assignment derived from props. The effect repeats it so
+ * a Strict Mode remount, which cleans up without re-rendering, keeps the token, and
+ * clears it when the provider unmounts.
  *
  * @param props - Token from the URL (null for signed-in access) and children.
- * @returns The children wrapped in the token context, or null while syncing.
+ * @returns The children wrapped in the token context.
  */
 export function ShareTokenProvider({ token, children }: ShareTokenProviderProps) {
-  const [syncedToken, setSyncedToken] = useState<string | null | undefined>(
-    undefined
-  );
+  setShareToken(token);
 
   useEffect(() => {
     setShareToken(token);
-    setSyncedToken(token);
     return () => setShareToken(null);
   }, [token]);
-
-  if (syncedToken !== token) return null;
 
   return (
     <ShareTokenContext.Provider value={token}>

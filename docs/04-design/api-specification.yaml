@@ -380,6 +380,14 @@ components:
     BulkRenameSpeakerRequest:
       description: Schema for updating a speaker's name across all segments in a meeting.
       properties:
+        expected_revision:
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          description: Transcript revision the edit is based on. A stale value is rejected with 409 TRANSCRIPT_REVISION_CONFLICT;
+            omit it to edit regardless of concurrent changes.
+          title: Expected Revision
         new_speaker_label:
           maxLength: 100
           minLength: 1
@@ -552,6 +560,13 @@ components:
           format: date-time
           title: Created At
           type: string
+        grounded:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          description: False when an assistant answer cites no transcript excerpt and is not the standard
+            refusal; null when not applicable (user, error and agent messages).
+          title: Grounded
         id:
           format: uuid
           title: Id
@@ -719,6 +734,14 @@ components:
     DeleteSegmentsRequest:
       description: Schema for deleting multiple transcript segments.
       properties:
+        expected_revision:
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          description: Transcript revision the edit is based on. A stale value is rejected with 409 TRANSCRIPT_REVISION_CONFLICT;
+            omit it to edit regardless of concurrent changes.
+          title: Expected Revision
         segment_ids:
           items:
             format: uuid
@@ -729,6 +752,20 @@ components:
       required:
       - segment_ids
       title: DeleteSegmentsRequest
+      type: object
+    DeleteSegmentsResponse:
+      description: Outcome of deleting segments.
+      properties:
+        deleted_segments:
+          title: Deleted Segments
+          type: integer
+        transcript_revision:
+          title: Transcript Revision
+          type: integer
+      required:
+      - deleted_segments
+      - transcript_revision
+      title: DeleteSegmentsResponse
       type: object
     HTTPValidationError:
       properties:
@@ -751,9 +788,17 @@ components:
       - title
       title: MeetingCreate
       type: object
-    MeetingResponse:
-      description: Schema representing meeting session details.
+    MeetingDetailResponse:
+      description: 'Meeting plus what the requesting actor may do with it.
+
+
+        The UI must derive every edit, delete, share and assistant control from these two
+
+        fields instead of guessing from whether the user is signed in.'
       properties:
+        can_use_agent_tools:
+          title: Can Use Agent Tools
+          type: boolean
         created_at:
           format: date-time
           title: Created At
@@ -793,15 +838,13 @@ components:
           default: false
           title: Is Demo
           type: boolean
-        share_permission:
-          default: viewer
-          title: Share Permission
+        my_permission:
+          enum:
+          - view
+          - edit
+          - manage
+          title: My Permission
           type: string
-        share_token:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Share Token
         status:
           title: Status
           type: string
@@ -829,11 +872,26 @@ components:
       - duration_seconds
       - created_at
       - updated_at
-      title: MeetingResponse
+      - my_permission
+      - can_use_agent_tools
+      title: MeetingDetailResponse
       type: object
     MeetingShareLinkResponse:
-      description: Schema returning a public or restricted shareable link.
+      description: 'Schema returning a freshly created share link.
+
+
+        The plain token is only available in this response; the server keeps its hash.'
       properties:
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          format: uuid
+          title: Id
+          type: string
         meeting_id:
           format: uuid
           title: Meeting Id
@@ -848,6 +906,7 @@ components:
           title: Share Url
           type: string
       required:
+      - id
       - meeting_id
       - share_token
       - share_url
@@ -1200,6 +1259,24 @@ components:
       - new_label
       title: RenameSpeaker
       type: object
+    RenameSpeakerResponse:
+      description: Outcome of renaming a speaker across the transcript.
+      properties:
+        affected_segments:
+          title: Affected Segments
+          type: integer
+        new_speaker_label:
+          title: New Speaker Label
+          type: string
+        transcript_revision:
+          title: Transcript Revision
+          type: integer
+      required:
+      - affected_segments
+      - new_speaker_label
+      - transcript_revision
+      title: RenameSpeakerResponse
+      type: object
     ReplaceText:
       description: 'Find and replace text across all segments or a chosen subset.
 
@@ -1280,6 +1357,38 @@ components:
       - op
       - segment_id
       title: SegmentDiffResponse
+      type: object
+    ShareLinkInfo:
+      description: Schema describing an issued share link without its secret.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        expires_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Expires At
+        id:
+          format: uuid
+          title: Id
+          type: string
+        permission:
+          title: Permission
+          type: string
+        revoked_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Revoked At
+      required:
+      - id
+      - permission
+      - created_at
+      title: ShareLinkInfo
       type: object
     SplitSegment:
       description: Split one segment into two at a character offset and a time.
@@ -1473,6 +1582,14 @@ components:
             type: string
           - type: 'null'
           title: Content
+        expected_revision:
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          description: Transcript revision the edit is based on. A stale value is rejected with 409 TRANSCRIPT_REVISION_CONFLICT;
+            omit it to edit regardless of concurrent changes.
+          title: Expected Revision
         speaker_label:
           anyOf:
           - maxLength: 100
@@ -1481,6 +1598,55 @@ components:
           - type: 'null'
           title: Speaker Label
       title: TranscriptSegmentUpdate
+      type: object
+    TranscriptSegmentUpdateResponse:
+      description: Updated segment plus the transcript revision after the edit.
+      properties:
+        content:
+          title: Content
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        end_time:
+          title: End Time
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        sequence_order:
+          title: Sequence Order
+          type: integer
+        speaker_label:
+          title: Speaker Label
+          type: string
+        start_time:
+          title: Start Time
+          type: number
+        transcript_revision:
+          title: Transcript Revision
+          type: integer
+        version:
+          default: 1
+          title: Version
+          type: integer
+      required:
+      - id
+      - meeting_id
+      - speaker_label
+      - start_time
+      - end_time
+      - content
+      - sequence_order
+      - created_at
+      - transcript_revision
+      title: TranscriptSegmentUpdateResponse
       type: object
     TurnRequest:
       description: A message to the meeting assistant.
@@ -2124,13 +2290,21 @@ paths:
           - type: string
           - type: 'null'
           title: Status
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
       responses:
         '200':
           content:
             application/json:
               schema:
                 items:
-                  $ref: '#/components/schemas/MeetingResponse'
+                  $ref: '#/components/schemas/MeetingDetailResponse'
                 title: Response List Meetings Api V1 Meetings Get
                 type: array
           description: Successful Response
@@ -2148,6 +2322,15 @@ paths:
     post:
       description: Create a new meeting owned by the authenticated user.
       operationId: create_meeting_api_v1_meetings_post
+      parameters:
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
       requestBody:
         content:
           application/json:
@@ -2159,7 +2342,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeetingResponse'
+                $ref: '#/components/schemas/MeetingDetailResponse'
           description: Successful Response
         '422':
           content:
@@ -2207,7 +2390,7 @@ paths:
       tags:
       - Meetings
     get:
-      description: Retrieve meeting details (requires view access or a share token).
+      description: Retrieve meeting details and the caller's permission (view access or a share token).
       operationId: get_meeting_api_v1_meetings__meeting_id__get
       parameters:
       - in: path
@@ -2230,7 +2413,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeetingResponse'
+                $ref: '#/components/schemas/MeetingDetailResponse'
           description: Successful Response
         '422':
           content:
@@ -2273,7 +2456,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeetingResponse'
+                $ref: '#/components/schemas/MeetingDetailResponse'
           description: Successful Response
         '422':
           content:
@@ -3132,7 +3315,12 @@ paths:
       - Audio
   /api/v1/meetings/{meeting_id}/share:
     post:
-      description: Create or update the share link of a meeting (creator only).
+      description: 'Issue a new share link with its own token (creator only).
+
+
+        Each call creates an independent link, so issuing an editor link never widens
+
+        viewer links created earlier. The token is only returned here.'
       operationId: create_share_link_api_v1_meetings__meeting_id__share_post
       parameters:
       - in: path
@@ -3150,6 +3338,16 @@ paths:
           pattern: ^(viewer|editor)$
           title: Permission
           type: string
+      - in: query
+        name: expires_in_days
+        required: false
+        schema:
+          anyOf:
+          - maximum: 365
+            minimum: 1
+            type: integer
+          - type: 'null'
+          title: Expires In Days
       - in: query
         name: share
         required: false
@@ -3174,6 +3372,88 @@ paths:
       security:
       - HTTPBearer: []
       summary: Create Share Link
+      tags:
+      - Meetings
+  /api/v1/meetings/{meeting_id}/share-links:
+    get:
+      description: List the share links issued for a meeting, without their tokens (creator only).
+      operationId: list_share_links_api_v1_meetings__meeting_id__share_links_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ShareLinkInfo'
+                title: Response List Share Links Api V1 Meetings  Meeting Id  Share Links Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Share Links
+      tags:
+      - Meetings
+  /api/v1/meetings/{meeting_id}/share-links/{link_id}:
+    delete:
+      description: Revoke a share link so its token stops working (creator only).
+      operationId: revoke_share_link_api_v1_meetings__meeting_id__share_links__link_id__delete
+      parameters:
+      - in: path
+        name: link_id
+        required: true
+        schema:
+          format: uuid
+          title: Link Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Revoke Share Link
       tags:
       - Meetings
   /api/v1/meetings/{meeting_id}/summary:
@@ -3461,11 +3741,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: integer
-                title: Response Delete Segments Api V1 Meetings  Meeting Id  Transcript Delete Segments
-                  Post
-                type: object
+                $ref: '#/components/schemas/DeleteSegmentsResponse'
           description: Successful Response
         '422':
           content:
@@ -3597,13 +3873,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  anyOf:
-                  - type: integer
-                  - type: string
-                title: Response Bulk Rename Speaker Api V1 Meetings  Meeting Id  Transcript Rename Speaker
-                  Post
-                type: object
+                $ref: '#/components/schemas/RenameSpeakerResponse'
           description: Successful Response
         '422':
           content:
@@ -3654,7 +3924,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TranscriptSegmentResponse'
+                $ref: '#/components/schemas/TranscriptSegmentUpdateResponse'
           description: Successful Response
         '422':
           content:
@@ -4242,7 +4512,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TranscriptSegmentResponse'
+                $ref: '#/components/schemas/TranscriptSegmentUpdateResponse'
           description: Successful Response
         '422':
           content:
@@ -4329,10 +4599,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: integer
-                title: Response Delete Segments Api V1 Transcripts  Meeting Id  Delete Segments Post
-                type: object
+                $ref: '#/components/schemas/DeleteSegmentsResponse'
           description: Successful Response
         '422':
           content:
@@ -4377,12 +4644,7 @@ paths:
           content:
             application/json:
               schema:
-                additionalProperties:
-                  anyOf:
-                  - type: integer
-                  - type: string
-                title: Response Bulk Rename Speaker Api V1 Transcripts  Meeting Id  Rename Speaker Post
-                type: object
+                $ref: '#/components/schemas/RenameSpeakerResponse'
           description: Successful Response
         '422':
           content:

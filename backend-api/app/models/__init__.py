@@ -17,6 +17,7 @@ from app.models.outbox import OutboxEventModel
 from app.models.processing_job import ProcessingJobModel
 from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
 from app.models.refresh_token import RefreshTokenModel
+from app.models.share_link import MeetingShareLinkModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
 from app.models.transcript_chunk import TranscriptChunkModel
@@ -38,6 +39,7 @@ __all__ = [
     "PaymentOrderModel",
     "SepayWebhookEventModel",
     "MeetingModel",
+    "MeetingShareLinkModel",
     "TranscriptSegmentModel",
     "SummaryModel",
     "ActionItemModel",

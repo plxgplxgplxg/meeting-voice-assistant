@@ -26,4 +26,11 @@ class ChatMessageResponse(BaseModel):
     citations: list[dict[str, Any]]
     tool_calls: list[dict[str, Any]] = []
     status: str = "ok"
+    grounded: bool | None = Field(
+        default=None,
+        description=(
+            "False when an assistant answer cites no transcript excerpt and is not the standard "
+            "refusal; null when not applicable (user, error and agent messages)."
+        ),
+    )
     created_at: datetime

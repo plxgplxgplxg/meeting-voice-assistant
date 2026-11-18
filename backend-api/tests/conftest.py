@@ -27,12 +27,14 @@ from app.api.deps import (
     get_retriever,
     get_storage_service,
 )
-from app.clients.ai_service_client import TranscriptionStatus
+from app.clients.ai_service_client import RagAnswer, TranscriptionStatus
 from app.core.config import settings
 from app.core.database import Base, get_db_session
 from app.core.errors import AIUnavailableError, ValidationFailedError
+from app.core.security import hash_share_token
 from app.main import app as fastapi_app
 from app.models.meeting import MeetingModel
+from app.models.share_link import MeetingShareLinkModel
 from app.services.audio_probe import AudioMetadata
 from app.services.billing.plan_service import PlanService
 from app.services.retrieval_service import RetrievedChunk
@@ -68,6 +70,7 @@ class FakeAIClient:
     is_demo: bool = False
     summary: dict[str, Any] = field(default_factory=dict)
     answer: tuple[str, list[dict[str, Any]]] = ("", [])
+    grounded: bool = True
     submit_error: AIUnavailableError | None = None
     poll_error: AIUnavailableError | None = None
     transcription_error: str | None = None
@@ -115,11 +118,12 @@ class FakeAIClient:
         query: str,
         chunks: list[dict[str, Any]],
         chat_history: list[dict[str, str]],
-    ) -> tuple[str, list[dict[str, Any]]]:
+    ) -> RagAnswer:
         self.queries.append({"query": query, "chunks": chunks})
         if self.query_error:
             raise self.query_error
-        return self.answer
+        answer, citations = self.answer
+        return RagAnswer(answer=answer, citations=citations, grounded=self.grounded)
 
 
 @dataclass
@@ -370,13 +374,21 @@ def make_meeting(db_session: AsyncSession) -> MakeMeeting:
             title=title,
             status=status,
             created_by=owner_id,
-            share_token=share_token,
-            share_permission=share_permission,
             summary_status="ready" if is_ready else "none",
             index_status="ready" if is_ready else "none",
         )
         db_session.add(meeting)
         await db_session.flush()
+        if share_token:
+            db_session.add(
+                MeetingShareLinkModel(
+                    meeting_id=meeting.id,
+                    token_hash=hash_share_token(share_token),
+                    permission=share_permission,
+                    created_by=owner_id,
+                )
+            )
+            await db_session.flush()
         return meeting
 
     return _make

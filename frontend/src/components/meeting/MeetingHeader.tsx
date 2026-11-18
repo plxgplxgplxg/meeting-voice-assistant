@@ -8,7 +8,7 @@ import { useTranscript } from "@/hooks/useTranscript";
 import { getErrorMessage } from "@/lib/api";
 import { statusBadgeClasses, statusLabel } from "@/lib/meeting-status";
 import { buildShareUrl } from "@/lib/share-token";
-import type { Meeting } from "@/types/api";
+import type { Meeting, SharePermission } from "@/types/api";
 import { ExportDropdown } from "./ExportDropdown";
 import { ShareDialog } from "./ShareDialog";
 
@@ -26,14 +26,20 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
   const transcript = useTranscript(meeting.id);
   const createShare = useCreateShareLink(meeting.id);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [sharePermission, setSharePermission] = useState<SharePermission>("viewer");
 
   const shareUrl = createShare.data
     ? buildShareUrl(meeting.id, createShare.data.share_token)
     : null;
 
   const handleOpenShare = (): void => {
+    createShare.reset();
     setIsShareOpen(true);
-    createShare.mutate();
+  };
+
+  const handleChangePermission = (permission: SharePermission): void => {
+    createShare.reset();
+    setSharePermission(permission);
   };
 
   return (
@@ -74,13 +80,15 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={handleOpenShare}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition shadow-sm"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>Chia Sẻ</span>
-          </button>
+          {meeting.my_permission === "manage" && (
+            <button
+              onClick={handleOpenShare}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition shadow-sm"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Chia Sẻ</span>
+            </button>
+          )}
 
           <ExportDropdown meetingId={meeting.id} meetingTitle={meeting.title} />
         </div>
@@ -88,6 +96,8 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
 
       <ShareDialog
         isOpen={isShareOpen}
+        permission={sharePermission}
+        onPermissionChange={handleChangePermission}
         shareUrl={shareUrl}
         isLoading={createShare.isPending}
         errorMessage={
@@ -95,7 +105,7 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
             ? getErrorMessage(createShare.error, "Không thể tạo liên kết chia sẻ.")
             : null
         }
-        onRetry={() => createShare.mutate()}
+        onGenerate={() => createShare.mutate(sharePermission)}
         onClose={() => setIsShareOpen(false)}
       />
     </>

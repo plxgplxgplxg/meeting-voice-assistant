@@ -35,6 +35,10 @@ class RAGAnswerResponse(BaseModel):
 
     answer: str
     citations: list[CitationItem] = Field(default_factory=list)
+    grounded: bool = Field(
+        default=True,
+        description="False when the answer has no citation and is not the standard refusal",
+    )
 
 
 class SummarizeRequest(BaseModel):
@@ -75,6 +79,7 @@ async def answer_question(
             )
             for c in result.get("citations", [])
         ],
+        grounded=bool(result.get("grounded", True)),
     )
 
 

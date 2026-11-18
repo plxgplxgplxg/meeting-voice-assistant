@@ -99,6 +99,15 @@ export function storeTokens(tokens: TokenPair): void {
   localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
 }
 
+/**
+ * Tell whether this browser holds an access token from a previous sign-in.
+ *
+ * @returns True when a token is stored; it may still be expired or revoked.
+ */
+export function hasStoredSession(): boolean {
+  return typeof window !== "undefined" && localStorage.getItem(ACCESS_TOKEN_KEY) !== null;
+}
+
 /** Remove stored tokens. */
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);

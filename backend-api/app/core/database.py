@@ -29,7 +29,7 @@ class Base(DeclarativeBase):
 
 engine: AsyncEngine = create_async_engine(
     settings.database_url,
-    echo=settings.debug,
+    echo=settings.sql_echo,
     pool_pre_ping=True,
 )
 

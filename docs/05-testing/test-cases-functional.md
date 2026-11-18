@@ -69,6 +69,7 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 | TC-AUTH-11 | Lấy hồ sơ | FR-AUTH-04 | Đăng nhập U-FREE | `GET /auth/me` | 200, email đúng; không có `hashed_password` | P1 | EP | BE: test_auth::test_auth_register_and_login_flow |
 | TC-AUTH-12 | Không có token | FR-AUTH-04 | — | `GET /auth/me` không header | 401 | P1 | EP | TODO |
 | TC-AUTH-13 | Access token hết hạn | FR-AUTH-04 | Token `exp` đã qua | `GET /auth/me` | 401 `INVALID_TOKEN` | P2 | BVA | TODO |
+| TC-AUTH-14 | Token giả hoặc thiếu claim bị từ chối | FR-AUTH-07, NFR-SEC-10 | — | Token sai khóa, hết hạn, `alg=none`, thiếu `exp`/`sub`/`type`, thuật toán khác HS256, audience `agent` dùng như access; token agent sai `aud` hoặc `type` | 401 `INVALID_TOKEN`, message chung | P1 | SEC | BE: test_tokens::test_invalid_tokens_are_rejected_without_leaking_the_parser_error, test_agent_tokens_need_the_agent_audience_and_type |
 | TC-USER-01 | Cập nhật họ tên | FR-USER-01 | U-FREE | `PATCH /users/me {full_name:"Trần B"}` | 200, `full_name` mới | P2 | EP | TODO |
 | TC-USER-02 | Cập nhật avatar biên | FR-USER-01 | U-FREE | `avatar_url` dài 2048 và 2049 | 200 / 422 | P3 | BVA | TODO |
 | TC-USER-03 | Đổi mật khẩu đúng | FR-USER-02 | U-FREE có token T1 | `POST /users/me/change-password` đúng mật khẩu cũ | 200, trả token mới T2; T1 và refresh cũ trả 401 | P1 | ST | BE: test_tokens::test_password_change_invalidates_old_tokens_and_returns_new_ones |
@@ -160,7 +161,7 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 | TC-TR-13 | Giới hạn 200 thao tác | FR-TR-07 | M-READY | 200 và 201 thao tác | 200: chấp nhận; 201: 422 | P2 | BVA | TODO |
 | TC-TR-14 | Sửa xong summary/index stale và một job reindex trễ | FR-TR-06 | M-READY | Sửa 3 lần liên tiếp | `summary_status=stale`, `index_status=stale`; đúng một job `index` cho revision cuối | P1 | EP | BE: test_transcript_editor::test_edit_marks_summary_and_index_stale_and_queues_one_delayed_reindex |
 | TC-TR-15 | Viewer không sửa được | FR-TR-02, NFR-SEC-08 | Viewer dự án, T-SHARE-V | Gọi mọi route ghi transcript | 403 | P1 | SEC | BE: test_transcript_editor::test_viewers_cannot_edit_preview_or_revert, test_transcript_api::test_viewers_can_read_history_but_cannot_edit_or_revert |
-| TC-TR-16 | Route đơn lẻ nhận `expected_revision` | FR-TR-08 | M-READY revision 1 | `PATCH .../segments/{id}` với `expected_revision=0` | 409 `TRANSCRIPT_REVISION_CONFLICT` | P1 | ST | TODO (cần sửa EV-07) |
+| TC-TR-16 | Route đơn lẻ nhận `expected_revision` | FR-TR-08 | M-READY revision 1 | `PATCH .../segments/{id}` với `expected_revision=0` | 409 `TRANSCRIPT_REVISION_CONFLICT`; revision đúng thì 200 kèm `transcript_revision` mới; cùng quy tắc cho `rename-speaker`, `delete-segments` | P1 | ST | BE: test_transcript_api::test_single_edits_report_the_new_revision_and_reject_a_stale_one, test_rename_and_delete_honour_expected_revision, test_a_no_op_edit_still_reports_the_current_revision; FE: transcript-revision.test.ts |
 | TC-REV-01 | Change set ghi trước/sau, actor, version | FR-REV-01 | M-READY | Apply một thao tác | Change set có before/after từng segment, actor `user` | P1 | EP | BE: test_transcript_editor::test_apply_records_history_versions_and_actor |
 | TC-REV-02 | Revision cũ bị từ chối | FR-REV-02 | Revision hiện tại 2 | `operations` với `expected_revision=1` | 409 `TRANSCRIPT_REVISION_CONFLICT`; không thay đổi | P1 | ST | BE: test_transcript_editor::test_stale_expected_revision_is_a_conflict_and_changes_nothing, test_transcript_api::test_stale_revision_returns_409_and_invalid_operations_422 |
 | TC-REV-03 | Agent bắt buộc base revision | FR-REV-02 | Actor agent | Apply không có `expected_revision` | 422 `EXPECTED_REVISION_REQUIRED` | P1 | SEC | BE: test_transcript_editor::test_agent_edits_must_state_their_base_revision |
@@ -196,7 +197,7 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 | TC-RAG-05 | Giới hạn câu hỏi gói Free | FR-RAG-06 | U-FREE đã hỏi 20 câu trong kỳ | Hỏi câu 21 | 402 `RAG_QUESTION_LIMIT`; Pro không bị giới hạn | P1 | BVA | BE: test_assistant_turns::test_free_plan_has_a_monthly_question_limit_and_pro_does_not |
 | TC-RAG-06 | Payload tới AI giới hạn theo k | FR-RAG-03 | Meeting 2.000 segment | Hỏi | AI nhận đúng 5 đoạn, không nhận toàn transcript | P1 | EP | BE: test_retrieval::test_search_payload_to_the_ai_service_is_bounded_by_k_not_transcript_length |
 | TC-RAG-07 | Không có ngữ cảnh | FR-RAG-03 | Truy hồi rỗng | `POST /rag/answer` với 0 đoạn | Câu "Tôi không tìm thấy…", 0 citation | P1 | EP | AI: test_rag_generator::test_answer_query_without_context_says_nothing_was_found |
-| TC-RAG-08 | Không có nhãn thì không có citation | FR-RAG-07 | LLM trả lời không chứa `[S#]` | `POST /rag/answer` | `citations=[]` (hoặc câu trả lời bị đánh dấu không có căn cứ) | P1 | EG | TODO (đang thất bại: EV-01) |
+| TC-RAG-08 | Không có nhãn thì không có citation | FR-RAG-07 | LLM trả lời không chứa `[S#]` | `POST /rag/answer` | `citations=[]` (hoặc câu trả lời bị đánh dấu không có căn cứ) | P1 | EG | AI: test_rag_generator::test_answer_without_citation_tags_has_no_citations_and_is_flagged_ungrounded, test_answer_that_only_mentions_the_refusal_phrase_is_still_ungrounded; BE: test_chat::test_ungrounded_answer_is_flagged_and_the_flag_is_persisted |
 | TC-RAG-09 | Câu hỏi quá dài | FR-RAG-03 | — | `query` 10.000 ký tự | 422 (cần thêm `max_length`) | P2 | BVA | TODO |
 
 ## 10. Xuất biên bản và tài liệu sinh ra
@@ -218,13 +219,16 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 
 | ID | Tiêu đề | Yêu cầu | Tiền điều kiện | Bước / Dữ liệu | Kết quả mong đợi | Mức | Kỹ thuật | Tự động hóa |
 |---|---|---|---|---|---|---|---|---|
-| TC-SHR-01 | Creator tạo link | FR-SHARE-01 | M-READY | `POST .../share?permission=viewer` | 200; `share_token`, `share_url` | P1 | EP | TODO |
+| TC-SHR-01 | Creator tạo link | FR-SHARE-01 | M-READY | `POST .../share?permission=viewer` | 200; `share_token`, `share_url`, `id`; token chỉ trả ở lần tạo | P1 | EP | BE: test_share_links::test_creator_issues_a_link_with_token_and_url |
 | TC-SHR-02 | Không phải creator | FR-SHARE-01 | Editor dự án | Tạo link | 403 | P1 | SEC | BE: test_authorization::test_route_authorization_matrix |
-| TC-SHR-03 | Permission lạ | FR-SHARE-01 | M-READY | `permission=owner` | 422 | P3 | EP | TODO |
+| TC-SHR-03 | Permission lạ | FR-SHARE-01 | M-READY | `permission=owner` | 422 | P3 | EP | BE: test_share_links::test_unknown_permission_is_rejected |
 | TC-SHR-04 | Token sai | FR-SHARE-02 | — | `GET /meetings/{id}?share=wrong` | 404/403; so sánh hằng thời gian | P1 | SEC | BE: test_authorization::test_share_token_comparison_rejects_wrong_token |
 | TC-SHR-05 | Ma trận quyền token | FR-SHARE-03 | T-SHARE-V, T-SHARE-E | Mọi route con | Viewer: chỉ đọc; Editor: đọc + sửa transcript/action item, không upload, không MANAGE, không công cụ agent | P1 | DT | BE: test_authorization::test_route_authorization_matrix, test_assistant_turns::test_share_link_guests_get_qa_only |
-| TC-SHR-06 | Nâng quyền link không ảnh hưởng link cũ | FR-SHARE-01, NFR-SEC-08 | Đã phát T-SHARE-V | Creator tạo lại link với `permission=editor` | Link viewer cũ vẫn chỉ đọc (token riêng theo quyền) | P1 | SEC | TODO (đang thất bại: EV-18) |
+| TC-SHR-06 | Nâng quyền link không ảnh hưởng link cũ | FR-SHARE-01, NFR-SEC-08 | Đã phát T-SHARE-V | Creator tạo lại link với `permission=editor` | Link viewer cũ vẫn chỉ đọc (token riêng theo quyền) | P1 | SEC | BE: test_share_links::test_issuing_an_editor_link_does_not_upgrade_existing_viewer_links |
 | TC-SHR-07 | Không có share token trên URL API | FR-SHARE-05 | Guest mở link | Quan sát request API và access log | Token gửi qua header, không có `share=` trong log | P2 | SEC | TODO (EV-05) |
+| TC-SHR-08 | Link hết hạn | FR-SHARE-04 | Link tạo với `expires_in_days=7` | Quá hạn rồi `GET .../meetings/{id}?share=`; thử `expires_in_days=0` và `366` | Link quá hạn trả 403; giá trị ngoài 1–365 trả 422 | P2 | BVA | BE: test_share_links::test_expired_links_stop_working, test_expiry_outside_the_allowed_range_is_rejected |
+| TC-SHR-09 | Thu hồi từng link | FR-SHARE-04 | Hai link viewer | `DELETE .../share-links/{id}` một link, lặp lại, rồi dùng id lạ và id của meeting khác | 204 (lặp lại vẫn 204); link bị thu hồi trả 403, link còn lại vẫn đọc được; id lạ hoặc của meeting khác trả 404 `SHARE_LINK_NOT_FOUND` | P1 | SEC | BE: test_share_links::test_revoking_one_link_leaves_the_others_working, test_revoking_an_unknown_or_foreign_link_is_not_found |
+| TC-SHR-10 | Chỉ lưu hash, không lộ token | FR-SHARE-01, FR-SHARE-04 | Đã phát link | Đọc bảng `meeting_share_links`, `GET .../share-links`, `GET /meetings/{id}`; người lạ gọi list/revoke; token của meeting A dùng cho meeting B | `token_hash` là SHA-256; không response nào chứa token ngoài lần tạo; chỉ creator list/revoke (403 cho người khác); token A không mở meeting B | P1 | SEC | BE: test_share_links::test_only_the_token_hash_is_stored, test_listing_shows_links_without_their_tokens, test_only_the_creator_manages_links, test_meeting_payload_never_exposes_share_secrets, test_a_token_only_opens_the_meeting_it_was_issued_for |
 
 ## 12. Gói cước và thanh toán
 
@@ -255,6 +259,8 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 | TC-ACL-02 | Meeting cũ không creator | NFR-SEC-08 | `creator_id=NULL` | Thao tác MANAGE | Không ai có MANAGE | P2 | EG | BE: test_authorization::test_legacy_meeting_without_creator_can_never_be_managed |
 | TC-ACL-03 | Route cũ kiểm meeting sở hữu | FR-OPS-04 | Segment thuộc M-READY | U-OTHER gọi `PATCH /transcripts/segments/{id}` | 404/403 | P1 | SEC | BE: test_authorization::test_legacy_segment_route_checks_the_owning_meeting |
 | TC-ACL-04 | Không IDOR qua id con | NFR-SEC-08 | Segment/action item/artifact/change set của meeting A | Gọi qua đường dẫn của meeting B mà người dùng có quyền | 404 | P1 | SEC | TODO (bổ sung cho action item, change set) |
+| TC-ACL-05 | Meeting báo quyền của người gọi | FR-MTG-03, NFR-SEC-08 | Creator, editor dự án, viewer dự án, guest viewer, guest editor | `GET /meetings/{id}` | `my_permission` lần lượt `manage`, `edit`, `view`, `view`, `edit`; `can_use_agent_tools=false` | P1 | DT | BE: test_authorization::test_meeting_reports_the_callers_permission |
+| TC-ACL-06 | Danh sách meeting báo quyền từng meeting; công cụ agent theo gói | FR-MTG-01, FR-MTG-03 | Creator và thành viên viewer; U-FREE và U-PRO | `GET /meetings`; `GET /meetings/{id}` | Mỗi meeting có `my_permission` riêng; Pro có `can_use_agent_tools=true`, Free `false` | P1 | EP | BE: test_authorization::test_meeting_list_reports_permission_per_meeting, test_agent_tool_capability_follows_the_plan |
 
 ## 14. Vận hành và giao diện lập trình
 
@@ -278,11 +284,11 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 | ID | Tiêu đề | Yêu cầu | Bước / Dữ liệu | Kết quả mong đợi | Mức | Tự động hóa |
 |---|---|---|---|---|---|---|
 | TC-SEC-01 | Validator production | NFR-SEC-06 | Khởi động với `SECRET_KEY` mặc định, ngắn 31 ký tự, CORS `*` | Từ chối khởi động; secret mạnh thì chấp nhận | P1 | BE: test_config_and_errors::test_production_refuses_default_or_short_secrets, test_production_refuses_wildcard_cors, test_production_accepts_strong_secrets |
-| TC-SEC-02 | Validator chặn debug và tài khoản VietQR mặc định | NFR-SEC-06 | `ENVIRONMENT=production`, `APP_DEBUG` không đặt; `SEPAY_ACCOUNT_NUMBER` mặc định | Từ chối khởi động | P1 | TODO (EV-16) |
+| TC-SEC-02 | Validator chặn debug và tài khoản VietQR mặc định | NFR-SEC-06 | `ENVIRONMENT=production`, `APP_DEBUG` không đặt; `SEPAY_ACCOUNT_NUMBER` mặc định | Từ chối khởi động | P1 | BE: test_config_and_errors::test_production_refuses_placeholder_payout_account, test_production_refuses_debug_and_sql_echo, test_debug_and_sql_echo_are_off_by_default |
 | TC-SEC-03 | AI Service cần service token | NFR-SEC-07 | Gọi mọi route trừ `/health` không có `X-Service-Token` | 401 | P1 | AI: test_routers::test_protected_routes_require_the_service_token |
 | TC-SEC-04 | Rate limit đăng nhập | NFR-SEC-09 | 11 lần login sai trong 1 phút từ 1 IP | Lần 11 trả 429 + `Retry-After` | P1 | TODO (EV-06) |
 | TC-SEC-05 | Rate limit trợ lý | NFR-SEC-09 | Vượt ngưỡng lượt/phút/người dùng | 429 | P2 | TODO (EV-06) |
-| TC-SEC-06 | Quét phụ thuộc | NFR-SEC-10 | `pip-audit -r requirements.txt` (2 service); `pnpm audit --prod` | 0 lỗ hổng High/Critical | P1 | TODO (CI) |
+| TC-SEC-06 | Quét phụ thuộc | NFR-SEC-10 | `pip-audit` trên môi trường đã cài (2 service); `pnpm audit --prod` | 0 lỗ hổng High/Critical | P1 | CI: bước "Dependency vulnerabilities" trong `.github/workflows/ci.yml` (kiểm cục bộ 18/11/2026: sạch; chưa chạy trên CI thật) |
 | TC-SEC-07 | Container non-root | NFR-SEC-11 | `docker compose exec backend-api id -u` (mọi service) | UID ≠ 0 | P2 | MANUAL |
 | TC-SEC-08 | Header bảo mật | NFR-SEC-12 | `curl -I https://<domain>/` | Có CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` | P2 | MANUAL |
 | TC-SEC-09 | Không có secret trong git | NFR-SEC-01 | `gitleaks detect` | 0 phát hiện | P1 | TODO (CI) |

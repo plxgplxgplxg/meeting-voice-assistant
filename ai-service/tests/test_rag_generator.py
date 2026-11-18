@@ -1,7 +1,8 @@
 import pytest
 
 from app.core.errors import ProviderError, ProviderNotConfiguredError
-from app.rag.generator import RAGAnswerGenerator
+from app.core.messages import NOT_FOUND_ANSWER
+from app.rag.generator import SYSTEM_PROMPT_RAG, RAGAnswerGenerator
 
 
 class ScriptedLLM:
@@ -89,3 +90,62 @@ async def test_answer_query_without_context_says_nothing_was_found() -> None:
     result = await generator.answer_query("Dùng model gì?", [])
     assert "không tìm thấy" in result["answer"]
     assert result["citations"] == []
+
+
+@pytest.mark.asyncio
+async def test_answer_without_citation_tags_has_no_citations_and_is_flagged_ungrounded() -> None:
+    """RAG-G07, TC-RAG-08: no [S#] label means no citation, never a default one."""
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM("Họ dùng Gladia API."))
+    result = await generator.answer_query("Dùng model gì?", SEGMENTS)
+
+    assert result["citations"] == []
+    assert result["grounded"] is False
+
+
+@pytest.mark.asyncio
+async def test_cited_answer_is_grounded() -> None:
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM("Dùng Gladia API [S01]."))
+    result = await generator.answer_query("Dùng model gì?", SEGMENTS)
+    assert result["grounded"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        NOT_FOUND_ANSWER,
+        f"  {NOT_FOUND_ANSWER}  ",
+        f'"{NOT_FOUND_ANSWER}"',
+        NOT_FOUND_ANSWER.rstrip(".").upper(),
+    ],
+)
+async def test_standard_refusal_is_grounded_without_citations(refusal: str) -> None:
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM(refusal))
+    result = await generator.answer_query("Hôm nay ăn gì?", SEGMENTS)
+
+    assert result["citations"] == []
+    assert result["grounded"] is True
+
+
+@pytest.mark.asyncio
+async def test_answer_that_only_mentions_the_refusal_phrase_is_still_ungrounded() -> None:
+    """A substantive answer containing 'không tìm thấy' is not mistaken for a refusal."""
+    generator = RAGAnswerGenerator(
+        llm_client=ScriptedLLM("Nhóm không tìm thấy lỗi nào, hạn chót là thứ Sáu.")
+    )
+    result = await generator.answer_query("Hạn chót khi nào?", SEGMENTS)
+
+    assert result["citations"] == []
+    assert result["grounded"] is False
+
+
+@pytest.mark.asyncio
+async def test_answer_without_context_is_the_standard_refusal() -> None:
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM("unused"))
+    result = await generator.answer_query("Dùng model gì?", [])
+    assert result["answer"] == NOT_FOUND_ANSWER
+    assert result["grounded"] is True
+
+
+def test_system_prompt_uses_the_shared_refusal_sentence() -> None:
+    assert NOT_FOUND_ANSWER in SYSTEM_PROMPT_RAG

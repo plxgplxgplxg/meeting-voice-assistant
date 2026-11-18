@@ -25,6 +25,7 @@ export interface LiveTurn {
   text: string;
   tools: ToolActivity[];
   citations: Citation[];
+  grounded: boolean | null;
   error: string | null;
 }
 
@@ -72,7 +73,7 @@ export function flushSseBuffer(buffer: string): AssistantEvent[] {
  * @returns A turn with no text, tools or citations yet.
  */
 export function emptyTurn(question: string): LiveTurn {
-  return { question, text: "", tools: [], citations: [], error: null };
+  return { question, text: "", tools: [], citations: [], grounded: null, error: null };
 }
 
 /**
@@ -108,6 +109,10 @@ export function reduceTurn(turn: LiveTurn, event: AssistantEvent): LiveTurn {
     }
     case "citation":
       return { ...turn, citations: [...turn.citations, event.data] };
+    case "done": {
+      const grounded = event.data.grounded ?? null;
+      return grounded === turn.grounded ? turn : { ...turn, grounded };
+    }
     case "error":
       return { ...turn, error: event.data.message };
     default:

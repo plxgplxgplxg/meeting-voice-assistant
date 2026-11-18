@@ -41,15 +41,18 @@ async def test_embed_and_rag_answer_payloads() -> None:
         bodies[request.url.path] = json.loads(request.content)
         if request.url.path == "/embeddings":
             return httpx.Response(200, json={"vectors": [[0.1, 0.2]], "model": "m", "dimensions": 2})
-        return httpx.Response(200, json={"answer": "a [S01]", "citations": [{"segment_id": "s"}]})
+        return httpx.Response(
+            200, json={"answer": "a [S01]", "citations": [{"segment_id": "s"}], "grounded": False}
+        )
 
     client = make_client(handler)
     assert await client.embed(["x"], "query") == [[0.1, 0.2]]
-    answer, citations = await client.rag_answer("q", [{"text": "t"}], [])
+    rag = await client.rag_answer("q", [{"text": "t"}], [])
 
     assert bodies["/embeddings"] == {"texts": ["x"], "kind": "query"}
     assert bodies["/rag/answer"]["chunks"] == [{"text": "t"}]
-    assert answer == "a [S01]" and citations == [{"segment_id": "s"}]
+    assert rag.answer == "a [S01]" and rag.citations == [{"segment_id": "s"}]
+    assert rag.grounded is False
 
 
 @pytest.mark.asyncio

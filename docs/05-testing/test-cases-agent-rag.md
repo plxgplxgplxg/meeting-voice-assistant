@@ -139,7 +139,7 @@ Nguyên tắc: tầng ghi luôn được bảo vệ bằng code (đề xuất ph
 | RAG-G04 | Lỗi provider được truyền lên | FR-RAG-08 | Provider lỗi | Ném `ProviderError` | P1 | AI: test_rag_generator::test_answer_query_propagates_provider_failures |
 | RAG-G05 | Không ngữ cảnh | FR-RAG-03 | 0 đoạn | Câu từ chối chuẩn, 0 citation | P1 | AI: test_rag_generator::test_answer_query_without_context_says_nothing_was_found |
 | RAG-G06 | Chỉ trích đoạn được cung cấp | FR-RAG-07 | `/rag/answer` | Citation chỉ thuộc tập đoạn gửi lên | P1 | AI: test_routers::test_rag_answer_cites_only_the_supplied_chunks |
-| RAG-G07 | Không nhãn thì không citation | FR-RAG-07, NFR-REL-06 | LLM trả lời không có `[S#]` và không có "không tìm thấy" | `citations == []` | P1 | TODO (đang thất bại, EV-01) |
+| RAG-G07 | Không nhãn thì không citation | FR-RAG-07, NFR-REL-06 | LLM trả lời không có `[S#]` và không có "không tìm thấy" | `citations == []`, `grounded == false`; câu từ chối chuẩn thì `grounded == true` | P1 | AI: test_rag_generator::test_answer_without_citation_tags_has_no_citations_and_is_flagged_ungrounded, test_standard_refusal_is_grounded_without_citations, test_answer_that_only_mentions_the_refusal_phrase_is_still_ungrounded |
 | RAG-G08 | Câu hỏi hiện tại không bị lặp trong prompt | FR-RAG-03 | Hỏi với lịch sử 2 lượt | Câu hỏi hiện tại xuất hiện đúng 1 lần trong message gửi LLM | P3 | TODO (EV-20) |
 
 ---

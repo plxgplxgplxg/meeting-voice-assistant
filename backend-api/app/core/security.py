@@ -1,16 +1,18 @@
+import hashlib
 import re
 import uuid
 from datetime import timedelta
 from typing import Any
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from app.core.clock import utc_now
 from app.core.config import settings
 from app.core.errors import AuthenticationError
 
 BCRYPT_MAX_PASSWORD_BYTES = 72
+REQUIRED_CLAIMS = ["exp", "sub", "type"]
 
 
 def sanitize_filename(filename: str) -> str:
@@ -28,6 +30,21 @@ def sanitize_filename(filename: str) -> str:
     base = re.split(r"[\\/]", filename)[-1]
     cleaned = re.sub(r"[\x00-\x1f]", "", base).strip()
     return cleaned or "recording"
+
+
+def hash_share_token(token: str) -> str:
+    """Return the SHA-256 hex digest under which a share token is stored.
+
+    Share tokens carry 192 bits of entropy, so an unsalted fast hash is enough to
+    keep a leaked table from exposing working links and allows an indexed lookup.
+
+    Args:
+        token: Plain share token as presented by a guest.
+
+    Returns:
+        Lower-case hex digest, 64 characters.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def hash_password(password: str) -> str:
@@ -110,8 +127,13 @@ def decode_jwt_token(token: str) -> dict[str, Any]:
             error is deliberately not echoed to the client.
     """
     try:
-        return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
-    except JWTError as exc:
+        return jwt.decode(
+            token,
+            settings.secret_key,
+            algorithms=[settings.algorithm],
+            options={"require": REQUIRED_CLAIMS},
+        )
+    except jwt.InvalidTokenError as exc:
         raise AuthenticationError(
             "Invalid or expired token.", code="INVALID_TOKEN"
         ) from exc
@@ -165,9 +187,13 @@ def decode_agent_token(token: str) -> dict[str, Any]:
     """
     try:
         claims = jwt.decode(
-            token, settings.secret_key, algorithms=[settings.algorithm], audience=AGENT_AUDIENCE
+            token,
+            settings.secret_key,
+            algorithms=[settings.algorithm],
+            audience=AGENT_AUDIENCE,
+            options={"require": [*REQUIRED_CLAIMS, "aud"]},
         )
-    except JWTError as exc:
+    except jwt.InvalidTokenError as exc:
         raise AuthenticationError("Invalid or expired token.", code="INVALID_TOKEN") from exc
     if claims.get("type") != "agent":
         raise AuthenticationError("Invalid or expired token.", code="INVALID_TOKEN")
