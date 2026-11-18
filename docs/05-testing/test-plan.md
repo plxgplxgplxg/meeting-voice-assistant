@@ -1,6 +1,8 @@
 # KẾ HOẠCH KIỂM THỬ
 
-**Cập nhật:** 17/11/2026
+**Cập nhật:** 18/11/2026
+
+Test case chi tiết: [chức năng và phi chức năng](test-cases-functional.md), [agent và RAG](test-cases-agent-rag.md), [UAT UI](uat-ui-test-cases.md). Truy vết yêu cầu → test: [traceability-matrix.md](../01-requirements/traceability-matrix.md).
 
 ## 1. Phạm vi
 
@@ -96,7 +98,7 @@ CI (`.github/workflows/ci.yml`) chạy: backend trên PostgreSQL service (kèm `
 | E2E-09 | Restart Compose | DB/audio còn, container healthy |
 | E2E-10 | `/live` qua HTTPS | Browser cấp mic, WebM upload và xử lý batch |
 | E2E-11 | Trợ lý: "đổi tên Speaker 1 thành An" | Thẻ đề xuất có diff; duyệt thì transcript đổi, tóm tắt/chỉ mục thành stale rồi tự dựng lại; hoàn tác trả về nguyên trạng |
-| E2E-12 | Hai tab sửa cùng meeting | Tab sau nhận thông báo xung đột, không ghi đè |
+| E2E-12 | Hai tab sửa cùng meeting | Tab sau nhận thông báo xung đột, không ghi đè (hiện **chưa đạt**: UI không gửi `expected_revision`, xem EV-07) |
 | E2E-13 | Trợ lý soạn biên bản DOCX với tiêu đề tiếng Việt | Tải về được, mở được, tên file đúng |
 | E2E-14 | Dừng Redis giữa lúc upload, bật lại | Job vẫn chạy (outbox) |
 | E2E-15 | Gói Free hỏi trợ lý sửa transcript | Không có công cụ; hỏi đáp thuần hoạt động |
@@ -111,6 +113,9 @@ E2E-11 đến E2E-16 chưa được thực hiện trên môi trường thật; m
 - Trợ lý trong test dùng agent giả lập có kịch bản; hành vi của mô hình thật (chọn công cụ đúng, kháng prompt injection) chỉ kiểm chứng được bằng E2E với key thật.
 
 ## 8. Gap test hiện tại
+
+Danh sách đầy đủ test case chưa tự động hóa là các dòng có `TODO` trong ba tài liệu test case; lỗi đang chặn test nằm trong [system-evaluation-2026-11-18.md](../07-improvement-plan/system-evaluation-2026-11-18.md).
+
 
 - Chưa có browser automation (Playwright) cho luồng upload, trợ lý, duyệt, hoàn tác.
 - Chưa có test container/volume recovery tự động.

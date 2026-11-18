@@ -1,6 +1,12 @@
 # ĐẶC TẢ USE CASE HIỆN HÀNH
 
-**Phiên bản:** 3.0 — đối chiếu code ngày 17/11/2026 (sau các Phase 1–5 của `07-improvement-plan`)
+| Thuộc tính | Giá trị |
+|---|---|
+| Phiên bản | 3.1 — đối chiếu code ngày 18/11/2026 (commit `60b46f6`) |
+| Khuôn mẫu | Cockburn "fully dressed" rút gọn: tác nhân, tiền điều kiện, luồng chính, ngoại lệ, hậu điều kiện, yêu cầu liên quan |
+| Truy vết | Mỗi use case liệt kê FR liên quan; test case xem [traceability-matrix.md](traceability-matrix.md) |
+
+**Thay đổi 3.1:** thêm UC-S06 (đăng xuất), UC-S07 (quản lý meeting), UC-S08 (dựng lại chỉ mục), UC-13 (giám sát vận hành); ghi rõ các luồng mới có ở API nhưng chưa có trên UI.
 
 ## 1. Tác nhân và phạm vi
 
@@ -15,6 +21,7 @@
 | Gladia | Hệ thống ASR/diarization ngoài |
 | Gemini/OpenAI | Hệ thống LLM ngoài |
 | SePay | Hệ thống gửi webhook giao dịch |
+| Operator | Người vận hành, theo dõi health và log |
 
 ```mermaid
 flowchart LR
@@ -30,6 +37,7 @@ flowchart LR
     User --> UC10[UC-10 Thanh toán]
     User --> UC11[UC-11 Lịch sử thay đổi và hoàn tác]
     User --> UC12[UC-12 Tài liệu sinh tự động]
+    Operator --> UC13[UC-13 Giám sát vận hành]
     Assistant[Meeting Assistant] --> UC06
     Gladia --> UC03
     Gemini[Gemini/OpenAI] --> UC05
@@ -52,6 +60,7 @@ flowchart LR
 - **Ngoại lệ:** email trùng; sai mật khẩu; token sai/hết hạn; refresh token đã dùng (bị thu hồi cả chuỗi).
 - **Hậu điều kiện:** user có phiên JWT hợp lệ. Đổi mật khẩu làm mọi token cũ mất hiệu lực.
 - **Giới hạn:** token vẫn nằm trong `localStorage`.
+- **Yêu cầu:** FR-AUTH-01..07, FR-USER-02.
 
 ### UC-02 — Quản lý dự án và thành viên
 
@@ -64,6 +73,8 @@ flowchart LR
   4. User liên kết meeting vào project; user chọn project để xem các meeting đã liên kết.
 - **Ngoại lệ:** email chưa đăng ký; thành viên đã tồn tại; role không đủ; owner tự rời dự án; **user không có quyền EDIT trên meeting được liên kết**.
 - **Hậu điều kiện:** membership và project-meeting link được lưu trong PostgreSQL.
+- **Hiện trạng UI:** chỉ có tạo dự án, chọn dự án để lọc và liên kết meeting. Bước 2–3 (mời, đổi vai trò, xóa thành viên) và sửa/xóa dự án mới có API.
+- **Yêu cầu:** FR-PROJ-01..05.
 
 ### UC-03 — Tải lên và xử lý tệp ghi âm
 
@@ -81,6 +92,8 @@ flowchart LR
 - **Luồng lỗi:** meeting chuyển `failed` với `failure_stage` và `failure_reason`, **không** có transcript/summary giả và **không** tính quota. UI hiển thị lý do và nút "Thử lại" (`POST /meetings/{id}/reprocess`). Lỗi tạm thời (transport, 5xx) được retry tối đa 3 lần với backoff luỹ thừa.
 - **Hậu điều kiện:** meeting có audio, transcript, summary, chỉ mục tìm kiếm. Chạy lại cùng một job là idempotent.
 - **Lưu ý nghiệm thu:** engine `mock` chỉ có ở `ENVIRONMENT=development`; meeting xử lý bằng mock có `is_demo=true` và UI gắn nhãn "Dữ liệu mẫu".
+- **Máy trạng thái:** `draft → uploaded → transcribing → summarizing → (indexing) → ready`; mọi trạng thái xử lý có thể sang `failed`; `ready`/`failed` quay lại `uploaded`/`transcribing` khi xử lý lại.
+- **Yêu cầu:** FR-MTG-01, FR-MTG-03, FR-AUD-01..07, FR-AI-01..08, FR-PROC-01..04, FR-PROC-06, FR-PLAN-06.
 
 ### UC-04 — Biên tập Transcript Studio
 
@@ -93,6 +106,8 @@ flowchart LR
   4. User phát/tua audio; segment tương ứng được đồng bộ theo timestamp.
 - **Ngoại lệ:** segment không tồn tại (404/422); thao tác không làm thay đổi gì (`NO_CHANGES`); revision cũ (409 `TRANSCRIPT_REVISION_CONFLICT`); viewer gọi thao tác ghi (403).
 - **Hậu điều kiện:** transcript lưu bền vững, lịch sử ghi lại trước/sau; summary và chỉ mục chuyển `stale` và chỉ mục tự được dựng lại (debounce vài giây).
+- **Hiện trạng UI:** UI gọi các route đơn lẻ (sửa segment, đổi tên, xóa) **không** gửi `expected_revision`, nên hai tab sửa song song sẽ ghi đè nhau (FR-TR-08, Defect). Thao tác hàng loạt và xem trước chỉ xuất hiện qua thẻ đề xuất của trợ lý.
+- **Yêu cầu:** FR-TR-01..09, FR-REV-01..02.
 
 ### UC-05 — Xem tóm tắt, quản lý action item và tạo lại tóm tắt
 
@@ -104,6 +119,8 @@ flowchart LR
   3. Khi transcript đã sửa, `summary_status = stale` và UI hiển thị banner "Tóm tắt đã cũ". User bấm "Tạo lại" → `POST /meetings/{id}/summary:regenerate`; tóm tắt không bao giờ tự sinh lại.
 - **Ngoại lệ:** meeting chưa `ready` (409); LLM key thiếu hoặc LLM lỗi → `summary_status = failed` (transcript vẫn dùng được).
 - **Hậu điều kiện:** summary được upsert; action item do AI sinh (`source=ai`) được thay thế, action item do người dùng tạo hoặc sửa (`source=user`) được giữ nguyên.
+- **Hiện trạng UI:** `ActionItemsPanel` chỉ đọc. Cập nhật action item mới có API (`PATCH`); tạo/xóa thủ công chỉ làm được qua đề xuất của trợ lý.
+- **Yêu cầu:** FR-SUM-01..07.
 
 ### UC-06 — Trợ lý cuộc họp (Meeting Assistant)
 
@@ -121,6 +138,8 @@ flowchart LR
   5. User duyệt, sửa trước khi duyệt, hoặc từ chối. Duyệt chạy đúng lệnh `TranscriptEditor.apply` như UI (`actor_type=agent`) với `base_revision` của đề xuất.
 - **Ngoại lệ:** đề xuất quá 30 phút (`PROPOSAL_EXPIRED`) hoặc transcript đã đổi (`PROPOSAL_STALE`, 409) → yêu cầu trợ lý làm lại; viewer không tạo được đề xuất (403); gói Free gọi công cụ ghi/tài liệu (402); vượt giới hạn câu hỏi (402); chỉ mục chưa sẵn sàng (409, hỏi đáp thuần); AI Service lỗi (SSE `error`, tin nhắn trợ lý `status=error`).
 - **Hậu điều kiện:** hội thoại riêng theo (meeting, user). Mọi thay đổi do trợ lý có thể xem và hoàn tác ở UC-11. Với Guest, trợ lý không bao giờ dùng công cụ ghi.
+- **Mẫu agent:** ReAct một tác tử (LangGraph `agent → tools → agent`, giới hạn 8 bước) kết hợp human-in-the-loop qua bảng `agent_actions` (không dùng `interrupt()`), checkpoint PostgreSQL theo `thread_id`.
+- **Yêu cầu:** FR-RAG-01..09, FR-AGENT-01..03, FR-AGENT-06..09, FR-AGENT-11..12.
 
 ### UC-07 — Xuất biên bản đa định dạng
 
@@ -129,6 +148,7 @@ flowchart LR
 - **Luồng chính:** User chọn TXT, SRT, VTT, JSON hoặc DOCX; backend dựng `MeetingDocument` một lần, chọn renderer từ registry và trả attachment.
 - **Ngoại lệ:** định dạng không hỗ trợ (422); định dạng không nằm trong gói của **chủ meeting** (402 `PLAN_FEATURE_REQUIRED`).
 - **Hậu điều kiện:** trình duyệt tải file về máy.
+- **Yêu cầu:** FR-EXP-01..02.
 
 ### UC-08 — Chia sẻ cuộc họp bằng token
 
@@ -141,6 +161,7 @@ flowchart LR
   4. Frontend gắn `share` vào **mọi** request thuộc meeting (transcript, summary, chat, export, audio).
 - **Ngoại lệ:** token sai; user không phải creator; viewer token dùng cho thao tác EDIT.
 - **Hậu điều kiện:** Guest xem (hoặc sửa nếu token `editor`) theo `MeetingAccessPolicy`; token không bao giờ cho quyền MANAGE hoặc dùng công cụ ghi của trợ lý.
+- **Yêu cầu:** FR-SHARE-01..05.
 
 ### UC-09 — Xem gói cước và quota
 
@@ -150,6 +171,7 @@ flowchart LR
 - **Quy tắc:** gói Free lăn theo chu kỳ 30 ngày tính từ lúc đăng ký (đặt lại hạn mức lười, khi truy cập); gói trả phí hết hạn thì về Free.
 - **Ngoại lệ:** upload khi remaining bằng 0 trả 402 trước khi lưu file.
 - **Hậu điều kiện:** quota chỉ bị trừ khi xử lý thành công, theo thời lượng đo bằng `ffprobe`, mỗi file audio tối đa một lần.
+- **Yêu cầu:** FR-PLAN-01..02, FR-PLAN-06..07.
 
 ### UC-10 — Thanh toán VietQR và kích hoạt gói
 
@@ -162,8 +184,9 @@ flowchart LR
   4. User chuyển khoản đúng số tiền/nội dung.
   5. SePay gửi webhook; backend xác thực API key (thiếu/sai → 401), ghi event theo transaction ID (cổng idempotency), khóa order `FOR UPDATE`, kiểm tra hết hạn và số tiền.
   6. Backend hoàn tất order, chèn dòng subscription mới (gói cũ chuyển `replaced`); frontend nhận `completed`.
-- **Ngoại lệ:** webhook sai/thiếu key; thiếu transaction ID (400); thiếu order code; thiếu tiền (`partial_amount`); order hết hạn (`expired_order`); webhook trùng (`duplicate`).
+- **Ngoại lệ:** webhook sai/thiếu key; thiếu transaction ID (422 `INVALID_WEBHOOK_PAYLOAD`); thiếu order code; thiếu tiền (`partial_amount`); order hết hạn (`expired_order`); webhook trùng (`duplicate`).
 - **Hậu điều kiện:** plan mới có hiệu lực từ thời điểm thanh toán; lịch sử subscription được giữ.
+- **Yêu cầu:** FR-PLAN-03..05, FR-PLAN-08.
 
 ### UC-11 — Xem lịch sử thay đổi và hoàn tác
 
@@ -175,6 +198,7 @@ flowchart LR
   3. User bấm "Hoàn tác" (hoặc nút trên thông báo sau khi duyệt) → `POST .../change-sets/{id}/revert`; hệ thống áp dụng phép nghịch đảo thành **change set mới**.
 - **Ngoại lệ:** đã hoàn tác (409 `ALREADY_REVERTED`); có chỉnh sửa muộn hơn chạm vào cùng segment (409 `TRANSCRIPT_REVERT_CONFLICT`); viewer (403).
 - **Hậu điều kiện:** văn bản trở về đúng trạng thái trước đó; lịch sử vẫn đầy đủ; summary và chỉ mục chuyển `stale`.
+- **Yêu cầu:** FR-REV-01..04, FR-AGENT-04.
 
 ### UC-12 — Quản lý tài liệu sinh tự động (Artifacts)
 
@@ -187,6 +211,20 @@ flowchart LR
   4. Chỉ creator của meeting (quyền MANAGE) xóa được artifact.
 - **Ngoại lệ:** thiếu `content_markdown` cho `email_draft`/`custom_md` (422); nội dung quá 200.000 ký tự (422); gói Free (402).
 - **Hậu điều kiện:** tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc họp nên không cần duyệt.
+- **Luồng thay thế:** client gọi trực tiếp `POST /meetings/{id}/artifacts` (không qua trợ lý) với cùng quy tắc gói và quyền; UI chưa dùng luồng này.
+- **Yêu cầu:** FR-AGENT-05, FR-AGENT-10.
+
+### UC-13 — Giám sát vận hành
+
+- **Tác nhân:** Operator.
+- **Tiền điều kiện:** stack production đang chạy.
+- **Luồng chính:**
+  1. Operator gọi `GET /health` của backend và ai-service (Compose healthcheck cũng gọi các endpoint này).
+  2. AI Service trả `healthy` hoặc `degraded` kèm lý do (thiếu Gladia/LLM key, model embedding chưa tải).
+  3. Operator đọc log JSON theo `request_id` để lần một request qua backend, worker và ai-service.
+- **Ngoại lệ:** backend hiện luôn trả `healthy`, không phản ánh DB/Redis (FR-OPS-01 Partial).
+- **Hậu điều kiện:** Operator biết service nào hỏng.
+- **Yêu cầu:** FR-OPS-01..04, NFR-REL-01, NFR-OBS-01..04.
 
 ## 3. Use case phụ
 
@@ -209,6 +247,18 @@ User nhấn segment hoặc citation để `SpeakerTimeline` seek audio đến m�
 ### UC-S05 — Theo dõi task đang xử lý
 
 Dashboard hiển thị meeting đang ở trạng thái xử lý; trang chi tiết polling mỗi 4 giây đến khi `ready` hoặc `failed`, và tiếp tục khi tóm tắt/chỉ mục đang dựng lại.
+
+### UC-S06 — Đăng xuất
+
+User bấm đăng xuất; frontend xóa access/refresh token khỏi `localStorage` và chuyển về `/login`. Hàm `logout` đã có trong `auth-context.tsx` nhưng **chưa có nút trên UI** (FR-AUTH-06). Refresh token không bị thu hồi phía server khi đăng xuất.
+
+### UC-S07 — Đổi tên và xóa meeting
+
+User có quyền EDIT đổi tiêu đề (`PATCH /meetings/{id}`); creator (MANAGE) xóa mềm (`DELETE /meetings/{id}`), sau đó meeting trả 404 với mọi người. Chỉ có API, chưa có UI (FR-MTG-02).
+
+### UC-S08 — Dựng lại chỉ mục tìm kiếm
+
+User có quyền EDIT gọi `POST /meetings/{id}/reindex` với meeting `ready`; hệ thống xếp job `index` (202). Bình thường chỉ mục tự dựng lại sau mỗi chỉnh sửa, nên đây là thao tác khắc phục khi `index_status=failed`. Chỉ có API (FR-PROC-05).
 
 ## 4. Ma trận quyền mục tiêu (`MeetingAccessPolicy`)
 

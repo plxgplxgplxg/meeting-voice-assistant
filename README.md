@@ -33,7 +33,7 @@ Thiếu provider key sẽ kích hoạt dữ liệu fallback demo; không coi đ�
 - [Kiến trúc hệ thống](docs/03-architecture/system-architecture.md)
 - [Database ERD](docs/04-design/database-erd.md)
 - [Test plan](docs/05-testing/test-plan.md)
-- [Runbook full E2E và AWS EC2](docs/deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
+- [Runbook full E2E và AWS EC2](docs/08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
 
 ## Production Compose
 

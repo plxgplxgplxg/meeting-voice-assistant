@@ -242,4 +242,4 @@ Xem [security-threat-model.md](security-threat-model.md). Tóm tắt: JWT có `t
 - [API-first architecture](api-first-architecture.md)
 - [Sequence diagrams](sequence-diagrams.md)
 - [Database ERD](../04-design/database-erd.md)
-- [EC2 runbook](../deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
+- [EC2 runbook](../08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)

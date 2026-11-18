@@ -3,7 +3,7 @@
 
 - **Người thực hiện:** Nguyễn Phương Linh — MSSV: 20224871 — Lớp: IT1-02
 - **Giảng viên hướng dẫn:** TS. Cao Tuấn Dũng
-- **Tài liệu slide đi kèm:** [docs/bao-cao-tien-do-20-slides.md](file:///Users/plxg/workspace/meeting-voice-assistant/docs/bao-cao-tien-do-20-slides.md)
+- **Tài liệu slide đi kèm:** [bao-cao-tien-do-20-slides.md](bao-cao-tien-do-20-slides.md)
 - **Thời lượng ước tính:** 15 – 20 phút (trung bình 1 – 1.5 phút/slide)
 
 ---

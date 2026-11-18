@@ -4,7 +4,7 @@
 *(Meeting Transcription, Summarization, and Question Answering System)*  
 **Sinh viên:** Nguyễn Phương Linh — MSSV: 20224871 — Lớp: IT1-02 (Mã lớp: 767789)  
 **Giảng viên hướng dẫn:** Thầy Cao Tuấn Dũng — Trường CNTT&TT (Đại học Bách Khoa Hà Nội)  
-**Căn cứ kế hoạch:** Phiếu giao nhiệm vụ ĐATN (`NguyenPhuongLinh_PGNV_ĐATN.xlsx`) & Bản đề xuất đề tài (`de-xuat-de-tai-tro-ly-cuoc-hop-ai.md`).
+**Căn cứ kế hoạch:** Phiếu giao nhiệm vụ ĐATN (`NguyenPhuongLinh_PGNV_DATN.xlsx`) & Bản đề xuất đề tài (`de-xuat-de-tai-tro-ly-cuoc-hop-ai.md`).
 
 ---
 

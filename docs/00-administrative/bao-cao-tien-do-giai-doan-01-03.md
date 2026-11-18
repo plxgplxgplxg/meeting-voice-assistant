@@ -100,8 +100,8 @@ flowchart TB
 
 ## 10. Tài liệu chuẩn
 
-- [SRS](01-requirements/srs.md)
-- [Use cases](01-requirements/use-cases.md)
-- [Architecture](03-architecture/system-architecture.md)
-- [ERD](04-design/database-erd.md)
-- [Runbook EC2/E2E](deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
+- [SRS](../01-requirements/srs.md)
+- [Use cases](../01-requirements/use-cases.md)
+- [Architecture](../03-architecture/system-architecture.md)
+- [ERD](../04-design/database-erd.md)
+- [Runbook EC2/E2E](../08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)

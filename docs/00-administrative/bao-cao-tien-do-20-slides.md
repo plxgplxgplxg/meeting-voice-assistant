@@ -221,4 +221,4 @@ Không dùng fallback demo để tính metric.
 - `docs/01-requirements/use-cases.md`
 - `docs/03-architecture/system-architecture.md`
 - `docs/04-design/database-erd.md`
-- `docs/deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md`
+- `docs/08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md`

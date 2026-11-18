@@ -125,4 +125,4 @@ Không đặt mục tiêu latency tuyệt đối cho provider cloud trong tài l
 - [SRS](srs.md)
 - [Use cases](use-cases.md)
 - [Kiến trúc hệ thống](../03-architecture/system-architecture.md)
-- [Runbook triển khai](../deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
+- [Runbook triển khai](../08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)

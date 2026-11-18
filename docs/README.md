@@ -15,9 +15,12 @@
 - `04-design/database-erd.md`
 - `04-design/ui-ux-design-system.md`
 - `05-testing/test-plan.md`
+- `05-testing/test-cases-functional.md` — API/system and non-functional test cases (ISO/IEC/IEEE 29119-3).
+- `05-testing/test-cases-agent-rag.md` — agent, retrieval, RAG evaluation and prompt-injection test cases.
+- `05-testing/uat-ui-test-cases.md` — UAT scenarios on the web UI, Playwright plan, sign-off template.
 - `05-testing/evaluation-metrics.md`
 - `05-testing/dataset-specification.md`
-- `deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md`
+- `08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md`
 
 OpenAPI runtime `/openapi.json` (tắt ở production) và SQLAlchemy models vẫn là nguồn kỹ thuật cuối cùng nếu có sai khác.
 
@@ -25,10 +28,17 @@ OpenAPI runtime `/openapi.json` (tắt ở production) và SQLAlchemy models v�
 
 - `07-improvement-plan/refactor-and-agent-roadmap.md` — audit findings, refactor phases, and Meeting Assistant agent design (target state).
 - `07-improvement-plan/implementation-status.md` — what has been implemented from the roadmap, deviations, known gaps, and how to run every check.
+- `07-improvement-plan/architecture-audit-2026-11.md` — architecture, SOLID, security, operations and folder-structure audit with prioritized fixes (P0/P1/P2).
+- `07-improvement-plan/system-evaluation-2026-11-18.md` — full system evaluation (ISO/IEC 25010, agent and RAG review, structure review) and the work list EV-01..EV-31 for the fixing agent.
 
 ## Research/historical
 
-Các file trong `00-administrative`, `02-research-tech`, tài liệu migration, báo cáo tiến độ và slide phản ánh quyết định/nghiên cứu ở thời điểm trước. Chúng có thể nhắc PhoWhisper, Pyannote, GPU hoặc live two-pass pipeline nhưng không phải kiến trúc runtime hiện tại.
+- `00-administrative/` — đề xuất đề tài, phiếu giao nhiệm vụ, kế hoạch, biên bản, báo cáo tiến độ và slide.
+- `02-research-tech/` — khảo sát và đánh giá công nghệ (markdown). Notebook, dữ liệu đầu ra và audio thử nằm ở `research/asr-experiments/` tại gốc repo.
+- `99-archive/` — tài liệu migration từ dự án techtack.
+- `assets/diagrams/` — hình SVG dùng cho báo cáo tiến độ.
+
+Các file trong `00-administrative`, `02-research-tech`, `99-archive`, báo cáo tiến độ và slide phản ánh quyết định/nghiên cứu ở thời điểm trước. Chúng có thể nhắc PhoWhisper, Pyannote, GPU hoặc live two-pass pipeline nhưng không phải kiến trúc runtime hiện tại.
 
 Khi viết báo cáo/slide mới, dùng tài liệu authoritative phía trên và ghi rõ phần nghiên cứu lịch sử nếu so sánh phương án cũ.
 

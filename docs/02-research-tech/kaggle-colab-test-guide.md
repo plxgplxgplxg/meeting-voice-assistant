@@ -9,12 +9,12 @@
 
 ## 1. Giới Thiệu 2 Tệp Notebook Thực Nghiệm
 
-Để kiểm chứng tính khả thi thực tế của kiến trúc kỹ thuật đề xuất trong tài liệu [**`asr-diarization-survey.md`**](file:///Users/plxg/workspace/meeting-voice-assistant/docs/02-research-tech/asr-diarization-survey.md), toàn bộ các mô hình AI được kiểm thử độc lập trên môi trường **Kaggle GPU** (môi trường kiểm thử thực nghiệm cho từng module nhỏ trước khi đóng gói triển khai toàn luồng lên máy chủ GPU ~24GB VRAM):
+Để kiểm chứng tính khả thi thực tế của kiến trúc kỹ thuật đề xuất trong tài liệu [**`asr-diarization-survey.md`**](asr-diarization-survey.md), toàn bộ các mô hình AI được kiểm thử độc lập trên môi trường **Kaggle GPU** (môi trường kiểm thử thực nghiệm cho từng module nhỏ trước khi đóng gói triển khai toàn luồng lên máy chủ GPU ~24GB VRAM):
 
-1. [**`01_test_pass2_batch_asr_diarization.ipynb`**](file:///Users/plxg/workspace/meeting-voice-assistant/docs/02-research-tech/01_test_pass2_batch_asr_diarization.ipynb):
+1. [**`01_test_pass2_batch_asr_diarization.ipynb`**](../../research/asr-experiments/01_test_pass2_batch_asr_diarization.ipynb):
    - **Mục tiêu:** Kiểm thử quy trình hoàn chỉnh **Lượt 2 (Pass 2 - Batch Processing)**.
    - **Các bước:** FFmpeg chuẩn hóa âm thanh (Bandpass 100-7500Hz + Loudnorm EBU R128) $\to$ Silero VAD Gatekeeper (`threshold=0.65`) lọc sạch solo nhạc nền BGM/Jingle $\to$ `PhoWhisper-medium` (`nunu-willump/PhoWhisper-medium-ct2` FP16) nhận dạng giọng nói trích xuất mốc từ (`word_timestamps`) $\to$ **Dual-Engine Diarization** (Engine 1: Pyannote với `min_speakers=2`; Engine 2: Standalone Acoustic Diarizer thuần PyTorch 100% Zero-Token) $\to$ Giải thuật căn chỉnh `Word-to-Speaker Alignment` $\to$ Hậu xử lý văn bản (loại bỏ token `unk`, lọc lặp từ, từ điển Hotwords) $\to$ Xuất file `transcript_segments_output.json` chuẩn 100% theo thiết kế.
-2. [**`02_test_pass1_live_streaming_zipformer.ipynb`**](file:///Users/plxg/workspace/meeting-voice-assistant/docs/02-research-tech/02_test_pass1_live_streaming_zipformer.ipynb):
+2. [**`02_test_pass1_live_streaming_zipformer.ipynb`**](../../research/asr-experiments/02_test_pass1_live_streaming_zipformer.ipynb):
    - **Mục tiêu:** Kiểm thử quy trình **Lượt 1 (Pass 1 - Live Streaming)**.
    - **Các bước:** Tải mô hình `sherpa-onnx Zipformer-vi INT8` (`sherpa-onnx-zipformer-vi-30M-int8-2026-02-09`, ~75MB) $\to$ Silero VAD v6 Gatekeeper (`threshold=0.55`) cắt khung tiếng người $\to$ Chia nhỏ âm thanh thành từng khung 100ms mô phỏng WebSocket từ trình duyệt $\to$ Nhận dạng trực tiếp 2 tầng (Interim Preview mỗi 450ms, Finalize khi khoảng lặng $\ge 500$ms) $\to$ Đo đạc hệ số thời gian thực (RTF $\approx 0.01$) $\to$ Xuất danh sách `live_draft_segments_output.json` (`source="draft"`).
 
