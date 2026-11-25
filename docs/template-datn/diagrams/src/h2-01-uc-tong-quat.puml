@@ -1,0 +1,56 @@
+@startuml h2-01-uc-tong-quat
+!include _style.iuml
+left to right direction
+
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Người dùng\ngói trả phí" as Paid
+actor "Người vận hành" as Operator
+actor "Gladia" as Gladia <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+actor "SePay" as SePay <<system>>
+
+User <|-- Paid
+
+rectangle "Meeting Voice Assistant" {
+  usecase "Quản lý tài khoản" as UC01
+  usecase "Quản lý dự án" as UC02
+  usecase "Quản lý cuộc họp\nvà tệp ghi âm" as UC03
+  usecase "Biên tập transcript" as UC04
+  usecase "Xem tóm tắt\nvà đầu việc" as UC05
+  usecase "Sử dụng trợ lý\ncuộc họp" as UC06
+  usecase "Xuất biên bản" as UC07
+  usecase "Chia sẻ cuộc họp" as UC08
+  usecase "Quản lý gói cước\nvà thanh toán" as UC09
+  usecase "Giám sát vận hành" as UC10
+}
+
+User -- UC01
+User -- UC02
+User -- UC03
+User -- UC04
+User -- UC05
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC09
+
+Guest -- UC04
+Guest -- UC05
+Guest -- UC06
+Guest -- UC07
+
+Operator -- UC10
+
+UC03 -- Gladia
+UC03 -- LLM
+UC05 -- LLM
+UC06 -- LLM
+UC09 -- SePay
+
+note right of Paid
+  Kế thừa toàn bộ use case của Người dùng;
+  được dùng công cụ chỉnh sửa và sinh tài liệu
+  trong "Sử dụng trợ lý cuộc họp".
+end note
+@enduml

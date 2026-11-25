@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AIServiceClient
+from app.core.database import release_connection
 from app.core.errors import AIUnavailableError, ConflictError
 from app.domain.enums import IndexStatus
 from app.models.agent import AgentConversationModel, AgentMessageModel
@@ -131,9 +132,11 @@ class ChatService:
         )
         await self.session.flush()
         history = await self._fetch_recent_history(chat_session.id)
+        await release_connection(self.session)
 
         try:
             chunks = await self.retriever.search(meeting.id, query, RETRIEVAL_TOP_K)
+            await release_connection(self.session)
             rag_answer = await self.ai_client.rag_answer(
                 query, [self._chunk_payload(c) for c in chunks], history
             )

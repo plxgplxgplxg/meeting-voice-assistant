@@ -102,7 +102,7 @@ services:
     volumes:
       - meeting_storage:/tmp/meeting_storage
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health/live"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -144,7 +144,7 @@ services:
       dockerfile: Dockerfile
     container_name: meeting_celery_beat
     restart: always
-    command: celery -A app.workers.celery_app.celery_app beat --loglevel=info
+    command: celery -A app.workers.celery_app.celery_app beat --loglevel=info -s /tmp/celerybeat-schedule
     environment:
       - ENVIRONMENT=production
       - APP_DEBUG=false
@@ -161,6 +161,8 @@ services:
     build:
       context: ./ai-service
       dockerfile: Dockerfile
+      args:
+        EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-intfloat/multilingual-e5-small}
     container_name: meeting_ai_service
     restart: always
     environment:
@@ -194,11 +196,11 @@ services:
     volumes:
       - meeting_storage:/tmp/meeting_storage:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8001/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/health/live"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 180s
 
   frontend:
     build:

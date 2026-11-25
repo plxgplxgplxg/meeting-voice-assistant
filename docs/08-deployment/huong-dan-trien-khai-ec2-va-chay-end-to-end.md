@@ -70,6 +70,22 @@ Tên model đọc từ `LLM_MODEL` và `AGENT_LLM_MODEL` (một nguồn duy nh�
 
 Trợ lý (agent) dùng `ChatGoogleGenerativeAI` với Gemini vì Gemini 3 bắt buộc gửi lại `thought_signature` của mỗi lần gọi công cụ; client tương thích OpenAI làm rơi trường này và lượt gọi công cụ thứ hai bị lỗi 400. Tóm tắt và hỏi đáp RAG vẫn dùng endpoint tương thích OpenAI.
 
+### Giới hạn thời gian, pool và tóm tắt (nâng cao)
+
+Mặc định đủ dùng. Muốn đổi, thêm biến vào mục `environment` của service tương ứng trong Compose (Compose chỉ truyền các biến được liệt kê).
+
+| Biến | Service | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `JOB_STEP_TIMEOUT_SECONDS` | backend, worker | 300 | Một lượt chạy job quá thời gian này bị hủy và tính như lỗi AI tạm thời |
+| `CELERY_TASK_TIME_LIMIT_SECONDS` | worker | 360 | Chốt chặn cứng, phải lớn hơn bước trên |
+| `CELERY_VISIBILITY_TIMEOUT_SECONDS` | worker | 900 | Phải lớn hơn giới hạn cứng và mọi countdown retry, nếu không broker giao lại task đang chạy |
+| `JOB_REAPER_INTERVAL_SECONDS`, `JOB_REAPER_GRACE_SECONDS` | beat, worker | 60, 60 | Tần suất và độ trễ trước khi coi job là treo (ngưỡng mặc định 460 giây) |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT_SECONDS`, `DB_POOL_RECYCLE_SECONDS` | backend, worker | 10, 10, 10, 1800 | Kích thước pool PostgreSQL |
+| `SSE_KEEPALIVE_SECONDS` | backend | 15 | Chu kỳ khung giữ kết nối khi trợ lý đang chờ mô hình |
+| `SUMMARY_MAX_INPUT_CHARS` | ai-service | 60000 | Transcript dài hơn được tóm tắt theo phần rồi gộp |
+
+Backend từ chối khởi động nếu thứ tự `JOB_STEP_TIMEOUT_SECONDS` < `CELERY_TASK_TIME_LIMIT_SECONDS` < `CELERY_VISIBILITY_TIMEOUT_SECONDS` bị vi phạm.
+
 ### Hai file cấu hình
 
 - `.env`: dùng cho Docker Compose (xem `.env.example`).
@@ -98,13 +114,27 @@ Lệnh phải không in ra dòng nào. Không gửi nội dung `.env` vào issue
 ```bash
 docker compose up --build -d
 docker compose ps
-curl -fsS http://localhost:8000/health
-curl -fsS http://localhost:8001/health
+curl -fsS http://localhost:8000/health/ready
+curl -fsS http://localhost:8001/health/ready
 curl -fsS http://localhost:3000
 docker compose logs --tail=200 backend-api ai-service celery-worker celery-beat
 ```
 
-Backend chạy `alembic upgrade head` khi khởi động container; `celery-beat` phải đang chạy vì nó chuyển sự kiện outbox sang worker mỗi 2 giây (thiếu beat thì upload xong nhưng không xử lý).
+Migration chạy trong service `migrate` một lần (`alembic upgrade head`); `backend-api` và worker chỉ khởi động sau khi nó hoàn tất. `celery-beat` phải đang chạy và chỉ chạy **một** bản: nó chuyển sự kiện outbox sang worker mỗi 2 giây và mỗi 60 giây thu hồi job treo (thiếu beat thì upload xong nhưng không xử lý).
+
+Healthcheck của container dùng `/health/live` (chỉ cho biết tiến trình còn chạy). `/health/ready` kiểm PostgreSQL, Redis và ai-service, trả 503 khi PostgreSQL hoặc Redis lỗi; ai-service lỗi chỉ được báo là `degraded`/`unavailable`.
+
+### 4.1. Chạy không cần Docker
+
+```bash
+cp .env.development.example .env.development   # script tự tạo nếu chưa có
+scripts/dev-local.sh up        # PostgreSQL (pgvector), Redis, migration, ai-service, backend, worker, beat, frontend
+scripts/dev-local.sh status
+scripts/dev-local.sh logs worker
+scripts/dev-local.sh down
+```
+
+Cần `.venv` ở gốc repo, PostgreSQL có pgvector, Redis, `ffmpeg`/`ffprobe` và `frontend/node_modules`. Mặc định chạy chế độ mock (không cần key, không cần mạng): frontend `http://localhost:3100`, backend `http://localhost:8000/docs`. Đặt `MVA_SKIP_FRONTEND=1` để bỏ frontend. Trạng thái nằm dưới `/tmp/mva_dev` (đặt lại bằng `MVA_DEV_ROOT`); script không bao giờ xóa dữ liệu. Cluster PostgreSQL phải là UTF-8: script tạo đúng và từ chối cluster SQL_ASCII.
 
 Local development công khai các cổng 3000/8000/8001/5432/6379 để debug. Không dùng file Compose dev trên EC2 public.
 
@@ -345,7 +375,9 @@ Container Backend tự chạy `alembic upgrade head` khi khởi động nên m�
 | Compose báo biến required | `.env`, placeholder grep, `config` | Điền password/key bắt buộc |
 | Frontend gọi localhost trên EC2 | Browser Network, build cache | Rebuild frontend; production dùng same-origin |
 | Meeting đứng `uploaded` | `celery-beat` có chạy không, bảng `outbox_events` còn dòng `dispatched_at IS NULL` | Bật beat; Redis phải sẵn sàng (sự kiện tự gửi lại) |
-| Meeting đứng `transcribing`/`summarizing` | worker log, `processing_jobs.status`, `attempts`, AI log | Kiểm tra provider/quota/volume; job hết 3 lần thử sẽ thành `failed`, thử lại bằng `reprocess` |
+| Meeting đứng `transcribing`/`summarizing` | worker log, `processing_jobs.status`, `attempts`, `heartbeat_at`, AI log | Kiểm tra provider/quota/volume; job hết 3 lần thử sẽ thành `failed`, thử lại bằng `reprocess`. Job treo (worker chết, mất tin nhắn) tự được đưa lại hàng đợi sau khoảng 8 phút nếu `celery-beat` đang chạy |
+| Upload báo `Permission denied` sau khi nâng cấp image | `docker compose exec backend-api ls -ld /tmp/meeting_storage` | Image chạy bằng uid 10001 còn volume cũ thuộc root. Chạy một lần: `docker run --rm -v <project>_meeting_storage:/data alpine chown -R 10001:10001 /data` |
+| ai-service khởi động chậm hoặc cố tải model từ mạng | `docker compose logs ai-service`, `HF_HUB_OFFLINE` | Model nằm sẵn trong image theo build arg `EMBEDDING_MODEL_NAME`; đổi model thì build lại cùng build arg, hoặc đặt `HF_HUB_OFFLINE=0` |
 | Meeting `failed` ngay sau upload | `failure_reason` | Thường do thiếu `GLADIA_API_KEY`, `ffprobe` không đọc được file hoặc vượt giới hạn thời lượng của gói |
 | Hỏi đáp báo `INDEX_NOT_READY` | `index_status` | Đợi job `index`, hoặc gọi `POST /meetings/{id}/reindex` |
 | Trợ lý báo không khả dụng | `/health` của AI Service, `LLM_PROVIDER`/key, `AGENT_CHECKPOINT_DB_URL` | Điền key, kiểm tra kết nối PostgreSQL |

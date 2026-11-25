@@ -1,0 +1,55 @@
+@startuml h5-01-act-kiem-tra-loi-goi-cong-cu
+!include _style.iuml
+
+|Dịch vụ AI|
+start
+:Công cụ được mô hình gọi;
+:HttpBackendToolClient gắn X-Service-Token\nvà token ủy quyền (mô hình không thấy token);
+|Nginx|
+if (Yêu cầu từ Internet tới /internal/*?) then ([có])
+  :Trả 404;
+  stop
+else ([không, mạng nội bộ])
+endif
+|Dịch vụ nghiệp vụ|
+if (X-Service-Token đúng?) then ([không])
+  :Trả 401 INVALID_SERVICE_TOKEN;
+  stop
+else ([đúng])
+endif
+if (Token ủy quyền hợp lệ: chữ ký, aud=agent,\nchưa hết hạn 5 phút?) then ([không])
+  :Trả 401 INVALID_TOKEN;
+  stop
+else ([có])
+endif
+if (Tài khoản người dùng còn hoạt động?) then ([không])
+  :Trả 403 ACCOUNT_DISABLED;
+  stop
+else ([có])
+endif
+if (token_version khớp người dùng?) then ([không])
+  :Trả 401 INVALID_TOKEN;
+  stop
+else ([có])
+endif
+if (Cuộc họp của yêu cầu trùng\nscope=meeting:{id} của token?) then ([không])
+  :Trả 403 AGENT_SCOPE_MISMATCH;
+  stop
+else ([có])
+endif
+:Dựng Actor(user_id, via=agent);
+if (MeetingAccessPolicy.require\nđạt quyền cần thiết?) then ([không])
+  :Trả 403 MEETING_FORBIDDEN;
+  stop
+else ([có])
+endif
+if (Công cụ ghi?) then ([có])
+  :Kiểm tra gói, tính bản so sánh,\nlưu agent_actions "proposed";
+  note right: Không thay đổi transcript
+else ([không])
+  :Đọc dữ liệu, bọc trong thẻ <transcript>;
+endif
+|Dịch vụ AI|
+:Trả kết quả cho mô hình;
+stop
+@enduml

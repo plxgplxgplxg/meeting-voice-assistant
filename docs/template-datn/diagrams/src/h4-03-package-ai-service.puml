@@ -1,0 +1,39 @@
+@startuml h4-03-package-ai-service
+!include _style.iuml
+top to bottom direction
+
+package routers {
+}
+package deps {
+}
+package agent {
+}
+package rag {
+}
+package pipelines {
+}
+package core {
+}
+
+routers ..> deps
+routers ..> agent
+routers ..> rag
+routers ..> pipelines
+deps ..> rag
+deps ..> pipelines
+agent ..> core
+rag ..> core
+pipelines ..> core
+deps ..> core
+
+note right of agent
+  graph, tools, backend_client,
+  runner, checkpoint, prompts
+end note
+note right of rag
+  embeddings, generator, llm_client
+end note
+note right of pipelines
+  protocols, gladia
+end note
+@enduml

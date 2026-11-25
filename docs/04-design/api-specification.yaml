@@ -603,6 +603,14 @@ components:
       - query
       title: ChatQueryRequest
       type: object
+    CheckStatus:
+      description: Outcome of one dependency check.
+      enum:
+      - ok
+      - degraded
+      - unavailable
+      title: CheckStatus
+      type: string
     CheckoutRequest:
       description: Schema for initiating a plan upgrade / VietQR checkout session.
       properties:
@@ -767,6 +775,19 @@ components:
       - transcript_revision
       title: DeleteSegmentsResponse
       type: object
+    DependencyStatus:
+      description: State of one dependency.
+      properties:
+        latency_ms:
+          title: Latency Ms
+          type: integer
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+      required:
+      - status
+      - latency_ms
+      title: DependencyStatus
+      type: object
     HTTPValidationError:
       properties:
         detail:
@@ -775,6 +796,20 @@ components:
           title: Detail
           type: array
       title: HTTPValidationError
+      type: object
+    LivenessResponse:
+      description: Process liveness; carries no dependency information.
+      properties:
+        service:
+          title: Service
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - status
+      - service
+      title: LivenessResponse
       type: object
     MeetingCreate:
       description: Schema for initializing a new meeting.
@@ -1200,6 +1235,26 @@ components:
           - type: 'null'
           title: Name
       title: ProjectUpdateRequest
+      type: object
+    ReadinessResponse:
+      description: Whether the service can take traffic, with the state of each dependency.
+      properties:
+        checks:
+          additionalProperties:
+            $ref: '#/components/schemas/DependencyStatus'
+          title: Checks
+          type: object
+        service:
+          title: Service
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - status
+      - service
+      - checks
+      title: ReadinessResponse
       type: object
     ReassignSpeaker:
       description: Attribute specific segments to another speaker.
@@ -4720,18 +4775,58 @@ paths:
       - Users
   /health:
     get:
-      description: Service health check probe.
-      operationId: health_check_health_get
+      description: 'Report that the process is running, without touching any dependency.
+
+
+        Container healthchecks use this endpoint: a database outage must remove the
+
+        service from rotation (readiness), not restart it.'
+      operationId: liveness_health_get
       responses:
         '200':
           content:
             application/json:
               schema:
-                additionalProperties:
-                  type: string
-                title: Response Health Check Health Get
-                type: object
+                $ref: '#/components/schemas/LivenessResponse'
           description: Successful Response
-      summary: Health Check
+      summary: Liveness
+      tags:
+      - Health
+  /health/live:
+    get:
+      description: 'Report that the process is running, without touching any dependency.
+
+
+        Container healthchecks use this endpoint: a database outage must remove the
+
+        service from rotation (readiness), not restart it.'
+      operationId: liveness_health_live_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+          description: Successful Response
+      summary: Liveness
+      tags:
+      - Health
+  /health/ready:
+    get:
+      description: 'Report whether the service can take traffic.
+
+
+        Returns 503 when the database or Redis is unreachable. An unavailable or
+
+        degraded AI service is reported but does not make the backend not ready.'
+      operationId: readiness_health_ready_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+          description: Successful Response
+      summary: Readiness
       tags:
       - Health

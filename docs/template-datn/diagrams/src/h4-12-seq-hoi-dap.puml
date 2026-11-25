@@ -1,0 +1,46 @@
+@startuml h4-12-seq-hoi-dap
+!$NO_SCALE = 1
+!include _style.iuml
+skinparam maxMessageSize 170
+autonumber
+
+actor "Người dùng" as U
+boundary "AssistantPane" as UI
+control "AssistantService /\nChatService" as API
+control "RetrievalService" as R
+database "PostgreSQL\n+ pgvector" as DB
+control "Dịch vụ AI" as AI
+participant "Dịch vụ LLM" as L <<system>>
+
+U -> UI : nhập câu hỏi
+activate UI
+UI -> API : POST /meetings/{id}/assistant/turns
+activate API
+API -> API : kiểm tra quyền xem, giới hạn câu hỏi
+alt chỉ mục chưa sẵn sàng
+  API --> UI : 409 INDEX_NOT_READY
+else chỉ mục sẵn sàng
+  API -> R : search(meetingId, query, k = 5)
+  activate R
+  R -> AI : POST /embeddings ("query: ...")
+  AI --> R : vector câu hỏi
+  R -> DB : một câu SQL: cosine (HNSW) + ts_rank (GIN),\nhợp nhất RRF, WHERE meeting_id
+  DB --> R : 5 chunk kèm mốc thời gian
+  R --> API : RetrievedChunk[5]
+  deactivate R
+  API -> AI : POST /rag/answer {query, chunks [S01..S05], history}
+  activate AI
+  AI -> L : câu hỏi + ngữ cảnh có nhãn
+  L --> AI : câu trả lời có nhãn [Sxx]
+  AI -> AI : giữ trích dẫn ứng với nhãn hợp lệ
+  AI --> API : answer, citations
+  deactivate AI
+  API -> DB : lưu agent_messages (câu hỏi, câu trả lời)
+  API --> UI : sự kiện token, citation, done
+end
+deactivate API
+UI --> U : hiển thị câu trả lời và trích dẫn
+U -> UI : nhấn trích dẫn
+UI -> UI : audio.currentTime = start_time; play()
+deactivate UI
+@enduml

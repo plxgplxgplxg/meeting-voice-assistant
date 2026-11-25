@@ -47,6 +47,8 @@ cd /Users/plxg/workspace/meeting-voice-assistant/frontend && pnpm exec playwrigh
 | ai-service | 83 đạt, 1 bỏ qua |
 | frontend (`npm test`) | đạt |
 
+Sau đợt B (25/11/2026): backend 518 đạt + 7 bỏ qua (SQLite) và 525 đạt (PostgreSQL); ai-service 125 đạt + 1 bỏ qua và 126 đạt (có PostgreSQL checkpointer); frontend 26 đạt; `ruff`, `eslint`, `tsc`, `mypy` sạch; `alembic upgrade head` và `alembic check` sạch trên DB trống ở revision `0008`.
+
 Sau đợt A (25/11/2026): backend 468 đạt + 7 bỏ qua (SQLite) và 475 đạt (PostgreSQL); ai-service 109 đạt + 1 bỏ qua (SQLite/in-memory) và 110 đạt (có PostgreSQL checkpointer); frontend 25 đạt; `ruff`, `eslint`, `tsc`, `next build` sạch; `alembic upgrade head` + `alembic check` sạch trên DB trống.
 | E2E trình duyệt / smoke API | **chưa có** |
 | Docker trên máy dev | daemon không chạy; `ffprobe` và `pg_ctl` có sẵn qua Homebrew |
@@ -209,6 +211,10 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 
 ### E2E-05 (P0) — ai-service khởi động nhanh, image gọn
 
+> **Trạng thái: Đã xử lý ngày 25/11/2026, image chưa được build** (máy này không có Docker daemon). Đã kiểm: `pip check` sạch với bộ ghim, `pip install --dry-run -r requirements-dev.txt` không xung đột, wheel `torch 2.15.0+cpu` có cho cp312 trên x86_64 và aarch64, `docker compose config` đạt.
+> Khác kế hoạch: (1) ghim bằng `~=X.Y.Z` như backend thay vì `==`. (2) Bỏ khỏi runtime các gói ai-service không import (`sqlalchemy`, `asyncpg`, `pgvector`), `numpy` chỉ còn ở `requirements-dev.txt`, và bỏ `ffmpeg` khỏi image ai-service (không có chỗ nào gọi). (3) Dockerfile nhiều tầng: tầng build cài torch CPU, tải sẵn model vào `/opt/hf` (build arg `EMBEDDING_MODEL_NAME`), tầng chạy chỉ có curl, venv và model; `HF_HUB_OFFLINE=1`. (4) Chạy bằng user `app` uid 10001 ở cả backend và ai-service (cùng uid để volume `meeting_storage` ghi được ở backend, đọc được ở ai-service), frontend dùng user `node`. (5) `celery-beat` ghi lịch ra `/tmp/celerybeat-schedule`. (6) CI cài torch CPU rồi `requirements-dev.txt`, nên `pip-audit` kiểm đúng bộ phụ thuộc thật. (7) Prod: `start_period: 180s` cho ai-service và truyền build arg model.
+> **Cần làm khi có Docker:** build ba image, kiểm tra kích thước và thời gian khởi động ai-service khi không có mạng, và chạy `docker compose up`. **Volume đã tồn tại thuộc root** sẽ không ghi được sau khi nâng cấp image: chạy một lần `docker run --rm -v <project>_meeting_storage:/data alpine chown -R 10001:10001 /data` (xem runbook mục 13).
+
 **Hiện trạng.** `torch>=2.2.0` cài từ PyPI trên Linux amd64 kéo bản CUDA (vài GB). Model embedding tải lúc khởi động, không có volume cache, nên mỗi lần tạo lại container tải lại. `docker-compose.prod.yml` đặt `start_period: 20s` và `celery-worker` chờ `ai-service: service_healthy`, nên lần đầu worker có thể không lên. `requirements.txt` dùng `>=` và có `pytest` trong runtime (EV-26).
 
 **Thay đổi.**
@@ -254,6 +260,9 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 
 ### E2E-07 (P1) — Liveness và readiness (gộp EV-15)
 
+> **Trạng thái: Đã xử lý ngày 25/11/2026.** Test: `backend-api/tests/test_health.py`, `ai-service/tests/test_health.py`; OpenAPI đã export lại.
+> Backend: `/health` (alias) và `/health/live` không chạm phụ thuộc; `/health/ready` kiểm song song (timeout 3 giây mỗi probe) PostgreSQL, Redis và ai-service, trả 503 khi PostgreSQL hoặc Redis lỗi, ai-service lỗi/`degraded` chỉ được báo; lỗi chỉ ghi tên loại exception để không lộ chuỗi kết nối. ai-service: `/health/live`, `/health/ready` (503 khi model embedding chưa tải hoặc agent chưa dựng, kèm lý do). Healthcheck của cả hai compose dùng `/health/live`; `scripts/dev-local.sh` chờ `/health/ready`.
+
 **Thay đổi.**
 1. Backend: `/health/live` trả 200 không kiểm phụ thuộc; `/health/ready` kiểm song song (`asyncio.gather`, timeout 3 giây mỗi kiểm tra) `SELECT 1`, `redis.ping()`, `GET {AI_SERVICE_URL}/health`. Trả 503 khi DB hoặc Redis lỗi; ai-service lỗi hoặc `degraded` thì vẫn 200 nhưng ghi `"ai_service": "degraded"` (không để nhà cung cấp ngoài kéo backend khỏi tải). Không lộ chuỗi kết nối trong lỗi.
 2. Giữ `/health` làm alias của `/health/live` để không phá healthcheck cũ.
@@ -263,6 +272,10 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 **Chấp nhận.** Test cho 200/503 với DB giả lỗi, Redis giả lỗi, ai-service giả degraded. Cập nhật OpenAPI.
 
 ### E2E-08 (P1) — Celery có giới hạn và tự phục hồi job treo (gộp EV-17)
+
+> **Trạng thái: Đã xử lý ngày 25/11/2026.** Test: `test_job_reaper.py`, `test_worker_container.py`, `test_processing.py`, `test_config_and_errors.py`. Alembic `0008` thêm `processing_jobs.heartbeat_at`.
+> Khác kế hoạch: không dùng `task_soft_time_limit` của Celery vì nó phát ngoại lệ bằng tín hiệu ngay giữa vòng lặp asyncio. Giới hạn mềm được thực thi bên trong vòng lặp: `asyncio.timeout(JOB_STEP_TIMEOUT_SECONDS=300)` hủy sạch lượt chạy (session rollback), rồi `Pipeline.record_timeout` tính như một lỗi AI tạm thời (retry theo backoff, hết lượt thì `failed` đúng theo loại job). `task_time_limit=360` là chốt chặn cứng; `visibility_timeout=900`; `Settings` từ chối cấu hình vi phạm thứ tự bước < giới hạn cứng < visibility và countdown lớn nhất < visibility. `task_ignore_result=True`, `result_expires=3600`. `StaleJobReaper` (beat mỗi 60 giây): job `pending`/`running` có `heartbeat_at` cũ hơn `job_stale_after_seconds` (mặc định 460 giây) được đưa lại outbox, hết `job_max_attempts` thì `failed` cùng meeting (dùng chung `fail_job_and_meeting` với trường hợp crash). Outbox relay đã dùng `FOR UPDATE SKIP LOCKED` nên không đổi. Chỉ chạy **một** `celery-beat`.
+> Đã kiểm chứng thật: đặt một job về `running` với heartbeat cũ một giờ, beat/worker đưa lại hàng đợi trong 60 giây (`stalled_job_requeued`, `attempts=1`).
 
 **Hiện trạng.** `celery_app.conf` đã có `task_acks_late`, `task_reject_on_worker_lost`, `worker_prefetch_multiplier=1`, nhưng thiếu `task_time_limit`, `task_soft_time_limit`, `broker_transport_options.visibility_timeout`, `result_expires`. Với `acks_late`, Redis broker giao lại task sau `visibility_timeout` (mặc định 3600 giây); task treo vô hạn trên socket sẽ chiếm worker mãi. Job ở trạng thái `RUNNING` khi worker chết không có ai đưa lại hàng đợi.
 
@@ -294,6 +307,9 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 
 ### E2E-10 (P1) — SSE không giữ phiên DB, cấu hình pool (gộp EV-09)
 
+> **Trạng thái: Đã xử lý ngày 25/11/2026.** Test: `test_assistant_turns.py` (3 test mới), `test_sse.py`, `test_database_pool.py`, `frontend/tests/assistant-events.test.ts`. Hai test giữ kết nối được kiểm bằng đột biến: bỏ `release_connection` thì chúng thất bại.
+> Khác kế hoạch: thay vì mở phiên mới trong generator, dùng `release_connection(session)` (commit để trả kết nối về pool) ở các điểm chờ: cuối `prepare_turn` (Q&A), trước lời gọi embedding, trước lời gọi mô hình trong `ChatService.ask_question`, và sau mỗi lần đọc đề xuất của agent. Tin nhắn trợ lý được commit **trước** sự kiện `done`/`error`, nên UI tải lại lịch sử không còn chạy đua với commit. Giữ kết nối SSE bằng khung chú thích `: keep-alive` mỗi 15 giây (`SSE_KEEPALIVE_SECONDS`) thay vì sự kiện tên `ping`, vì parser frontend hiện tại bỏ qua khung không có `event:`/`data:`. Pool đọc từ `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT_SECONDS`, `DB_POOL_RECYCLE_SECONDS` (không áp cho SQLite).
+
 **Thay đổi.**
 1. `endpoints/assistant.py`: kiểm quyền, tạo/tải hội thoại, cấp token ủy quyền trong một session ngắn rồi commit và đóng **trước** khi trả `StreamingResponse`. Trong generator, mỗi lần cần ghi (lưu tin nhắn cuối, đề xuất) mở session mới từ `async_session_factory`.
 2. `core/database.py`: `pool_size`, `max_overflow`, `pool_timeout`, `pool_recycle` lấy từ settings (`DB_POOL_SIZE=10`, `DB_MAX_OVERFLOW=10`, `DB_POOL_TIMEOUT=10`, `DB_POOL_RECYCLE=1800`). Bỏ qua các tham số này khi URL là SQLite.
@@ -302,6 +318,9 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 **Chấp nhận.** Test: mở 20 stream giả đồng thời với `pool_size=2` không bị `TimeoutError` lấy kết nối; test có sự kiện ping khi agent chậm.
 
 ### E2E-11 (P1) — Tóm tắt ép JSON và kiểm schema (gộp EV-19)
+
+> **Trạng thái: Đã xử lý ngày 25/11/2026.** Test: `ai-service/tests/test_summary_generator.py`, `test_llm_client.py`; `backend-api/tests/test_ai_client.py`.
+> Đã làm: `response_format={"type": "json_object"}` (thêm vào `LLMClientProtocol`, `OpenAICompatibleLLMClient`, `FakeLLMClient`); `MeetingSummaryPayload` (Pydantic, bỏ qua khóa lạ, từ chối tóm tắt rỗng) và đúng một lần thử lại có thông báo sửa lỗi trước khi trả `ProviderError`; transcript dài hơn `SUMMARY_MAX_INPUT_CHARS` (60000) được tóm tắt theo phần rồi gộp. Timeout phía backend: tóm tắt 120 → 270 giây (luôn nhỏ hơn `JOB_STEP_TIMEOUT_SECONDS`, có test), hỏi đáp 60 → 90 giây.
 
 **Thay đổi.**
 1. `OpenAICompatibleLLMClient.generate_chat_completion` nhận thêm `response_format: dict | None` và `reasoning_effort: str | None`; tóm tắt gửi `{"type": "json_object"}`.
@@ -312,6 +331,9 @@ Tiêu chí "E2E chạy tốt": bước 1–9 chạy hết trong cả hai chế �
 **Chấp nhận.** Test: JSON hợp lệ; JSON thiếu trường → thử lại → thành công; hai lần sai → lỗi rõ ràng; transcript dài đi nhánh map-reduce.
 
 ### E2E-12 (P1) — Chạy toàn hệ thống không cần Docker
+
+> **Trạng thái: Đã xử lý ngày 25/11/2026.** Đã chạy thật: `scripts/dev-local.sh up` dựng toàn bộ trong khoảng 10 giây (PostgreSQL UTF-8 mới, Redis, migration, ai-service, backend, worker, beat, frontend); `status`; luồng upload WebM kiểu Chrome tới chat đạt `ready` sau 5 giây; `down` dừng sạch và chờ tiến trình thoát (SIGKILL sau 20 giây).
+> Khác kế hoạch: mọi trạng thái nằm dưới `MVA_DEV_ROOT` (mặc định `/tmp/mva_dev`: `pg`, `redis`, `logs`, `pids`); script không bao giờ xóa dữ liệu, muốn làm lại từ đầu thì `down` rồi tự xóa thư mục đó. `MVA_SKIP_FRONTEND=1` bỏ qua frontend (dùng cho smoke test API). Script kiểm cluster là UTF8 và dừng với hướng dẫn nếu không. Không dùng `Procfile.dev`.
 
 **Hiện trạng.** Máy dev không có Docker daemon. Cổng 3000 bị một tiến trình khác chiếm. Chưa có script chạy cùng lúc postgres tạm, redis, backend, worker, beat, ai-service, frontend.
 
@@ -423,6 +445,14 @@ Phát hiện cần đưa vào E2E-12 (`scripts/dev-local.sh`):
 3. Test Alembic cần DB trống riêng: DB `meeting_test` đã có bảng do `create_all` của bộ test nên `alembic upgrade head` lỗi `relation already exists`.
 
 Chưa kiểm chứng ở đợt A: Docker build/compose up, Gladia và Gemini thật (cần key), agent nhiều lượt gọi công cụ với Gemini 3, UAT ghi âm trên Chrome và Safari.
+
+---
+
+## 7.2. Kết quả đợt B
+
+Hoàn thành E2E-05, 07, 08, 10, 11, 12. Chưa kiểm chứng: build ba image Docker và `docker compose up` (không có Docker daemon), nhà cung cấp thật, chạy chồng nhiều lượt trợ lý đồng thời trên PostgreSQL thật để đo áp lực pool.
+
+Việc để lại cho đợt sau: E2E-09 (tách claim/call/finalize, hiện pipeline vẫn giữ khóa hàng trong lúc gọi AI nên job cùng meeting chạy tuần tự), E2E-13 (smoke test API, Playwright, CI; `dev-local.sh` với `MVA_SKIP_FRONTEND=1` là nền để chạy), E2E-14, E2E-15.
 
 ---
 

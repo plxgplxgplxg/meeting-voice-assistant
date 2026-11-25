@@ -1,0 +1,66 @@
+@startuml h4-04-class-goi-bien-tap
+!include _style.iuml
+hide members
+hide empty methods
+left to right direction
+
+package "services" {
+  class TranscriptEditor
+  class TranscriptPlanner
+  class PlannedChange
+  class MeetingAccessPolicy
+  class EventBus
+  class TranscriptEventHandlers
+  class JobService
+}
+package "domain" {
+  class Actor
+  class TranscriptEdited
+}
+package "schemas.transcript_ops" {
+  class "TranscriptOperation" as TOp <<union>>
+  class UpdateText
+  class RenameSpeaker
+  class DeleteSegments
+  class "...4 thao tác khác" as Others
+}
+package "models" {
+  class MeetingModel
+  class TranscriptSegmentModel
+  class TranscriptChangeSetModel
+  class TranscriptSegmentChangeModel
+}
+package "core.errors" {
+  class DomainError
+  class ConflictError
+  class PermissionDeniedError
+}
+
+TranscriptEditor --> "1" MeetingAccessPolicy
+TranscriptEditor --> "1" EventBus
+TranscriptEditor ..> TranscriptPlanner : <<create>>
+TranscriptPlanner ..> "*" PlannedChange : <<create>>
+TranscriptEditor ..> Actor
+TranscriptEditor ..> TOp
+TranscriptEditor ..> TranscriptEdited : <<publish>>
+TranscriptEditor ..> MeetingModel : khóa FOR UPDATE
+TranscriptEditor ..> TranscriptSegmentModel
+TranscriptEditor ..> TranscriptChangeSetModel : <<create>>
+TranscriptEditor ..> ConflictError : <<throw>>
+MeetingAccessPolicy ..> PermissionDeniedError : <<throw>>
+
+TOp ..> UpdateText
+TOp ..> RenameSpeaker
+TOp ..> DeleteSegments
+TOp ..> Others
+
+EventBus o-- "*" TranscriptEventHandlers : handlers
+TranscriptEventHandlers --> "1" JobService
+
+TranscriptChangeSetModel "1" *-- "1..*" TranscriptSegmentChangeModel
+TranscriptChangeSetModel "0..1" --> "0..1" TranscriptChangeSetModel : reverts
+MeetingModel "1" *-- "*" TranscriptSegmentModel
+
+DomainError <|-- ConflictError
+DomainError <|-- PermissionDeniedError
+@enduml

@@ -3,12 +3,14 @@ import re
 from typing import Any
 
 import structlog
+from pydantic import ValidationError
 
 from app.core.config import ai_settings
 from app.core.errors import ProviderError
 from app.core.messages import NOT_FOUND_ANSWER, is_not_found_answer
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import LLMClientProtocol
+from app.rag.summary_schema import MeetingSummaryPayload
 
 logger = structlog.get_logger(__name__)
 
@@ -44,6 +46,41 @@ QUY TẮC BẮT BUỘC:
 """
 
 
+SYSTEM_PROMPT_MERGE = SYSTEM_PROMPT_SUMMARY + """
+Lần này bạn nhận được nhiều bản tóm tắt từng phần của CÙNG MỘT cuộc họp, xếp theo thứ tự thời gian.
+Hãy gộp thành MỘT bản tóm tắt duy nhất theo đúng định dạng trên: loại bỏ nội dung trùng lặp, giữ lại mọi việc cần làm
+khác nhau và đừng thêm thông tin không có trong các bản tóm tắt phần.
+"""
+
+JSON_OBJECT_FORMAT = {"type": "json_object"}
+
+
+def split_transcript(transcript: str, max_chars: int) -> list[str]:
+    """Split a transcript into parts of at most ``max_chars``, preferring line boundaries.
+
+    Args:
+        transcript: Full transcript, one speaker turn per line.
+        max_chars: Maximum size of each part.
+
+    Returns:
+        Non-empty parts in their original order. A single line longer than ``max_chars``
+        is cut into several parts.
+    """
+    parts: list[str] = []
+    current: list[str] = []
+    size = 0
+    for line in transcript.splitlines():
+        for piece in (line[i : i + max_chars] for i in range(0, max(len(line), 1), max_chars)):
+            if current and size + 1 + len(piece) > max_chars:
+                parts.append("\n".join(current))
+                current, size = [], 0
+            size = size + 1 + len(piece) if current else len(piece)
+            current.append(piece)
+    if current:
+        parts.append("\n".join(current))
+    return parts
+
+
 class MeetingSummaryGenerator:
     """Generates structured summaries and action items using LLMClientProtocol."""
 
@@ -51,18 +88,26 @@ class MeetingSummaryGenerator:
         self,
         provider: str | None = None,
         llm_client: LLMClientProtocol | None = None,
+        max_input_chars: int | None = None,
     ) -> None:
         """Initialize summary generator.
 
         Args:
             provider: LLM provider name (e.g. 'gemini' or 'openai').
             llm_client: Client implementing LLMClientProtocol. Defaults to OpenAICompatibleLLMClient.
+            max_input_chars: Transcript size above which the summary is built in parts.
+                Defaults to ``SUMMARY_MAX_INPUT_CHARS``.
         """
         self.provider = provider or ai_settings.llm_provider
         self.llm_client = llm_client or OpenAICompatibleLLMClient(provider=self.provider)
+        self.max_input_chars = max_input_chars or ai_settings.summary_max_input_chars
 
     async def generate_summary(self, full_transcript: str) -> dict[str, Any]:
         """Generate executive summary and action items from meeting transcript.
+
+        A transcript within ``max_input_chars`` is summarized in one call. A longer one is
+        summarized part by part and the partial summaries are merged in a final call, so
+        nothing is cut off.
 
         Args:
             full_transcript: Full meeting text transcript.
@@ -72,33 +117,94 @@ class MeetingSummaryGenerator:
 
         Raises:
             ProviderNotConfiguredError: If the LLM provider has no credentials.
-            ProviderError: If the LLM fails or returns invalid JSON. No placeholder
-                summary is ever produced.
+            ProviderError: If the LLM fails or keeps returning an invalid payload twice.
+                No placeholder summary is ever produced.
         """
+        if len(full_transcript) <= self.max_input_chars:
+            return (await self._summarize(full_transcript)).model_dump()
+
+        parts = split_transcript(full_transcript, self.max_input_chars)
+        logger.info("summary_map_reduce", parts=len(parts), chars=len(full_transcript))
+        partials = [await self._summarize(part) for part in parts]
+        return (await self._merge(partials)).model_dump()
+
+    async def _summarize(self, transcript: str) -> MeetingSummaryPayload:
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT_SUMMARY},
             {
                 "role": "user",
-                "content": f"Dưới đây là toàn bộ transcript cuộc họp:\n\n{full_transcript}\n\nHãy phân tích và trả về JSON tóm tắt.",
+                "content": f"Dưới đây là nội dung transcript cuộc họp:\n\n{transcript}\n\nHãy phân tích và trả về JSON tóm tắt.",
             },
         ]
+        return await self._complete_summary(messages)
 
-        content = await self.llm_client.generate_chat_completion(messages, temperature=0.2)
-        content = content.strip()
-        if content.startswith("```json"):
-            content = content[7:]
-        if content.endswith("```"):
-            content = content[:-3]
+    async def _merge(self, partials: list[MeetingSummaryPayload]) -> MeetingSummaryPayload:
+        numbered = "\n\n".join(
+            f"Phần {index}:\n{partial.model_dump_json()}" for index, partial in enumerate(partials, 1)
+        )
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT_MERGE},
+            {"role": "user", "content": f"{numbered}\n\nHãy gộp thành một JSON tóm tắt duy nhất."},
+        ]
+        return await self._complete_summary(messages)
+
+    async def _complete_summary(self, messages: list[dict[str, str]]) -> MeetingSummaryPayload:
+        """Ask for a summary in JSON mode and validate it, correcting the model once.
+
+        Args:
+            messages: Conversation to send.
+
+        Returns:
+            The validated summary.
+
+        Raises:
+            ProviderError: If the answer is not a valid summary after one corrective retry.
+        """
+        raw = await self._ask(messages)
         try:
-            parsed = json.loads(content.strip())
-        except json.JSONDecodeError as exc:
-            logger.error("summary_json_invalid", provider=self.provider, error=str(exc))
-            raise ProviderError("LLM returned an invalid summary payload.") from exc
-        return {
-            "executive_summary": parsed.get("executive_summary", ""),
-            "key_points": parsed.get("key_points", []),
-            "action_items": parsed.get("action_items", []),
-        }
+            return self._parse(raw)
+        except (json.JSONDecodeError, ValidationError) as first_error:
+            logger.warning("summary_payload_invalid_retrying", error=_describe(first_error))
+            retry = [
+                *messages,
+                {"role": "assistant", "content": raw},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Phản hồi trước không hợp lệ ({_describe(first_error)}). "
+                        "Chỉ trả về một đối tượng JSON đúng định dạng đã nêu, không thêm văn bản nào khác."
+                    ),
+                },
+            ]
+            raw = await self._ask(retry)
+            try:
+                return self._parse(raw)
+            except (json.JSONDecodeError, ValidationError) as second_error:
+                logger.error(
+                    "summary_json_invalid", provider=self.provider, error=_describe(second_error)
+                )
+                raise ProviderError("LLM returned an invalid summary payload.") from second_error
+
+    async def _ask(self, messages: list[dict[str, str]]) -> str:
+        return await self.llm_client.generate_chat_completion(
+            messages, temperature=0.2, response_format=JSON_OBJECT_FORMAT
+        )
+
+    @staticmethod
+    def _parse(raw: str) -> MeetingSummaryPayload:
+        content = raw.strip()
+        if content.startswith("```"):
+            content = content.removeprefix("```json").removeprefix("```").removesuffix("```")
+        return MeetingSummaryPayload.model_validate(json.loads(content.strip()))
+
+
+def _describe(error: Exception) -> str:
+    """Summarize a parse or validation failure in one line for logs and for the model."""
+    if isinstance(error, ValidationError):
+        return "; ".join(
+            f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()
+        )
+    return str(error)
 
 
 class RAGAnswerGenerator:

@@ -1,0 +1,32 @@
+@startuml h5-02-seq-xung-dot-phien-ban
+!$NO_SCALE = 1
+!include _style.iuml
+autonumber
+
+actor "Người dùng A" as A
+actor "Người dùng B" as B
+control "TranscriptEditor" as ED
+database "PostgreSQL" as DB
+
+A -> ED : GET transcript
+ED --> A : segments, revision = 7
+B -> ED : GET transcript
+ED --> B : segments, revision = 7
+
+A -> ED : apply(ops_A, expected_revision = 7)
+activate ED
+ED -> DB : SELECT meeting FOR UPDATE
+ED -> ED : 7 = 7, hợp lệ
+ED -> DB : ghi segment, change set, revision = 8
+ED --> A : ChangeSetResult(revision = 8)
+deactivate ED
+
+B -> ED : apply(ops_B, expected_revision = 7)
+activate ED
+ED -> DB : SELECT meeting FOR UPDATE
+ED -> ED : 7 ≠ 8, xung đột
+ED --> B : 409 TRANSCRIPT_REVISION_CONFLICT
+deactivate ED
+B -> ED : tải lại transcript (revision = 8)
+note over B : Người dùng B xem thay đổi của A\nrồi sửa lại trên bản mới nhất
+@enduml

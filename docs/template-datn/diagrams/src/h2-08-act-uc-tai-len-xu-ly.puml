@@ -1,0 +1,54 @@
+@startuml h2-08-act-uc-tai-len-xu-ly
+!include _style.iuml
+
+|Người dùng|
+start
+:Chọn tệp ghi âm;
+|Dịch vụ nghiệp vụ|
+if (Định dạng và chữ ký tệp hợp lệ?) then ([không])
+  :Báo lỗi 400, không lưu tệp;
+  stop
+else ([có])
+endif
+if (Còn hạn mức?) then ([không])
+  :Báo lỗi 402;
+  stop
+else ([có])
+endif
+:Ghi tệp theo luồng xuống đĩa;
+if (Vượt kích thước?) then ([có])
+  :Xóa phần đã ghi, báo lỗi 413;
+  stop
+else ([không])
+endif
+:Ghi cuộc họp "uploaded", tác vụ\nvà sự kiện outbox trong một giao dịch;
+|Tiến trình nền|
+:Đo thời lượng bằng ffprobe;
+if (Có âm thanh và trong giới hạn gói?) then ([không])
+  :Cuộc họp "failed" kèm lý do;
+  stop
+else ([có])
+endif
+:Gửi tệp tới Gladia, nhận mã tác vụ;
+repeat
+  :Chờ rồi hỏi kết quả;
+  if (Lỗi tạm thời?) then ([có])
+    if (Đã thử 3 lần?) then ([có])
+      :Cuộc họp "failed" kèm lý do,\nkhông trừ hạn mức;
+      stop
+    else ([chưa])
+    endif
+  else ([không])
+  endif
+repeat while (Kết quả đã hoàn tất?) is ([chưa]) not ([rồi])
+:Thay toàn bộ đoạn transcript,\ntăng phiên bản;
+fork
+  :Sinh tóm tắt bằng dịch vụ LLM;
+fork again
+  :Tính vector, lập chỉ mục;
+end fork
+:Cuộc họp "ready",\ntrừ hạn mức đúng một lần;
+|Người dùng|
+:Xem transcript và tóm tắt;
+stop
+@enduml

@@ -28,6 +28,7 @@ from app.services.storage_service import StorageService
 logger = structlog.get_logger(__name__)
 
 SOURCE_AI = "ai"
+STEP_TIMEOUT_REASON = "Processing step timed out."
 TERMINAL_JOB_STATES = frozenset({JobStatus.SUCCEEDED, JobStatus.FAILED})
 
 
@@ -133,6 +134,7 @@ class MeetingProcessingPipeline:
 
         job.status = JobStatus.RUNNING
         job.started_at = job.started_at or self.clock()
+        job.heartbeat_at = self.clock()
         await self.session.flush()
 
         handlers = {
@@ -152,6 +154,37 @@ class MeetingProcessingPipeline:
         if outcome.done and job.status == JobStatus.RUNNING:
             job.status = JobStatus.SUCCEEDED
             job.finished_at = self.clock()
+        await self.session.flush()
+        return outcome
+
+    async def record_timeout(self, job_id: uuid.UUID) -> StepOutcome:
+        """Record that a run exceeded its time limit, retrying with backoff or failing for good.
+
+        The worker cancels the run and rolls back its transaction before calling this, so the
+        job is judged by the same retry budget as any transient AI failure.
+
+        Args:
+            job_id: Job whose run timed out.
+
+        Returns:
+            Whether the job finished (failed for good) or must be retried after a delay.
+
+        Raises:
+            DomainError: If the job does not exist.
+        """
+        job = await self.session.get(ProcessingJobModel, job_id)
+        if job is None:
+            raise DomainError("Processing job not found.", code="JOB_NOT_FOUND")
+        meeting = await self.session.scalar(
+            select(MeetingModel).where(MeetingModel.id == job.meeting_id).with_for_update()
+        )
+        await self.session.refresh(job)
+        if meeting is None or job.status in TERMINAL_JOB_STATES:
+            return StepOutcome()
+        job.heartbeat_at = self.clock()
+        outcome = await self._handle_ai_failure(
+            job, meeting, AIUnavailableError(STEP_TIMEOUT_REASON, retryable=True)
+        )
         await self.session.flush()
         return outcome
 

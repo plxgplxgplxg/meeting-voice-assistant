@@ -1,0 +1,40 @@
+' Shared style for every thesis diagram (OMG UML 2.5.1 notation, monochrome, A4 width).
+' Included with: !include _style.iuml
+' Wide sequence diagrams set !$NO_SCALE = 1 before the include to keep full resolution
+' (Word still fits the image to the page width).
+' Remove the smetana pragma once Graphviz (dot) is installed for better layouts of
+' use case, class, package, component, deployment and ER diagrams.
+!pragma layout smetana
+!if %not(%variable_exists("$NO_SCALE"))
+scale max 875 width
+!endif
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 160
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+' Smetana can clip a boundary title at the top edge; extra margin avoids it.
+skinparam topMargin 25
+skinparam actorStyle default
+skinparam packageStyle folder
+skinparam usecase {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam rectangle {
+  BorderColor black
+}
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+skinparam class {
+  AttributeIconSize 0
+}
+hide circle

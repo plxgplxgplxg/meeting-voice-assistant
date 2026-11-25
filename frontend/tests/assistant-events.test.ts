@@ -101,3 +101,12 @@ test("the done event carries the grounded flag into the live turn", () => {
   const unspecified = reduceTurn(started, { type: "done", data: { message_id: "m2" } });
   assert.equal(unspecified.grounded, null);
 });
+
+test("keep-alive comment frames are ignored without breaking the next event", () => {
+  const { events, rest } = parseSseBuffer(
+    ": keep-alive\n\n" + frame("token", { text: "Xin chào" }) + ": keep-alive\n\n"
+  );
+
+  assert.deepEqual(events, [{ type: "token", data: { text: "Xin chào" } }]);
+  assert.equal(rest, "");
+});

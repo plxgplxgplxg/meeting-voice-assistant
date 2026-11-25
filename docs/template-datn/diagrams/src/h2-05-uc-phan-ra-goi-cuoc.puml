@@ -1,0 +1,23 @@
+@startuml h2-05-uc-phan-ra-goi-cuoc
+!include _style.iuml
+top to bottom direction
+
+actor "Người dùng" as User
+actor "SePay" as SePay <<system>>
+
+rectangle "Quản lý gói cước và thanh toán" {
+  usecase "Xem danh sách gói" as P1
+  usecase "Xem hạn mức sử dụng" as P2
+  usecase "Mua gói qua VietQR" as P3
+  usecase "Theo dõi trạng thái đơn" as P4
+  usecase "Xác nhận giao dịch" as P5
+}
+
+User -- P1
+User -- P2
+User -- P3
+User -- P4
+P5 -- SePay
+
+P3 ..> P1 : <<include>>
+@enduml

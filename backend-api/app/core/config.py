@@ -47,6 +47,21 @@ class Settings(BaseSettings):
     transcription_max_wait_seconds: int = 1800
     job_max_attempts: int = 3
     job_retry_base_seconds: float = 10.0
+    # One task run must finish within the step timeout (enforced inside the event loop, which
+    # records a retryable failure) and always within the hard limit (Celery kills the child).
+    # The broker redelivers an unacknowledged task after the visibility timeout, so it must
+    # exceed both limits and every retry countdown or a slow task would run twice.
+    job_step_timeout_seconds: int = 300
+    celery_task_time_limit_seconds: int = 360
+    celery_visibility_timeout_seconds: int = 900
+    celery_result_expires_seconds: int = 3600
+    job_reaper_interval_seconds: float = 60.0
+    job_reaper_grace_seconds: int = 60
+    sse_keepalive_seconds: float = 15.0
+    db_pool_size: int = 10
+    db_max_overflow: int = 10
+    db_pool_timeout_seconds: int = 10
+    db_pool_recycle_seconds: int = 1800
 
     # VietQR / SePay Configuration
     sepay_bank_code: str = "MBBank"
@@ -83,6 +98,48 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return value.strip().lower()
         return value
+
+    @property
+    def max_job_countdown_seconds(self) -> float:
+        """Longest delay the pipeline ever asks Celery to wait before re-running a job."""
+        backoff = self.job_retry_base_seconds * 2 ** (max(self.job_max_attempts, 1) - 1)
+        return max(self.transcription_poll_seconds, backoff)
+
+    @property
+    def job_stale_after_seconds(self) -> float:
+        """How long a job may go without a heartbeat before the reaper requeues it.
+
+        A healthy job is touched at least once per countdown plus one hard-limited run.
+        """
+        return (
+            self.max_job_countdown_seconds
+            + self.celery_task_time_limit_seconds
+            + self.job_reaper_grace_seconds
+        )
+
+    @model_validator(mode="after")
+    def validate_job_timing(self) -> Self:
+        """Reject timing values under which Celery would redeliver or kill tasks wrongly.
+
+        Returns:
+            The validated settings instance.
+
+        Raises:
+            ValueError: If the limits are not ordered
+                step timeout < hard limit < visibility timeout, or a retry countdown
+                is not shorter than the visibility timeout.
+        """
+        if not self.job_step_timeout_seconds < self.celery_task_time_limit_seconds:
+            raise ValueError("JOB_STEP_TIMEOUT_SECONDS must be below CELERY_TASK_TIME_LIMIT_SECONDS.")
+        if not self.celery_task_time_limit_seconds < self.celery_visibility_timeout_seconds:
+            raise ValueError(
+                "CELERY_TASK_TIME_LIMIT_SECONDS must be below CELERY_VISIBILITY_TIMEOUT_SECONDS."
+            )
+        if self.max_job_countdown_seconds >= self.celery_visibility_timeout_seconds:
+            raise ValueError(
+                "Job retry countdowns must be shorter than CELERY_VISIBILITY_TIMEOUT_SECONDS."
+            )
+        return self
 
     @property
     def is_production(self) -> bool:

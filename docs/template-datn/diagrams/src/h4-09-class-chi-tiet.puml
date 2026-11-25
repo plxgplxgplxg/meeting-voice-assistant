@@ -1,0 +1,67 @@
+@startuml h4-09-class-chi-tiet
+!include _style.iuml
+show members
+skinparam wrapWidth 430
+
+class MeetingAccessPolicy {
+  - session : AsyncSession
+  + require(actor : Actor, meetingId : UUID, permission : Permission) : MeetingModel
+  + requireExisting(meetingId : UUID) : MeetingModel
+  + grantedPermission(actor : Actor, meeting : MeetingModel) : Permission [0..1]
+  + grantedPermissions(actor : Actor, meetings : MeetingModel [*]) : Map<UUID, Permission [0..1]>
+  + visibleMeetingsClause(userId : UUID) : ColumnElement
+}
+
+class TranscriptEditor {
+  - session : AsyncSession
+  - accessPolicy : MeetingAccessPolicy
+  - events : EventBus
+  + apply(actor : Actor, meetingId : UUID, operations : TranscriptOperation [*], expectedRevision : int [0..1], reason : str [0..1], agentRunId : UUID [0..1]) : ChangeSetResult
+  + preview(actor : Actor, meetingId : UUID, operations : TranscriptOperation [*]) : TranscriptDiff
+  + revert(actor : Actor, meetingId : UUID, changeSetId : UUID) : ChangeSetResult
+  + listChangeSets(actor : Actor, meetingId : UUID, limit : int = 50) : (TranscriptChangeSetModel, bool) [*]
+  + getChangeSet(actor : Actor, meetingId : UUID, changeSetId : UUID) : (TranscriptChangeSetModel, bool)
+  - lockMeeting(meetingId : UUID) : MeetingModel
+  - checkRevision(meeting : MeetingModel, expected : int [0..1]) : void
+  - plan(rows, operations) : PlannedChange [*]
+  - record(meeting, actor, changes, ...) : TranscriptChangeSetModel
+  - persist(meetingId, rows, changes) : void
+}
+
+class AgentActionService {
+  + {static} PROPOSAL_TTL : timedelta = 30 phút
+  - session : AsyncSession
+  - policy : MeetingAccessPolicy
+  - editor : TranscriptEditor
+  - summaries : SummaryService
+  - commands : ProcessingCommands
+  - quota : QuotaService
+  + propose(actor : Actor, conversationId : UUID, meetingId : UUID, request : ProposalRequest) : AgentActionModel
+  + approve(user : UserModel, meetingId : UUID, actionId : UUID, edits : ApproveRequest [0..1]) : AgentActionModel
+  + reject(user : UserModel, meetingId : UUID, actionId : UUID) : AgentActionModel
+  + listForUser(user : UserModel, meetingId : UUID, status : str [0..1]) : AgentActionModel [*]
+}
+
+class RetrievalService {
+  + {static} EMBED_BATCH_SIZE : int = 64
+  + {static} CANDIDATES_PER_STREAM : int = 30
+  + {static} RRF_K : int = 60
+  - session : AsyncSession
+  - aiClient : AIServiceClient
+  + rebuildIndex(meetingId : UUID, revision : int) : int
+  + search(meetingId : UUID, query : str, k : int = 5) : RetrievedChunk [*]
+}
+
+interface TranscriptIndexer {
+  + rebuildIndex(meetingId : UUID, revision : int) : int
+}
+interface TranscriptRetriever {
+  + search(meetingId : UUID, query : str, k : int) : RetrievedChunk [*]
+}
+
+TranscriptEditor --> "1" MeetingAccessPolicy
+AgentActionService --> "1" MeetingAccessPolicy
+AgentActionService --> "1" TranscriptEditor
+RetrievalService ..|> TranscriptIndexer
+RetrievalService ..|> TranscriptRetriever
+@enduml

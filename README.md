@@ -24,7 +24,16 @@ docker compose ps
 - Backend Swagger: `http://localhost:8000/docs`
 - AI Swagger: `http://localhost:8001/docs`
 
-Thiếu provider key sẽ kích hoạt dữ liệu fallback demo; không coi đó là full E2E.
+Thiếu provider key làm meeting chuyển `failed` (không sinh dữ liệu giả). Chế độ mock chỉ bật khi đặt `AUDIO_PIPELINE_ENGINE=mock` ở môi trường development; không coi đó là full E2E với nhà cung cấp thật.
+
+### Chạy không cần Docker (mock offline)
+
+```bash
+scripts/dev-local.sh up      # PostgreSQL, Redis, migration, ai-service, backend, worker, beat, frontend
+scripts/dev-local.sh down
+```
+
+Frontend `http://localhost:3100`, backend `http://localhost:8000/docs`. Chi tiết và yêu cầu cài đặt: runbook mục 4.1.
 
 ## Tài liệu chuẩn
 

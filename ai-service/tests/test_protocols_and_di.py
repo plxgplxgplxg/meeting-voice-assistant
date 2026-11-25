@@ -38,6 +38,7 @@ class MockLLMClient(LLMClientProtocol):
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.2,
+        response_format: dict[str, str] | None = None,
     ) -> str:
         self.last_messages = messages
         return self.response_text

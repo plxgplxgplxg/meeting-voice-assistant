@@ -16,12 +16,14 @@ class FakeLLMClient:
         self,
         messages: list[dict[str, str]],
         temperature: float = 0.2,
+        response_format: dict[str, str] | None = None,
     ) -> str:
         """Return a canned summary JSON or a canned cited answer.
 
         Args:
             messages: Chat messages; the system prompt selects the response shape.
             temperature: Ignored.
+            response_format: Ignored.
 
         Returns:
             Deterministic demo content.

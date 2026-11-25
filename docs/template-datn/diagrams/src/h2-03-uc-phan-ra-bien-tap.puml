@@ -1,0 +1,36 @@
+@startuml h2-03-uc-phan-ra-bien-tap
+!include _style.iuml
+top to bottom direction
+
+actor "Người dùng" as User
+actor "Khách" as Guest
+
+rectangle "Biên tập transcript" {
+  usecase "Sửa nội dung đoạn" as T1
+  usecase "Đổi tên người nói" as T2
+  usecase "Xóa đoạn" as T3
+  usecase "Tìm kiếm trong transcript" as T4
+  usecase "Phát lại âm thanh\ntheo đoạn" as T5
+  usecase "Xem lịch sử thay đổi" as T6
+  usecase "Hoàn tác thay đổi" as T7
+}
+
+User -- T1
+User -- T2
+User -- T3
+User -- T4
+User -- T5
+User -- T6
+
+Guest -- T1
+Guest -- T4
+Guest -- T5
+
+T7 ..> T6 : <<extend>>
+
+note bottom of T1
+  Thao tác ghi yêu cầu quyền sửa: người tạo,
+  chủ sở hữu/biên tập viên dự án liên kết,
+  hoặc khách có liên kết quyền sửa.
+end note
+@enduml

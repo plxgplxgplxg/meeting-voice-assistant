@@ -45,4 +45,6 @@ Khi viết báo cáo/slide mới, dùng tài liệu authoritative phía trên v�
 
 ## Thesis report
 
+`template-datn/` là bản thảo quyển ĐATN đầy đủ theo đúng cấu trúc mẫu SOICT (bìa, tóm tắt, mục lục, 6 chương, tài liệu tham khảo IEEE, phụ lục A, B), biểu đồ PlantUML trong `template-datn/diagrams/src`; đọc `template-datn/README.md` để biết cách render, ghép quyển và danh sách phần cần tự điền. Thư mục `06-thesis-report` là bản nháp cũ.
+
 Chương 3 và 4 trong `06-thesis-report` đã được cập nhật theo kiến trúc hiện hành (tầng lệnh, mô hình revision, agent). Chương 1, 2 và 5 cần được rà lại trước khi nộp bản cuối: bỏ mô tả pipeline GPU cũ nếu còn, và thay số mục tiêu bằng kết quả đo thật (WER, DER, chất lượng trích dẫn, độ trễ, chi phí).

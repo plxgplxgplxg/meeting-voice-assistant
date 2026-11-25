@@ -138,3 +138,24 @@ def test_settings_read_the_repository_root_env_file_and_let_the_local_one_win(
 
     assert settings.max_upload_mb == 11
     assert settings.transcription_poll_seconds == 3.0
+
+
+def test_default_job_timing_is_consistent() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.max_job_countdown_seconds == 40.0
+    assert settings.job_stale_after_seconds == 460.0
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"job_step_timeout_seconds": 400},
+        {"celery_task_time_limit_seconds": 900},
+        {"job_retry_base_seconds": 400.0},
+        {"transcription_poll_seconds": 1000.0},
+    ],
+)
+def test_job_timing_that_would_make_the_broker_redeliver_is_rejected(overrides: dict) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **overrides)

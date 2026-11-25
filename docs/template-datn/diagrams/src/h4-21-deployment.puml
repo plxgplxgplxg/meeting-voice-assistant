@@ -1,0 +1,53 @@
+@startuml h4-21-deployment
+!include _style.iuml
+
+node "Trình duyệt người dùng" <<device>> as client
+node "SePay" <<external system>> as sepay
+cloud "Dịch vụ AI đám mây" {
+  node "Gladia API v2" <<external system>> as gladia
+  node "Gemini API / OpenAI API" <<external system>> as llm
+}
+
+node "AWS EC2 (Ubuntu, 4 vCPU, 8 GB RAM)" <<device>> as ec2 {
+  node "Docker Engine + Compose v2" <<executionEnvironment>> as docker {
+    node "nginx" <<container>> as n_nginx {
+      artifact "nginx.conf"
+    }
+    node "frontend" <<container>> as n_fe {
+      artifact "Next.js standalone"
+    }
+    node "backend-api" <<container>> as n_be {
+      artifact "app (FastAPI, uvicorn)"
+    }
+    node "celery-worker" <<container>> as n_worker
+    node "celery-beat" <<container>> as n_beat
+    node "ai-service" <<container>> as n_ai {
+      artifact "app (FastAPI, LangGraph,\nmultilingual-e5-small)"
+    }
+    node "postgres" <<container>> as n_pg
+    node "redis" <<container>> as n_redis
+    database "postgres_data" <<volume>> as v_pg
+    database "redis_data" <<volume>> as v_redis
+    database "meeting_storage" <<volume>> as v_store
+  }
+}
+
+client -- n_nginx : HTTPS 443
+sepay -- n_nginx : HTTPS webhook
+n_nginx -- n_fe : HTTP 3000
+n_nginx -- n_be : HTTP 8000
+n_be -- n_pg : TCP 5432
+n_be -- n_ai : HTTP 8001
+n_beat -- n_redis : TCP 6379
+n_worker -- n_redis
+n_worker -- n_pg
+n_worker -- n_ai
+n_ai -- n_pg
+n_pg -- v_pg
+n_redis -- v_redis
+n_be -- v_store
+n_worker -- v_store
+n_ai -- v_store
+n_ai -- gladia : HTTPS
+n_ai -- llm : HTTPS
+@enduml

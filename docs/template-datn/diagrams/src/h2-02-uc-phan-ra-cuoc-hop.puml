@@ -1,0 +1,37 @@
+@startuml h2-02-uc-phan-ra-cuoc-hop
+!include _style.iuml
+left to right direction
+
+actor "Người dùng" as User
+actor "Gladia" as Gladia <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+
+rectangle "Quản lý cuộc họp và tệp ghi âm" {
+  usecase "Tạo cuộc họp" as C1
+  usecase "Tải lên tệp ghi âm" as C2
+  usecase "Ghi âm trên trình duyệt" as C3
+  usecase "Kiểm tra định dạng,\nkích thước và hạn mức" as C4
+  usecase "Theo dõi trạng thái xử lý" as C5
+  usecase "Xử lý lại cuộc họp lỗi" as C6
+  usecase "Tìm kiếm và lọc cuộc họp" as C7
+  usecase "Đổi tên cuộc họp" as C8
+  usecase "Xóa cuộc họp" as C9
+  usecase "Liên kết cuộc họp vào dự án" as C10
+}
+
+User -- C1
+User -- C2
+User -- C3
+User -- C5
+User -- C7
+User -- C8
+User -- C9
+User -- C10
+
+C3 ..> C2 : <<include>>
+C2 ..> C4 : <<include>>
+C6 ..> C5 : <<extend>>
+
+C2 -- Gladia
+C2 -- LLM
+@enduml

@@ -1,0 +1,54 @@
+@startuml h4-06-class-goi-tro-ly
+!include _style.iuml
+hide members
+hide empty methods
+left to right direction
+
+package "backend-api" {
+  package "services" as bsvc {
+    class AssistantService
+    class ChatService
+    class AgentActionService
+    class AgentToolService
+    class ArtifactService
+    class TranscriptEditor
+    class MeetingAccessPolicy
+    interface TranscriptRetriever
+  }
+  package "clients" as bcli {
+    interface AgentStreamClient
+    class HttpAgentStreamClient
+  }
+}
+
+package "ai-service" {
+  package "agent" as agent {
+    class AgentTurnRunner
+    class TurnContext
+    interface BackendToolClient
+    class HttpBackendToolClient
+    class "CompiledStateGraph" as Graph <<LangGraph>>
+  }
+}
+
+AssistantService --> "1" ChatService
+AssistantService --> "1" AgentStreamClient
+AssistantService --> "1" AgentActionService
+HttpAgentStreamClient ..|> AgentStreamClient
+ChatService --> "1" TranscriptRetriever
+
+AgentActionService --> "1" MeetingAccessPolicy
+AgentActionService --> "1" TranscriptEditor
+AgentToolService --> "1" MeetingAccessPolicy
+AgentToolService --> "1" TranscriptRetriever
+ArtifactService ..> MeetingAccessPolicy
+
+HttpAgentStreamClient ..> AgentTurnRunner : HTTP POST /agent/turn (SSE)
+AgentTurnRunner --> "1" Graph
+AgentTurnRunner ..> TurnContext : <<create>>
+TurnContext --> "1" BackendToolClient
+HttpBackendToolClient ..|> BackendToolClient
+HttpBackendToolClient ..> AgentToolService : HTTP /internal/agent/v1
+HttpBackendToolClient ..> AgentActionService : HTTP /internal/agent/v1
+HttpBackendToolClient ..> ArtifactService : HTTP /internal/agent/v1
+@enduml

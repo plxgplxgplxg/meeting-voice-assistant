@@ -1,0 +1,51 @@
+@startuml h4-01-component-kien-truc
+!include _style.iuml
+skinparam componentStyle uml2
+
+actor "Trình duyệt" as Browser
+actor "SePay" as SePay <<system>>
+
+node "Máy chủ (Docker Compose)" {
+  component "Nginx" as Nginx
+  component "Frontend\n(Next.js)" as FE
+  component "Dịch vụ nghiệp vụ\n(FastAPI)" as BE
+  component "Celery beat" as Beat
+  component "Celery worker" as Worker
+  component "Dịch vụ AI\n(FastAPI, LangGraph)" as AI
+  database "PostgreSQL 16\n+ pgvector" as PG
+  queue "Redis 7" as Redis
+  folder "meeting_storage" as Vol
+
+  interface "HTTP :80/:443" as IHttp
+  interface "/api/v1" as IApi
+  interface "/internal/agent/v1" as IInternal
+  interface "/audio, /embeddings,\n/rag, /llm, /agent" as IAI
+}
+
+actor "Gladia" as Gladia <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+
+Browser ..> IHttp
+SePay ..> IHttp
+IHttp - Nginx
+Nginx ..> FE : "/"
+Nginx ..> IApi : "/api/*"
+IApi - BE
+IInternal - BE
+IAI - AI
+
+BE ..> IAI : SSE, embeddings, rag
+BE --> PG
+BE --> Vol
+Beat --> PG : đọc outbox
+Beat --> Redis : gửi tác vụ
+Redis --> Worker
+Worker --> PG
+Worker --> Vol
+Worker ..> IAI : transcribe, summarize, embed
+AI ..> IInternal : công cụ + token ủy quyền
+AI --> Vol : chỉ đọc
+AI --> PG : schema langgraph
+AI ..> Gladia
+AI ..> LLM
+@enduml

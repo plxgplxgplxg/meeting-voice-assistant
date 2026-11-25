@@ -1,0 +1,148 @@
+@startuml h4-14-erd-cuoc-hop
+!include _style.iuml
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar <<UK>>
+  * full_name : varchar
+  * password_hash : varchar
+  * role : varchar
+  avatar_url : varchar
+  * is_active : boolean
+  * token_version : int
+  * created_at : timestamptz
+}
+entity "refresh_tokens" as rt {
+  * id : uuid <<PK>>
+  --
+  * jti : varchar <<UK>>
+  * family_id : varchar
+  * user_id : uuid <<FK>>
+  * expires_at : timestamptz
+  revoked_at : timestamptz
+}
+entity "projects" as projects {
+  * id : uuid <<PK>>
+  --
+  * name : varchar
+  description : text
+  * owner_id : uuid <<FK>>
+}
+entity "project_members" as pm {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * role : varchar
+}
+entity "project_meetings" as pmt {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+  * added_by : uuid <<FK>>
+}
+entity "meetings" as meetings {
+  * id : uuid <<PK>>
+  --
+  * title : varchar
+  * status : varchar
+  * summary_status : varchar
+  * index_status : varchar
+  * transcript_revision : int
+  failure_stage : varchar
+  failure_reason : text
+  * is_demo : boolean
+  duration_seconds : float
+  created_by : uuid <<FK>>
+  * is_deleted : boolean
+}
+entity "meeting_share_links" as share {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * token_hash : varchar <<UK>>
+  * permission : varchar
+  expires_at : timestamptz
+  revoked_at : timestamptz
+}
+entity "audio_files" as audio {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * file_name : varchar
+  * storage_key : varchar
+  * mime_type : varchar
+  duration_seconds : float
+  * file_size_bytes : bigint
+}
+entity "transcript_segments" as seg {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * speaker_label : varchar
+  * start_time : float
+  * end_time : float
+  * content : text
+  * sequence_order : int
+  * version : int
+}
+entity "meeting_summaries" as sum {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK, UK>>
+  * executive_summary : text
+  * key_points : jsonb
+}
+entity "action_items" as ai {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * description : text
+  assignee : varchar
+  * status : varchar
+  due_date : timestamptz
+  * source : varchar
+}
+entity "transcript_change_sets" as cs {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * revision : int
+  * actor_type : varchar
+  actor_user_id : uuid <<FK>>
+  agent_run_id : uuid
+  reverts_change_set_id : uuid <<FK>>
+  * summary : text
+  * operations : jsonb
+}
+entity "transcript_segment_changes" as sc {
+  * id : uuid <<PK>>
+  --
+  * change_set_id : uuid <<FK>>
+  * segment_id : uuid
+  * op : varchar
+  before : jsonb
+  after : jsonb
+}
+
+users ||--o{ rt
+users ||--o{ projects : sở hữu
+users ||--o{ pm
+projects ||--o{ pm
+projects ||--o{ pmt
+meetings ||--o{ pmt
+users |o--o{ meetings : tạo
+meetings ||--o{ share
+meetings ||--o{ audio
+meetings ||--o{ seg
+meetings ||--o| sum
+meetings ||--o{ ai
+meetings ||--o{ cs
+cs ||--|{ sc
+cs |o--o| cs : hoàn tác
+@enduml

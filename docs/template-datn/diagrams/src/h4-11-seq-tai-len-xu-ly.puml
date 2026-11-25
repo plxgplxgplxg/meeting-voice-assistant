@@ -1,0 +1,66 @@
+@startuml h4-11-seq-tai-len-xu-ly
+!$NO_SCALE = 1
+!include _style.iuml
+skinparam maxMessageSize 170
+autonumber
+
+actor "Người dùng" as U
+boundary "Trang bảng điều khiển" as UI
+control "AudioService\n(Dịch vụ nghiệp vụ)" as API
+database "PostgreSQL" as DB
+control "OutboxRelay\n(Celery beat)" as Beat
+control "MeetingProcessingPipeline\n(Celery worker)" as W
+control "Dịch vụ AI" as AI
+participant "Gladia" as G <<system>>
+participant "Dịch vụ LLM" as L <<system>>
+
+U -> UI : chọn tệp, nhấn Tải lên
+activate UI
+UI -> API : POST /api/v1/audio/upload (multipart)
+activate API
+API -> API : kiểm tra định dạng, chữ ký tệp, hạn mức
+API -> DB : ghi meeting(uploaded), audio_file,\nprocessing_job, outbox_event (1 giao dịch)
+API --> UI : 201 Created
+deactivate API
+UI --> U : hiển thị thẻ "Đang xử lý"
+
+loop mỗi 2 giây
+  Beat -> DB : lấy sự kiện chưa gửi (SKIP LOCKED)
+  Beat -> W : run_processing_job(job_id) qua Redis
+end
+activate W
+W -> W : ffprobe đo thời lượng, kiểm tra giới hạn gói
+W -> AI : POST /audio/transcribe {storage_key}
+activate AI
+AI -> G : tải tệp lên, tạo tác vụ (diarization=true)
+AI --> W : provider_job_id
+deactivate AI
+loop đến khi hoàn tất (thử lại có hẹn giờ)
+  W -> AI : GET /audio/transcribe/{provider_job_id}
+  AI -> G : lấy kết quả
+  AI --> W : processing | completed + utterances
+end
+W -> DB : thay toàn bộ segment, revision + 1
+W -> DB : phát TranscriptReplaced → tạo job summarize, index
+deactivate W
+
+par tóm tắt
+  W -> AI : POST /llm/summarize
+  AI -> L : transcript + chỉ dẫn
+  L --> AI : JSON tóm tắt, đầu việc
+  AI --> W : kết quả
+  W -> DB : lưu summary, action_items
+else lập chỉ mục
+  W -> AI : POST /embeddings (các chunk)
+  AI --> W : vector 384 chiều
+  W -> DB : thay transcript_chunks
+end
+W -> DB : meeting = ready, ghi hạn mức một lần
+
+loop mỗi 4 giây khi chưa ready/failed
+  UI -> API : GET /api/v1/meetings/{id}
+  API --> UI : status, summary_status, index_status
+end
+UI --> U : hiển thị transcript và tóm tắt
+deactivate UI
+@enduml

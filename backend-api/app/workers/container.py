@@ -11,20 +11,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients.ai_service_client import HttpAIServiceClient
 from app.core.config import settings
 from app.core.database import async_session_factory, engine
-from app.domain.enums import JobStatus, MeetingStatus
-from app.models.meeting import MeetingModel
 from app.models.processing_job import ProcessingJobModel
 from app.services.audio_normalizer import FfmpegAudioNormalizer
 from app.services.audio_probe import FfprobeAudioProbe
 from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import build_event_bus
-from app.services.processing.outbox import CeleryTaskSender, OutboxRelay
+from app.services.processing.failure import fail_job_and_meeting
+from app.services.processing.outbox import CeleryTaskSender, OutboxRelay, OutboxService
 from app.services.processing.pipeline import (
     MeetingProcessingPipeline,
     PipelineSettings,
     StepOutcome,
 )
-from app.services.processing.state import transition
+from app.services.processing.reaper import ReapResult, StaleJobReaper
 from app.services.retrieval_service import RetrievalService
 from app.services.storage_service import StorageService
 
@@ -63,19 +62,34 @@ class WorkerRuntime:
         self.runner = None
         self.http_client = None
 
-    def run(self, factory: Callable[[httpx.AsyncClient], Coroutine[Any, Any, T]]) -> T:
+    def run(
+        self,
+        factory: Callable[[httpx.AsyncClient], Coroutine[Any, Any, T]],
+        timeout: float | None = None,
+    ) -> T:
         """Run a coroutine on the worker's event loop, starting it on demand.
 
         Args:
             factory: Builds the coroutine from the process-wide HTTP client.
+            timeout: Seconds after which the coroutine is cancelled. Cancellation unwinds
+                cleanly (sessions roll back), unlike a signal-based Celery soft time limit
+                raised in the middle of the event loop.
 
         Returns:
             The coroutine result.
+
+        Raises:
+            TimeoutError: If ``timeout`` elapsed first.
         """
         if self.runner is None or self.http_client is None:
             self.start()
         assert self.runner is not None and self.http_client is not None
-        return self.runner.run(factory(self.http_client))
+        return self.runner.run(self._bounded(factory(self.http_client), timeout))
+
+    @staticmethod
+    async def _bounded(coroutine: Coroutine[Any, Any, T], timeout: float | None) -> T:
+        async with asyncio.timeout(timeout):
+            return await coroutine
 
     @staticmethod
     async def _create_client() -> httpx.AsyncClient:
@@ -158,20 +172,41 @@ async def _mark_failed(session: AsyncSession, job_id: uuid.UUID) -> None:
     job = await session.get(ProcessingJobModel, job_id)
     if job is None:
         return
-    job.status = JobStatus.FAILED
-    job.error = INTERNAL_ERROR_REASON
-    meeting = await session.get(MeetingModel, job.meeting_id)
-    if meeting is not None:
-        try:
-            transition(
-                meeting,
-                MeetingStatus.FAILED,
-                failure_stage="pipeline",
-                failure_reason=INTERNAL_ERROR_REASON,
-            )
-        except Exception:
-            logger.info("meeting_not_failed_after_crash", meeting_id=str(meeting.id))
+    await fail_job_and_meeting(session, job, INTERNAL_ERROR_REASON)
     await session.commit()
+
+
+async def record_step_timeout(job_id: uuid.UUID, http_client: httpx.AsyncClient) -> StepOutcome:
+    """Record a timed-out run in a fresh transaction.
+
+    Args:
+        job_id: Job whose run was cancelled.
+        http_client: Shared HTTP client of the worker process.
+
+    Returns:
+        The step outcome, telling the task whether to retry later.
+    """
+    async with async_session_factory() as session:
+        outcome = await build_pipeline(session, http_client).record_timeout(job_id)
+        await session.commit()
+        return outcome
+
+
+async def reap_stale_jobs() -> ReapResult:
+    """Requeue or fail jobs that stopped making progress, in their own transaction.
+
+    Returns:
+        How many jobs were requeued and failed.
+    """
+    async with async_session_factory() as session:
+        result = await StaleJobReaper(
+            session,
+            OutboxService(session),
+            stale_after_seconds=settings.job_stale_after_seconds,
+            max_attempts=settings.job_max_attempts,
+        ).reap()
+        await session.commit()
+        return result
 
 
 async def relay_outbox() -> int:

@@ -110,6 +110,43 @@ def collect_degraded_reasons(request: Request) -> list[str]:
     return reasons
 
 
+def collect_unready_reasons(request: Request) -> list[str]:
+    """List why the service cannot take traffic yet, empty when it is ready.
+
+    Unlike degraded reasons (provider keys), these are local resources that must exist
+    before any request can succeed: the embedding model and the agent runner.
+    """
+    reasons: list[str] = []
+    state = request.app.state
+    if ai_settings.effective_embedding_engine == "local":
+        embedder = getattr(state, "embedder", None)
+        if embedder is None or not getattr(embedder, "is_loaded", False):
+            reasons.append(getattr(state, "embedder_error", None) or "Embedding model is not loaded")
+    if getattr(state, "agent_runner", None) is None:
+        reasons.append(getattr(state, "agent_error", None) or "Agent is not initialised")
+    return reasons
+
+
+@app.get("/health/live", tags=["Health"])
+async def liveness() -> dict[str, str]:
+    """Report that the process is running, without checking any resource."""
+    return {"status": "healthy", "service": "ai-service"}
+
+
+@app.get("/health/ready", tags=["Health"])
+async def readiness(request: Request) -> JSONResponse:
+    """Report whether the embedding model and agent are ready; 503 with reasons otherwise."""
+    reasons = collect_unready_reasons(request)
+    return JSONResponse(
+        status_code=503 if reasons else 200,
+        content={
+            "status": "not_ready" if reasons else "ready",
+            "service": "ai-service",
+            "reasons": reasons,
+        },
+    )
+
+
 @app.get("/health", tags=["Health"])
 async def health_check(request: Request) -> dict[str, object]:
     """Health probe reporting ``degraded`` with reasons when a provider is unavailable."""

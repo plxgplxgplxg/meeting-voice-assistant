@@ -1,0 +1,15 @@
+@startsalt h4-07-wireframe-dashboard
+scale max 875 width
+{+
+  {/ <b>Meeting Voice Assistant | Cuộc họp | Ghi âm | . | Hạn mức: 42/120 phút | Tài khoản ▼ }
+  .
+  { Dự án: | ^Đồ án tốt nghiệp^ | [+ Dự án mới] | . | "Tìm theo tiêu đề    " | ^Mọi trạng thái^ | [Tải lên] }
+  .
+  {#
+    <b>Tiêu đề | <b>Thời lượng | <b>Tạo lúc | <b>Trạng thái
+    Họp hướng dẫn tuần 6 | 00:42:10 | 18/11/2026 09:00 | Sẵn sàng
+    Họp nhóm sprint 3 | 00:31:05 | 17/11/2026 14:30 | Đang phiên âm
+    Phỏng vấn người dùng | 00:18:40 | 16/11/2026 10:15 | Lỗi - [Thử lại]
+  }
+}
+@endsalt

@@ -250,6 +250,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 
 ### EV-09 (P0) — SSE giữ phiên DB, pool không cấu hình
 
+> **Trạng thái:** đã xử lý 25/11/2026 qua E2E-10 (trả kết nối ở mọi điểm chờ, pool cấu hình được, giữ kết nối SSE).
+
 - **Vị trí:** `backend-api/app/api/v1/endpoints/assistant.py:44-62` trả `StreamingResponse(service.run_turn(...))` dùng session của request; `core/database.py:30` không đặt `pool_size`, `max_overflow`, `pool_timeout`, `pool_recycle`.
 - **Vấn đề:** từ FastAPI 0.118, phần exit của dependency `yield` chạy sau khi response stream xong, nên mỗi lượt giữ một kết nối suốt thời gian stream, trong khi agent gọi ngược `/internal/agent/v1` cần thêm kết nối. Khoảng 15 lượt đồng thời trên một worker là cạn pool mặc định (5 + 10).
 - **Thay đổi:**
@@ -259,6 +261,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 - **Chấp nhận:** TC-PERF-06 (test tích hợp: 15 lượt với agent giả chậm 2 s chạy đồng thời, request đọc khác hoàn tất < 1 s, không `TimeoutError` của pool); `test_assistant_turns.py` đạt.
 
 ### EV-10 (P1) — Container chạy root, migration trong `CMD`
+
+> **Trạng thái:** một phần, 25/11/2026 (E2E-05, E2E-06). Đã xong: user không root cho backend, ai-service, frontend; migration tách thành service `migrate`. Còn lại: tách quyền PostgreSQL/Redis (EV-27), kiểm bằng build thật.
 
 - **Vị trí:** `backend-api/Dockerfile:20` (`alembic upgrade head && exec uvicorn ...`), `ai-service/Dockerfile` (`build-essential` trong image runtime), `frontend/Dockerfile` (không `USER`).
 - **Thay đổi:** multi-stage cho Python (stage build cài wheel, runtime chỉ có `ffmpeg`, `curl`, venv), `USER app` UID cố định có quyền ghi volume; frontend `USER node`; service one-shot `migrate` trong `docker-compose.prod.yml` (`depends_on: condition: service_completed_successfully`); `deploy.resources.limits` cho ai-service.
@@ -299,6 +303,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 
 ### EV-15 (P1) — Health check giả
 
+> **Trạng thái:** đã xử lý 25/11/2026 qua E2E-07 (`/health/live`, `/health/ready`).
+
 - **Vị trí:** `backend-api/app/main.py:100-103`.
 - **Thay đổi:** `GET /health/live` (process sống) và `GET /health/ready` (`SELECT 1`, Redis `PING`, ai-service `/health` với timeout 2 s); giữ `/health` trỏ tới `live` cho tương thích. Compose dùng `ready` cho `depends_on` và healthcheck.
 - **Chấp nhận:** TC-OPS-06; TC-OPS-01 vẫn đạt.
@@ -313,6 +319,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 - **Chấp nhận:** TC-SEC-02, UAT-BIL-03; `test_config_and_errors.py` đạt.
 
 ### EV-17 (P1) — Celery thiếu giới hạn
+
+> **Trạng thái:** đã xử lý 25/11/2026 qua E2E-08 (giới hạn thời gian, visibility timeout, bộ thu hồi job treo; chưa có dead-letter queue riêng).
 
 - **Vị trí:** `backend-api/app/workers/celery_app.py` (có `backend=settings.redis_url` dù không dùng kết quả).
 - **Thay đổi:** `task_ignore_result=True` (bỏ result backend), `task_time_limit`/`task_soft_time_limit` cho `run_processing_job`, `broker_transport_options={"visibility_timeout": ...}` lớn hơn time limit (bắt buộc với Redis + `acks_late`), `expires` cho task beat 2 s; trạng thái job `dead` sau khi hết lượt kèm lý do (đã có `failed`; thêm chỉ số đếm để giám sát).
@@ -329,6 +337,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 - **Tài liệu:** SRS FR-SHARE-01, FR-SHARE-04; `database-erd.md`; OpenAPI.
 
 ### EV-19 (P1) — Tóm tắt không kiểm schema
+
+> **Trạng thái:** đã xử lý 25/11/2026 qua E2E-11 (JSON mode, schema Pydantic, một lần sửa lỗi, tóm tắt theo phần).
 
 - **Vị trí:** `ai-service/app/rag/generator.py:85-100` (`json.loads` rồi `.get`), `routers/rag.py:52` (`action_items: list[dict[str, Any]]`), backend `pipeline.py` đọc `result.get(...)`.
 - **Thay đổi:** model Pydantic `SummaryPayload(executive_summary: str, key_points: list[str], action_items: list[ActionItemPayload])` với `ActionItemPayload(description: str (min 1), assignee: str | None, due_date: date | None)`; dùng `with_structured_output` (EV-11) hoặc `model_validate_json`; sai schema thì `ProviderError`. `AIServiceClient.summarize` trả DTO có kiểu thay vì `dict`.
@@ -387,6 +397,8 @@ Xem mục 5. Làm sau cùng, mỗi bước một commit chỉ di chuyển file v
 - **Chấp nhận:** chạy được `run_rag_eval.py` và `run_agent_eval.py` ra báo cáo; ghi mốc đầu tiên vào `docs/05-testing/` (file kết quả mới) và cập nhật cột Hiện trạng của NFR-AIQ trong SRS.
 
 ### EV-26 (P1) — Phụ thuộc ai-service không ghim
+
+> **Trạng thái:** đã xử lý 25/11/2026 qua E2E-05 (`~=` ghim, `pytest` chuyển sang `requirements-dev.txt`).
 
 - **Vị trí:** `ai-service/requirements.txt` dùng `>=`, có `pytest` trong runtime.
 - **Thay đổi:** ghim `~=` theo phiên bản đang chạy được (lấy từ `.venv`), tách `requirements-dev.txt`; Dockerfile chỉ cài runtime; CI cài cả hai.

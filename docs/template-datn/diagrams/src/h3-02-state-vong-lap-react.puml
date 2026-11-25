@@ -1,0 +1,16 @@
+@startuml h3-02-state-vong-lap-react
+!include _style.iuml
+hide empty description
+
+[*] --> agent
+state "agent\n(mô hình ngôn ngữ đã gắn công cụ)" as agent
+state "tools\n(thực thi lời gọi công cụ)" as tools
+agent --> tools : [có tool_calls]
+tools --> agent : quan sát (kết quả công cụ)
+agent --> [*] : [không có tool_calls]\n/ trả câu trả lời
+note right of agent
+  Giới hạn 8 bước mỗi lượt.
+  Trạng thái hội thoại lưu bằng
+  checkpoint PostgreSQL theo thread_id.
+end note
+@enduml

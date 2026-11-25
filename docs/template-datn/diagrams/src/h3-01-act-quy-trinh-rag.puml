@@ -1,0 +1,27 @@
+@startuml h3-01-act-quy-trinh-rag
+!include _style.iuml
+
+partition "Luồng lập chỉ mục (sau mỗi lần transcript thay đổi)" {
+  start
+  :Đọc các đoạn transcript theo thứ tự thời gian;
+  :Gộp đoạn liên tiếp cùng người nói thành chunk\n(khoảng nghỉ ≤ 2 s, 24–512 token);
+  :Tính vector 384 chiều với tiền tố "passage:";
+  :Thay toàn bộ chunk của cuộc họp\n(cột vector + cột tsvector);
+  stop
+}
+
+partition "Luồng truy vấn (mỗi câu hỏi)" {
+  start
+  :Tính vector câu hỏi với tiền tố "query:";
+  fork
+    :Nhánh vector: 30 chunk gần nhất\ntheo cosine (HNSW);
+  fork again
+    :Nhánh toàn văn: 30 chunk có\nts_rank cao nhất (GIN);
+  end fork
+  :Hợp nhất bằng RRF (k = 60),\nlọc theo cuộc họp;
+  :Lấy 5 chunk, gán nhãn [S01]..[S05];
+  :Mô hình ngôn ngữ sinh câu trả lời có nhãn;
+  :Giữ trích dẫn ứng với nhãn hợp lệ,\nánh xạ về đoạn và mốc thời gian;
+  stop
+}
+@enduml

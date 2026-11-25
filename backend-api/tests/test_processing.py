@@ -419,3 +419,55 @@ async def test_recording_that_is_still_unreadable_after_repair_fails_at_probe(
 
     assert (meeting.status, meeting.failure_stage) == ("failed", "probe")
     assert probe.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_each_run_stamps_a_heartbeat_for_the_reaper(
+    db_session, make_meeting, register_user, fake_ai, pipe
+) -> None:
+    owner = await register_user("owner@example.com")
+    _, _, job = await uploaded_meeting(db_session, make_meeting, owner.id)
+    assert job.heartbeat_at is None
+
+    await pipe.run_job(job.id)
+
+    assert job.heartbeat_at is not None
+
+
+@pytest.mark.asyncio
+async def test_a_timed_out_run_is_retried_with_backoff_until_the_budget_is_spent(
+    db_session, make_meeting, register_user, fake_ai, pipe
+) -> None:
+    """A run cancelled for exceeding its step timeout counts like any transient AI failure."""
+    owner = await register_user("owner@example.com")
+    meeting, _, job = await uploaded_meeting(db_session, make_meeting, owner.id)
+    await pipe.run_job(job.id)
+    assert meeting.status == "transcribing"
+
+    first = await pipe.record_timeout(job.id)
+    second = await pipe.record_timeout(job.id)
+
+    assert (first.retry_in, second.retry_in) == (1, 2)
+    assert (job.status, job.attempts, job.error) == ("pending", 2, "Processing step timed out.")
+    assert meeting.status == "transcribing"
+
+    third = await pipe.record_timeout(job.id)
+
+    assert third.done
+    assert job.status == "failed"
+    assert (meeting.status, meeting.failure_stage) == ("failed", "transcribe")
+    assert "timed out" in meeting.failure_reason
+
+
+@pytest.mark.asyncio
+async def test_a_timeout_after_the_job_finished_changes_nothing(
+    db_session, make_meeting, register_user, fake_ai, pipe
+) -> None:
+    owner = await register_user("owner@example.com")
+    _, _, job = await uploaded_meeting(db_session, make_meeting, owner.id)
+    job.status = "succeeded"
+    await db_session.flush()
+
+    outcome = await pipe.record_timeout(job.id)
+
+    assert outcome.done and job.status == "succeeded" and job.attempts == 0

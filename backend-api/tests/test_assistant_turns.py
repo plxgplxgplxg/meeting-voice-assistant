@@ -15,6 +15,7 @@ from app.core.security import decode_agent_token
 from app.models.agent import AgentActionModel, AgentMessageModel
 from app.models.processing_job import ProcessingJobModel
 from app.models.transcript import TranscriptSegmentModel
+from app.services import assistant_service
 from app.services.retrieval_service import RetrievedChunk
 from tests.agent_helpers import parse_sse, propose, seed_meeting
 from tests.conftest import (
@@ -307,3 +308,90 @@ async def test_end_to_end_rename_speaker_then_generate_minutes(
     document = Document(io.BytesIO(download.content))
     cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
     assert "Linh" in cells and "Speaker 1" not in cells
+
+
+@pytest.mark.asyncio
+async def test_qa_turn_holds_no_database_connection_while_waiting_on_the_ai_service(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, fake_ai: FakeAIClient, fake_retriever: FakeRetriever,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A transaction left open across the embedding or model call would pin a pooled connection."""
+    owner = await register_user("free@example.com")
+    meeting, _ = await seed_meeting(db_session, make_meeting, owner.id)
+    open_during_wait: list[tuple[str, bool]] = []
+    original_search, original_answer = fake_retriever.search, fake_ai.rag_answer
+
+    async def search(*args: Any, **kwargs: Any):
+        open_during_wait.append(("embed+search", db_session.in_transaction()))
+        return await original_search(*args, **kwargs)
+
+    async def rag_answer(*args: Any, **kwargs: Any):
+        open_during_wait.append(("llm", db_session.in_transaction()))
+        return await original_answer(*args, **kwargs)
+
+    monkeypatch.setattr(fake_retriever, "search", search)
+    monkeypatch.setattr(fake_ai, "rag_answer", rag_answer)
+    fake_ai.answer = ("Họp về Gemany.", [])
+
+    response = await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "Họp về gì?"})
+
+    assert [e for e, _ in parse_sse(response)] == ["token", "done"]
+    assert open_during_wait == [("embed+search", False), ("llm", False)]
+
+
+@pytest.mark.asyncio
+async def test_agent_turn_releases_the_connection_after_reading_each_proposal(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, upgrade_to_pro: UpgradeToPro, fake_agent: FakeAgentClient,
+) -> None:
+    owner, meeting, _ = await pro_world(client, register_user, make_meeting, db_session, upgrade_to_pro)
+    open_after_proposal: list[bool] = []
+
+    async def script(payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        created = await propose(client, meeting.id, tool_headers(payload), {
+            "kind": "transcript_ops", "base_revision": 0,
+            "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"}],
+        })
+        yield {"type": "proposal", "data": {"action_id": created.json()["id"]}}
+        open_after_proposal.append(db_session.in_transaction())
+        yield {"type": "done", "data": {}}
+
+    fake_agent.script = script
+    response = await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "đổi tên"})
+
+    assert [e for e, _ in parse_sse(response)] == ["proposal", "done"]
+    assert open_after_proposal == [False]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["done", "error"])
+async def test_the_assistant_message_is_committed_before_the_terminal_event_is_sent(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, upgrade_to_pro: UpgradeToPro, fake_agent: FakeAgentClient,
+    monkeypatch: pytest.MonkeyPatch, outcome: str,
+) -> None:
+    """The UI reloads history on the terminal event, so the message must already be durable."""
+    owner, meeting, _ = await pro_world(client, register_user, make_meeting, db_session, upgrade_to_pro)
+    order: list[str] = []
+    original_commit, original_sse = db_session.commit, assistant_service.sse
+
+    async def commit() -> None:
+        order.append("commit")
+        await original_commit()
+
+    def sse(event_type: str, data: dict[str, Any]) -> str:
+        order.append(event_type)
+        return original_sse(event_type, data)
+
+    async def script(payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        yield {"type": "token", "data": {"text": "xin chào"}}
+        yield {"type": outcome, "data": {"code": "X", "message": "m"} if outcome == "error" else {}}
+
+    monkeypatch.setattr(db_session, "commit", commit)
+    monkeypatch.setattr(assistant_service, "sse", sse)
+    fake_agent.script = script
+
+    await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "a"})
+
+    assert order[-2:] == ["commit", outcome]

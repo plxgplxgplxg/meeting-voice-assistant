@@ -1,0 +1,160 @@
+@startuml h4-15-erd-tro-ly-goi-cuoc
+!include _style.iuml
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+entity "users" as users {
+  * id : uuid <<PK>>
+}
+entity "meetings" as meetings {
+  * id : uuid <<PK>>
+}
+entity "audio_files" as audio {
+  * id : uuid <<PK>>
+}
+entity "transcript_change_sets" as cs {
+  * id : uuid <<PK>>
+}
+entity "processing_jobs" as job {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  audio_file_id : uuid <<FK>>
+  * kind : varchar
+  * status : varchar
+  * attempts : int
+  error : text
+  provider_job_id : varchar
+  * idempotency_key : varchar <<UK>>
+}
+entity "outbox_events" as outbox {
+  * id : uuid <<PK>>
+  --
+  * task_name : varchar
+  * payload : jsonb
+  * attempts : int
+  available_at : timestamptz
+  dispatched_at : timestamptz
+}
+entity "transcript_chunks" as chunk {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * chunk_index : int
+  * speaker_label : varchar
+  * start_time : float
+  * end_time : float
+  * text : text
+  * segment_ids : uuid[]
+  embedding : vector(384)
+  tsv : tsvector
+  * transcript_revision : int
+}
+entity "agent_conversations" as conv {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  * langgraph_thread_id : varchar
+}
+entity "agent_messages" as msg {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * role : varchar
+  * content : text
+  * citations : jsonb
+  * tool_calls : jsonb
+  * status : varchar
+  grounded : boolean
+}
+entity "agent_actions" as act {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * kind : varchar
+  * payload : jsonb
+  * preview : jsonb
+  * base_revision : int
+  * status : varchar
+  change_set_id : uuid <<FK>>
+  decided_at : timestamptz
+}
+entity "meeting_artifacts" as art {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  created_by : uuid <<FK>>
+  * kind : varchar
+  * title : varchar
+  * storage_key : varchar
+  * source_revision : int
+  agent_action_id : uuid <<FK>>
+}
+entity "plan_configs" as plan {
+  * id : uuid <<PK>>
+  --
+  * slug : varchar <<UK>>
+  * price_amount : numeric(12,2)
+  * total_duration_limit_minutes : int
+  * features : jsonb
+}
+entity "subscriptions" as sub {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * status : varchar
+  * current_period_start : timestamptz
+  * current_period_end : timestamptz
+  * plan_snapshot : jsonb
+}
+entity "meeting_quota_usage_events" as quota {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  meeting_id : uuid <<FK>>
+  audio_file_id : uuid <<FK, UK>>
+  * duration_seconds : float
+}
+entity "payment_orders" as ord {
+  * id : uuid <<PK>>
+  --
+  * order_code : varchar <<UK>>
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * amount : numeric(12,2)
+  * status : varchar
+  * expires_at : timestamptz
+}
+entity "sepay_webhook_events" as hook {
+  * id : uuid <<PK>>
+  --
+  * sepay_transaction_id : varchar <<UK>>
+  payment_order_id : uuid <<FK>>
+  * transfer_amount : numeric(12,2)
+  * raw_payload : jsonb
+  * processing_status : varchar
+}
+
+meetings ||--o{ job
+audio |o--o{ job
+meetings ||--o{ chunk
+meetings ||--o{ conv
+users |o--o{ conv
+conv ||--o{ msg
+conv ||--o{ act
+act |o--o| cs : áp dụng thành
+meetings ||--o{ art
+act |o--o{ art
+users ||--o{ sub
+plan ||--o{ sub
+users ||--o{ quota
+audio |o--o| quota
+users ||--o{ ord
+plan ||--o{ ord
+ord |o--o{ hook
+@enduml

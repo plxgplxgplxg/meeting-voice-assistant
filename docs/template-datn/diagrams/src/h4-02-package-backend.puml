@@ -1,0 +1,53 @@
+@startuml h4-02-package-backend
+!include _style.iuml
+top to bottom direction
+
+package api {
+  package endpoints {
+  }
+  package deps {
+  }
+}
+package workers {
+}
+package services {
+  package processing {
+  }
+  package export {
+  }
+  package billing {
+  }
+}
+package clients {
+}
+package domain {
+}
+package models {
+}
+package core {
+}
+
+endpoints ..> deps
+endpoints ..> services
+deps ..> services
+workers ..> services
+workers ..> clients
+services ..> clients
+services ..> domain
+services ..> models
+models ..> core
+clients ..> core
+services ..> core
+
+note right of services
+  Mô-đun cấp gốc: access_policy, transcript_editor,
+  transcript_ops, event_bus, retrieval_service,
+  chat_service, assistant_service, agent_actions,
+  agent_tools, artifact_service, storage_service, ...
+end note
+note right of api
+  endpoints: REST /api/v1 và /internal/agent/v1
+  deps: người dùng hiện tại, Actor,
+  kiểm tra quyền theo cuộc họp, xử lý lỗi
+end note
+@enduml

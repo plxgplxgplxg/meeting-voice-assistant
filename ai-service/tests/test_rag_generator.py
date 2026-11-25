@@ -10,7 +10,9 @@ class ScriptedLLM:
         self.answer = answer
         self.error = error
 
-    async def generate_chat_completion(self, messages, temperature: float = 0.2) -> str:
+    async def generate_chat_completion(
+        self, messages, temperature: float = 0.2, response_format=None
+    ) -> str:
         if self.error:
             raise self.error
         return self.answer

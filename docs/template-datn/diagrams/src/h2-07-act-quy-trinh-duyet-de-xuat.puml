@@ -1,0 +1,56 @@
+@startuml h2-07-act-quy-trinh-duyet-de-xuat
+!include _style.iuml
+
+|Người dùng|
+start
+:Nhập yêu cầu chỉnh sửa\nbằng ngôn ngữ tự nhiên;
+|Hệ thống|
+if (Gói có công cụ trợ lý?) then ([không])
+  :Chỉ trả lời hỏi đáp có trích dẫn;
+  |Người dùng|
+  stop
+else ([có])
+endif
+|Trợ lý cuộc họp|
+:Tra cứu transcript bằng công cụ đọc;
+:Tạo đề xuất gồm danh sách thao tác\nvà phiên bản transcript đã đọc;
+|Hệ thống|
+if (Người dùng có quyền sửa?) then ([không])
+  :Từ chối đề xuất, trợ lý giải thích;
+  |Người dùng|
+  stop
+else ([có])
+endif
+:Tính bản so sánh trước/sau,\nlưu đề xuất "proposed";
+note right: Dữ liệu chưa thay đổi
+|Người dùng|
+:Xem thẻ đề xuất;
+if (Quyết định) then ([bỏ qua])
+  |Hệ thống|
+  :Đánh dấu "rejected";
+  |Người dùng|
+  stop
+else ([áp dụng])
+  if (Cần sửa thao tác?) then ([có])
+    :Sửa danh sách thao tác;
+  else ([không])
+  endif
+endif
+|Hệ thống|
+if (Quá 30 phút hoặc transcript\nđã thay đổi?) then ([có])
+  :Đánh dấu "expired",\nyêu cầu trợ lý làm lại;
+  |Người dùng|
+  stop
+else ([không])
+endif
+:Áp dụng qua tầng lệnh biên tập,\nghi lịch sử với tác nhân là trợ lý;
+:Đánh dấu "applied", hiển thị\nthông báo có nút "Hoàn tác";
+|Người dùng|
+if (Muốn hoàn tác?) then ([có])
+  |Hệ thống|
+  :Áp dụng phép nghịch đảo\nthành phiên bản mới;
+else ([không])
+endif
+|Người dùng|
+stop
+@enduml

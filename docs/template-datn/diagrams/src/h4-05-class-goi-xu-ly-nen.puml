@@ -1,0 +1,49 @@
+@startuml h4-05-class-goi-xu-ly-nen
+!include _style.iuml
+hide members
+hide empty methods
+
+package "workers" {
+  class WorkerRuntime
+}
+package "services.processing" {
+  class MeetingProcessingPipeline
+  class StepOutcome
+  class JobService
+  class OutboxService
+  class OutboxRelay
+  interface TaskSender
+  class CeleryTaskSender
+}
+package "services" {
+  interface TranscriptIndexer
+  class RetrievalService
+  interface AudioProbe
+  class FfprobeAudioProbe
+  class QuotaService
+  class EventBus
+}
+package "clients" {
+  interface AIServiceClient
+  class HttpAIServiceClient
+}
+
+WorkerRuntime ..> MeetingProcessingPipeline : <<create>>
+WorkerRuntime ..> OutboxRelay : <<create>>
+
+MeetingProcessingPipeline --> "1" AIServiceClient
+MeetingProcessingPipeline --> "1" TranscriptIndexer
+MeetingProcessingPipeline --> "1" AudioProbe
+MeetingProcessingPipeline --> "1" QuotaService
+MeetingProcessingPipeline --> "1" EventBus
+MeetingProcessingPipeline ..> StepOutcome : <<create>>
+
+JobService --> "1" OutboxService
+OutboxRelay --> "1" TaskSender
+
+HttpAIServiceClient ..|> AIServiceClient
+RetrievalService ..|> TranscriptIndexer
+RetrievalService --> "1" AIServiceClient
+FfprobeAudioProbe ..|> AudioProbe
+CeleryTaskSender ..|> TaskSender
+@enduml

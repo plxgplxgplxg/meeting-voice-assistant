@@ -8,6 +8,8 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AgentStreamClient
+from app.core.config import settings
+from app.core.database import release_connection
 from app.core.errors import AIUnavailableError, DomainError
 from app.core.security import create_agent_token
 from app.models.agent import AgentMessageModel
@@ -17,6 +19,7 @@ from app.schemas.agent import AgentActionResponse
 from app.services.agent_actions import AgentActionService
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import AI_ERROR_MESSAGE, ChatService
+from app.services.sse import with_keepalive
 
 logger = structlog.get_logger(__name__)
 
@@ -76,7 +79,8 @@ class AssistantService:
         """Initialize the service.
 
         Args:
-            session: Request session; also used while the response streams.
+            session: Request session; also used while the response streams. It never holds a
+                pooled connection across a wait on the AI service (see ``release_connection``).
             chat: Plain Q&A and conversation storage.
             agent_client: Streams turns from the AI service.
             actions: Reads proposals created by the agent's tools.
@@ -109,6 +113,7 @@ class AssistantService:
         use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
         if not use_agent:
             await self.chat.check_can_ask(meeting, user_id)
+            await release_connection(self.session)
             return PreparedTurn(message, False, user_id, None, None, meeting.transcript_revision)
 
         assert user is not None
@@ -142,12 +147,13 @@ class AssistantService:
         Yields:
             SSE frames. Failures after streaming started arrive as an ``error`` event.
         """
-        if prepared.use_agent and user is not None:
-            async for frame in self._run_agent(prepared, meeting, user):
-                yield frame
-        else:
-            async for frame in self._run_qa(prepared, meeting):
-                yield frame
+        frames = (
+            self._run_agent(prepared, meeting, user)
+            if prepared.use_agent and user is not None
+            else self._run_qa(prepared, meeting)
+        )
+        async for frame in with_keepalive(frames, settings.sse_keepalive_seconds):
+            yield frame
 
     async def _run_qa(self, prepared: PreparedTurn, meeting: MeetingModel) -> AsyncIterator[str]:
         try:
@@ -221,7 +227,7 @@ class AssistantService:
             status="error" if failure else "ok",
         )
         self.session.add(message)
-        await self.session.flush()
+        await self.session.commit()
         if failure:
             logger.warning("assistant_turn_failed", **failure)
             yield sse("error", failure)
@@ -235,6 +241,7 @@ class AssistantService:
         except ValueError:
             return None
         action = await self.actions.get_in_conversation(action_id, conversation_id)
+        await release_connection(self.session)
         if action is None:
             return None
         return sse(

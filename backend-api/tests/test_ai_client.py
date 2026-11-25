@@ -104,3 +104,11 @@ async def test_request_id_is_forwarded_when_bound() -> None:
     finally:
         structlog.contextvars.clear_contextvars()
     assert seen["x-request-id"] == "req-77"
+
+
+def test_request_timeouts_fit_inside_the_job_step_timeout() -> None:
+    from app.clients import ai_service_client
+    from app.core.config import settings
+
+    assert ai_service_client.SUMMARY_TIMEOUT_SECONDS < settings.job_step_timeout_seconds
+    assert ai_service_client.SUBMIT_TIMEOUT_SECONDS < settings.job_step_timeout_seconds

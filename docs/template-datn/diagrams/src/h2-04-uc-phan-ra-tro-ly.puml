@@ -1,0 +1,40 @@
+@startuml h2-04-uc-phan-ra-tro-ly
+!include _style.iuml
+top to bottom direction
+
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Người dùng\ngói trả phí" as Paid
+actor "Dịch vụ LLM" as LLM <<system>>
+
+rectangle "Sử dụng trợ lý cuộc họp" {
+  usecase "Hỏi đáp có trích dẫn" as A1
+  usecase "Nghe lại đoạn được trích dẫn" as A2
+  usecase "Yêu cầu chỉnh sửa\nbằng ngôn ngữ tự nhiên" as A3
+  usecase "Duyệt đề xuất" as A4
+  usecase "Sửa đề xuất trước khi duyệt" as A5
+  usecase "Từ chối đề xuất" as A6
+  usecase "Yêu cầu sinh tài liệu" as A7
+  usecase "Tải tài liệu" as A8
+}
+
+Guest -- A1
+User -- A1
+Paid -- A3
+Paid -- A4
+Paid -- A6
+Paid -- A7
+Paid -- A8
+
+A2 ..> A1 : <<extend>>
+A5 ..> A4 : <<extend>>
+
+A1 -- LLM
+A3 -- LLM
+A7 -- LLM
+
+note bottom of Paid
+  Người dùng gói trả phí là chuyên biệt hóa
+  của Người dùng (Hình 2.1).
+end note
+@enduml

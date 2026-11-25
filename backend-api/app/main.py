@@ -11,6 +11,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import Response
 
 import app.models  # noqa: F401
+from app.api import health
 from app.api.error_handlers import register_exception_handlers
 from app.api.v1.endpoints import internal_agent
 from app.api.v1.router import api_router
@@ -93,11 +94,6 @@ app.add_middleware(
 )
 
 register_exception_handlers(app)
+app.include_router(health.router)
 app.include_router(api_router)
 app.include_router(internal_agent.router, include_in_schema=False)
-
-
-@app.get("/health", tags=["Health"])
-async def health_check() -> dict[str, str]:
-    """Service health check probe."""
-    return {"status": "healthy", "service": "backend-api"}

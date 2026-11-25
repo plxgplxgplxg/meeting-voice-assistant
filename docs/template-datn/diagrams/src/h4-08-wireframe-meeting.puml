@@ -1,0 +1,35 @@
+@startsalt h4-08-wireframe-meeting
+scale max 875 width
+{+
+  { <b>Họp hướng dẫn tuần 6 | Sẵn sàng | . | [Xuất biên bản ▼] | [Chia sẻ] }
+  .
+  {
+    {+
+      <b>Dòng thời gian người nói
+      { [◀ 5s] | [▶ Phát] | [5s ▶] | 00:12:31 / 00:42:10 }
+      { An       ████░░░░██████░░░░ }
+      { Speaker 2 ░░░░████░░░░░░████ }
+      .
+      { "Tìm trong transcript   " }
+      {#
+        00:12:20 | <b>An | Hạn nộp bản thảo là thứ sáu.
+        00:12:31 | <b>Speaker 2 | Em sẽ gửi chương 2 trước.
+        00:12:45 | <b>An | Nhớ thêm sơ đồ use case.
+      }
+    } | {+
+      { [Tóm Tắt & Việc Cần Làm] | [<b>Trợ Lý] | [Tài Liệu] | [Lịch sử] }
+      .
+      { Người dùng: Đổi tên Speaker 2 thành Bình }
+      { Trợ lý: Tôi đề xuất đổi tên người nói. }
+      {+
+        <b>Đề xuất: đổi tên người nói
+        {# <b>Trước | <b>Sau
+           Speaker 2 | Bình }
+        { [Áp dụng] | [Sửa] | [Bỏ qua] }
+      }
+      .
+      { "Nhập câu hỏi hoặc yêu cầu" | [Gửi] }
+    }
+  }
+}
+@endsalt

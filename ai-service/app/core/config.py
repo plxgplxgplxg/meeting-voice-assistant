@@ -44,6 +44,8 @@ class AISettings(BaseSettings):
     llm_model: str = ""
     agent_llm_model: str = ""
     llm_timeout_seconds: float = Field(default=120.0, gt=0)
+    # Transcripts longer than this are summarized in parts and merged (map-reduce).
+    summary_max_input_chars: int = Field(default=60000, ge=2000)
     # Sent to Gemini only; empty disables the parameter.
     llm_reasoning_effort: Literal["", "none", "minimal", "low", "medium", "high"] = "low"
 

@@ -12,9 +12,11 @@ logger = structlog.get_logger(__name__)
 
 SUBMIT_TIMEOUT_SECONDS = 120.0
 POLL_TIMEOUT_SECONDS = 30.0
-SUMMARY_TIMEOUT_SECONDS = 120.0
+# A summary may take two model calls (one corrective retry) or several parts plus a merge, so this
+# stays below JOB_STEP_TIMEOUT_SECONDS but well above the model's own per-call timeout.
+SUMMARY_TIMEOUT_SECONDS = 270.0
 EMBED_TIMEOUT_SECONDS = 60.0
-ANSWER_TIMEOUT_SECONDS = 60.0
+ANSWER_TIMEOUT_SECONDS = 90.0
 AGENT_TURN_TIMEOUT_SECONDS = 180.0
 NON_RETRYABLE_CODES = frozenset({"PROVIDER_NOT_CONFIGURED", "INVALID_STORAGE_KEY", "AUDIO_NOT_FOUND"})
 

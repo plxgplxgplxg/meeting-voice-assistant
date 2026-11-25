@@ -1,0 +1,38 @@
+@startuml h2-06-act-quy-trinh-lap-bien-ban
+!include _style.iuml
+
+|Người dùng|
+start
+:Chọn dự án và tải tệp ghi âm lên cuộc họp;
+|Hệ thống|
+:Kiểm tra tệp và hạn mức;
+:Xử lý nền: phiên âm, phân tách người nói;
+fork
+  :Sinh bản tóm tắt và đầu việc;
+fork again
+  :Lập chỉ mục tìm kiếm;
+end fork
+:Đánh dấu cuộc họp sẵn sàng;
+|Người dùng|
+:Đọc transcript, nghe lại âm thanh;
+while (Còn lỗi nhận dạng hoặc\nđoạn không đưa vào biên bản?) is ([có])
+  :Sửa nội dung, đổi tên người nói\nhoặc xóa đoạn;
+  |Hệ thống|
+  :Ghi phiên bản mới, đánh dấu\ntóm tắt và chỉ mục là cũ;
+  |Người dùng|
+endwhile ([không])
+if (Tóm tắt đã cũ?) then ([có])
+  :Yêu cầu tạo lại tóm tắt;
+  |Hệ thống|
+  :Sinh lại tóm tắt từ transcript hiện tại;
+  |Người dùng|
+else ([không])
+endif
+if (Cần kiểm tra quyết định?) then ([có])
+  :Hỏi đáp, nghe lại đoạn được trích dẫn;
+else ([không])
+endif
+:Xuất biên bản (DOCX, TXT, SRT, VTT, JSON);
+:Chia sẻ liên kết cho thành viên;
+stop
+@enduml

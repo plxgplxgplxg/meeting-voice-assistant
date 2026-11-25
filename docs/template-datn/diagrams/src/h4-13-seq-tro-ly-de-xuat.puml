@@ -1,0 +1,72 @@
+@startuml h4-13-seq-tro-ly-de-xuat
+!$NO_SCALE = 1
+!include _style.iuml
+skinparam maxMessageSize 170
+autonumber
+
+actor "Người dùng" as U
+boundary "AssistantPane /\nProposalCard" as UI
+control "AssistantService" as AS
+control "Agent\n(Dịch vụ AI)" as AG
+participant "Dịch vụ LLM" as L <<system>>
+control "API công cụ\n/internal/agent/v1" as TOOL
+control "AgentActionService" as AAS
+control "TranscriptEditor" as ED
+database "PostgreSQL" as DB
+
+== Giai đoạn 1: trợ lý tạo đề xuất ==
+U -> UI : "Đổi tên Speaker 2 thành Bình"
+activate UI
+UI -> AS : POST /meetings/{id}/assistant/turns (SSE)
+activate AS
+AS -> AS : quyền xem, gói có agent_tools
+AS -> DB : lưu tin nhắn người dùng, commit
+AS -> AS : ký token ủy quyền\n(aud=agent, 5 phút, scope=meeting:{id})
+AS -> AG : POST /agent/turn {message, thread_id, token}
+activate AG
+loop tối đa 8 bước
+  AG -> L : lịch sử + mô tả công cụ
+  L --> AG : tool_calls
+  AG -> TOOL : công cụ đọc (X-Service-Token + token)
+  TOOL -> TOOL : xác thực, phạm vi, tính lại quyền
+  TOOL --> AG : dữ liệu trong thẻ <transcript>
+  AG --> AS : tool_start / tool_end
+  AS --> UI : tool_start / tool_end
+end
+AG -> TOOL : propose_transcript_edits {operations, base_revision}
+TOOL -> AAS : propose(actor, conversationId, meetingId, request)
+activate AAS
+AAS -> ED : preview(actor, meetingId, operations)
+ED --> AAS : TranscriptDiff
+AAS -> DB : agent_actions (status = proposed)
+AAS --> TOOL : action_id, diff
+deactivate AAS
+TOOL --> AG : action_id
+AG --> AS : proposal, token, done
+deactivate AG
+AS -> DB : đọc lại đề xuất theo action_id, lưu tin nhắn trợ lý
+AS --> UI : proposal, token, done
+deactivate AS
+UI --> U : thẻ đề xuất (Áp dụng / Sửa / Bỏ qua)
+
+== Giai đoạn 2: người dùng duyệt ==
+U -> UI : nhấn Áp dụng
+UI -> AAS : POST /meetings/{id}/agent-actions/{action_id}:approve
+activate AAS
+AAS -> AAS : đúng chủ hội thoại, chưa quá 30 phút
+alt transcript đã đổi hoặc hết hạn
+  AAS -> DB : status = expired
+  AAS --> UI : 409 PROPOSAL_STALE / PROPOSAL_EXPIRED
+else hợp lệ
+  AAS -> ED : apply(actor via agent, operations,\nexpected_revision = base_revision)
+  activate ED
+  ED -> DB : SELECT meeting FOR UPDATE, ghi segment,\nchange set, revision + 1
+  ED --> AAS : ChangeSetResult
+  deactivate ED
+  AAS -> DB : status = applied, change_set_id
+  AAS --> UI : AgentActionResponse
+end
+deactivate AAS
+UI --> U : thông báo có nút "Hoàn tác"
+deactivate UI
+@enduml

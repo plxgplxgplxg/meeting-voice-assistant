@@ -1,0 +1,29 @@
+@startuml h5-03-seq-outbox-redis
+!$NO_SCALE = 1
+!include _style.iuml
+autonumber
+
+control "Dịch vụ nghiệp vụ" as API
+database "PostgreSQL\n(outbox_events)" as DB
+control "OutboxRelay\n(Celery beat)" as Relay
+queue "Redis" as Q
+control "Celery worker" as W
+
+API -> DB : BEGIN; ghi meeting, processing_job,\noutbox_event(dispatched_at = NULL); COMMIT
+
+Relay -> DB : SELECT ... FOR UPDATE SKIP LOCKED
+DB --> Relay : sự kiện e1
+Relay -> Q : gửi run_processing_job
+Q --> Relay : lỗi kết nối (Redis ngừng)
+note right of Relay : Không đánh dấu đã gửi;\ne1 vẫn chờ trong bảng outbox
+
+... 2 giây sau, Redis hoạt động trở lại ...
+
+Relay -> DB : SELECT ... FOR UPDATE SKIP LOCKED
+DB --> Relay : sự kiện e1
+Relay -> Q : gửi run_processing_job
+Q --> Relay : ok
+Relay -> DB : dispatched_at = now(); COMMIT
+Q -> W : giao tác vụ
+W -> W : chạy bước (lũy đẳng)
+@enduml

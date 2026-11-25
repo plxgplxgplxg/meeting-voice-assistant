@@ -1,0 +1,26 @@
+@startuml h4-10-state-cuoc-hop
+!include _style.iuml
+hide empty description
+
+[*] --> draft : tạo cuộc họp
+draft --> uploaded : tải tệp lên
+uploaded --> uploaded : tải lại tệp
+uploaded --> transcribing : bắt đầu phiên âm
+transcribing --> summarizing : transcript sẵn sàng\n/ tạo tác vụ tóm tắt và lập chỉ mục
+summarizing --> indexing
+summarizing --> ready : tóm tắt và chỉ mục đều xong
+indexing --> ready : chỉ mục xong
+uploaded --> failed : lỗi kiểm tra tệp
+transcribing --> failed : lỗi ASR hoặc hết lượt thử
+summarizing --> failed
+indexing --> failed
+ready --> uploaded : tải tệp mới
+ready --> transcribing : xử lý lại
+failed --> uploaded : thử lại
+failed --> transcribing : thử lại
+ready --> [*]
+note right of indexing
+  Có trong bảng ALLOWED_TRANSITIONS
+  nhưng hiện chưa được pipeline sử dụng.
+end note
+@enduml

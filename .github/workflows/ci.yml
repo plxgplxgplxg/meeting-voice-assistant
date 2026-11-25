@@ -91,10 +91,9 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: >-
-          pip install "fastapi" "uvicorn" "pydantic" "pydantic-settings" "httpx" "numpy"
-          "structlog" "pytest" "pytest-asyncio" "pytest-mock" "ruff" "langgraph"
-          "langgraph-checkpoint-postgres" "langchain-core" "langchain-openai" "psycopg[binary,pool]"
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch~=2.15.0"
+          pip install -r requirements-dev.txt
 
       - name: Lint
         run: ruff check .
