@@ -47,7 +47,12 @@ Sao chép `.env.example` thành `.env`. Không commit `.env`.
 | `LLM_PROVIDER` | Có | `gemini` hoặc `openai` | Compose mặc định `gemini` |
 | `GEMINI_API_KEY` | Có khi dùng Gemini | Google AI Studio | Production Compose hiện yêu cầu vì provider mặc định |
 | `OPENAI_API_KEY` | Có khi dùng OpenAI | OpenAI dashboard | Để rỗng khi không dùng |
+| `LLM_MODEL` | Không | Tên model | Để trống thì dùng `gemini-3.6-flash` (Gemini) hoặc `gpt-4o-mini` (OpenAI). Họ `gemini-2.0` đã bị Google tắt từ 01/06/2026, ai-service từ chối khởi động nếu đặt model thuộc họ này |
+| `AGENT_LLM_MODEL` | Không | Tên model | Model riêng cho trợ lý; để trống thì dùng `LLM_MODEL` |
+| `LLM_TIMEOUT_SECONDS` | Không | Số giây | Mặc định 120; model có thinking có thể mất hàng chục giây |
+| `LLM_REASONING_EFFORT` | Không | `minimal`, `low`, `medium`, `high` | Chỉ gửi cho Gemini; mặc định `low`; để trống thì không gửi |
 | `EMBEDDING_MODEL_NAME` | Không | Hugging Face model ID | Mặc định multilingual E5 small |
+| `EMBEDDING_ENGINE` | Không | `auto`, `local`, `fake` | `auto` dùng model thật, trừ khi `AUDIO_PIPELINE_ENGINE=mock` thì dùng vector giả không cần tải model. `fake` bị chặn ở production |
 | `DEVICE` | Không | `cpu` | EC2 tham chiếu không GPU |
 | `SEPAY_BANK_CODE` | Có cho payment | VietQR/SePay | Phải đúng mã ngân hàng hỗ trợ |
 | `SEPAY_ACCOUNT_NUMBER` | Bắt buộc ở production | Tài khoản ngân hàng | Compose và validator từ chối số demo `0987654321` hoặc giá trị rỗng |
@@ -59,9 +64,18 @@ Production Compose tự đặt `BACKEND_API_URL` (AI Service gọi công cụ v�
 
 `ENVIRONMENT=production` và `APP_DEBUG=false` đã được production Compose đặt trực tiếp. Backend từ chối khởi động ở production nếu `APP_DEBUG` hoặc `SQL_ECHO` bật. `ENVIRONMENT` chỉ nhận `development`, `test`, `production`.
 
-### Giá trị chưa được biến môi trường hóa
+### Model AI và vòng đời của chúng
 
-Model name đang gán cố định trong `ai-service/app/core/config.py` và `ai-service/app/rag/llm_client.py`: Gemini `gemini-2.0-flash`, OpenAI `gpt-4o-mini` (dùng cho cả tóm tắt, hỏi đáp và trợ lý). Trước deploy cần xác nhận model còn được account/provider hỗ trợ. Nếu không, phải bổ sung `GEMINI_MODEL`/`OPENAI_MODEL` vào settings và code.
+Tên model đọc từ `LLM_MODEL` và `AGENT_LLM_MODEL` (một nguồn duy nhất trong `AISettings`). Nhà cung cấp tắt model định kỳ, nên trước mỗi lần deploy kiểm tra https://aistudio.google.com/docs/deprecations (ví dụ `gemini-2.5-flash` dự kiến tắt từ 01/12/2026). `GET /health` của ai-service trả `llm_model` và `agent_llm_model` đang dùng.
+
+Trợ lý (agent) dùng `ChatGoogleGenerativeAI` với Gemini vì Gemini 3 bắt buộc gửi lại `thought_signature` của mỗi lần gọi công cụ; client tương thích OpenAI làm rơi trường này và lượt gọi công cụ thứ hai bị lỗi 400. Tóm tắt và hỏi đáp RAG vẫn dùng endpoint tương thích OpenAI.
+
+### Hai file cấu hình
+
+- `.env`: dùng cho Docker Compose (xem `.env.example`).
+- `.env.development`: chạy local không Docker, chế độ mock offline (sao chép từ `.env.development.example`, đã nằm trong `.gitignore`). Backend và ai-service cũng tự đọc `.env` ở gốc repo khi chạy từ thư mục service; tệp `.env` trong thư mục service được ưu tiên hơn.
+
+Migration chạy bằng service `migrate` một lần (`alembic upgrade head`); `backend-api` và worker chỉ khởi động sau khi nó hoàn tất. Image backend không còn chạy migration trong `CMD`.
 
 ## 3. Chuẩn bị `.env`
 

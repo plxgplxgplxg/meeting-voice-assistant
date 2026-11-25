@@ -1,4 +1,7 @@
+from typing import Any
+
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
@@ -6,14 +9,17 @@ from app.agent.fake import FakeAgentChatModel
 from app.core.config import ai_settings
 from app.core.errors import ProviderNotConfiguredError
 
-LLM_TIMEOUT_SECONDS = 60
+AGENT_TEMPERATURE = 0.1
+GEMINI_REASONING_LEVELS = frozenset({"minimal", "low", "medium", "high"})
 
 
 def build_chat_model() -> BaseChatModel:
     """Create the tool-calling chat model for the configured provider.
 
-    Gemini is reached through its OpenAI-compatible endpoint, so one client class
-    covers both providers.
+    Gemini uses its native client because Gemini 3 requires the ``thought_signature``
+    of every tool call to be sent back on the next turn; the OpenAI-compatible
+    client drops it and the second tool round fails with HTTP 400. OpenAI keeps
+    ``ChatOpenAI``.
 
     Returns:
         The chat model, or a canned fake in development with the mock engine.
@@ -25,12 +31,51 @@ def build_chat_model() -> BaseChatModel:
         return FakeAgentChatModel()
     if not ai_settings.llm_api_key:
         raise ProviderNotConfiguredError(f"LLM provider not configured: {ai_settings.llm_provider}")
+    if ai_settings.llm_provider.lower() == "gemini":
+        return _build_gemini_model(ai_settings.effective_agent_model)
+    return _build_openai_model(ai_settings.effective_agent_model)
+
+
+def _build_gemini_model(model: str) -> BaseChatModel:
+    """Create the native Gemini chat model.
+
+    Temperature is left unset for Gemini 3 and later: Google advises against
+    lowering it because it can cause loops and weaker reasoning.
+
+    Args:
+        model: Gemini model name.
+
+    Returns:
+        A ``ChatGoogleGenerativeAI`` bound to the configured API key.
+    """
+    options: dict[str, Any] = {
+        "model": model,
+        "api_key": SecretStr(ai_settings.llm_api_key),
+        "timeout": ai_settings.llm_timeout_seconds,
+        "max_retries": 1,
+    }
+    if not model.lower().startswith("gemini-3"):
+        options["temperature"] = AGENT_TEMPERATURE
+    if ai_settings.llm_reasoning_effort in GEMINI_REASONING_LEVELS:
+        options["reasoning_effort"] = ai_settings.llm_reasoning_effort
+    return ChatGoogleGenerativeAI(**options)
+
+
+def _build_openai_model(model: str) -> BaseChatModel:
+    """Create the OpenAI chat model.
+
+    Args:
+        model: OpenAI model name.
+
+    Returns:
+        A streaming ``ChatOpenAI`` bound to the configured API key.
+    """
     return ChatOpenAI(
-        model=ai_settings.llm_model_name,
+        model=model,
         api_key=SecretStr(ai_settings.llm_api_key),
         base_url=ai_settings.llm_base_url,
-        temperature=0.1,
+        temperature=AGENT_TEMPERATURE,
         streaming=True,
-        timeout=LLM_TIMEOUT_SECONDS,
+        timeout=ai_settings.llm_timeout_seconds,
         max_retries=1,
     )

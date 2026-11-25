@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Mic, Radio, Square, AlertCircle, Loader2 } from "lucide-react";
 import { useCreateMeeting, useUploadRecording } from "@/hooks/useMeetings";
 import { getErrorMessage } from "@/lib/api";
+import { extensionForRecording, pickRecordingFormat } from "@/lib/recording-format";
 import { formatDuration } from "@/lib/utils";
 
 export default function LiveMeetingPage() {
@@ -21,6 +22,7 @@ export default function LiveMeetingPage() {
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -40,7 +42,9 @@ export default function LiveMeetingPage() {
     setErrorMessage(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      streamRef.current = stream;
+      const format = pickRecordingFormat((mimeType) => MediaRecorder.isTypeSupported(mimeType));
+      const mediaRecorder = new MediaRecorder(stream, format ? { mimeType: format.mimeType } : undefined);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
@@ -81,30 +85,36 @@ export default function LiveMeetingPage() {
   };
 
   const stopAndProcess = async () => {
-    if (!mediaRecorderRef.current) return;
+    const mediaRecorder = mediaRecorderRef.current;
+    if (!mediaRecorder) return;
     setIsFinalizing(true);
-    mediaRecorderRef.current.stop();
 
-    // Give 500ms for onstop blob to produce
-    setTimeout(async () => {
-      if (!meetingId) {
-        setIsFinalizing(false);
-        return;
-      }
-      try {
-        const recording = new Blob(chunksRef.current, { type: "audio/webm" });
-        await uploadRecording.mutateAsync({
-          meetingId,
-          recording,
-          fileName: `live_recording_${meetingId}.webm`,
-        });
+    const stopped = new Promise<void>((resolve) => {
+      mediaRecorder.addEventListener("stop", () => resolve(), { once: true });
+    });
+    mediaRecorder.stop();
+    await stopped;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
 
-        router.push(`/meetings/${meetingId}`);
-      } catch (error: unknown) {
-        setErrorMessage(getErrorMessage(error, "Không thể tải lên bản ghi âm."));
-        setIsFinalizing(false);
-      }
-    }, 600);
+    if (!meetingId) {
+      setIsFinalizing(false);
+      return;
+    }
+    try {
+      const mimeType = mediaRecorder.mimeType || "audio/webm";
+      const recording = new Blob(chunksRef.current, { type: mimeType });
+      await uploadRecording.mutateAsync({
+        meetingId,
+        recording,
+        fileName: `live_recording_${meetingId}.${extensionForRecording(mimeType)}`,
+      });
+
+      router.push(`/meetings/${meetingId}`);
+    } catch (error: unknown) {
+      setErrorMessage(getErrorMessage(error, "Không thể tải lên bản ghi âm."));
+      setIsFinalizing(false);
+    }
   };
 
   return (

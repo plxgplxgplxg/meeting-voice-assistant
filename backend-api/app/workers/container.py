@@ -14,6 +14,7 @@ from app.core.database import async_session_factory, engine
 from app.domain.enums import JobStatus, MeetingStatus
 from app.models.meeting import MeetingModel
 from app.models.processing_job import ProcessingJobModel
+from app.services.audio_normalizer import FfmpegAudioNormalizer
 from app.services.audio_probe import FfprobeAudioProbe
 from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import build_event_bus
@@ -110,6 +111,7 @@ def build_pipeline(session: AsyncSession, http_client: httpx.AsyncClient) -> Mee
         ai_client=ai_client,
         quota_service=QuotaService(session),
         probe=FfprobeAudioProbe(),
+        normalizer=FfmpegAudioNormalizer(),
         storage=StorageService(),
         indexer=RetrievalService(session, ai_client),
         events=build_event_bus(session),

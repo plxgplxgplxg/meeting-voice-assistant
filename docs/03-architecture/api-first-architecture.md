@@ -31,7 +31,7 @@ Engine `mock` chỉ tồn tại ở `ENVIRONMENT=development`; production từ c
 
 `OpenAICompatibleLLMClient` (sinh tóm tắt, trả lời RAG) và `build_chat_model` (agent) dùng cùng một cấu hình provider:
 
-- Google Gemini qua endpoint OpenAI-compatible, model mặc định `gemini-2.0-flash`.
+- Google Gemini: tóm tắt và RAG qua endpoint OpenAI-compatible, agent qua `ChatGoogleGenerativeAI` (giữ `thought_signature` của Gemini 3). Model đọc từ `LLM_MODEL`/`AGENT_LLM_MODEL`, mặc định `gemini-3.6-flash`.
 - OpenAI Chat Completions, model mặc định `gpt-4o-mini`.
 
 `LLM_PROVIDER` chọn `gemini` hoặc `openai`; key tương ứng là `GEMINI_API_KEY` hoặc `OPENAI_API_KEY`. Mỗi lần gọi LLM ghi một dòng log có cấu trúc: provider, model, độ trễ, số token (không ghi nội dung).

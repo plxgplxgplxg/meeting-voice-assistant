@@ -30,6 +30,7 @@ OpenAPI runtime `/openapi.json` (tắt ở production) và SQLAlchemy models v�
 - `07-improvement-plan/implementation-status.md` — what has been implemented from the roadmap, deviations, known gaps, and how to run every check.
 - `07-improvement-plan/architecture-audit-2026-11.md` — architecture, SOLID, security, operations and folder-structure audit with prioritized fixes (P0/P1/P2).
 - `07-improvement-plan/system-evaluation-2026-11-18.md` — full system evaluation (ISO/IEC 25010, agent and RAG review, structure review) and the work list EV-01..EV-31 for the fixing agent.
+- `07-improvement-plan/e2e-readiness-fix-plan-2026-11-25.md` — E2E readiness fix list E2E-01..E2E-15 (retired Gemini model, Gemini 3 thought signatures, browser WebM duration, offline mock mode, health, Celery, E2E test harness) for the fixing agent.
 
 ## Research/historical
 

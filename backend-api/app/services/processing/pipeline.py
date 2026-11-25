@@ -17,7 +17,8 @@ from app.models.meeting import MeetingModel
 from app.models.processing_job import ProcessingJobModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
-from app.services.audio_probe import AudioProbe
+from app.services.audio_normalizer import AudioNormalizer
+from app.services.audio_probe import AudioMetadata, AudioProbe, UnknownDurationError
 from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import EventBus
 from app.services.processing.state import transition
@@ -70,6 +71,7 @@ class MeetingProcessingPipeline:
         ai_client: AIServiceClient,
         quota_service: QuotaService,
         probe: AudioProbe,
+        normalizer: AudioNormalizer,
         storage: StorageService,
         indexer: TranscriptIndexer,
         events: EventBus,
@@ -83,6 +85,7 @@ class MeetingProcessingPipeline:
             ai_client: Client for the AI service.
             quota_service: Charges usage once a meeting becomes ready.
             probe: Reads the real duration of recordings.
+            normalizer: Repairs recordings whose headers lack a duration.
             storage: Resolves storage keys to files.
             indexer: Rebuilds the retrieval index.
             events: Publishes domain events; handlers queue the follow-up jobs.
@@ -93,6 +96,7 @@ class MeetingProcessingPipeline:
         self.ai_client = ai_client
         self.quota_service = quota_service
         self.probe = probe
+        self.normalizer = normalizer
         self.storage = storage
         self.indexer = indexer
         self.events = events
@@ -205,7 +209,7 @@ class MeetingProcessingPipeline:
             A failure reason, or None when the audio is acceptable.
         """
         try:
-            metadata = await self.probe.probe(self.storage.resolve(audio.storage_key))
+            metadata = await self._probe_or_repair(audio)
         except ValidationFailedError as exc:
             return exc.message
 
@@ -216,6 +220,26 @@ class MeetingProcessingPipeline:
             if limit_seconds > 0 and metadata.duration_seconds > limit_seconds:
                 return "The recording is longer than the maximum allowed by your plan."
         return None
+
+    async def _probe_or_repair(self, audio: AudioFileModel) -> AudioMetadata:
+        """Probe the recording, remuxing it once when its headers lack a duration.
+
+        Browser recorders produce WebM without a duration; remuxing also adds the seek
+        index the player needs, so the repaired file replaces the upload.
+
+        Raises:
+            ValidationFailedError: If the file is unreadable or cannot be repaired.
+        """
+        path = self.storage.resolve(audio.storage_key)
+        try:
+            return await self.probe.probe(path)
+        except UnknownDurationError as exc:
+            new_size = await self.normalizer.normalize(path, exc.container)
+            if new_size is None:
+                raise
+            audio.file_size_bytes = new_size
+            logger.info("audio_normalized", audio_file_id=str(audio.id), container=exc.container)
+            return await self.probe.probe(path)
 
     async def _summarize(self, job: ProcessingJobModel, meeting: MeetingModel) -> StepOutcome:
         segments = await self._load_segments(meeting.id)

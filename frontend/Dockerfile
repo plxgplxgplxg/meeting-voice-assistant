@@ -11,7 +11,9 @@ WORKDIR /app
 RUN corepack enable
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_BACKEND_API_URL=""
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_BACKEND_API_URL=${NEXT_PUBLIC_BACKEND_API_URL}
 RUN pnpm run build
 
 FROM node:22-alpine AS runner

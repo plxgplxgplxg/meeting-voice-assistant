@@ -15,7 +15,7 @@ from app.agent.tools import ALL_TOOLS
 from app.core.config import ai_settings
 from app.core.errors import ProviderNotConfiguredError, ServiceError
 from app.core.logging import configure_logging
-from app.rag.embeddings import EmbeddingModelWrapper
+from app.deps import build_embedder
 from app.routers import agent, audio, embeddings, rag
 
 configure_logging(json_logs=ai_settings.is_production)
@@ -30,11 +30,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     ``degraded`` by ``/health`` and requests that need it fail explicitly.
     """
     app.state.http = httpx.AsyncClient(timeout=60.0)
-    app.state.embedder = EmbeddingModelWrapper()
+    app.state.embedder = build_embedder()
     app.state.embedder_error = None
     app.state.agent_runner = None
     app.state.agent_error = None
-    if not ai_settings.use_mock_engine:
+    if ai_settings.effective_embedding_engine == "local":
         try:
             await anyio.to_thread.run_sync(app.state.embedder.load)
         except ProviderNotConfiguredError as exc:
@@ -98,16 +98,12 @@ async def handle_service_error(request: Request, exc: ServiceError) -> JSONRespo
 
 def collect_degraded_reasons(request: Request) -> list[str]:
     """List why the service cannot fully serve requests, empty when healthy."""
-    if ai_settings.use_mock_engine:
-        return []
     reasons: list[str] = []
-    if not ai_settings.gladia_api_key:
-        reasons.append("ASR provider not configured")
-    llm_key = (
-        ai_settings.gemini_api_key if ai_settings.llm_provider == "gemini" else ai_settings.openai_api_key
-    )
-    if not llm_key:
-        reasons.append("LLM provider not configured")
+    if not ai_settings.use_mock_engine:
+        if not ai_settings.gladia_api_key:
+            reasons.append("ASR provider not configured")
+        if not ai_settings.llm_api_key:
+            reasons.append("LLM provider not configured")
     embedder_error = getattr(request.app.state, "embedder_error", None)
     if embedder_error:
         reasons.append(embedder_error)
@@ -122,4 +118,6 @@ async def health_check(request: Request) -> dict[str, object]:
         "status": "degraded" if reasons else "healthy",
         "service": "ai-service",
         "reasons": reasons,
+        "llm_model": ai_settings.effective_llm_model,
+        "agent_llm_model": ai_settings.effective_agent_model,
     }

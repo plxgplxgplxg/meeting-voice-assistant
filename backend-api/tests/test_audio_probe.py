@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.core.errors import ValidationFailedError
-from app.services.audio_probe import FfprobeAudioProbe
+from app.services.audio_probe import FfprobeAudioProbe, UnknownDurationError
 
 
 def ffprobe_json(streams: list[dict], duration: str | None) -> bytes:
@@ -38,6 +38,17 @@ def test_parse_rejects_files_without_usable_audio(raw: bytes) -> None:
     with pytest.raises(ValidationFailedError) as exc:
         FfprobeAudioProbe._parse(raw)
     assert exc.value.code == "INVALID_AUDIO_CONTENT"
+
+
+def test_parse_reports_the_container_when_the_duration_is_missing() -> None:
+    raw = json.dumps(
+        {"streams": [{"codec_type": "audio"}], "format": {"format_name": "matroska,webm"}}
+    ).encode()
+
+    with pytest.raises(UnknownDurationError) as exc:
+        FfprobeAudioProbe._parse(raw)
+
+    assert exc.value.container == "matroska,webm"
 
 
 def write_tone(path: Path, seconds: float = 1.5, rate: int = 8000) -> None:

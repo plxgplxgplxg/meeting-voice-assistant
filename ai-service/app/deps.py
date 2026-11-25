@@ -8,7 +8,8 @@ from app.core.errors import AudioNotFoundError, InvalidStorageKeyError, Provider
 from app.pipelines.fake import FakeAudioProcessor
 from app.pipelines.gladia import GladiaAudioPipeline
 from app.pipelines.protocols import AudioProcessorProtocol
-from app.rag.fake import FakeLLMClient
+from app.rag.embeddings import EmbeddingModelWrapper
+from app.rag.fake import FakeEmbeddingProvider, FakeLLMClient
 from app.rag.generator import MeetingSummaryGenerator, RAGAnswerGenerator
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import EmbeddingProviderProtocol, LLMClientProtocol
@@ -45,6 +46,18 @@ def build_llm_client(request: Request) -> LLMClientProtocol:
     if ai_settings.use_mock_engine and not ai_settings.is_production:
         return FakeLLMClient()
     return OpenAICompatibleLLMClient(client=getattr(request.app.state, "http", None))
+
+
+def build_embedder() -> EmbeddingProviderProtocol:
+    """Select the embedding adapter from configuration.
+
+    Returns:
+        ``FakeEmbeddingProvider`` for the fake engine, otherwise the local sentence-transformers model
+        (not loaded yet; the caller decides when to load it).
+    """
+    if ai_settings.effective_embedding_engine == "fake":
+        return FakeEmbeddingProvider()
+    return EmbeddingModelWrapper()
 
 
 def get_audio_processor(request: Request) -> AudioProcessorProtocol:

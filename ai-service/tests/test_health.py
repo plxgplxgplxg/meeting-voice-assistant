@@ -23,4 +23,10 @@ async def test_health_is_healthy_when_everything_is_configured(monkeypatch: pyte
     monkeypatch.setattr(ai_settings, "gemini_api_key", "key")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         body = (await client.get("/health")).json()
-    assert body == {"status": "healthy", "service": "ai-service", "reasons": []}
+    assert body == {
+        "status": "healthy",
+        "service": "ai-service",
+        "reasons": [],
+        "llm_model": "gemini-3.6-flash",
+        "agent_llm_model": "gemini-3.6-flash",
+    }

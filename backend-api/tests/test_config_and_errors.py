@@ -119,3 +119,22 @@ async def test_validation_errors_use_the_same_envelope(client: AsyncClient) -> N
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_FAILED"
     assert "email" in error["message"]
+
+
+def test_settings_read_the_repository_root_env_file_and_let_the_local_one_win(
+    tmp_path, monkeypatch
+) -> None:
+    from app.core.config import Settings
+
+    service_dir = tmp_path / "backend-api"
+    service_dir.mkdir()
+    (tmp_path / ".env").write_text("MAX_UPLOAD_MB=11\nTRANSCRIPTION_POLL_SECONDS=2\n")
+    (service_dir / ".env").write_text("TRANSCRIPTION_POLL_SECONDS=3\n")
+    for name in ("MAX_UPLOAD_MB", "TRANSCRIPTION_POLL_SECONDS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(service_dir)
+
+    settings = Settings()
+
+    assert settings.max_upload_mb == 11
+    assert settings.transcription_poll_seconds == 3.0

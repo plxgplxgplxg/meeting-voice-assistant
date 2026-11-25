@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -6,12 +6,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEV_AI_SERVICE_TOKEN = "development-only-ai-service-token"
 MIN_PRODUCTION_SECRET_LENGTH = 32
 
+DEFAULT_GEMINI_MODEL = "gemini-3.6-flash"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+RETIRED_MODEL_PREFIXES = ("gemini-2.0",)
+
 
 class AISettings(BaseSettings):
     """AI Service configuration settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=("../.env", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -36,6 +40,12 @@ class AISettings(BaseSettings):
     llm_provider: str = "gemini"  # 'gemini' or 'openai'
     gemini_api_key: str = ""
     openai_api_key: str = ""
+    # Empty values fall back to the provider default (see ``effective_llm_model``).
+    llm_model: str = ""
+    agent_llm_model: str = ""
+    llm_timeout_seconds: float = Field(default=120.0, gt=0)
+    # Sent to Gemini only; empty disables the parameter.
+    llm_reasoning_effort: Literal["", "none", "minimal", "low", "medium", "high"] = "low"
 
     # Agent
     backend_api_url: str = "http://backend-api:8000"
@@ -44,6 +54,8 @@ class AISettings(BaseSettings):
     agent_recursion_limit: int = 8
 
     # Embedding & Vector Database
+    # 'auto' follows the mock engine; 'fake' avoids the model download (development only).
+    embedding_engine: Literal["auto", "local", "fake"] = "auto"
     embedding_model_name: str = "intfloat/multilingual-e5-small"
     device: str = "cpu"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/meeting_intelligence"
@@ -60,9 +72,16 @@ class AISettings(BaseSettings):
         return self.gemini_api_key if self.llm_provider.lower() == "gemini" else self.openai_api_key
 
     @property
-    def llm_model_name(self) -> str:
-        """Default chat model of the selected LLM provider."""
-        return "gemini-2.0-flash" if self.llm_provider.lower() == "gemini" else "gpt-4o-mini"
+    def effective_llm_model(self) -> str:
+        """Chat model for summaries and RAG answers: ``LLM_MODEL`` or the provider default."""
+        if self.llm_model.strip():
+            return self.llm_model.strip()
+        return DEFAULT_GEMINI_MODEL if self.llm_provider.lower() == "gemini" else DEFAULT_OPENAI_MODEL
+
+    @property
+    def effective_agent_model(self) -> str:
+        """Chat model of the agent: ``AGENT_LLM_MODEL`` or the summary/RAG model."""
+        return self.agent_llm_model.strip() or self.effective_llm_model
 
     @property
     def llm_base_url(self) -> str | None:
@@ -81,9 +100,37 @@ class AISettings(BaseSettings):
         """Whether fake ASR and LLM adapters are selected (development only)."""
         return self.audio_pipeline_engine == "mock"
 
+    @property
+    def effective_embedding_engine(self) -> Literal["local", "fake"]:
+        """Embedding adapter in use: the fake one for the mock engine unless overridden."""
+        if self.embedding_engine == "auto":
+            return "fake" if self.use_mock_engine else "local"
+        return self.embedding_engine
+
+    @model_validator(mode="after")
+    def reject_retired_models(self) -> Self:
+        """Refuse to start with a model family the provider has already shut down.
+
+        Returns:
+            The validated settings instance.
+
+        Raises:
+            ValueError: If the summary/RAG or agent model uses a retired prefix.
+        """
+        for name, model in (
+            ("LLM_MODEL", self.effective_llm_model),
+            ("AGENT_LLM_MODEL", self.effective_agent_model),
+        ):
+            if model.lower().startswith(RETIRED_MODEL_PREFIXES):
+                raise ValueError(
+                    f"{name}='{model}' has been shut down by its provider. "
+                    f"Set {name} to a current model such as '{DEFAULT_GEMINI_MODEL}'."
+                )
+        return self
+
     @model_validator(mode="after")
     def validate_production_settings(self) -> Self:
-        """Refuse to start in production with the default token or the mock engine.
+        """Refuse to start in production with the default token or a development-only engine.
 
         Returns:
             The validated settings instance.
@@ -103,6 +150,8 @@ class AISettings(BaseSettings):
             )
         if self.use_mock_engine:
             raise ValueError("Refusing to start in production with AUDIO_PIPELINE_ENGINE=mock.")
+        if self.effective_embedding_engine == "fake":
+            raise ValueError("Refusing to start in production with EMBEDDING_ENGINE=fake.")
         return self
 
 

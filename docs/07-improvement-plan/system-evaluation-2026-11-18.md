@@ -266,6 +266,8 @@ Kết quả kiểm tra sau Đợt 1: backend 458 đạt + 7 bỏ qua (SQLite) v�
 
 ### EV-11 (P1) — Hai ngăn xếp LLM, tên model hard-code
 
+> **Trạng thái:** một phần (25/11/2026, qua E2E-01 và E2E-02). Đã xong: tên model, timeout, mức suy luận đọc từ biến môi trường; model họ `gemini-2.0` bị từ chối khi khởi động; agent dùng `ChatGoogleGenerativeAI` cho Gemini. Còn lại: hợp nhất `OpenAICompatibleLLMClient` với agent thành một ngăn xếp, structured output cho tóm tắt (EV-19).
+
 - **Vị trí:** `ai-service/app/agent/llm.py` (`ChatOpenAI`, model từ `ai_settings.llm_model_name`), `ai-service/app/rag/llm_client.py:63-64` (`OpenAICompatibleLLMClient` tự viết, model hard-code), `core/config.py:65`.
 - **Vấn đề:** hai cách cấu hình model, retry, timeout, log token; đổi model chỉ ảnh hưởng một đường. Model `gemini-2.0-flash` đang trong lộ trình ngừng của Google; tên model phải đổi được bằng biến môi trường.
 - **Thay đổi:** một factory `build_chat_model(settings) -> BaseChatModel` nhận model qua `LLM_MODEL` (env, bắt buộc ở production); `MeetingSummaryGenerator` dùng `with_structured_output(SummaryPayload)` (gộp với EV-19), `RAGAnswerGenerator` dùng `ainvoke`. Xóa `OpenAICompatibleLLMClient` hoặc giữ làm adapter mỏng nhận cấu hình qua constructor (không đọc `ai_settings` toàn cục bên trong).

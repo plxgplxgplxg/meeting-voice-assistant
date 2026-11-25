@@ -9,6 +9,28 @@ from app.core.errors import DomainError, ValidationFailedError
 PROBE_TIMEOUT_SECONDS = 60.0
 
 
+class UnknownDurationError(ValidationFailedError):
+    """The file has an audio stream but no duration in its headers.
+
+    Browser recorders write WebM as a live stream without a duration, so the file
+    can often be repaired by remuxing it instead of being rejected.
+
+    Attributes:
+        container: ffprobe container name, used to decide whether a remux applies.
+    """
+
+    def __init__(self, container: str | None) -> None:
+        """Initialize the error.
+
+        Args:
+            container: ffprobe ``format_name`` of the file, when known.
+        """
+        super().__init__(
+            "The recording duration could not be determined.", code="INVALID_AUDIO_CONTENT"
+        )
+        self.container = container
+
+
 @dataclass(frozen=True, slots=True)
 class AudioMetadata:
     """Facts about a recording discovered by probing the file.
@@ -96,17 +118,16 @@ class FfprobeAudioProbe:
                 "The file contains no audio stream.", code="INVALID_AUDIO_CONTENT"
             )
         stream = audio_streams[0]
+        container = data.get("format", {}).get("format_name")
         raw_duration = data.get("format", {}).get("duration") or stream.get("duration")
         try:
             duration = float(raw_duration)
         except (TypeError, ValueError) as exc:
-            raise ValidationFailedError(
-                "The recording duration could not be determined.", code="INVALID_AUDIO_CONTENT"
-            ) from exc
+            raise UnknownDurationError(container) from exc
         if duration <= 0:
             raise ValidationFailedError("The recording is empty.", code="INVALID_AUDIO_CONTENT")
         return AudioMetadata(
             duration_seconds=duration,
             codec=stream.get("codec_name"),
-            container=data.get("format", {}).get("format_name"),
+            container=container,
         )

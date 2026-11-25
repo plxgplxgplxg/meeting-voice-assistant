@@ -12,7 +12,7 @@ logger = structlog.get_logger(__name__)
 
 
 class OpenAICompatibleLLMClient(LLMClientProtocol):
-    """LLM client for OpenAI-compatible APIs (Google Gemini 2.0 Flash and OpenAI GPT-4o-mini).
+    """LLM client for OpenAI-compatible chat completion APIs (Google Gemini and OpenAI).
 
     Implements LLMClientProtocol with clean error propagation and configurable timeout.
     """
@@ -21,16 +21,21 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
         self,
         provider: str | None = None,
         api_key: str | None = None,
-        timeout: float = 45.0,
+        timeout: float | None = None,
         client: httpx.AsyncClient | None = None,
+        model: str | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         """Initialize LLM client.
 
         Args:
             provider: LLM provider name ('gemini' or 'openai'). Defaults to ai_settings.llm_provider.
             api_key: Secret API key. Defaults to settings corresponding to selected provider.
-            timeout: HTTP request timeout in seconds.
+            timeout: HTTP request timeout in seconds. Defaults to ``LLM_TIMEOUT_SECONDS``.
             client: Optional injected httpx.AsyncClient instance for connection reuse/mocking.
+            model: Chat model name. Defaults to ``ai_settings.effective_llm_model``.
+            reasoning_effort: Thinking level sent to Gemini only; empty disables it.
+                Defaults to ``LLM_REASONING_EFFORT``.
         """
         self.provider = (provider or ai_settings.llm_provider).lower()
         self.api_key = api_key or (
@@ -38,7 +43,11 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
             if self.provider == "gemini"
             else ai_settings.openai_api_key
         )
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else ai_settings.llm_timeout_seconds
+        self.model_name = model or ai_settings.effective_llm_model
+        self.reasoning_effort = (
+            ai_settings.llm_reasoning_effort if reasoning_effort is None else reasoning_effort
+        )
         self._client = client
 
     @property
@@ -55,13 +64,6 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
         """API endpoint URL according to selected provider."""
         base = ai_settings.llm_base_url or "https://api.openai.com/v1/"
         return f"{base.rstrip('/')}/chat/completions"
-
-    @property
-    def model_name(self) -> str:
-        """Default model name for the provider."""
-        if self.provider == "gemini":
-            return "gemini-2.0-flash"
-        return "gpt-4o-mini"
 
     async def generate_chat_completion(
         self,
@@ -96,6 +98,8 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
             "messages": messages,
             "temperature": temperature,
         }
+        if self.provider == "gemini" and self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
 
         started = time.perf_counter()
         try:

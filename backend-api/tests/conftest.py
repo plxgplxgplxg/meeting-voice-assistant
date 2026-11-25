@@ -142,6 +142,18 @@ class FakeProbe:
 
 
 @dataclass
+class FakeNormalizer:
+    """AudioNormalizer recording calls; rewrites nothing unless a size is scripted."""
+
+    new_size: int | None = None
+    calls: list[tuple[Path, str | None]] = field(default_factory=list)
+
+    async def normalize(self, path: Path, container: str | None) -> int | None:
+        self.calls.append((path, container))
+        return self.new_size
+
+
+@dataclass
 class FakeIndexer:
     """TranscriptIndexer recording rebuilds."""
 
@@ -272,6 +284,12 @@ def fake_ai() -> FakeAIClient:
 def fake_probe() -> FakeProbe:
     """Scriptable audio probe."""
     return FakeProbe()
+
+
+@pytest.fixture
+def fake_normalizer() -> FakeNormalizer:
+    """Recording audio normalizer."""
+    return FakeNormalizer()
 
 
 @pytest.fixture

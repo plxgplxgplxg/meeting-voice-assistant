@@ -111,7 +111,7 @@ Last results (2026-11-17): backend 415 passed and 7 skipped on SQLite, 422 passe
 ## Known gaps and risks
 
 - Real model behaviour is unverified: no test used live Gemini, OpenAI or Gladia. Tool selection quality, prompt-injection resistance and cost per assistant turn need an evaluation with real keys.
-- LLM model names are fixed per provider in code (`gemini-2.0-flash`, `gpt-4o-mini`); they should come from the environment.
+- LLM model names now come from `LLM_MODEL` / `AGENT_LLM_MODEL` (25/11/2026, E2E-01); the summary/RAG client and the agent still use two client stacks (EV-11).
 - ai-service `requirements.txt` still uses `>=` ranges; backend dependencies are pinned to tested versions.
 - No browser end-to-end test (Playwright) and no Docker image build was run in this environment.
 - No rate limiting, no dead-letter queue, no audit log for reads, tokens still in `localStorage`.

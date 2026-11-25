@@ -4,7 +4,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.config import ai_settings
 from app.deps import get_audio_processor, get_embedder, get_llm_client
 from app.main import app
-from app.pipelines.fake import FakeAudioProcessor
+from app.pipelines.fake import DEMO_SEGMENTS, FakeAudioProcessor
 from app.rag.fake import FakeLLMClient
 
 TOKEN = {"X-Service-Token": "test-service-token"}
@@ -97,7 +97,7 @@ async def test_submit_returns_a_job_id_immediately_and_poll_returns_segments(cli
     assert submitted.status_code == 200 and job_id.startswith("mock-")
     body = polled.json()
     assert body["status"] == "done" and body["is_demo"] is True
-    assert body["segments_count"] == 2
+    assert body["segments_count"] == len(DEMO_SEGMENTS)
     assert {"speaker", "start", "end", "text", "words"} <= set(body["segments"][0])
 
 

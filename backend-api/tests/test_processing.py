@@ -14,13 +14,14 @@ from app.models.outbox import OutboxEventModel
 from app.models.processing_job import ProcessingJobModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
+from app.services.audio_probe import AudioMetadata, UnknownDurationError
 from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import build_event_bus
 from app.services.processing.jobs import JobService
 from app.services.processing.pipeline import MeetingProcessingPipeline, PipelineSettings
 from app.services.processing.state import transition
 from app.services.storage_service import StorageService
-from tests.conftest import FakeAIClient, FakeIndexer, FakeProbe, MakeMeeting
+from tests.conftest import FakeAIClient, FakeIndexer, FakeNormalizer, FakeProbe, MakeMeeting
 
 SEGMENTS = [
     {"speaker": "SPEAKER_00", "start": 0.0, "end": 30.0, "text": "Xin chào mọi người."},
@@ -57,12 +58,14 @@ def make_pipeline(
     storage: StorageService,
     settings: PipelineSettings | None = None,
     clock=utc_now,
+    normalizer: FakeNormalizer | None = None,
 ) -> MeetingProcessingPipeline:
     return MeetingProcessingPipeline(
         session=db,
         ai_client=ai,
         quota_service=QuotaService(db),
         probe=probe,
+        normalizer=normalizer or FakeNormalizer(),
         storage=storage,
         indexer=indexer,
         events=build_event_bus(db),
@@ -347,3 +350,72 @@ async def test_job_enqueue_is_idempotent_and_writes_one_outbox_event(db_session,
     assert (created_first, created_second) == (True, False) and first.id == second.id
     events = (await db_session.scalars(select(OutboxEventModel))).all()
     assert [(e.task_name, e.payload) for e in events] == [("run_processing_job", {"args": [str(first.id)]})]
+
+
+class SequencedProbe:
+    """Probe that raises the scripted errors first and then reports a duration."""
+
+    def __init__(self, errors: list[ValidationFailedError], duration: float = 42.0) -> None:
+        self.errors = errors
+        self.duration = duration
+        self.calls = 0
+
+    async def probe(self, path):
+        self.calls += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        return AudioMetadata(duration_seconds=self.duration, codec="opus", container="matroska,webm")
+
+
+@pytest.mark.asyncio
+async def test_recording_without_duration_is_repaired_and_then_transcribed(
+    db_session, make_meeting, register_user, fake_ai, fake_indexer, storage
+) -> None:
+    """A browser WebM has no duration; one remux repairs it, so the meeting must not fail at probe."""
+    owner = await register_user("owner@example.com")
+    meeting, audio, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    fake_ai.segments, fake_ai.summary = SEGMENTS, SUMMARY
+    probe = SequencedProbe([UnknownDurationError("matroska,webm")])
+    normalizer = FakeNormalizer(new_size=4321)
+    pipeline = make_pipeline(db_session, fake_ai, probe, fake_indexer, storage, normalizer=normalizer)
+
+    await drain(pipeline, db_session)
+
+    assert [container for _, container in normalizer.calls] == ["matroska,webm"]
+    assert probe.calls == 2
+    assert (audio.duration_seconds, audio.file_size_bytes) == (42.0, 4321)
+    assert meeting.status == "ready"
+    assert len(fake_ai.submissions) == 1
+
+
+@pytest.mark.asyncio
+async def test_missing_duration_fails_when_the_container_cannot_be_repaired(
+    db_session, make_meeting, register_user, fake_ai, fake_indexer, storage
+) -> None:
+    owner = await register_user("owner@example.com")
+    meeting, _, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    probe = SequencedProbe([UnknownDurationError("mov,mp4,m4a")])
+    pipeline = make_pipeline(db_session, fake_ai, probe, fake_indexer, storage, normalizer=FakeNormalizer())
+
+    await drain(pipeline, db_session)
+
+    assert (meeting.status, meeting.failure_stage) == ("failed", "probe")
+    assert "duration" in meeting.failure_reason
+    assert fake_ai.submissions == []
+
+
+@pytest.mark.asyncio
+async def test_recording_that_is_still_unreadable_after_repair_fails_at_probe(
+    db_session, make_meeting, register_user, fake_ai, fake_indexer, storage
+) -> None:
+    owner = await register_user("owner@example.com")
+    meeting, _, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    probe = SequencedProbe([UnknownDurationError("matroska,webm"), UnknownDurationError("matroska,webm")])
+    pipeline = make_pipeline(
+        db_session, fake_ai, probe, fake_indexer, storage, normalizer=FakeNormalizer(new_size=10)
+    )
+
+    await drain(pipeline, db_session)
+
+    assert (meeting.status, meeting.failure_stage) == ("failed", "probe")
+    assert probe.calls == 2

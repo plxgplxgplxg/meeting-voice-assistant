@@ -6,7 +6,10 @@ import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 from langchain_core.messages import AIMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pydantic import SecretStr
 
 from app.agent.backend_client import BackendToolError, HttpBackendToolClient
@@ -156,18 +159,64 @@ def test_chat_model_selection(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(ai_settings, "gemini_api_key", "key")
     gemini = build_chat_model()
-    assert gemini.model_name == "gemini-2.0-flash"
-    assert "generativelanguage.googleapis.com" in str(gemini.openai_api_base)
-    assert isinstance(gemini.openai_api_key, SecretStr)
+    assert isinstance(gemini, ChatGoogleGenerativeAI)
+    assert gemini.model == "gemini-3.6-flash"
+    assert isinstance(gemini.google_api_key, SecretStr)
 
     monkeypatch.setattr(ai_settings, "llm_provider", "openai")
     monkeypatch.setattr(ai_settings, "openai_api_key", "key")
-    assert build_chat_model().model_name == "gpt-4o-mini"
+    openai = build_chat_model()
+    assert isinstance(openai, ChatOpenAI)
+    assert openai.model_name == "gpt-4o-mini"
 
     monkeypatch.setattr(ai_settings, "audio_pipeline_engine", "mock")
     assert isinstance(build_chat_model(), FakeAgentChatModel)
     monkeypatch.setattr(ai_settings, "environment", "production")
     assert not isinstance(build_chat_model(), FakeAgentChatModel)
+
+
+def test_agent_model_follows_agent_llm_model_then_llm_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "gemini_api_key", "key")
+    monkeypatch.setattr(ai_settings, "llm_model", "gemini-3.5-flash")
+    assert build_chat_model().model == "gemini-3.5-flash"
+
+    monkeypatch.setattr(ai_settings, "agent_llm_model", "gemini-2.5-flash-lite")
+    assert build_chat_model().model == "gemini-2.5-flash-lite"
+
+
+def test_gemini_3_leaves_temperature_to_the_provider_but_older_models_keep_it_low(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ai_settings, "gemini_api_key", "key")
+    assert build_chat_model().temperature is None
+
+    monkeypatch.setattr(ai_settings, "agent_llm_model", "gemini-2.5-flash-lite")
+    assert build_chat_model().temperature == 0.1
+
+
+def test_gemini_reasoning_effort_comes_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "gemini_api_key", "key")
+    monkeypatch.setattr(ai_settings, "llm_reasoning_effort", "medium")
+    assert build_chat_model().reasoning_effort == "medium"
+
+    monkeypatch.setattr(ai_settings, "llm_reasoning_effort", "none")
+    assert build_chat_model().reasoning_effort is None
+
+
+def test_thought_signatures_survive_the_checkpoint_serializer() -> None:
+    """Gemini 3 rejects the next tool round when these signatures are lost between turns."""
+    key = "__gemini_function_call_thought_signatures__"
+    message = AIMessage(
+        content="",
+        tool_calls=[{"name": "find_segments", "args": {"query": "ngan sach"}, "id": "call-1"}],
+        additional_kwargs={key: {"call-1": b"\x00\x01binary-signature", "call-2": "base64-signature"}},
+    )
+
+    serde = JsonPlusSerializer()
+    restored = serde.loads_typed(serde.dumps_typed(message))
+
+    assert restored.additional_kwargs[key] == message.additional_kwargs[key]
+    assert restored.tool_calls == message.tool_calls
 
 
 @pytest.mark.skipif(not os.environ.get("AGENT_TEST_PG_URL"), reason="set AGENT_TEST_PG_URL for PostgreSQL checkpoints")
