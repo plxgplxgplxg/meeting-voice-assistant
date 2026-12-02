@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import APIRouter, File, Form, Query, UploadFile, status
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from app.api.deps import (
     AccessPolicy,
@@ -93,10 +94,12 @@ async def stream_meeting_audio(
     else:
         meeting = await policy.require(actor, meeting_id, Permission.VIEW)
     audio_file = await service.get_latest_audio(meeting.id)
+    path = await storage.download_to_temp(audio_file.storage_key)
     return FileResponse(
-        path=storage.resolve(audio_file.storage_key),
+        path=path,
         media_type=audio_file.mime_type,
         filename=audio_file.file_name,
+        background=BackgroundTask(storage.delete_temp, path),
     )
 
 

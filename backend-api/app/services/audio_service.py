@@ -91,8 +91,8 @@ class AudioService:
         storage_key, size = await self.storage.save_upload(
             meeting.id, audio_file_id, extension, file
         )
-        if not looks_like_audio_container(self.storage.read_head(storage_key)):
-            self.storage.delete(storage_key)
+        if not looks_like_audio_container(await self.storage.read_head(storage_key)):
+            await self.storage.delete(storage_key)
             raise ValidationFailedError(
                 "The uploaded file is not a valid audio or video recording.",
                 code="INVALID_AUDIO_CONTENT",
@@ -135,7 +135,7 @@ class AudioService:
             .where(AudioFileModel.meeting_id == meeting_id)
             .order_by(AudioFileModel.created_at.desc())
         )
-        if audio_file is None or not self.storage.exists(audio_file.storage_key):
+        if audio_file is None or not await self.storage.exists(audio_file.storage_key):
             raise NotFoundError("No audio recording found for this meeting.", code="AUDIO_NOT_FOUND")
         return audio_file
 

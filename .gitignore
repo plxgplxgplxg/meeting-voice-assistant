@@ -41,6 +41,7 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+.env.prod
 
 # Audio & Vector test data (large files)
 *.wav

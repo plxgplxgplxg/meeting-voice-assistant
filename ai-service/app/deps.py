@@ -1,18 +1,20 @@
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, Request
 
 from app.core.config import ai_settings
-from app.core.errors import AudioNotFoundError, InvalidStorageKeyError, ProviderNotConfiguredError
+from app.core.errors import ProviderNotConfiguredError
 from app.pipelines.fake import FakeAudioProcessor
 from app.pipelines.gladia import GladiaAudioPipeline
 from app.pipelines.protocols import AudioProcessorProtocol
-from app.rag.embeddings import EmbeddingModelWrapper
+from app.rag.embeddings import OpenAIEmbeddingProvider
 from app.rag.fake import FakeEmbeddingProvider, FakeLLMClient
 from app.rag.generator import MeetingSummaryGenerator, RAGAnswerGenerator
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import EmbeddingProviderProtocol, LLMClientProtocol
+from app.storage import MinioStorage
 
 
 def build_audio_processor(request: Request) -> AudioProcessorProtocol:
@@ -48,16 +50,15 @@ def build_llm_client(request: Request) -> LLMClientProtocol:
     return OpenAICompatibleLLMClient(client=getattr(request.app.state, "http", None))
 
 
-def build_embedder() -> EmbeddingProviderProtocol:
+def build_embedder(client: httpx.AsyncClient | None = None) -> EmbeddingProviderProtocol:
     """Select the embedding adapter from configuration.
 
     Returns:
-        ``FakeEmbeddingProvider`` for the fake engine, otherwise the local sentence-transformers model
-        (not loaded yet; the caller decides when to load it).
+        ``FakeEmbeddingProvider`` for the fake engine, otherwise the OpenAI embedding adapter.
     """
     if ai_settings.effective_embedding_engine == "fake":
         return FakeEmbeddingProvider()
-    return EmbeddingModelWrapper()
+    return OpenAIEmbeddingProvider(client=client)
 
 
 def get_audio_processor(request: Request) -> AudioProcessorProtocol:
@@ -94,8 +95,8 @@ SummaryGeneratorDep = Annotated[MeetingSummaryGenerator, Depends(get_summary_gen
 AnswerGeneratorDep = Annotated[RAGAnswerGenerator, Depends(get_answer_generator)]
 
 
-def resolve_storage_key(storage_key: str) -> Path:
-    """Translate a storage key into a file path confined to the storage root.
+async def download_storage_key(storage_key: str) -> Path:
+    """Download a storage key from MinIO into a temporary local file.
 
     Args:
         storage_key: Key relative to ``STORAGE_ROOT``.
@@ -107,10 +108,4 @@ def resolve_storage_key(storage_key: str) -> Path:
         InvalidStorageKeyError: If the key is empty, absolute, or escapes the root.
         AudioNotFoundError: If no file exists for the key.
     """
-    root = Path(ai_settings.storage_root).resolve()
-    candidate = (root / storage_key).resolve()
-    if not storage_key or candidate == root or root not in candidate.parents:
-        raise InvalidStorageKeyError("Invalid storage key.")
-    if not candidate.is_file():
-        raise AudioNotFoundError("Audio file not found in storage.")
-    return candidate
+    return await MinioStorage().download(storage_key)

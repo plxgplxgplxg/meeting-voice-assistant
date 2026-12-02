@@ -37,10 +37,17 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     bcrypt_rounds: int = 12
     refresh_token_expire_days: int = 30
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
 
     # Storage
     storage_root: str = "/tmp/meeting_storage"
     max_upload_mb: int = 500
+    minio_endpoint: str = "minio:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin"
+    minio_bucket: str = "meeting-files"
+    minio_secure: bool = False
 
     # Background processing
     transcription_poll_seconds: float = 5.0
@@ -164,6 +171,8 @@ class Settings(BaseSettings):
             raise ValueError("Refusing to start in production with APP_DEBUG enabled.")
         if self.sql_echo:
             raise ValueError("Refusing to start in production with SQL_ECHO enabled.")
+        if self.minio_access_key == "minioadmin" or self.minio_secret_key == "minioadmin":
+            raise ValueError("Refusing to start in production with default MinIO credentials.")
 
         secrets_to_check = {
             "SECRET_KEY": (self.secret_key, DEV_SECRET_KEY),

@@ -9,8 +9,8 @@ def make_settings(**overrides: object) -> AISettings:
 
 
 def test_model_defaults_follow_the_provider() -> None:
-    assert make_settings().effective_llm_model == "gemini-3.6-flash"
-    assert make_settings(llm_provider="openai").effective_llm_model == "gpt-4o-mini"
+    assert make_settings().effective_llm_model == "gpt-4o-mini"
+    assert make_settings(llm_provider="gemini").effective_llm_model == "gemini-3.6-flash"
 
 
 def test_llm_model_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -38,21 +38,26 @@ def test_retired_model_check_is_case_insensitive() -> None:
 
 
 def test_mock_engine_selects_fake_embeddings_unless_overridden() -> None:
-    assert make_settings().effective_embedding_engine == "local"
+    assert make_settings().effective_embedding_engine == "openai"
     assert make_settings(audio_pipeline_engine="mock").effective_embedding_engine == "fake"
     assert (
-        make_settings(audio_pipeline_engine="mock", embedding_engine="local").effective_embedding_engine
-        == "local"
+        make_settings(audio_pipeline_engine="mock", embedding_engine="openai").effective_embedding_engine
+        == "openai"
     )
     assert make_settings(embedding_engine="fake").effective_embedding_engine == "fake"
 
 
 def test_fake_embeddings_are_refused_in_production() -> None:
-    production = {"environment": "production", "ai_service_token": "t" * 32}
+    production = {
+        "environment": "production",
+        "ai_service_token": "t" * 32,
+        "minio_access_key": "a" * 20,
+        "minio_secret_key": "b" * 32,
+    }
 
     with pytest.raises(ValidationError, match="EMBEDDING_ENGINE=fake"):
         make_settings(embedding_engine="fake", **production)
-    assert make_settings(**production).effective_embedding_engine == "local"
+    assert make_settings(**production).effective_embedding_engine == "openai"
 
 
 def test_settings_read_the_repository_root_env_file_and_let_the_local_one_win(

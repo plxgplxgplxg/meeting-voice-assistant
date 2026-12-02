@@ -139,7 +139,7 @@ async def download_artifact(
 ) -> Response:
     """Download a generated document."""
     artifact = await artifacts.get(meeting.id, artifact_id)
-    data = artifacts.storage.resolve(artifact.storage_key).read_bytes()
+    data = await artifacts.storage.read_bytes(artifact.storage_key)
     extension = artifact.storage_key.rsplit(".", 1)[-1]
     display_name = f"{artifact.title[:60].replace('/', '_')}.{extension}"
     return Response(

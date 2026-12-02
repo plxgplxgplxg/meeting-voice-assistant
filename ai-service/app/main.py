@@ -1,7 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-import anyio.to_thread
 import httpx
 import structlog
 from fastapi import FastAPI, Request
@@ -24,21 +23,12 @@ logger = structlog.get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Create process-wide resources once: HTTP client and the embedding model.
-
-    A missing embedding model does not stop the service. It is reported as
-    ``degraded`` by ``/health`` and requests that need it fail explicitly.
-    """
+    """Create process-wide resources once: HTTP client and embedding provider."""
     app.state.http = httpx.AsyncClient(timeout=60.0)
-    app.state.embedder = build_embedder()
+    app.state.embedder = build_embedder(app.state.http)
     app.state.embedder_error = None
     app.state.agent_runner = None
     app.state.agent_error = None
-    if ai_settings.effective_embedding_engine == "local":
-        try:
-            await anyio.to_thread.run_sync(app.state.embedder.load)
-        except ProviderNotConfiguredError as exc:
-            app.state.embedder_error = exc.message
 
     async with AsyncExitStack() as stack:
         try:
@@ -104,6 +94,8 @@ def collect_degraded_reasons(request: Request) -> list[str]:
             reasons.append("ASR provider not configured")
         if not ai_settings.llm_api_key:
             reasons.append("LLM provider not configured")
+        if not ai_settings.openai_api_key:
+            reasons.append("OpenAI embedding provider not configured")
     embedder_error = getattr(request.app.state, "embedder_error", None)
     if embedder_error:
         reasons.append(embedder_error)
@@ -113,15 +105,11 @@ def collect_degraded_reasons(request: Request) -> list[str]:
 def collect_unready_reasons(request: Request) -> list[str]:
     """List why the service cannot take traffic yet, empty when it is ready.
 
-    Unlike degraded reasons (provider keys), these are local resources that must exist
-    before any request can succeed: the embedding model and the agent runner.
+    Unlike degraded reasons (provider keys), these are process resources that must exist
+    before any request can succeed.
     """
     reasons: list[str] = []
     state = request.app.state
-    if ai_settings.effective_embedding_engine == "local":
-        embedder = getattr(state, "embedder", None)
-        if embedder is None or not getattr(embedder, "is_loaded", False):
-            reasons.append(getattr(state, "embedder_error", None) or "Embedding model is not loaded")
     if getattr(state, "agent_runner", None) is None:
         reasons.append(getattr(state, "agent_error", None) or "Agent is not initialised")
     return reasons

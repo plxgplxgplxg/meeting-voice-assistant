@@ -263,16 +263,19 @@ class MeetingProcessingPipeline:
         Raises:
             ValidationFailedError: If the file is unreadable or cannot be repaired.
         """
-        path = self.storage.resolve(audio.storage_key)
+        path = await self.storage.download_to_temp(audio.storage_key)
         try:
             return await self.probe.probe(path)
         except UnknownDurationError as exc:
             new_size = await self.normalizer.normalize(path, exc.container)
             if new_size is None:
                 raise
+            await self.storage.upload_file(audio.storage_key, path)
             audio.file_size_bytes = new_size
             logger.info("audio_normalized", audio_file_id=str(audio.id), container=exc.container)
             return await self.probe.probe(path)
+        finally:
+            self.storage.delete_temp(path)
 
     async def _summarize(self, job: ProcessingJobModel, meeting: MeetingModel) -> StepOutcome:
         segments = await self._load_segments(meeting.id)

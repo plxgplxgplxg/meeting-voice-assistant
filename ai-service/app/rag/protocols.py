@@ -31,13 +31,13 @@ class LLMClientProtocol(Protocol):
 class EmbeddingProviderProtocol(Protocol):
     """Protocol defining the interface for a vector embedding provider."""
 
-    def encode(self, texts: list[str]) -> list[list[float]]:
+    async def encode(self, texts: list[str]) -> list[list[float]]:
         """Convert input text list into embedding vectors.
 
         Args:
             texts: List of strings to encode.
 
         Returns:
-            List of float vector embeddings.
+            List of normalized float vector embeddings.
         """
         ...

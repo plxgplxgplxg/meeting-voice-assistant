@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel, Field
 
 from app.core.auth import require_service_token
-from app.deps import AudioProcessor, resolve_storage_key
+from app.deps import AudioProcessor, download_storage_key
+from app.storage import MinioStorage
 
 logger = structlog.get_logger(__name__)
 
@@ -53,14 +54,15 @@ async def submit_transcription(
     The storage key is resolved strictly inside ``STORAGE_ROOT``; arbitrary
     filesystem paths and URLs are rejected.
     """
-    audio_path = resolve_storage_key(payload.storage_key)
+    audio_path = await download_storage_key(payload.storage_key)
     logger.info("transcribe_submit", meeting_id=payload.meeting_id, storage_key=payload.storage_key)
-    provider_job_id = await processor.submit(
-        audio_path=str(audio_path),
-        language=payload.language,
-        min_speakers=payload.min_speakers,
-        max_speakers=payload.max_speakers,
-    )
+    try:
+        provider_job_id = await processor.submit(
+            audio_path=str(audio_path), language=payload.language,
+            min_speakers=payload.min_speakers, max_speakers=payload.max_speakers,
+        )
+    finally:
+        MinioStorage().delete_temp(audio_path)
     return TranscribeSubmitResponse(provider_job_id=provider_job_id)
 
 

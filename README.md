@@ -8,7 +8,7 @@ Web app chuyển audio cuộc họp tiếng Việt thành transcript phân tách
 - FastAPI + SQLAlchemy async + PostgreSQL 16/pgvector
 - Redis + Celery
 - Gladia API v2 cho ASR/diarization
-- Gemini/OpenAI cho summary và RAG
+- OpenAI GPT-4o mini cho summary, RAG và assistant (có thể đổi sang Gemini qua biến môi trường)
 - Nginx + Docker Compose
 
 ## Chạy local
@@ -43,6 +43,7 @@ Frontend `http://localhost:3100`, backend `http://localhost:8000/docs`. Chi ti�
 - [Database ERD](docs/04-design/database-erd.md)
 - [Test plan](docs/05-testing/test-plan.md)
 - [Runbook full E2E và AWS EC2](docs/08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md)
+- [Cấu hình OpenAI GPT-4o mini và chạy E2E](docs/08-deployment/openai-gpt-4o-mini-e2e.md)
 
 ## Production Compose
 

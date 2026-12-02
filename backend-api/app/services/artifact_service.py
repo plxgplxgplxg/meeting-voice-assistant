@@ -131,7 +131,7 @@ class ArtifactService:
 
     async def delete(self, artifact: MeetingArtifactModel) -> None:
         """Delete the artifact record and its stored file."""
-        self.storage.delete(artifact.storage_key)
+        await self.storage.delete(artifact.storage_key)
         await self.session.delete(artifact)
         await self.session.flush()
 

@@ -1,6 +1,6 @@
 # RUNBOOK: BIẾN MÔI TRƯỜNG, FULL E2E VÀ AWS EC2
 
-**Cập nhật:** 17/11/2026  
+**Cập nhật:** 25/11/2026
 **Mục tiêu:** triển khai single-host bằng Docker Compose và biết chính xác phần nào chủ dự án phải tự cung cấp.
 
 ## 1. Checklist phần Rin-chan phải làm
@@ -9,7 +9,7 @@
 
 - [ ] Có tài khoản AWS và quyền tạo EC2, Elastic IP, Security Group, EBS.
 - [ ] Có Gladia account và API key còn quota.
-- [ ] Có Google AI Studio Gemini key; hoặc OpenAI key nếu đổi provider.
+- [ ] Có OpenAI API key còn quota cho GPT-4o mini; Gemini chỉ cần nếu chủ động đổi provider.
 - [ ] Có tài khoản ngân hàng nhận tiền, mã ngân hàng VietQR và tên/số tài khoản.
 - [ ] Có SePay account, kết nối đúng tài khoản ngân hàng và tạo webhook API key.
 - [ ] Có một audio tiếng Việt thật mà bạn biết nội dung để phát hiện dữ liệu giả (engine `mock`).
@@ -18,7 +18,7 @@
 
 ### Quyết định trước deploy
 
-- [ ] Chọn `LLM_PROVIDER=gemini` hoặc `openai`.
+- [ ] Giữ `LLM_PROVIDER=openai` và `LLM_MODEL=gpt-4o-mini`, hoặc chủ động đổi cả provider/key/model sang Gemini.
 - [ ] Chọn EC2 tối thiểu tham chiếu: 4 vCPU, 8 GB RAM, 40–80 GB gp3. Đây không phải benchmark; tăng cấu hình nếu build/image/model gây OOM.
 - [ ] Xác định đây là demo hạn chế hay public production. Public production phải xử lý các P0 security gap ở mục 14.
 - [ ] Chọn chiến lược backup và thời gian giữ backup.
@@ -34,6 +34,8 @@ Sao chép `.env.example` thành `.env`. Không commit `.env`.
 | `POSTGRES_USER` | Có | Tự chọn | Có thể giữ `postgres` |
 | `POSTGRES_PASSWORD` | Có | Password manager hoặc `openssl rand -base64 32` | Không chứa ký tự cần URL-encode nếu dùng trực tiếp trong URL Compose |
 | `POSTGRES_DB` | Có | Tự chọn | Mặc định `meeting_intelligence` |
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Có | Mỗi giá trị: `openssl rand -hex 32` | Tài khoản MinIO lưu audio và artifact; không dùng `minioadmin` ở production |
+| `MINIO_BUCKET` | Không | `meeting-files` | Bucket được backend tự tạo khi upload đầu tiên |
 | `SECRET_KEY` | Có | `openssl rand -hex 32` | Ký JWT; đổi key làm token cũ mất hiệu lực. Production từ chối giá trị mặc định |
 | `AI_SERVICE_TOKEN` | Có | `openssl rand -hex 32` | Dùng chung cho `X-Service-Token` giữa Backend và AI Service, tối thiểu 32 ký tự |
 | `CORS_ORIGINS` | Có | Domain công khai | Danh sách phân tách dấu phẩy, không dùng `*` ở production |
@@ -44,16 +46,15 @@ Sao chép `.env.example` thành `.env`. Không commit `.env`.
 | `GLADIA_API_KEY` | Có cho AI thật | Gladia dashboard | Thiếu key làm meeting chuyển `failed` (không sinh transcript giả) |
 | `GLADIA_BASE_URL` | Không | Giữ mặc định | `https://api.gladia.io` |
 | `AUDIO_PIPELINE_ENGINE` | Có | `gladia` | `mock` chỉ smoke test |
-| `LLM_PROVIDER` | Có | `gemini` hoặc `openai` | Compose mặc định `gemini` |
-| `GEMINI_API_KEY` | Có khi dùng Gemini | Google AI Studio | Production Compose hiện yêu cầu vì provider mặc định |
-| `OPENAI_API_KEY` | Có khi dùng OpenAI | OpenAI dashboard | Để rỗng khi không dùng |
+| `LLM_PROVIDER` | Có | `openai` hoặc `gemini` | Compose mặc định `openai` |
+| `GEMINI_API_KEY` | Có khi dùng Gemini | Google AI Studio | Để rỗng khi dùng OpenAI |
+| `OPENAI_API_KEY` | Có khi dùng OpenAI | OpenAI dashboard | Production Compose yêu cầu key này với cấu hình mặc định |
 | `LLM_MODEL` | Không | Tên model | Để trống thì dùng `gemini-3.6-flash` (Gemini) hoặc `gpt-4o-mini` (OpenAI). Họ `gemini-2.0` đã bị Google tắt từ 01/06/2026, ai-service từ chối khởi động nếu đặt model thuộc họ này |
 | `AGENT_LLM_MODEL` | Không | Tên model | Model riêng cho trợ lý; để trống thì dùng `LLM_MODEL` |
 | `LLM_TIMEOUT_SECONDS` | Không | Số giây | Mặc định 120; model có thinking có thể mất hàng chục giây |
-| `LLM_REASONING_EFFORT` | Không | `minimal`, `low`, `medium`, `high` | Chỉ gửi cho Gemini; mặc định `low`; để trống thì không gửi |
-| `EMBEDDING_MODEL_NAME` | Không | Hugging Face model ID | Mặc định multilingual E5 small |
-| `EMBEDDING_ENGINE` | Không | `auto`, `local`, `fake` | `auto` dùng model thật, trừ khi `AUDIO_PIPELINE_ENGINE=mock` thì dùng vector giả không cần tải model. `fake` bị chặn ở production |
-| `DEVICE` | Không | `cpu` | EC2 tham chiếu không GPU |
+| `LLM_REASONING_EFFORT` | Không | `minimal`, `low`, `medium`, `high` | Chỉ gửi cho Gemini; để trống khi dùng OpenAI |
+| `EMBEDDING_MODEL_NAME` | Không | OpenAI embedding model ID | Mặc định `text-embedding-3-small` (384 chiều) và dùng chung `OPENAI_API_KEY` |
+| `EMBEDDING_ENGINE` | Không | `auto`, `openai`, `fake` | `auto` gọi OpenAI, trừ khi `AUDIO_PIPELINE_ENGINE=mock` thì dùng vector giả. `fake` bị chặn ở production |
 | `SEPAY_BANK_CODE` | Có cho payment | VietQR/SePay | Phải đúng mã ngân hàng hỗ trợ |
 | `SEPAY_ACCOUNT_NUMBER` | Bắt buộc ở production | Tài khoản ngân hàng | Compose và validator từ chối số demo `0987654321` hoặc giá trị rỗng |
 | `SEPAY_ACCOUNT_NAME` | Bắt buộc ở production | Tên chủ tài khoản | Dùng đúng thông tin ngân hàng; từ chối `DEMO ACCOUNT HOLDER` hoặc rỗng |
@@ -353,9 +354,15 @@ docker compose --env-file .env -f docker-compose.prod.yml exec -T postgres \
 
 Điều chỉnh user/database nếu `.env` dùng tên khác.
 
-### Backup audio volume
+### Backup MinIO
 
-Xác định tên volume bằng `docker volume ls`, sau đó archive volume vào thư mục `backups`. Không xóa volume trong quy trình backup.
+Audio và artifact nằm trong bucket `meeting-files` của MinIO, dữ liệu MinIO nằm trong volume `minio_data`. Dùng MinIO Client hoặc snapshot EBS để backup bucket; luôn thử restore vào một instance khác trước khi coi backup là hợp lệ.
+
+Image MinIO: `minio/minio` và `quay.io/minio/minio` không còn phát hành image, nên compose dùng `docker.io/bitnamilegacy/minio:2025.7.23-debian-12-r5`. Đây là bản đã lưu trữ và không nhận bản vá bảo mật mới; chỉ mở MinIO trong mạng Docker/localhost và lên kế hoạch chuyển sang S3 server còn được bảo trì. Container chạy bằng uid 1001 và dữ liệu nằm ở `/bitnami/minio/data`. Nếu volume `minio_data` được tạo từ image cũ (chạy bằng root), đổi chủ sở hữu một lần trước khi khởi động lại:
+
+```bash
+docker run --rm -v meeting-voice-assistant_minio_data:/data alpine chown -R 1001:0 /data
+```
 
 ### Update release
 
@@ -375,16 +382,16 @@ Container Backend tự chạy `alembic upgrade head` khi khởi động nên m�
 | Compose báo biến required | `.env`, placeholder grep, `config` | Điền password/key bắt buộc |
 | Frontend gọi localhost trên EC2 | Browser Network, build cache | Rebuild frontend; production dùng same-origin |
 | Meeting đứng `uploaded` | `celery-beat` có chạy không, bảng `outbox_events` còn dòng `dispatched_at IS NULL` | Bật beat; Redis phải sẵn sàng (sự kiện tự gửi lại) |
-| Meeting đứng `transcribing`/`summarizing` | worker log, `processing_jobs.status`, `attempts`, `heartbeat_at`, AI log | Kiểm tra provider/quota/volume; job hết 3 lần thử sẽ thành `failed`, thử lại bằng `reprocess`. Job treo (worker chết, mất tin nhắn) tự được đưa lại hàng đợi sau khoảng 8 phút nếu `celery-beat` đang chạy |
-| Upload báo `Permission denied` sau khi nâng cấp image | `docker compose exec backend-api ls -ld /tmp/meeting_storage` | Image chạy bằng uid 10001 còn volume cũ thuộc root. Chạy một lần: `docker run --rm -v <project>_meeting_storage:/data alpine chown -R 10001:10001 /data` |
-| ai-service khởi động chậm hoặc cố tải model từ mạng | `docker compose logs ai-service`, `HF_HUB_OFFLINE` | Model nằm sẵn trong image theo build arg `EMBEDDING_MODEL_NAME`; đổi model thì build lại cùng build arg, hoặc đặt `HF_HUB_OFFLINE=0` |
+| Meeting đứng `transcribing`/`summarizing` | worker log, `processing_jobs.status`, `attempts`, `heartbeat_at`, AI log | Kiểm tra provider/quota/MinIO; job hết 3 lần thử sẽ thành `failed`, thử lại bằng `reprocess`. Job treo (worker chết, mất tin nhắn) tự được đưa lại hàng đợi sau khoảng 8 phút nếu `celery-beat` đang chạy |
+| Upload/stream lỗi storage | `docker compose logs minio backend-api ai-service` | Kiểm tra MinIO chạy, `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` giống nhau ở các service và bucket `meeting-files` |
+| Embedding lỗi | `docker compose logs ai-service`, `OPENAI_API_KEY` | Kiểm tra key có billing/quota và giữ `EMBEDDING_MODEL_NAME=text-embedding-3-small` |
 | Meeting `failed` ngay sau upload | `failure_reason` | Thường do thiếu `GLADIA_API_KEY`, `ffprobe` không đọc được file hoặc vượt giới hạn thời lượng của gói |
 | Hỏi đáp báo `INDEX_NOT_READY` | `index_status` | Đợi job `index`, hoặc gọi `POST /meetings/{id}/reindex` |
 | Trợ lý báo không khả dụng | `/health` của AI Service, `LLM_PROVIDER`/key, `AGENT_CHECKPOINT_DB_URL` | Điền key, kiểm tra kết nối PostgreSQL |
 | Trợ lý trả 402 | Gói của người dùng | Chỉ gói có `agent_tools` (Pro, Business) dùng công cụ |
 | Summary chung chung/sai | LLM provider/key/model | Sửa key/model, kiểm tra provider response |
 | AI container OOM | `docker stats`, kernel log | Tăng RAM/swap; worker concurrency 1 |
-| Audio 404 | `meeting_storage` mount/path | Kiểm tra volume chung Backend/Worker/AI |
+| Audio 404 | object key và bucket `meeting-files` | Kiểm tra object có trong MinIO và credential của backend/AI |
 | `/live` không có microphone | URL HTTP, browser permission | Bật HTTPS, cấp permission |
 | SePay không nâng gói | webhook URL/key/order code/amount | Xem backend log và SePay delivery log |
 | Certbot fail | DNS/port 80/challenge path | Kiểm tra A record và `/.well-known/acme-challenge/` |
@@ -399,7 +406,7 @@ Container Backend tự chạy `alembic upgrade head` khi khởi động nên m�
 - [ ] Chuyển access/refresh token khỏi `localStorage` sang HttpOnly Secure SameSite cookie hoặc triển khai threat model tương đương.
 - [ ] Thêm rate limit cho auth/upload/chat/payment webhook (CORS theo domain đã có).
 - [ ] Pin dependency/image version cho AI Service (Backend đã pin) và có quy trình cập nhật CVE.
-- [ ] Tự động backup + thử restore PostgreSQL/audio volume.
+- [ ] Tự động backup + thử restore PostgreSQL/MinIO bucket.
 - [ ] Chạy kịch bản E2E mục 11 với key thật, gồm lượt trợ lý, và lưu bằng chứng.
 
 ### P1 — để full product flow ổn định
@@ -417,7 +424,7 @@ Container Backend tự chạy `alembic upgrade head` khi khởi động nên m�
 
 - [x] Persistent hybrid search bằng pgvector/tsvector.
 - [ ] Tìm kiếm xuyên meeting trong project (công cụ `search_project`).
-- [ ] S3-compatible storage thay local volume.
+- [x] S3-compatible storage qua MinIO.
 - [ ] Live ASR thật (WebSocket mô phỏng đã được xóa).
 - [ ] CI/CD, registry image và blue/green/rollback.
 

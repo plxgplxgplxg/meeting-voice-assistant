@@ -1,6 +1,5 @@
 from typing import Literal
 
-import anyio.to_thread
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
@@ -30,9 +29,9 @@ class EmbeddingsResponse(BaseModel):
 
 @router.post("/embeddings", response_model=EmbeddingsResponse)
 async def create_embeddings(payload: EmbeddingsRequest, embedder: Embedder) -> EmbeddingsResponse:
-    """Embed texts with the process-wide model, off the event loop."""
+    """Embed texts with the process-wide provider."""
     texts = [f"{payload.kind}: {text[:MAX_TEXT_LENGTH]}" for text in payload.texts]
-    vectors = await anyio.to_thread.run_sync(embedder.encode, texts)
+    vectors = await embedder.encode(texts)
     return EmbeddingsResponse(
         vectors=vectors,
         model=getattr(embedder, "model_name", "unknown"),

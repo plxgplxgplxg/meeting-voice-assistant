@@ -11,7 +11,7 @@ TOKEN = {"X-Service-Token": "test-service-token"}
 
 
 class StubEmbedder:
-    def encode(self, texts: list[str]) -> list[list[float]]:
+    async def encode(self, texts: list[str]) -> list[list[float]]:
         return [[0.0, 1.0, 0.0] for _ in texts]
 
 
@@ -31,6 +31,13 @@ def write_audio(name: str = "m1/a.wav") -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"RIFF....WAVE")
     return name
+
+
+async def _local_storage_path(storage_key: str):
+    """Return a test audio path without calling MinIO."""
+    from pathlib import Path
+
+    return Path(ai_settings.storage_root) / storage_key
 
 
 @pytest.mark.asyncio
@@ -70,8 +77,11 @@ async def test_transcribe_unknown_key_is_404(client_factory) -> None:
 
 
 @pytest.mark.asyncio
-async def test_transcribe_without_asr_key_returns_503_provider_not_configured(client_factory) -> None:
+async def test_transcribe_without_asr_key_returns_503_provider_not_configured(
+    client_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     key = write_audio()
+    monkeypatch.setattr("app.routers.audio.download_storage_key", _local_storage_path)
     async with client_factory() as client:
         response = await client.post(
             "/audio/transcribe", headers=TOKEN, json={"meeting_id": "m", "storage_key": key}
@@ -83,10 +93,13 @@ async def test_transcribe_without_asr_key_returns_503_provider_not_configured(cl
 
 
 @pytest.mark.asyncio
-async def test_submit_returns_a_job_id_immediately_and_poll_returns_segments(client_factory) -> None:
+async def test_submit_returns_a_job_id_immediately_and_poll_returns_segments(
+    client_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """With the mock engine the contract is submit then poll, never one long request."""
     app.dependency_overrides[get_audio_processor] = FakeAudioProcessor
     key = write_audio()
+    monkeypatch.setattr("app.routers.audio.download_storage_key", _local_storage_path)
     async with client_factory() as client:
         submitted = await client.post(
             "/audio/transcribe", headers=TOKEN, json={"meeting_id": "m1", "storage_key": key}
@@ -146,13 +159,13 @@ async def test_rag_answer_cites_only_the_supplied_chunks(client_factory) -> None
 
 
 @pytest.mark.asyncio
-async def test_embeddings_apply_the_e5_prefix_by_kind_and_run_off_the_loop(client_factory) -> None:
+async def test_embeddings_apply_the_role_prefix_by_kind(client_factory) -> None:
     seen: list[list[str]] = []
 
     class RecordingEmbedder:
         model_name = "stub-model"
 
-        def encode(self, texts: list[str]) -> list[list[float]]:
+        async def encode(self, texts: list[str]) -> list[list[float]]:
             seen.append(texts)
             return [[0.0, 1.0] for _ in texts]
 

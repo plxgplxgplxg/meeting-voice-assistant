@@ -29,6 +29,11 @@ class AISettings(BaseSettings):
 
     # Root directory that audio storage keys are resolved under
     storage_root: str = "/tmp/meeting_storage"
+    minio_endpoint: str = "minio:9000"
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin"
+    minio_bucket: str = "meeting-files"
+    minio_secure: bool = False
 
     # Audio Pipeline Configuration
     audio_pipeline_engine: str = "gladia"  # 'gladia', or 'mock' (development only)
@@ -37,7 +42,7 @@ class AISettings(BaseSettings):
     gladia_max_wait_seconds: int = 1800
 
     # LLM & Generation Configuration
-    llm_provider: str = "gemini"  # 'gemini' or 'openai'
+    llm_provider: str = "openai"  # 'openai' or 'gemini'
     gemini_api_key: str = ""
     openai_api_key: str = ""
     # Empty values fall back to the provider default (see ``effective_llm_model``).
@@ -46,7 +51,8 @@ class AISettings(BaseSettings):
     llm_timeout_seconds: float = Field(default=120.0, gt=0)
     # Transcripts longer than this are summarized in parts and merged (map-reduce).
     summary_max_input_chars: int = Field(default=60000, ge=2000)
-    # Sent to Gemini only; empty disables the parameter.
+    # Sent to Gemini and to OpenAI reasoning models (gpt-5*, gpt-6*, o*). Empty disables it for
+    # Gemini and means the lowest supported effort for OpenAI. The agent always uses the lowest.
     llm_reasoning_effort: Literal["", "none", "minimal", "low", "medium", "high"] = "low"
 
     # Agent
@@ -56,10 +62,10 @@ class AISettings(BaseSettings):
     agent_recursion_limit: int = 8
 
     # Embedding & Vector Database
-    # 'auto' follows the mock engine; 'fake' avoids the model download (development only).
-    embedding_engine: Literal["auto", "local", "fake"] = "auto"
-    embedding_model_name: str = "intfloat/multilingual-e5-small"
-    device: str = "cpu"
+    # 'auto' uses OpenAI except in mock mode, where it uses deterministic fake vectors.
+    embedding_engine: Literal["auto", "openai", "fake"] = "auto"
+    embedding_model_name: str = "text-embedding-3-small"
+    embedding_dimensions: Literal[384] = 384
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/meeting_intelligence"
     redis_url: str = "redis://localhost:6379/0"
 
@@ -103,10 +109,10 @@ class AISettings(BaseSettings):
         return self.audio_pipeline_engine == "mock"
 
     @property
-    def effective_embedding_engine(self) -> Literal["local", "fake"]:
-        """Embedding adapter in use: the fake one for the mock engine unless overridden."""
+    def effective_embedding_engine(self) -> Literal["openai", "fake"]:
+        """Embedding adapter in use: fake for mock mode, OpenAI otherwise."""
         if self.embedding_engine == "auto":
-            return "fake" if self.use_mock_engine else "local"
+            return "fake" if self.use_mock_engine else "openai"
         return self.embedding_engine
 
     @model_validator(mode="after")
@@ -152,6 +158,8 @@ class AISettings(BaseSettings):
             )
         if self.use_mock_engine:
             raise ValueError("Refusing to start in production with AUDIO_PIPELINE_ENGINE=mock.")
+        if self.minio_access_key == "minioadmin" or self.minio_secret_key == "minioadmin":
+            raise ValueError("Refusing to start in production with default MinIO credentials.")
         if self.effective_embedding_engine == "fake":
             raise ValueError("Refusing to start in production with EMBEDDING_ENGINE=fake.")
         return self

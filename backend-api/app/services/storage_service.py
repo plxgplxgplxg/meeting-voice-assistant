@@ -1,9 +1,14 @@
+import io
 import os
+import shutil
+import tempfile
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-import aiofiles
+import anyio.to_thread
 from fastapi import UploadFile
+from minio import Minio
+from minio.error import S3Error
 
 from app.core.config import settings
 from app.core.errors import ValidationFailedError
@@ -12,75 +17,170 @@ CHUNK_SIZE = 1024 * 1024
 
 
 class StorageService:
-    """Local filesystem object storage addressed by relative storage keys.
-
-    Callers only ever see keys such as ``<meeting_id>/<audio_file_id>.wav``.
-    Absolute paths are produced exclusively by :meth:`resolve`, which guarantees
-    the result stays inside the storage root.
-    """
+    """Persist recordings and artifacts in MinIO, with a local test backend."""
 
     def __init__(self, root_dir: str | None = None, max_upload_mb: int | None = None) -> None:
         """Initialize storage.
 
         Args:
-            root_dir: Storage root directory. Defaults to ``settings.storage_root``.
-            max_upload_mb: Upload size limit. Defaults to ``settings.max_upload_mb``.
+            root_dir: Test-only local backend root. Omit to use MinIO.
+            max_upload_mb: Upload size limit in MiB.
         """
-        self.root = Path(root_dir or settings.storage_root).resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+        self.root = Path(root_dir).resolve() if root_dir else None
+        if self.root is not None:
+            self.root.mkdir(parents=True, exist_ok=True)
+        self.temp_root = Path(settings.storage_root).resolve()
+        self.temp_root.mkdir(parents=True, exist_ok=True)
         self.max_upload_bytes = (max_upload_mb or settings.max_upload_mb) * 1024 * 1024
+        self.bucket = settings.minio_bucket
+        self.client = (
+            None
+            if self.root is not None
+            else Minio(
+                settings.minio_endpoint,
+                access_key=settings.minio_access_key,
+                secret_key=settings.minio_secret_key,
+                secure=settings.minio_secure,
+            )
+        )
+
+    def validate_key(self, key: str) -> str:
+        """Validate a relative object key.
+
+        Args:
+            key: Candidate object key.
+
+        Returns:
+            Normalized POSIX key.
+
+        Raises:
+            ValidationFailedError: If the key escapes object storage.
+        """
+        path = PurePosixPath(key)
+        if not key or path.is_absolute() or ".." in path.parts or str(path) in {".", ""}:
+            raise ValidationFailedError("Invalid storage key.", code="INVALID_STORAGE_KEY")
+        return path.as_posix()
 
     def resolve(self, key: str) -> Path:
-        """Translate a storage key into an absolute path inside the root.
+        """Resolve a key for filesystem-backed tests only.
 
         Args:
-            key: Relative storage key.
+            key: Candidate object key.
 
         Returns:
-            Absolute filesystem path.
+            Local fixture path.
 
         Raises:
-            ValidationFailedError: If the key would escape the storage root.
+            ValidationFailedError: If the key is unsafe or MinIO storage is active.
         """
-        candidate = (self.root / key).resolve()
-        if candidate == self.root or self.root not in candidate.parents:
-            raise ValidationFailedError("Invalid storage key.", code="INVALID_STORAGE_KEY")
-        return candidate
+        if self.root is None:
+            raise ValidationFailedError("Object storage keys cannot be resolved to permanent paths.")
+        return self.root / self.validate_key(key)
 
-    def exists(self, key: str) -> bool:
-        """Return whether a stored file exists for the given key."""
+    async def exists(self, key: str) -> bool:
+        """Return whether an object exists."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            return (self.root / key).is_file()
         try:
-            return self.resolve(key).is_file()
-        except ValidationFailedError:
-            return False
+            await anyio.to_thread.run_sync(self._stat, key)
+            return True
+        except S3Error as exc:
+            if exc.code in {"NoSuchKey", "NoSuchObject", "NoSuchBucket"}:
+                return False
+            raise
 
     async def save_upload(
-        self, meeting_id: uuid.UUID, audio_file_id: uuid.UUID, extension: str, file: UploadFile
+        self,
+        meeting_id: uuid.UUID,
+        audio_file_id: uuid.UUID,
+        extension: str,
+        file: UploadFile,
     ) -> tuple[str, int]:
-        """Stream an upload to disk, enforcing the size limit.
-
-        The file is named from generated identifiers so two uploads with the
-        same original name never overwrite each other.
-
-        Args:
-            meeting_id: Owning meeting.
-            audio_file_id: Identifier of the new audio file row.
-            extension: Lower-case extension including the dot.
-            file: Uploaded multipart file.
-
-        Returns:
-            Tuple of storage key and size in bytes.
-
-        Raises:
-            ValidationFailedError: With status 413 if the file exceeds the limit.
-        """
-        key = f"{meeting_id}/{audio_file_id}{extension}"
-        target = self.resolve(key)
-        target.parent.mkdir(parents=True, exist_ok=True)
-
-        total = 0
+        """Stream an upload to MinIO after enforcing its size limit."""
+        key = self.validate_key(f"{meeting_id}/{audio_file_id}{extension}")
+        path, total = await self._write_temp(file)
         try:
-            async with aiofiles.open(target, "wb") as out_file:
+            await self.upload_file(key, path)
+        finally:
+            self.delete_temp(path)
+        return key, total
+
+    async def save_bytes(self, key: str, data: bytes) -> int:
+        """Store generated artifact bytes."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            path = self.root / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        else:
+            await anyio.to_thread.run_sync(self._put_bytes, key, data)
+        return len(data)
+
+    async def read_head(self, key: str, size: int = 64) -> bytes:
+        """Read a small object prefix for file validation."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            with (self.root / key).open("rb") as handle:
+                return handle.read(size)
+        return await anyio.to_thread.run_sync(self._head, key, size)
+
+    async def read_bytes(self, key: str) -> bytes:
+        """Read a complete small artifact."""
+        path = await self.download_to_temp(key)
+        try:
+            return path.read_bytes()
+        finally:
+            self.delete_temp(path)
+
+    async def download_to_temp(self, key: str) -> Path:
+        """Materialize an object locally; caller must later call ``delete_temp``."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            return self.root / key
+        descriptor, value = tempfile.mkstemp(dir=self.temp_root, suffix=Path(key).suffix)
+        os.close(descriptor)
+        path = Path(value)
+        try:
+            await anyio.to_thread.run_sync(self._download, key, path)
+            return path
+        except BaseException:
+            self.delete_temp(path)
+            raise
+
+    async def upload_file(self, key: str, path: Path) -> None:
+        """Upload a local file to an object key."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            target = self.root / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if path != target:
+                shutil.copyfile(path, target)
+            return
+        await anyio.to_thread.run_sync(self._upload, key, path)
+
+    async def delete(self, key: str) -> None:
+        """Delete an object, ignoring objects that do not exist."""
+        key = self.validate_key(key)
+        if self.root is not None:
+            (self.root / key).unlink(missing_ok=True)
+            return
+        try:
+            await anyio.to_thread.run_sync(self.client.remove_object, self.bucket, key)
+        except S3Error as exc:
+            if exc.code not in {"NoSuchKey", "NoSuchObject", "NoSuchBucket"}:
+                raise
+
+    def delete_temp(self, path: Path) -> None:
+        """Delete a transient file without deleting local test storage."""
+        if self.root is None:
+            path.unlink(missing_ok=True)
+
+    async def _write_temp(self, file: UploadFile) -> tuple[Path, int]:
+        descriptor, value = tempfile.mkstemp(dir=self.temp_root)
+        path, total = Path(value), 0
+        try:
+            with os.fdopen(descriptor, "wb") as output:
                 while chunk := await file.read(CHUNK_SIZE):
                     total += len(chunk)
                     if total > self.max_upload_bytes:
@@ -89,36 +189,40 @@ class StorageService:
                             code="UPLOAD_TOO_LARGE",
                             status_code=413,
                         )
-                    await out_file.write(chunk)
+                    output.write(chunk)
+            return path, total
         except BaseException:
-            self.delete(key)
+            path.unlink(missing_ok=True)
             raise
-        return key, total
 
-    async def save_bytes(self, key: str, data: bytes) -> int:
-        """Write generated content (artifacts) under a storage key.
+    def _ensure_bucket(self) -> None:
+        assert self.client is not None
+        if not self.client.bucket_exists(self.bucket):
+            self.client.make_bucket(self.bucket)
 
-        Args:
-            key: Relative storage key.
-            data: File content.
+    def _upload(self, key: str, path: Path) -> None:
+        assert self.client is not None
+        self._ensure_bucket()
+        self.client.fput_object(self.bucket, key, str(path))
 
-        Returns:
-            Number of bytes written.
-        """
-        target = self.resolve(key)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        async with aiofiles.open(target, "wb") as out_file:
-            await out_file.write(data)
-        return len(data)
+    def _put_bytes(self, key: str, data: bytes) -> None:
+        assert self.client is not None
+        self._ensure_bucket()
+        self.client.put_object(self.bucket, key, io.BytesIO(data), len(data))
 
-    def read_head(self, key: str, size: int = 64) -> bytes:
-        """Read the first bytes of a stored file for content sniffing."""
-        with open(self.resolve(key), "rb") as handle:
-            return handle.read(size)
+    def _stat(self, key: str) -> None:
+        assert self.client is not None
+        self.client.stat_object(self.bucket, key)
 
-    def delete(self, key: str) -> None:
-        """Delete a stored file, ignoring missing files."""
+    def _download(self, key: str, path: Path) -> None:
+        assert self.client is not None
+        self.client.fget_object(self.bucket, key, str(path))
+
+    def _head(self, key: str, size: int) -> bytes:
+        assert self.client is not None
+        response = self.client.get_object(self.bucket, key, offset=0, length=size)
         try:
-            os.remove(self.resolve(key))
-        except (FileNotFoundError, ValidationFailedError):
-            pass
+            return response.read(size)
+        finally:
+            response.close()
+            response.release_conn()

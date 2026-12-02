@@ -48,7 +48,7 @@ async def test_upload_creates_owned_meeting_in_uploaded_state(
 
     audio = await db_session.scalar(select(AudioFileModel))
     assert audio.storage_key == f"{body['meeting_id']}/{audio.id}.wav"
-    assert storage.exists(audio.storage_key)
+    assert await storage.exists(audio.storage_key)
     assert audio.file_name == "standup.wav"
 
 
@@ -70,7 +70,7 @@ async def test_same_filename_twice_never_overwrites(
     assert second.status_code == 201, second.text
 
     keys = [a.storage_key for a in (await db_session.scalars(select(AudioFileModel))).all()]
-    assert len(set(keys)) == 2 and all(storage.exists(k) for k in keys)
+    assert len(set(keys)) == 2 and all([await storage.exists(key) for key in keys])
 
 
 @pytest.mark.asyncio

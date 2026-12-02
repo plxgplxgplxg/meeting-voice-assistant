@@ -57,7 +57,7 @@ class FakeEmbeddingProvider:
 
     model_name = "fake-hash-384"
 
-    def encode(self, texts: list[str]) -> list[list[float]]:
+    async def encode(self, texts: list[str]) -> list[list[float]]:
         """Embed texts as normalized hashed word counts.
 
         Args:
