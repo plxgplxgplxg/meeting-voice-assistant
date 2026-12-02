@@ -1,9 +1,13 @@
 "use client";
 
 import React from "react";
-import { ListTodo, Loader2 } from "lucide-react";
+import { ListTodo } from "lucide-react";
+import { Badge, TONE_CLASSES, type Tone } from "@/components/ui/Badge";
+import { Inset } from "@/components/ui/Card";
+import { Spinner } from "@/components/ui/Spinner";
 import { useActionItems, useUpdateActionItem } from "@/hooks/useSummary";
 import { getErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { ActionItemStatus } from "@/types/api";
 
 interface ActionItemsPanelProps {
@@ -11,10 +15,7 @@ interface ActionItemsPanelProps {
   canEdit: boolean;
 }
 
-const statusClasses = (status: ActionItemStatus): string =>
-  status === "completed"
-    ? "bg-emerald-100 text-emerald-800"
-    : "bg-amber-100 text-amber-800";
+const statusTone = (status: ActionItemStatus): Tone => (status === "completed" ? "success" : "warning");
 
 const statusLabel = (status: ActionItemStatus): string =>
   status === "completed" ? "Xong" : "Chờ Xử Lý";
@@ -35,44 +36,35 @@ export function ActionItemsPanel({ meetingId, canEdit }: ActionItemsPanelProps) 
 
   return (
     <section>
-      <div className="flex items-center gap-2 mb-3">
-        <ListTodo className="w-4 h-4 text-emerald-600" />
-        <h3 className="text-sm font-bold text-slate-900">Việc Cần Làm</h3>
+      <div className="mb-3 flex items-center gap-2">
+        <ListTodo aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+        <h3 className="text-sm font-medium text-ink">Việc Cần Làm</h3>
       </div>
 
-      {isLoading && (
-        <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-      )}
+      {isLoading && <Spinner className="text-ink-muted" />}
 
       {isError && (
-        <p className="text-sm font-medium text-rose-700">
+        <p className="text-sm font-medium text-danger-ink">
           {getErrorMessage(error, "Không thể tải danh sách việc cần làm.")}
         </p>
       )}
 
       {updateItem.isError && (
-        <p className="mb-2 text-sm font-medium text-rose-700">
+        <p className="mb-2 text-sm font-medium text-danger-ink">
           {getErrorMessage(updateItem.error, "Không thể cập nhật việc cần làm.")}
         </p>
       )}
 
-      {items && items.length === 0 && (
-        <p className="text-sm text-slate-600">Không có việc cần làm</p>
-      )}
+      {items && items.length === 0 && <p className="text-sm text-ink-muted">Không có việc cần làm</p>}
 
       {items && items.length > 0 && (
         <ul className="space-y-2">
           {items.map((item) => (
-            <li
-              key={item.id}
-              className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3"
-            >
+            <Inset as="li" key={item.id} className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <span className="text-sm font-semibold text-slate-900 block">
-                  {item.description}
-                </span>
-                <span className="text-xs text-slate-600">
-                  Phụ trách: <strong className="text-slate-800">{item.assignee}</strong>
+                <span className="block text-sm font-medium text-ink">{item.description}</span>
+                <span className="text-[13px] text-ink-muted">
+                  Phụ trách: <strong className="font-medium text-ink-soft">{item.assignee}</strong>
                 </span>
               </div>
 
@@ -92,19 +84,20 @@ export function ActionItemsPanel({ meetingId, canEdit }: ActionItemsPanelProps) 
                       ? "Bấm để đánh dấu chưa xong"
                       : "Bấm để đánh dấu đã xong"
                   }
-                  className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 flex items-center gap-1 transition hover:brightness-95 disabled:opacity-60 ${statusClasses(item.status)}`}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:brightness-95 disabled:opacity-60",
+                    TONE_CLASSES[statusTone(item.status)]
+                  )}
                 >
-                  {updatingId === item.id && <Loader2 className="w-3 h-3 animate-spin" />}
+                  {updatingId === item.id && <Spinner className="h-3 w-3" />}
                   {statusLabel(item.status)}
                 </button>
               ) : (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${statusClasses(item.status)}`}
-                >
+                <Badge tone={statusTone(item.status)} className="shrink-0">
                   {statusLabel(item.status)}
-                </span>
+                </Badge>
               )}
-            </li>
+            </Inset>
           ))}
         </ul>
       )}

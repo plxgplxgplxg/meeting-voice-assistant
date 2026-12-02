@@ -4,12 +4,12 @@ import { BrandLink } from "@/components/layout/BrandLink";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="border-b border-slate-200 bg-white/95">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center">
+      <header className="border-b border-line bg-canvas">
+        <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6">
           <BrandLink />
         </div>
       </header>
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
         <Suspense fallback={null}>{children}</Suspense>
       </main>
     </>

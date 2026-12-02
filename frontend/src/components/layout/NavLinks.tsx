@@ -1,0 +1,57 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { NAV_ITEMS } from "./navigation";
+
+interface NavLinksProps {
+  orientation: "vertical" | "horizontal";
+  collapsed?: boolean;
+}
+
+/**
+ * Navigation links shared by the sidebar and the mobile nav row.
+ *
+ * In the collapsed sidebar only the icons remain; the label stays available as ``title`` and
+ * ``aria-label``.
+ *
+ * @param props - Layout direction and whether labels are hidden.
+ * @returns The nav element.
+ */
+export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
+  const pathname = usePathname();
+  const isVertical = orientation === "vertical";
+
+  return (
+    <nav
+      className={cn(
+        "flex gap-1",
+        isVertical ? "flex-col" : "-mx-1 w-full items-center overflow-x-auto"
+      )}
+    >
+      {NAV_ITEMS.map(({ href, label, icon: Icon, matches }) => {
+        const active = matches(pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            title={collapsed ? label : undefined}
+            aria-label={collapsed ? label : undefined}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex h-9 items-center gap-2.5 whitespace-nowrap rounded-lg text-sm transition-colors",
+              collapsed ? "w-9 justify-center" : "px-3",
+              !isVertical && "rounded-full px-3.5",
+              active ? "bg-surface font-medium text-ink" : "text-ink-soft hover:bg-black/5 hover:text-ink"
+            )}
+          >
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>{label}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

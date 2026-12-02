@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { Bot, Check, Clock, Loader2, Send, Sparkles, User } from "lucide-react";
+import { Bot, Send, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Field";
+import { Spinner } from "@/components/ui/Spinner";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { useAgentActions } from "@/hooks/useAgentActions";
 import { useAssistant } from "@/hooks/useAssistant";
 import { useChangeSets } from "@/hooks/useChangeSets";
 import { getErrorMessage } from "@/lib/api";
-import { formatDuration } from "@/lib/utils";
-import type { Citation } from "@/types/api";
+import { Avatar, Bubble, CitationChips, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
 import { ProposalCard } from "./ProposalCard";
 
 interface AssistantPaneProps {
@@ -26,35 +29,6 @@ const TOOL_SUGGESTIONS = [
   "Đổi tên Speaker 1 thành Linh",
   "Tạo biên bản cuộc họp dạng docx",
 ];
-
-function CitationChips({ citations, onSeek }: { citations: Citation[]; onSeek: (s: number) => void }) {
-  if (citations.length === 0) return null;
-  return (
-    <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap gap-1.5">
-      {citations.map((citation, index) => (
-        <button
-          key={index}
-          onClick={() => onSeek(citation.start_time)}
-          title="Phát đoạn này"
-          className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-emerald-300 hover:border-emerald-500 hover:bg-emerald-50 text-emerald-800 font-medium text-xs shadow-sm transition"
-        >
-          <Clock className="w-3 h-3 text-emerald-600" />
-          <span>
-            {citation.speaker_label ? `${citation.speaker_label} • ` : ""}
-            {formatDuration(citation.start_time)}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function UngroundedNotice({ grounded }: { grounded: boolean | null | undefined }) {
-  if (grounded !== false) return null;
-  return (
-    <p className="mt-2 text-xs font-medium text-amber-700">Câu trả lời không có trích dẫn</p>
-  );
-}
 
 /**
  * Meeting assistant: streamed answers with citations, tool activity, and proposals to approve.
@@ -119,43 +93,45 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
 
   const { messages, liveTurn, isLoadingHistory, historyError } = assistant;
   const isEmpty = !isLoadingHistory && messages.length === 0 && !liveTurn;
+  const placeholder = canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp";
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col h-full max-h-[700px] overflow-hidden">
-      <div className="p-4 border-b border-slate-200 flex items-center gap-2.5 bg-slate-50">
-        <div className="p-1.5 rounded-lg bg-emerald-600 text-white">
-          <Bot className="w-4 h-4" />
-        </div>
-        <h3 className="text-sm font-bold text-slate-900">Trợ Lý Cuộc Họp</h3>
+    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden">
+      <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+        <Bot aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+        <h3 className="text-sm font-medium text-ink">Trợ Lý Cuộc Họp</h3>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {isLoadingHistory && (
-          <div className="py-6 flex justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
+          <div className="flex justify-center py-6 text-ink-muted">
+            <Spinner className="h-5 w-5" />
           </div>
         )}
 
         {historyError && (
-          <p className="text-sm font-medium text-rose-700">
+          <p className="text-sm font-medium text-danger-ink">
             {getErrorMessage(historyError, "Không thể tải lịch sử trợ lý.")}
           </p>
         )}
 
         {isEmpty && (
-          <div className="py-6 space-y-4">
+          <div className="space-y-4 py-6">
             <div className="text-center">
-              <Sparkles className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">
+              <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted">
+                <Sparkles aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <p className="text-sm font-medium text-ink">
                 {canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp"}
               </p>
             </div>
-            <div className="space-y-1.5 pt-2">
+            <div className="space-y-2 pt-2">
               {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
+                  type="button"
                   onClick={() => send(suggestion)}
-                  className="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-sm text-slate-800 transition"
+                  className="w-full rounded-xl bg-white p-3 text-left text-sm text-ink-soft shadow-hairline transition-shadow hover:bg-surface hover:shadow-hairline-hover"
                 >
                   {suggestion}
                 </button>
@@ -166,103 +142,28 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
 
         {messages
           .filter((message) => message.role !== "tool")
-          .map((message) => (
-            <div
-              key={message.id}
-              className={`flex gap-2.5 ${message.role === "user" ? "justify-end" : "justify-start"}`}
-            >
-              {message.role === "assistant" && (
-                <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                  <Bot className="w-3.5 h-3.5" />
-                </div>
-              )}
-              <div
-                className={`max-w-[85%] rounded-2xl p-3 text-sm leading-relaxed ${
-                  message.role === "user"
-                    ? "bg-slate-900 text-white"
-                    : message.status === "error"
-                    ? "bg-rose-50 border border-rose-200 text-rose-900"
-                    : "bg-slate-50 border border-slate-200 text-slate-800"
-                }`}
-              >
-                <div className="whitespace-pre-wrap">{message.content}</div>
-                <CitationChips citations={message.citations} onSeek={onSeek} />
-                {message.role === "assistant" && message.status !== "error" && (
-                  <UngroundedNotice grounded={message.grounded} />
-                )}
+          .map((message) => {
+            const role = message.role === "user" ? "user" : "assistant";
+            return (
+              <div key={message.id} className={role === "user" ? "flex justify-end gap-2.5" : "flex gap-2.5"}>
+                {role === "assistant" && <Avatar role="assistant" />}
+                <Bubble role={role} isError={message.status === "error"}>
+                  <div className="whitespace-pre-wrap">{message.content}</div>
+                  <CitationChips citations={message.citations} onSeek={onSeek} />
+                  {role === "assistant" && message.status !== "error" && (
+                    <UngroundedNotice grounded={message.grounded} />
+                  )}
+                </Bubble>
+                {role === "user" && <Avatar role="user" />}
               </div>
-              {message.role === "user" && (
-                <div className="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
-                  <User className="w-3.5 h-3.5" />
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
 
-        {liveTurn && (
-          <>
-            <div className="flex gap-2.5 justify-end">
-              <div className="max-w-[85%] rounded-2xl p-3 text-sm leading-relaxed bg-slate-900 text-white">
-                {liveTurn.question}
-              </div>
-              <div className="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
-                <User className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="flex gap-2.5">
-              <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-3.5 h-3.5" />
-              </div>
-              <div className="max-w-[85%] space-y-2">
-                {liveTurn.tools.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {liveTurn.tools.map((tool, index) => (
-                      <span
-                        key={`${tool.name}-${index}`}
-                        className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700"
-                      >
-                        {tool.done ? (
-                          <Check className="w-3 h-3 text-emerald-600" />
-                        ) : (
-                          <Loader2 className="w-3 h-3 animate-spin text-emerald-600" />
-                        )}
-                        <span>{tool.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {(liveTurn.text || liveTurn.error) && (
-                  <div
-                    className={`rounded-2xl p-3 text-sm leading-relaxed ${
-                      liveTurn.error
-                        ? "bg-rose-50 border border-rose-200 text-rose-900"
-                        : "bg-slate-50 border border-slate-200 text-slate-800"
-                    }`}
-                  >
-                    <div className="whitespace-pre-wrap">{liveTurn.error ?? liveTurn.text}</div>
-                    {!liveTurn.error && <CitationChips citations={liveTurn.citations} onSeek={onSeek} />}
-                    {!liveTurn.error && <UngroundedNotice grounded={liveTurn.grounded} />}
-                    {liveTurn.error && (
-                      <button
-                        onClick={assistant.dismissError}
-                        className="mt-2 text-xs font-semibold text-rose-700 hover:underline"
-                      >
-                        Đóng
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!liveTurn.text && !liveTurn.error && liveTurn.tools.length === 0 && (
-                  <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-                )}
-              </div>
-            </div>
-          </>
-        )}
+        {liveTurn && <LiveTurnView turn={liveTurn} onSeek={onSeek} onDismissError={assistant.dismissError} />}
 
         {actions.proposals.length > 0 && (
           <section className="space-y-2.5 pt-1">
-            <h4 className="text-xs font-bold text-slate-700">
+            <h4 className="text-[13px] font-medium text-ink-soft">
               Đề xuất chờ duyệt ({actions.proposals.length})
             </h4>
             {actions.proposals.map((proposal) => (
@@ -284,23 +185,24 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
           event.preventDefault();
           send(question);
         }}
-        className="p-3 border-t border-slate-200 flex items-center gap-2 bg-white"
+        className="flex items-center gap-2 border-t border-line p-3"
       >
-        <input
+        <Input
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder={canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp"}
-          className="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:bg-white transition"
+          placeholder={placeholder}
+          className="flex-1 rounded-full bg-surface px-4"
         />
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          size="icon"
           aria-label="Gửi"
           disabled={!question.trim() || assistant.isStreaming}
-          className="p-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 transition shadow-sm"
         >
-          <Send className="w-3.5 h-3.5" />
-        </button>
+          <Send aria-hidden="true" className="h-4 w-4" />
+        </Button>
       </form>
 
       {applied && (
@@ -311,6 +213,6 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
           onDismiss={dismissToast}
         />
       )}
-    </div>
+    </Card>
   );
 }

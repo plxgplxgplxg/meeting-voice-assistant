@@ -310,7 +310,7 @@ Phạm vi: toàn bộ màn hình của `frontend` (Next.js). Cột Trạng thái
 | FR-UI-SHL-03 | Khách chưa đăng nhập mở `/`, `/live`, `/settings/profile` hoặc `/meetings/{id}` (không có `share`) phải được chuyển tới `/login?next=<đường dẫn và query>`; trang bảo vệ không được render và không gọi API dữ liệu | M | Implemented |
 | FR-UI-SHL-04 | `/meetings/{id}?share=<token>` phải mở được không cần đăng nhập; header hiện nút "Đăng nhập", không có khối tài khoản và huy hiệu hạn mức | M | Implemented |
 | FR-UI-SHL-05 | Trong lúc xác định phiên, trang bảo vệ phải hiện biểu tượng chờ, không hiện nội dung | C | Implemented |
-| FR-UI-SHL-06 | Mọi nút chỉ có biểu tượng phải có tên truy cập được (`aria-label` hoặc `title`) | S | Defect (DEF-17): ba nút sao chép trong "Thanh Toán VietQR" chưa có tên truy cập; thanh phóng to của timeline chưa có nhãn |
+| FR-UI-SHL-06 | Mọi nút chỉ có biểu tượng phải có tên truy cập được (`aria-label` hoặc `title`) | S | Implemented (đã đóng DEF-17: ba nút sao chép trong "Thanh Toán VietQR" có `aria-label`; thanh thu phóng timeline có `aria-label`) |
 | FR-UI-SHL-07 | Ở viewport 375 px header không tràn ngang và vẫn truy cập được điều hướng và "Đăng xuất" | S | Implemented (WT) (DEF-07) |
 | FR-UI-SHL-08 | Đường dẫn không tồn tại phải hiện trang 404 của ứng dụng, không trắng trang | C | Implemented (trang 404 mặc định của Next.js) |
 | FR-UI-SHL-09 | Khách link xem (không đăng nhập, không có quyền sửa) không thấy nút "Lịch sử thay đổi"; người dùng đã đăng nhập thấy | S | Implemented (WT) (DEF-10) |
@@ -503,11 +503,11 @@ Phạm vi: toàn bộ màn hình của `frontend` (Next.js). Cột Trạng thái
 |---|---|---|---|
 | FR-UI-X-01 | Mọi thông báo lỗi người dùng nhìn thấy phải bằng tiếng Việt, dựa trên `error.code` | S | Implemented (WT) cho các mã trong `error-messages.ts` (DEF-05) |
 | FR-UI-X-02 | Mất mạng tạm thời khi thao tác phải hiện thông báo lỗi dễ hiểu, không trắng trang; có mạng lại thì thao tác lại được | S | Implemented |
-| FR-UI-X-03 | Mọi hộp thoại, ngăn trượt và menu phải đóng được bằng phím Escape | S | Defect (DEF-14): mới có "Bảng Giá", "Thanh Toán VietQR" và menu xuất |
+| FR-UI-X-03 | Mọi hộp thoại, ngăn trượt và menu phải đóng được bằng phím Escape | S | Implemented (đã đóng DEF-14: mọi hộp thoại đi qua `Modal`/`Sheet`) |
 | FR-UI-X-04 | Ở viewport 375 px dashboard và trang meeting phải đọc được, không tràn ngang; các tab dùng được | S | Implemented (WT) (DEF-07) |
-| FR-UI-X-05 | Thao tác bằng bàn phím (Tab, Enter, Esc) phải đủ để đăng nhập, mở meeting, gửi câu hỏi, duyệt đề xuất | S | Implemented một phần (DEF-14) |
+| FR-UI-X-05 | Thao tác bằng bàn phím (Tab, Enter, Esc) phải đủ để đăng nhập, mở meeting, gửi câu hỏi, duyệt đề xuất | S | Implemented |
 | FR-UI-X-06 | Trạng thái không được truyền đạt chỉ bằng màu; mọi huy hiệu có chữ | S | Implemented |
-| FR-UI-X-07 | Mọi ô nhập phải có nhãn gắn với ô (`label for`/`aria-label`) để công cụ hỗ trợ và bộ kiểm thử đọc được tên ô | S | Defect (DEF-16) |
+| FR-UI-X-07 | Mọi ô nhập phải có nhãn gắn với ô (`label for`/`aria-label`) để công cụ hỗ trợ và bộ kiểm thử đọc được tên ô | S | Implemented (đã đóng DEF-16: `TextField` gắn `htmlFor`) |
 
 ### 4.15. Quy tắc nghiệp vụ và hằng số (BR)
 
@@ -542,10 +542,10 @@ Phạm vi: toàn bộ màn hình của `frontend` (Next.js). Cột Trạng thái
 | DEF-11 | Nút "Tạo lại" của banner tóm tắt cũ hiện cho viewer và khách, bấm nhận 403 | Mới (đối chiếu `SummaryPanel.tsx`) | Mở |
 | DEF-12 | `summary_status = failed` không có trạng thái trên giao diện và không có nút tạo lại | Mới (đối chiếu `SummaryPanel.tsx`) | Mở |
 | DEF-13 | Gợi ý định dạng trong hộp thoại tải lên thiếu FLAC, WebM, MP4 | Mới (đối chiếu `page.tsx` dashboard) | Mở |
-| DEF-14 | Hộp thoại tải lên, tạo dự án, đổi tên người nói, chia sẻ và ngăn lịch sử không đóng bằng Escape, không bẫy focus | Mới (đối chiếu code) | Mở |
+| DEF-14 | Hộp thoại tải lên, tạo dự án, đổi tên người nói, chia sẻ và ngăn lịch sử không đóng bằng Escape, không bẫy focus | Mới (đối chiếu code) | Đã đóng (redesign UI 2026-12-02) |
 | DEF-15 | Gợi ý "Đổi tên Speaker 1 thành Linh" dùng nhãn `Speaker 1` trong khi dữ liệu thật dùng `SPEAKER_00`; trợ lý phải tự ánh xạ | Mới | Ghi nhận |
-| DEF-17 | Ba nút sao chép (số tài khoản, số tiền, nội dung) trong "Thanh Toán VietQR" chỉ có biểu tượng, không có `aria-label` hay `title` | Mới (đối chiếu `VietQRModal.tsx`) | Mở |
-| DEF-16 | Các thẻ `label` ở đăng nhập, đăng ký, hồ sơ, tải lên, dự án không gắn `htmlFor` với ô nhập nên ô không có tên truy cập; chỉ còn placeholder | Mới (đối chiếu code) | Mở |
+| DEF-17 | Ba nút sao chép (số tài khoản, số tiền, nội dung) trong "Thanh Toán VietQR" chỉ có biểu tượng, không có `aria-label` hay `title` | Mới (đối chiếu `VietQRModal.tsx`) | Đã đóng (redesign UI 2026-12-02) |
+| DEF-16 | Các thẻ `label` ở đăng nhập, đăng ký, hồ sơ, tải lên, dự án không gắn `htmlFor` với ô nhập nên ô không có tên truy cập; chỉ còn placeholder | Mới (đối chiếu code) | Đã đóng (redesign UI 2026-12-02) |
 
 Ghi chú: cột Trạng thái là ảnh chụp lúc 21:45 ngày 02/12/2026; một phiên làm việc khác đang sửa song song các lỗi này trong working tree, nên trạng thái có thể đã tiến thêm. Chạy lại [bộ autotest UI](../05-testing/ui-autotest/README.md) để xác nhận; ca gắn `KD:` là ca kỳ vọng thất bại vì lỗi còn mở.
 

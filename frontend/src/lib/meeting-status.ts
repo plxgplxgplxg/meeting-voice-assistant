@@ -36,13 +36,6 @@ const STATUS_TONES: Record<MeetingStatus, StatusTone> = {
   failed: "danger",
 };
 
-const TONE_CLASSES: Record<StatusTone, string> = {
-  success: "bg-emerald-100 text-emerald-800",
-  warning: "bg-amber-100 text-amber-800 animate-pulse",
-  danger: "bg-rose-100 text-rose-800",
-  neutral: "bg-slate-100 text-slate-700",
-};
-
 /**
  * Whether the backend is still working on a meeting.
  *
@@ -64,11 +57,11 @@ export function statusLabel(status: MeetingStatus): string {
 }
 
 /**
- * Tailwind classes for a status badge.
+ * Visual tone of a meeting status badge.
  *
  * @param status - Meeting status reported by the API.
- * @returns Class list including the pulse animation for in-progress states.
+ * @returns The tone; in-progress states are ``warning`` and should pulse (see {@link isProcessingStatus}).
  */
-export function statusBadgeClasses(status: MeetingStatus): string {
-  return TONE_CLASSES[STATUS_TONES[status] ?? "neutral"];
+export function statusTone(status: MeetingStatus): StatusTone {
+  return STATUS_TONES[status] ?? "neutral";
 }

@@ -1,7 +1,10 @@
 "use client";
 
 import React from "react";
-import { Download, FileText, Loader2, Trash2 } from "lucide-react";
+import { Download, FileText, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Spinner } from "@/components/ui/Spinner";
 import { useArtifacts } from "@/hooks/useArtifacts";
 import { getErrorMessage } from "@/lib/api";
 import type { ArtifactKind } from "@/types/api";
@@ -33,47 +36,50 @@ export function ArtifactsPanel({ meetingId, canDelete }: ArtifactsPanelProps) {
   const failure = download.error ?? remove.error;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 h-full overflow-y-auto">
-      {isLoading && <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />}
-      {error && <p className="text-sm text-rose-700">{getErrorMessage(error, "Không thể tải danh sách tài liệu.")}</p>}
-      {failure && <p className="text-sm font-medium text-rose-700">{getErrorMessage(failure, "Thao tác thất bại.")}</p>}
+    <Card className="h-full space-y-2.5 overflow-y-auto">
+      {isLoading && <Spinner className="text-ink-muted" />}
+      {error && <p className="text-sm text-danger-ink">{getErrorMessage(error, "Không thể tải danh sách tài liệu.")}</p>}
+      {failure && <p className="text-sm font-medium text-danger-ink">{getErrorMessage(failure, "Thao tác thất bại.")}</p>}
 
       {!isLoading && !error && artifacts.length === 0 && (
-        <p className="text-sm text-slate-600">Chưa có tài liệu nào</p>
+        <p className="text-sm text-ink-muted">Chưa có tài liệu nào</p>
       )}
 
       {artifacts.map((artifact) => (
-        <div key={artifact.id} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200">
-          <FileText className="w-5 h-5 text-emerald-700 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-slate-900 truncate">{artifact.title}</p>
-            <p className="text-xs text-slate-500">
+        <div key={artifact.id} className="flex items-center gap-3 rounded-xl bg-surface p-3">
+          <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-ink-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-ink">{artifact.title}</p>
+            <p className="text-xs text-ink-muted">
               {KIND_LABELS[artifact.kind]} • {formatSize(artifact.size_bytes)} •{" "}
               {new Date(artifact.created_at).toLocaleString("vi-VN")}
             </p>
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => download.mutate(artifact)}
             disabled={download.isPending}
             aria-label="Tải xuống"
-            className="p-2 rounded-lg hover:bg-slate-100 text-slate-700 disabled:opacity-40"
           >
-            <Download className="w-4 h-4" />
-          </button>
+            <Download aria-hidden="true" className="h-4 w-4" />
+          </Button>
           {canDelete && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => {
                 if (confirm("Xóa tài liệu này?")) remove.mutate(artifact.id);
               }}
               disabled={remove.isPending}
               aria-label="Xóa"
-              className="p-2 rounded-lg hover:bg-rose-50 text-rose-600 disabled:opacity-40"
+              className="text-danger-ink hover:bg-danger-soft"
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+            </Button>
           )}
         </div>
       ))}
-    </div>
+    </Card>
   );
 }

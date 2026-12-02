@@ -2,22 +2,18 @@
 
 import React, {
   forwardRef,
-  useEffect,
+  memo,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  Play,
-  Pause,
-  RotateCcw,
-  RotateCw,
-  ZoomIn,
-  ZoomOut,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
-import { formatDuration } from "@/lib/utils";
+import { ChevronDown, ChevronUp, Pause, Play, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
+import { useStableCallback } from "@/hooks/useStableCallback";
+import { cn, formatDuration } from "@/lib/utils";
 import type { TranscriptSegment } from "@/types/api";
 
 export type TimelineSegment = Pick<
@@ -41,287 +37,294 @@ interface SpeakerTimelineProps {
   onAudioError?: () => void;
 }
 
-const SPEAKER_PALETTE: string[] = [
-  "bg-emerald-600 text-white border-emerald-700",
-  "bg-indigo-600 text-white border-indigo-700",
-  "bg-teal-600 text-white border-teal-700",
-  "bg-violet-600 text-white border-violet-700",
-  "bg-amber-600 text-white border-amber-700",
-  "bg-rose-600 text-white border-rose-700",
+/** One entry per speaker slot: ``block`` colours a segment on the track, ``chip`` the legend. */
+const SPEAKER_TONES: readonly { block: string; chip: string }[] = [
+  { block: "bg-info-soft text-info-ink ring-1 ring-inset ring-info-line", chip: "bg-info-soft text-info-ink" },
+  { block: "bg-success-soft text-success-ink ring-1 ring-inset ring-success-line", chip: "bg-success-soft text-success-ink" },
+  { block: "bg-warning-soft text-warning-ink ring-1 ring-inset ring-warning-line", chip: "bg-warning-soft text-warning-ink" },
+  { block: "bg-violet-100 text-violet-900 ring-1 ring-inset ring-violet-200", chip: "bg-violet-100 text-violet-900" },
+  { block: "bg-danger-soft text-danger-ink ring-1 ring-inset ring-danger-line", chip: "bg-danger-soft text-danger-ink" },
+  { block: "bg-surface-hover text-ink ring-1 ring-inset ring-line-strong", chip: "bg-surface-hover text-ink" },
 ];
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
+type Speed = `${(typeof SPEEDS)[number]}`;
+const SPEED_ITEMS: readonly Segment<Speed>[] = SPEEDS.map((speed) => ({
+  key: `${speed}` as Speed,
+  label: `${speed}x`,
+}));
 
-export const SpeakerTimeline = forwardRef<
-  SpeakerTimelineHandle,
-  SpeakerTimelineProps
->(function SpeakerTimeline(
-  {
-    audioUrl,
-    durationSec,
-    segments,
-    currentTime,
-    onTimeUpdate,
-    onSegmentClick,
-    onAudioError,
-  },
-  ref
-) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackRate, setPlaybackRate] = useState<number>(1);
-  const [zoom, setZoom] = useState<number>(1);
-  const [isMuted, setIsMuted] = useState(false);
+const MIN_SEGMENT_WIDTH_PCT = 0.5;
 
-  // Group speakers to unique track rows
-  const speakerNames = Array.from(new Set(segments.map((s) => s.speaker_label)));
-  const effectiveDuration = Math.max(
-    durationSec,
-    segments.reduce((acc, s) => Math.max(acc, s.end_time), 0),
-    1
-  );
+interface SpeakerTracksProps {
+  speakers: string[];
+  segmentsBySpeaker: Map<string, TimelineSegment[]>;
+  duration: number;
+  onSegmentSelect: (segment: TimelineSegment) => void;
+}
 
-  useImperativeHandle(ref, () => ({
-    seekTo: (seconds: number, options?: { play?: boolean }) => {
-      const clamped = Math.max(0, Math.min(seconds, effectiveDuration));
-      if (audioRef.current) {
-        audioRef.current.currentTime = clamped;
-        if (options?.play) {
-          audioRef.current.play().catch(() => {});
-          setIsPlaying(true);
-        }
-      }
-      onTimeUpdate(clamped);
-    },
-    play: () => {
-      audioRef.current?.play().catch(() => {});
-      setIsPlaying(true);
-    },
-    pause: () => {
-      audioRef.current?.pause();
-      setIsPlaying(false);
-    },
-  }));
-
-  const togglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().catch(() => {});
-      setIsPlaying(true);
-    }
-  };
-
-  const seekRelative = (delta: number) => {
-    const nextTime = Math.max(0, Math.min(currentTime + delta, effectiveDuration));
-    if (audioRef.current) {
-      audioRef.current.currentTime = nextTime;
-    }
-    onTimeUpdate(nextTime);
-  };
-
-  const handleSpeedChange = (speed: number) => {
-    setPlaybackRate(speed);
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speed;
-    }
-  };
-
-  const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(clickX / rect.width, 1));
-    const targetSec = ratio * effectiveDuration;
-    if (audioRef.current) {
-      audioRef.current.currentTime = targetSec;
-    }
-    onTimeUpdate(targetSec);
-  };
-
+/**
+ * Colored rows of segments, one row per speaker.
+ *
+ * Memoised and independent of the playback position: the position updates several times per
+ * second, and re-rendering hundreds of segment blocks each time would make playback janky.
+ */
+const SpeakerTracks = memo(function SpeakerTracks({
+  speakers,
+  segmentsBySpeaker,
+  duration,
+  onSegmentSelect,
+}: SpeakerTracksProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 space-y-3">
-      {audioUrl && (
-        <audio
-          ref={audioRef}
-          src={audioUrl}
-          preload="metadata"
-          onTimeUpdate={(e) => onTimeUpdate(e.currentTarget.currentTime)}
-          onEnded={() => setIsPlaying(false)}
-          onError={() => onAudioError?.()}
-        />
-      )}
-
-      {/* Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={togglePlay}
-            className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm"
-            title={isPlaying ? "Tạm dừng" : "Phát"}
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 fill-current" />
-            ) : (
-              <Play className="w-4 h-4 fill-current ml-0.5" />
-            )}
-          </button>
-
-          <button
-            onClick={() => seekRelative(-5)}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition"
-            title="Lùi 5 giây"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => seekRelative(5)}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition"
-            title="Tiến 5 giây"
-          >
-            <RotateCw className="w-4 h-4" />
-          </button>
-
-          <div className="text-xs font-mono font-semibold text-slate-700 ml-2">
-            <span>{formatDuration(currentTime)}</span>
-            <span className="text-slate-400 mx-1">/</span>
-            <span>{formatDuration(effectiveDuration)}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Speed Selector */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-semibold">
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                onClick={() => handleSpeedChange(s)}
-                className={`px-2 py-1 rounded-lg transition ${
-                  playbackRate === s
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
-
-          {/* Zoom Slider */}
-          <div className="hidden sm:flex items-center gap-2 text-slate-500">
-            <ZoomOut className="w-3.5 h-3.5" />
-            <input
-              type="range"
-              min={1}
-              max={4}
-              step={0.5}
-              value={zoom}
-              onChange={(e) => setZoom(parseFloat(e.target.value))}
-              className="w-20 accent-slate-900 h-1 bg-slate-200 rounded-lg cursor-pointer"
-            />
-            <ZoomIn className="w-3.5 h-3.5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Speaker legend: a label inside the track would cover the first segments */}
-      <div className="flex flex-wrap gap-1.5 mb-2" aria-label="Người nói">
-        {speakerNames.map((spk, idx) => (
-          <span
-            key={spk}
-            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border ${
-              SPEAKER_PALETTE[idx % SPEAKER_PALETTE.length]
-            }`}
-          >
-            {spk}
-          </span>
-        ))}
-      </div>
-
-      {/* Multi-Speaker Tracks Visualizer */}
-      <div className="overflow-x-auto pb-1" ref={containerRef}>
-        <div
-          className="relative select-none min-w-full"
-          style={{ width: `${zoom * 100}%` }}
-        >
-          {/* Main Scrubber Click Bar */}
-          <div
-            onClick={handleTrackClick}
-            className="h-3 bg-slate-100 rounded-full mb-3 cursor-pointer relative overflow-hidden"
-          >
+    <>
+      {speakers.map((speaker, index) => (
+        <div key={speaker} className="relative h-9 overflow-hidden rounded-xl bg-surface">
+          {(segmentsBySpeaker.get(speaker) ?? []).map((segment) => (
             <div
-              className="h-full bg-emerald-500/30"
-              style={{
-                width: `${(currentTime / effectiveDuration) * 100}%`,
+              key={segment.id}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSegmentSelect(segment);
               }}
-            />
-          </div>
-
-          {/* Speaker Tracks */}
-          <div
-            onClick={handleTrackClick}
-            className="space-y-2 relative cursor-pointer"
-          >
-            {speakerNames.map((spk, idx) => {
-              const spkSegments = segments.filter((s) => s.speaker_label === spk);
-              const colorClass =
-                SPEAKER_PALETTE[idx % SPEAKER_PALETTE.length];
-
-              return (
-                <div
-                  key={spk}
-                  className="h-8 bg-slate-50 rounded-xl relative border border-slate-100 overflow-hidden"
-                >
-                  {spkSegments.map((seg) => {
-                    const leftPct = (seg.start_time / effectiveDuration) * 100;
-                    const widthPct = Math.max(
-                      ((seg.end_time - seg.start_time) / effectiveDuration) * 100,
-                      0.5
-                    );
-
-                    return (
-                      <div
-                        key={seg.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (audioRef.current) {
-                            audioRef.current.currentTime = seg.start_time;
-                          }
-                          onTimeUpdate(seg.start_time);
-                          if (onSegmentClick) {
-                            onSegmentClick(seg);
-                          }
-                        }}
-                        style={{
-                          left: `${leftPct}%`,
-                          width: `${widthPct}%`,
-                        }}
-                        title={`${seg.speaker_label}: ${seg.content}`}
-                        className={`absolute top-1 bottom-1 rounded-md px-1.5 flex items-center text-[10px] font-medium truncate cursor-pointer hover:brightness-110 shadow-xs border ${colorClass}`}
-                      >
-                        <span className="truncate">{seg.content}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-
-            {/* Playhead Indicator */}
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-emerald-600 pointer-events-none z-20 shadow-sm transition-all"
               style={{
-                left: `${(currentTime / effectiveDuration) * 100}%`,
+                left: `${(segment.start_time / duration) * 100}%`,
+                width: `${Math.max(
+                  ((segment.end_time - segment.start_time) / duration) * 100,
+                  MIN_SEGMENT_WIDTH_PCT
+                )}%`,
               }}
+              title={`${segment.speaker_label}: ${segment.content}`}
+              className={cn(
+                "absolute bottom-1 top-1 flex cursor-pointer items-center truncate rounded-lg px-2 text-xs font-medium transition-[filter] hover:brightness-95",
+                SPEAKER_TONES[index % SPEAKER_TONES.length].block
+              )}
             >
-              <div className="w-2.5 h-2.5 -ml-1 rounded-full bg-emerald-600 shadow-sm" />
+              <span className="truncate">{segment.content}</span>
             </div>
-          </div>
+          ))}
         </div>
-      </div>
-    </div>
+      ))}
+    </>
   );
 });
+
+/**
+ * Audio player with a multi-speaker timeline.
+ *
+ * Exposes ``seekTo``, ``play`` and ``pause`` through its ref so the transcript and the chat
+ * citations can drive playback. The heavy track rows are memoised; only the progress fill and
+ * the playhead move with the current time.
+ *
+ * @param props - Audio URL, meeting duration, segments, the shared playback position and callbacks.
+ * @returns The player card.
+ */
+export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
+  function SpeakerTimeline(
+    { audioUrl, durationSec, segments, currentTime, onTimeUpdate, onSegmentClick, onAudioError },
+    ref
+  ) {
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [playbackRate, setPlaybackRate] = useState<number>(1);
+    const [zoom, setZoom] = useState<number>(1);
+    const [showTracks, setShowTracks] = useState(true);
+
+    const { speakers, segmentsBySpeaker, effectiveDuration } = useMemo(() => {
+      const grouped = new Map<string, TimelineSegment[]>();
+      let lastEnd = 0;
+      for (const segment of segments) {
+        const list = grouped.get(segment.speaker_label);
+        if (list) list.push(segment);
+        else grouped.set(segment.speaker_label, [segment]);
+        lastEnd = Math.max(lastEnd, segment.end_time);
+      }
+      return {
+        speakers: Array.from(grouped.keys()),
+        segmentsBySpeaker: grouped,
+        effectiveDuration: Math.max(durationSec, lastEnd, 1),
+      };
+    }, [segments, durationSec]);
+
+    const play = (): void => {
+      audioRef.current?.play().catch(() => {});
+      setIsPlaying(true);
+    };
+
+    const pause = (): void => {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+    };
+
+    const moveTo = (seconds: number): number => {
+      const clamped = Math.max(0, Math.min(seconds, effectiveDuration));
+      if (audioRef.current) audioRef.current.currentTime = clamped;
+      onTimeUpdate(clamped);
+      return clamped;
+    };
+
+    useImperativeHandle(ref, () => ({
+      seekTo: (seconds, options) => {
+        moveTo(seconds);
+        if (options?.play) play();
+      },
+      play,
+      pause,
+    }));
+
+    const handleTrackClick = (event: React.MouseEvent<HTMLDivElement>): void => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      moveTo(((event.clientX - rect.left) / rect.width) * effectiveDuration);
+    };
+
+    const handleSegmentSelect = useStableCallback((segment: TimelineSegment): void => {
+      moveTo(segment.start_time);
+      onSegmentClick?.(segment);
+    });
+
+    const handleSpeedChange = (key: Speed): void => {
+      const speed = Number(key);
+      setPlaybackRate(speed);
+      if (audioRef.current) audioRef.current.playbackRate = speed;
+    };
+
+    const progress = Math.min(currentTime / effectiveDuration, 1);
+
+    return (
+      <Card className="space-y-3 shadow-float">
+        {audioUrl && (
+          <audio
+            ref={audioRef}
+            src={audioUrl}
+            preload="metadata"
+            onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
+            onError={() => onAudioError?.()}
+          />
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="icon"
+              onClick={isPlaying ? pause : play}
+              title={isPlaying ? "Tạm dừng" : "Phát"}
+            >
+              {isPlaying ? (
+                <Pause aria-hidden="true" className="h-4 w-4 fill-current" />
+              ) : (
+                <Play aria-hidden="true" className="ml-0.5 h-4 w-4 fill-current" />
+              )}
+            </Button>
+            <Button size="icon" onClick={() => moveTo(currentTime - 5)} title="Lùi 5 giây">
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            </Button>
+            <Button size="icon" onClick={() => moveTo(currentTime + 5)} title="Tiến 5 giây">
+              <RotateCw aria-hidden="true" className="h-4 w-4" />
+            </Button>
+            <div className="ml-2 font-mono text-[13px] tabular-nums text-ink-soft">
+              <span>{formatDuration(currentTime)}</span>
+              <span className="mx-1 text-ink-faint">/</span>
+              <span>{formatDuration(effectiveDuration)}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <SegmentedControl
+              semantics="toggle"
+              size="sm"
+              items={SPEED_ITEMS}
+              value={`${playbackRate}` as Speed}
+              onChange={handleSpeedChange}
+            />
+
+            <div className="hidden items-center gap-2 text-ink-muted sm:flex">
+              <ZoomOut aria-hidden="true" className="h-3.5 w-3.5" />
+              <input
+                type="range"
+                min={1}
+                max={4}
+                step={0.5}
+                value={zoom}
+                aria-label="Thu phóng dòng thời gian"
+                onChange={(event) => setZoom(parseFloat(event.target.value))}
+                className="h-1 w-20 cursor-pointer accent-ink"
+              />
+              <ZoomIn aria-hidden="true" className="h-3.5 w-3.5" />
+            </div>
+
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShowTracks((value) => !value)}
+              aria-expanded={showTracks}
+              aria-label={showTracks ? "Thu gọn dòng thời gian" : "Mở dòng thời gian"}
+              title={showTracks ? "Thu gọn dòng thời gian" : "Mở dòng thời gian"}
+            >
+              {showTracks ? (
+                <ChevronDown aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <ChevronUp aria-hidden="true" className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
+
+        {/* Legend outside the track: a label inside it would cover the first segments */}
+        {showTracks && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Người nói">
+          {speakers.map((speaker, index) => (
+            <span
+              key={speaker}
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                SPEAKER_TONES[index % SPEAKER_TONES.length].chip
+              )}
+            >
+              {speaker}
+            </span>
+          ))}
+        </div>
+        )}
+
+        <div className="overflow-x-auto pb-1">
+          <div className="relative min-w-full select-none" style={{ width: `${zoom * 100}%` }}>
+            <div
+              data-seek-track
+              onClick={handleTrackClick}
+              className={cn("relative h-3 cursor-pointer overflow-hidden rounded-full bg-surface", showTracks && "mb-3")}
+            >
+              <div
+                className="h-full origin-left bg-ink/25"
+                style={{ transform: `scaleX(${progress})`, willChange: "transform" }}
+              />
+            </div>
+
+            {showTracks && (
+              <div
+                onClick={handleTrackClick}
+                className="relative max-h-44 cursor-pointer space-y-2 overflow-y-auto"
+              >
+                <SpeakerTracks
+                  speakers={speakers}
+                  segmentsBySpeaker={segmentsBySpeaker}
+                  duration={effectiveDuration}
+                  onSegmentSelect={handleSegmentSelect}
+                />
+
+                <div
+                  className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-ink"
+                  style={{ left: `${progress * 100}%` }}
+                >
+                  <div className="-ml-[3px] h-2 w-2 rounded-full bg-ink" />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+    );
+  }
+);

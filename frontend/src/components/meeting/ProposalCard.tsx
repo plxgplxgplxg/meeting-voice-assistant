@@ -1,16 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  AlertCircle,
-  Check,
-  FileText,
-  ListTodo,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  X,
-} from "lucide-react";
+import { Check, FileText, ListTodo, Pencil, RefreshCw, X } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { TextArea } from "@/components/ui/Field";
+import { cn } from "@/lib/utils";
 import { buildEditedOperations } from "@/lib/proposal-edits";
 import type {
   ActionItemDiff,
@@ -62,31 +58,28 @@ function SegmentChange({
       : (after ?? before)?.speaker_label;
 
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5 text-sm">
-      <div className="text-xs font-semibold text-slate-600">{renamed}</div>
+    <li className="space-y-1.5 rounded-xl bg-white p-3 text-sm shadow-hairline">
+      <div className="text-[13px] font-medium text-ink-muted">{renamed}</div>
       {before && (
         <p
-          className={`rounded px-2 py-1 bg-rose-50 text-rose-900 ${
-            change.op === "delete" && !kept ? "opacity-50" : ""
-          } ${change.op === "update" ? "line-through decoration-rose-300" : ""}`}
+          className={cn(
+            "rounded-lg bg-danger-soft px-2.5 py-1.5 text-danger-ink",
+            change.op === "delete" && !kept && "opacity-50",
+            change.op === "update" && "line-through decoration-danger-line"
+          )}
         >
           {before.content}
         </p>
       )}
       {after && !editing && (
-        <p className="rounded px-2 py-1 bg-emerald-50 text-emerald-900">{after.content}</p>
+        <p className="rounded-lg bg-success-soft px-2.5 py-1.5 text-success-ink">{after.content}</p>
       )}
       {after && editing && change.op === "update" && (
-        <textarea
-          value={draft}
-          onChange={(event) => onDraft(event.target.value)}
-          rows={2}
-          className="w-full rounded border border-emerald-300 bg-white px-2 py-1 text-emerald-900 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-        />
+        <TextArea value={draft} onChange={(event) => onDraft(event.target.value)} rows={2} />
       )}
       {editing && change.op === "delete" && (
-        <label className="flex items-center gap-2 text-xs text-slate-700">
-          <input type="checkbox" checked={kept} onChange={onToggleKeep} />
+        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
+          <input type="checkbox" checked={kept} onChange={onToggleKeep} className="accent-ink" />
           <span>Xóa đoạn này</span>
         </label>
       )}
@@ -99,11 +92,11 @@ function ActionItemChange({ change }: { change: ActionItemDiff }) {
   const text = (change.after ?? change.before)?.description ?? "";
   const assignee = (change.after ?? change.before)?.assignee;
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-2.5 text-sm flex gap-2">
-      <span className="font-bold text-slate-500 w-3 shrink-0">{marks[change.op]}</span>
-      <span className="text-slate-800">
+    <li className="flex gap-2 rounded-xl bg-white p-3 text-sm shadow-hairline">
+      <span className="w-3 shrink-0 font-medium text-ink-muted">{marks[change.op]}</span>
+      <span className="text-ink-soft">
         {text}
-        {assignee ? <span className="text-slate-500"> ({assignee})</span> : null}
+        {assignee ? <span className="text-ink-muted"> ({assignee})</span> : null}
       </span>
     </li>
   );
@@ -154,15 +147,13 @@ export function ProposalCard({ proposal, busy, error, onApprove, onReject }: Pro
   const editedOperations = editing ? buildEditedOperations(segmentChanges, drafts, kept) : [];
 
   return (
-    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-3">
+    <div className="space-y-3 rounded-2xl bg-surface p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <Icon className="w-4 h-4 text-emerald-700" />
+        <div className="flex items-center gap-2 text-sm font-medium text-ink">
+          <Icon aria-hidden="true" className="h-4 w-4 text-ink-muted" />
           <span>{label}</span>
         </div>
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-          Chờ duyệt
-        </span>
+        <Badge tone="warning">Chờ duyệt</Badge>
       </div>
 
       {changes.length > 0 && (
@@ -194,57 +185,44 @@ export function ProposalCard({ proposal, busy, error, onApprove, onReject }: Pro
 
       {changes.length > VISIBLE_CHANGES && (
         <button
+          type="button"
           onClick={() => setShowAll((value) => !value)}
-          className="text-xs font-semibold text-emerald-800 hover:underline"
+          className="text-[13px] font-medium text-ink underline underline-offset-2"
         >
           {showAll ? "Thu gọn" : `Xem thêm (${changes.length - VISIBLE_CHANGES})`}
         </button>
       )}
 
-      {error && (
-        <div className="flex items-start gap-2 text-xs font-medium text-rose-800">
-          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
+          variant="primary"
+          size="sm"
+          loading={busy}
           onClick={() =>
             onApprove(proposal.id, editing ? { operations: editedOperations } : undefined)
           }
-          disabled={busy || (editing && editedOperations.length === 0)}
-          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-40 transition flex items-center gap-1.5"
+          disabled={editing && editedOperations.length === 0}
         >
-          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+          {!busy && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
           <span>{editing ? "Duyệt bản sửa" : "Duyệt"}</span>
-        </button>
+        </Button>
         {canEdit && !editing && (
-          <button
-            onClick={startEditing}
-            disabled={busy}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40 transition flex items-center gap-1.5"
-          >
-            <Pencil className="w-3.5 h-3.5" />
+          <Button size="sm" onClick={startEditing} disabled={busy}>
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
             <span>Sửa</span>
-          </button>
+          </Button>
         )}
         {editing && (
-          <button
-            onClick={() => setEditing(false)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition"
-          >
+          <Button size="sm" onClick={() => setEditing(false)}>
             Hủy sửa
-          </button>
+          </Button>
         )}
-        <button
-          onClick={() => onReject(proposal.id)}
-          disabled={busy}
-          className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-40 transition flex items-center gap-1.5"
-        >
-          <X className="w-3.5 h-3.5" />
+        <Button variant="danger-outline" size="sm" onClick={() => onReject(proposal.id)} disabled={busy}>
+          <X aria-hidden="true" className="h-3.5 w-3.5" />
           <span>Từ chối</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

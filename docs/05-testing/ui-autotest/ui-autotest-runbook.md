@@ -83,12 +83,12 @@ An expectation list is evaluated in order. `after S1; S2: A1; A2` runs steps S1,
 | `$SLOWFETCH` | `window.fetch=(f=>(...a)=>new Promise(r=>setTimeout(()=>r(f(...a)),1500)))(window.fetch)` |
 | `$NONAME` | `[...document.querySelectorAll('button')].filter(b=>!b.innerText.trim()&&!b.getAttribute('aria-label')&&!b.title).length===0` |
 | `$NOHSCROLL` | `document.documentElement.scrollWidth<=window.innerWidth` |
-| `$VIETERR` | `/[ăâđêôơưáàảãạéèẻẽẹíìỉĩịóòỏõọúùủũụýỳỷỹỵ]/i.test([...document.querySelectorAll('.bg-rose-50')].map(e=>e.innerText).join(' '))` |
+| `$VIETERR` | `/[ăâđêôơưáàảãạéèẻẽẹíìỉĩịóòỏõọúùủũụýỳỷỹỵ]/i.test([...document.querySelectorAll('[role=alert]')].map(e=>e.innerText).join(' '))` |
 | `$EDITBTNS` | `document.querySelectorAll('button[title="Chỉnh sửa nội dung"]').length` |
-| `$SEEKMID` | `(()=>{const el=document.querySelector('div.h-3.cursor-pointer');const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+2}));return true})()` |
+| `$SEEKMID` | `(()=>{const el=document.querySelector('[data-seek-track]');const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+2}));return true})()` |
 | `$ZOOM2` | `(()=>{const s=document.querySelector('input[type=range]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(s,2);s.dispatchEvent(new Event('input',{bubbles:true}))})()` |
 | `$DIALOGINVIEW` | `(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.top>=0&&r.bottom<=window.innerHeight})()` |
-| `$BACKDROP` | `document.querySelector('div.fixed.inset-0').click()` |
+| `$BACKDROP` | `document.querySelector('[data-overlay]').click()` |
 | `$BADACCESS` | `localStorage.setItem('access_token','x.y.z')` |
 | `$BADTOKENS` | `(localStorage.setItem('access_token','x'),localStorage.setItem('refresh_token','x'))` |
 

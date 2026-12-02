@@ -2,18 +2,12 @@
 
 import React, { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { PageSpinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/lib/auth-context";
 import { allowsGuestAccess, buildLoginUrl } from "@/lib/auth-redirect";
-import { AppHeader } from "./AppHeader";
-
-function FullPageSpinner() {
-  return (
-    <div className="flex-1 flex items-center justify-center py-24">
-      <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-    </div>
-  );
-}
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
 
 /**
  * Frame and route guard for every page that needs an account.
@@ -30,6 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const [collapsed, toggleSidebar] = useSidebarCollapsed();
+  const hasSidebar = user !== null || isLoading;
 
   const mustSignIn = !isLoading && !user && !allowsGuestAccess(pathname, search);
 
@@ -38,11 +34,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [mustSignIn, router, pathname, search]);
 
   return (
-    <>
-      <AppHeader />
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
-        {isLoading || mustSignIn ? <FullPageSpinner /> : children}
-      </main>
-    </>
+    <div className="flex min-h-screen">
+      {hasSidebar && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar hasSidebar={hasSidebar} />
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6">
+          {isLoading || mustSignIn ? <PageSpinner className="py-24" /> : children}
+        </main>
+      </div>
+    </div>
   );
 }

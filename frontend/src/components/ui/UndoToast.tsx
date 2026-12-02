@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Loader2, Undo2 } from "lucide-react";
+import { Undo2 } from "lucide-react";
+import { Button } from "./Button";
 
 const AUTO_DISMISS_MS = 15_000;
 
@@ -27,17 +28,19 @@ export function UndoToast({ message, isUndoing, onUndo, onDismiss }: UndoToastPr
   return (
     <div
       role="status"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-lg"
+      className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-pop-in items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-sm text-white shadow-float"
     >
       <span>{message}</span>
-      <button
+      <Button
         onClick={onUndo}
-        disabled={isUndoing}
-        className="flex items-center gap-1.5 font-semibold text-emerald-300 hover:text-emerald-200 disabled:opacity-50"
+        loading={isUndoing}
+        variant="secondary"
+        size="sm"
+        className="shadow-none"
       >
-        {isUndoing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Undo2 className="w-3.5 h-3.5" />}
+        {!isUndoing && <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />}
         <span>Hoàn tác</span>
-      </button>
+      </Button>
     </div>
   );
 }

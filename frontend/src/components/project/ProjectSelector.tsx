@@ -1,205 +1,108 @@
 "use client";
 
-import React, { useState } from "react";
-import { Folder, ChevronDown, Plus, X, Check, AlertCircle } from "lucide-react";
-import { useCreateProject, useProjects } from "@/hooks/useProjects";
-import { getErrorMessage } from "@/lib/api";
+import React, { useRef, useState } from "react";
+import { Check, ChevronDown, Folder, Plus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { MenuItem, PopoverPanel } from "@/components/ui/Popover";
+import { useDismiss } from "@/hooks/useDismiss";
+import { useProjects } from "@/hooks/useProjects";
 import { useAuth } from "@/lib/auth-context";
 import type { Project } from "@/types/api";
+import { CreateProjectModal } from "./CreateProjectModal";
 
 interface ProjectSelectorProps {
   selectedProjectId: string | null;
   onSelectProject: (projectId: string | null, project: Project | null) => void;
 }
 
-export function ProjectSelector({
-  selectedProjectId,
-  onSelectProject,
-}: ProjectSelectorProps) {
+const ALL_MEETINGS_LABEL = "Tất Cả Cuộc Họp";
+
+/**
+ * Dropdown that scopes the dashboard to one project, with a shortcut to create a project.
+ *
+ * @param props - The selected project id and the selection callback.
+ * @returns The selector, or null for guests.
+ */
+export function ProjectSelector({ selectedProjectId, onSelectProject }: ProjectSelectorProps) {
   const { user } = useAuth();
   const projectsQuery = useProjects();
-  const createProject = useCreateProject();
   const [isOpen, setIsOpen] = useState(false);
-
-  // Create Project Modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newProjectName, setNewProjectName] = useState("");
-  const [newProjectDesc, setNewProjectDesc] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const projects = projectsQuery.data ?? [];
-  const selectedProject = projects.find((p) => p.id === selectedProjectId) || null;
-
-  const handleCreateProject = (e: React.FormEvent): void => {
-    e.preventDefault();
-    if (!newProjectName.trim()) return;
-
-    createProject.mutate(
-      {
-        name: newProjectName.trim(),
-        description: newProjectDesc.trim() || null,
-      },
-      {
-        onSuccess: (created) => {
-          onSelectProject(created.id, created);
-          closeCreateModal();
-        },
-      }
-    );
-  };
-
-  const closeCreateModal = (): void => {
-    setIsCreateOpen(false);
-    setNewProjectName("");
-    setNewProjectDesc("");
-    createProject.reset();
-  };
+  useDismiss(containerRef, isOpen, () => setIsOpen(false));
 
   if (!user) return null;
 
+  const projects = projectsQuery.data ?? [];
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
+
+  const choose = (project: Project | null): void => {
+    onSelectProject(project?.id ?? null, project);
+    setIsOpen(false);
+  };
+
   return (
     <>
-      <div className="relative">
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition text-xs font-semibold text-slate-800 shadow-sm"
+      <div className="relative" ref={containerRef}>
+        <Button
+          onClick={() => setIsOpen((open) => !open)}
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
         >
-          <Folder className="w-3.5 h-3.5 text-slate-500" />
+          <Folder aria-hidden="true" className="h-4 w-4 text-ink-muted" />
           <span className="max-w-[140px] truncate">
-            {selectedProject ? selectedProject.name : "Tất Cả Cuộc Họp"}
+            {selectedProject ? selectedProject.name : ALL_MEETINGS_LABEL}
           </span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
-        </button>
+          <ChevronDown aria-hidden="true" className="h-4 w-4 text-ink-muted" />
+        </Button>
 
         {isOpen && (
-          <div className="absolute left-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-30 animate-in fade-in">
-            <button
-              onClick={() => {
-                onSelectProject(null, null);
-                setIsOpen(false);
-              }}
-              className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-slate-50 transition ${
-                selectedProjectId === null
-                  ? "text-emerald-700 bg-emerald-50/50 font-bold"
-                  : "text-slate-700"
-              }`}
-            >
-              <span>Tất Cả Cuộc Họp</span>
-              {selectedProjectId === null && (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-              )}
-            </button>
+          <PopoverPanel className="left-0 w-64">
+            <MenuItem selected={selectedProjectId === null} onClick={() => choose(null)}>
+              <span>{ALL_MEETINGS_LABEL}</span>
+              {selectedProjectId === null && <Check aria-hidden="true" className="h-4 w-4" />}
+            </MenuItem>
 
-            <div className="my-1 border-t border-slate-100" />
+            {projects.length > 0 && <div className="my-1 border-t border-line" />}
 
             <div className="max-h-48 overflow-y-auto">
-              {projects.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    onSelectProject(p.id, p);
-                    setIsOpen(false);
-                  }}
-                  className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-slate-50 transition ${
-                    selectedProjectId === p.id
-                      ? "text-emerald-700 bg-emerald-50/50 font-bold"
-                      : "text-slate-700"
-                  }`}
+              {projects.map((project) => (
+                <MenuItem
+                  key={project.id}
+                  selected={selectedProjectId === project.id}
+                  onClick={() => choose(project)}
                 >
-                  <span className="truncate">{p.name}</span>
-                  {selectedProjectId === p.id && (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  )}
-                </button>
+                  <span className="truncate">{project.name}</span>
+                  {selectedProjectId === project.id && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                </MenuItem>
               ))}
             </div>
 
-            <div className="my-1 border-t border-slate-100" />
+            <div className="my-1 border-t border-line" />
 
-            <button
+            <MenuItem
+              className="justify-start font-medium text-ink"
               onClick={() => {
                 setIsOpen(false);
                 setIsCreateOpen(true);
               }}
-              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-900 hover:bg-slate-50 transition flex items-center gap-2"
             >
-              <Plus className="w-3.5 h-3.5 text-emerald-600" />
+              <Plus aria-hidden="true" className="h-4 w-4" />
               <span>Tạo Dự Án Mới</span>
-            </button>
-          </div>
+            </MenuItem>
+          </PopoverPanel>
         )}
       </div>
 
-      {/* Modal: Create Project */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-xl p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">
-                Dự Án Mới
-              </h3>
-              <button
-                onClick={closeCreateModal}
-                aria-label="Đóng"
-                className="p-1 rounded-lg text-slate-500 hover:text-slate-800 transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {createProject.isError && (
-              <div className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2 text-sm text-rose-800">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>{getErrorMessage(createProject.error, "Không thể tạo dự án.")}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Tên Dự Án
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newProjectName}
-                  onChange={(e) => setNewProjectName(e.target.value)}
-                  placeholder="Ví dụ: Đồ Án Tốt Nghiệp 2024"
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Mô Tả
-                </label>
-                <textarea
-                  rows={2}
-                  value={newProjectDesc}
-                  onChange={(e) => setNewProjectDesc(e.target.value)}
-                  placeholder="Mục tiêu, nhóm làm việc"
-                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={closeCreateModal}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl text-slate-700 hover:bg-slate-100 transition"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={createProject.isPending || !newProjectName.trim()}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 transition"
-                >
-                  {createProject.isPending ? "Đang tạo" : "Tạo Dự Án"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <CreateProjectModal
+          onCreated={(project) => {
+            onSelectProject(project.id, project);
+            setIsCreateOpen(false);
+          }}
+          onClose={() => setIsCreateOpen(false)}
+        />
       )}
     </>
   );

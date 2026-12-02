@@ -1,5 +1,12 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Design tokens of the app.
+ *
+ * Palette, radii and shadows follow the ElevenLabs look: a warm off-white canvas, near-black
+ * ink, stone neutrals, hairline borders and pill-shaped controls. Components consume these
+ * tokens (never raw hex values) so the whole UI re-themes from this single file.
+ */
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -8,17 +15,74 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+      },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        brand: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          500: "#10b981",
-          600: "#059669",
-          700: "#047857",
-          900: "#064e3b",
+        canvas: "#fdfcfc",
+        surface: {
+          DEFAULT: "#f5f3f1",
+          hover: "#ebe8e4",
         },
+        ink: {
+          DEFAULT: "#0f0f10",
+          soft: "#44403b",
+          muted: "#777169",
+          faint: "#a59f97",
+        },
+        line: {
+          DEFAULT: "#e5e2de",
+          strong: "#d7d2cc",
+        },
+        danger: {
+          DEFAULT: "#f41a2f",
+          soft: "#fff1f2",
+          line: "#fecdd3",
+          ink: "#9f1239",
+        },
+        warning: {
+          DEFAULT: "#d97706",
+          soft: "#fff8eb",
+          line: "#f7dca8",
+          ink: "#7a4a05",
+        },
+        success: {
+          DEFAULT: "#16a34a",
+          soft: "#effaf2",
+          line: "#bfe6cb",
+          ink: "#14532d",
+        },
+        info: {
+          DEFAULT: "#0a59d2",
+          soft: "#eef4ff",
+          line: "#c7dafc",
+          ink: "#052f70",
+        },
+      },
+      boxShadow: {
+        hairline:
+          "0 0 0 0.5px rgba(0,0,0,0.125), 0 1px 1px rgba(0,0,0,0.04), 0 2px 4px rgba(0,0,0,0.04)",
+        "hairline-hover":
+          "0 0 0 0.5px rgba(0,0,0,0.2), 0 1px 1px rgba(0,0,0,0.05), 0 4px 10px rgba(0,0,0,0.06)",
+        float:
+          "0 0 0 0.5px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.05), 0 12px 32px rgba(0,0,0,0.1)",
+      },
+      keyframes: {
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        "pop-in": {
+          from: { opacity: "0", transform: "translateY(6px) scale(0.98)" },
+          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        "slide-in-right": {
+          from: { transform: "translateX(24px)", opacity: "0" },
+          to: { transform: "translateX(0)", opacity: "1" },
+        },
+      },
+      animation: {
+        "fade-in": "fade-in 140ms ease-out both",
+        "pop-in": "pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "slide-in-right": "slide-in-right 200ms cubic-bezier(0.16, 1, 0.3, 1) both",
       },
     },
   },

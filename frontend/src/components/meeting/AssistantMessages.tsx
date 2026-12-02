@@ -1,0 +1,144 @@
+import React from "react";
+import { Bot, Check, Clock, User } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
+import { cn, formatDuration } from "@/lib/utils";
+import type { LiveTurn } from "@/lib/assistant-events";
+import type { Citation } from "@/types/api";
+
+type Role = "user" | "assistant";
+
+export function CitationChips({
+  citations,
+  onSeek,
+}: {
+  citations: Citation[];
+  onSeek: (seconds: number) => void;
+}) {
+  if (citations.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-black/5 pt-2.5">
+      {citations.map((citation, index) => (
+        <button
+          key={index}
+          type="button"
+          onClick={() => onSeek(citation.start_time)}
+          title="Phát đoạn này"
+          className="flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink-soft shadow-hairline transition-shadow hover:shadow-hairline-hover"
+        >
+          <Clock aria-hidden="true" className="h-3 w-3" />
+          <span>
+            {citation.speaker_label ? `${citation.speaker_label} • ` : ""}
+            {formatDuration(citation.start_time)}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function UngroundedNotice({ grounded }: { grounded: boolean | null | undefined }) {
+  if (grounded !== false) return null;
+  return <p className="mt-2 text-xs font-medium text-warning-ink">Câu trả lời không có trích dẫn</p>;
+}
+
+export function Avatar({ role }: { role: Role }) {
+  const Icon = role === "assistant" ? Bot : User;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
+        role === "assistant" ? "bg-ink text-white" : "bg-surface-hover text-ink-soft"
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
+interface BubbleProps {
+  role: Role;
+  isError?: boolean;
+  children: React.ReactNode;
+}
+
+/** Rounded message container: dark for the user, soft gray for the assistant, red for errors. */
+export function Bubble({ role, isError = false, children }: BubbleProps) {
+  return (
+    <div
+      className={cn(
+        "max-w-[85%] rounded-2xl p-3 text-sm leading-relaxed",
+        role === "user"
+          ? "bg-ink text-white"
+          : isError
+          ? "bg-danger-soft text-danger-ink"
+          : "bg-surface text-ink-soft"
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface LiveTurnViewProps {
+  turn: LiveTurn;
+  onSeek: (seconds: number) => void;
+  onDismissError: () => void;
+}
+
+/** The question being answered right now: tool activity, streamed text, citations or error. */
+export function LiveTurnView({ turn, onSeek, onDismissError }: LiveTurnViewProps) {
+  const isWaiting = !turn.text && !turn.error && turn.tools.length === 0;
+  return (
+    <>
+      <div className="flex justify-end gap-2.5">
+        <Bubble role="user">{turn.question}</Bubble>
+        <Avatar role="user" />
+      </div>
+      <div className="flex gap-2.5">
+        <Avatar role="assistant" />
+        <div className="max-w-[85%] space-y-2">
+          {turn.tools.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {turn.tools.map((tool, index) => (
+                <span
+                  key={`${tool.name}-${index}`}
+                  className="flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-soft"
+                >
+                  {tool.done ? (
+                    <Check aria-hidden="true" className="h-3 w-3 text-success" />
+                  ) : (
+                    <Spinner className="h-3 w-3" />
+                  )}
+                  <span>{tool.label}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {(turn.text || turn.error) && (
+            <div
+              className={cn(
+                "rounded-2xl p-3 text-sm leading-relaxed",
+                turn.error ? "bg-danger-soft text-danger-ink" : "bg-surface text-ink-soft"
+              )}
+            >
+              <div className="whitespace-pre-wrap">{turn.error ?? turn.text}</div>
+              {!turn.error && <CitationChips citations={turn.citations} onSeek={onSeek} />}
+              {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
+              {turn.error && (
+                <button
+                  type="button"
+                  onClick={onDismissError}
+                  className="mt-2 text-xs font-medium underline underline-offset-2"
+                >
+                  Đóng
+                </button>
+              )}
+            </div>
+          )}
+          {isWaiting && <Spinner className="text-ink-muted" />}
+        </div>
+      </div>
+    </>
+  );
+}

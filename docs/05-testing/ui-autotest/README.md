@@ -61,7 +61,7 @@ So với file mẫu AI Explorer: giữ ý Component/ID/Pre-condition/Steps/Expec
 
 ## 5. Ca kỳ vọng thất bại (`KD:`)
 
-13 ca gắn `KD:` vì lỗi còn mở tại thời điểm viết ([srs.md](../../01-requirements/srs.md) mục 4.16): `X-03..X-07` (Escape đóng hộp thoại, DEF-14), `X-11` (nhãn ô nhập, DEF-16), `UPL-12` (gợi ý định dạng, DEF-13), `SUM-06` (viewer thấy "Tạo lại", DEF-11), `SUM-08` (tóm tắt lỗi, DEF-12, cần `ops`), `BIL-18` (nút sao chép VietQR, DEF-17), `SHR-14` (token trong query, FR-SHARE-05), `API-35` (giới hạn tần suất, NFR-SEC-09), `API-36` (header bảo mật, cần `prod`). Ca vẫn báo kết quả thật; ca `KD` đạt nghĩa là lỗi đã được sửa, hãy gỡ nhãn và đóng `DEF`.
+6 ca gắn `KD:` vì lỗi còn mở tại thời điểm viết ([srs.md](../../01-requirements/srs.md) mục 4.16): `UPL-12` (gợi ý định dạng, DEF-13), `SUM-06` (viewer thấy "Tạo lại", DEF-11), `SUM-08` (tóm tắt lỗi, DEF-12, cần `ops`), `SHR-14` (token trong query, FR-SHARE-05), `API-35` (giới hạn tần suất, NFR-SEC-09), `API-36` (header bảo mật, cần `prod`). Các ca `X-03..X-07`, `X-11`, `BIL-18` đã bỏ nhãn `KD` sau redesign UI 2026-12-02 vì DEF-14, 16, 17 được sửa. Ca vẫn báo kết quả thật; ca `KD` đạt nghĩa là lỗi đã được sửa, hãy gỡ nhãn và đóng `DEF`.
 
 Một phiên làm việc khác đang sửa song song các lỗi F01–F11 của [báo cáo E2E](../e2e-local-run-2026-12-02.md) trong working tree (chưa commit). Các ca tương ứng đã bỏ nhãn `KD` và kỳ vọng hành vi đã sửa; chạy trên bản commit cũ chúng sẽ thất bại.
 

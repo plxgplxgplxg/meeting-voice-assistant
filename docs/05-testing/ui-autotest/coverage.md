@@ -35,7 +35,7 @@ Sinh tự động bởi `python3 -m scripts.ui_autotest.build`; không sửa tay
 
 Môi trường: any=271, heavy=1, mic=7, mock=2, ops=1, prod=2, real=12.
 Kỹ thuật thiết kế: BVA=30, DT=36, EG=18, EP=94, SC=47, SEC=23, ST=48.
-Ca gắn khiếm khuyết đã biết (`KD:`), kỳ vọng thất bại tới khi sửa: 13 (X-03, X-04, X-05, X-06, X-07, X-11, UPL-12, SUM-06, SUM-08, SHR-14, BIL-18, API-35, API-36).
+Ca gắn khiếm khuyết đã biết (`KD:`), kỳ vọng thất bại tới khi sửa: 6 (UPL-12, SUM-06, SUM-08, SHR-14, API-35, API-36).
 
 ## 2. Yêu cầu tới test case
 

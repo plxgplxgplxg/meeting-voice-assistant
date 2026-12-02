@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { AlertCircle, FileText, History, MessageSquare, RefreshCw, Sparkles } from "lucide-react";
+import React, { memo, useRef, useState } from "react";
+import { FileText, History, MessageSquare, PanelRightClose, PanelRightOpen, RefreshCw, Sparkles } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
+import { cn } from "@/lib/utils";
+import { useStableCallback } from "@/hooks/useStableCallback";
 import { useAudioStreamUrl } from "@/hooks/useAudioStreamUrl";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { useTranscriptOperations } from "@/hooks/useTranscriptOperations";
@@ -21,11 +26,19 @@ interface MeetingWorkspaceProps {
   meeting: Meeting;
 }
 
-const TABS: { key: WorkspaceTab; label: string; icon: typeof Sparkles }[] = [
+const TABS: readonly Segment<WorkspaceTab>[] = [
   { key: "summary", label: "Tóm Tắt & Việc Cần Làm", icon: Sparkles },
   { key: "chat", label: "Trợ Lý", icon: MessageSquare },
   { key: "docs", label: "Tài Liệu", icon: FileText },
 ];
+
+/**
+ * The side panels are memoised: the playback position changes several times per second and
+ * must not re-render the summary, the chat or the documents.
+ */
+const MemoSummaryPanel = memo(SummaryPanel);
+const MemoAssistantPane = memo(AssistantPane);
+const MemoArtifactsPanel = memo(ArtifactsPanel);
 
 /**
  * Playback timeline, transcript editor and the summary or chat side panel.
@@ -41,6 +54,7 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("summary");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(true);
 
   const transcript = useTranscript(meeting.id);
   const { updateSegment, renameSpeakerLabel, deleteSegments } =
@@ -52,10 +66,10 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
   const canManage = meeting.my_permission === "manage";
   const canSeeHistory = user !== null || canEdit;
 
-  const handleSeek = (seconds: number): void => {
+  const handleSeek = useStableCallback((seconds: number): void => {
     timelineRef.current?.seekTo(seconds, { play: true });
     setCurrentTime(seconds);
-  };
+  });
 
   const handleUpdateSegment = async (
     segmentId: string,
@@ -76,37 +90,39 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
     await deleteSegments.mutateAsync([segmentId]);
   };
 
-  return (
-    <div className="space-y-6">
-      <SpeakerTimeline
-        ref={timelineRef}
-        audioUrl={audio.data ?? null}
-        onAudioError={() => void audio.refetch()}
-        durationSec={meeting.duration_seconds}
-        segments={segments}
-        currentTime={currentTime}
-        onTimeUpdate={setCurrentTime}
-        onSegmentClick={(segment) => handleSeek(segment.start_time)}
-      />
+  const panelToggle = (
+    <Button
+      size="icon-sm"
+      onClick={() => setIsPanelOpen((open) => !open)}
+      aria-expanded={isPanelOpen}
+      aria-label={isPanelOpen ? "Ẩn bảng trợ lý" : "Hiện bảng trợ lý"}
+      title={isPanelOpen ? "Ẩn bảng trợ lý" : "Hiện bảng trợ lý"}
+    >
+      {isPanelOpen ? (
+        <PanelRightClose aria-hidden="true" className="h-4 w-4" />
+      ) : (
+        <PanelRightOpen aria-hidden="true" className="h-4 w-4" />
+      )}
+    </Button>
+  );
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 flex flex-col h-[700px]">
+  return (
+    <div className="space-y-4">
+      {!isPanelOpen && <div className="flex justify-end">{panelToggle}</div>}
+
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px]">
           {transcript.isError ? (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm text-rose-800">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>
-                  {getErrorMessage(transcript.error, "Không thể tải phiên âm.")}
-                </span>
-              </div>
-              <button
-                onClick={() => void transcript.refetch()}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1.5 shrink-0"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Thử Lại</span>
-              </button>
-            </div>
+            <Alert
+              action={
+                <Button size="sm" onClick={() => void transcript.refetch()} className="shrink-0">
+                  <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Thử Lại</span>
+                </Button>
+              }
+            >
+              {getErrorMessage(transcript.error, "Không thể tải phiên âm.")}
+            </Alert>
           ) : (
             <TranscriptFeed
               segments={segments}
@@ -120,70 +136,77 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
           )}
         </div>
 
-        <div className="lg:col-span-5 flex flex-col h-[700px]">
-          <div
-            role="tablist"
-            className="flex items-center gap-2 p-1 bg-slate-200/60 rounded-xl mb-3"
-          >
-            {TABS.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={activeTab === key}
-                onClick={() => setActiveTab(key)}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${
-                  activeTab === key
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-700 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{label}</span>
-              </button>
-            ))}
-            {canSeeHistory && (
-              <button
-                onClick={() => setHistoryOpen(true)}
-                aria-label="Lịch sử thay đổi"
-                title="Lịch sử thay đổi"
-                className="p-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-slate-900 transition"
-              >
-                <History className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+        {/* Hidden rather than unmounted: a streaming answer keeps running while collapsed. */}
+        <div
+          className={cn(
+            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px] lg:w-[480px]",
+            isPanelOpen ? "flex" : "hidden"
+          )}
+        >
+            <div className="mb-3 flex items-center gap-2">
+              <SegmentedControl
+                semantics="tabs"
+                items={TABS}
+                value={activeTab}
+                onChange={setActiveTab}
+                fullWidth
+                className="min-w-0 flex-1"
+              />
+              {canSeeHistory && (
+                <Button
+                  size="icon-sm"
+                  onClick={() => setHistoryOpen(true)}
+                  aria-label="Lịch sử thay đổi"
+                  title="Lịch sử thay đổi"
+                >
+                  <History aria-hidden="true" className="h-4 w-4" />
+                </Button>
+              )}
+              {panelToggle}
+            </div>
 
-          <div className="flex-1 overflow-hidden">
-            {activeTab === "summary" && (
-              <SummaryPanel
-                meetingId={meeting.id}
-                summaryStatus={meeting.summary_status}
-                canEdit={canEdit}
-              />
-            )}
-            {activeTab === "chat" && (
-              <AssistantPane
-                meetingId={meeting.id}
-                canUseAgentTools={meeting.can_use_agent_tools}
-                onSeek={handleSeek}
-              />
-            )}
-            {activeTab === "docs" && (
-              <ArtifactsPanel
-                meetingId={meeting.id}
-                canDelete={canManage}
-              />
-            )}
-          </div>
+            <div className="flex-1 overflow-hidden">
+              {activeTab === "summary" && (
+                <MemoSummaryPanel
+                  meetingId={meeting.id}
+                  summaryStatus={meeting.summary_status}
+                  canEdit={canEdit}
+                />
+              )}
+              {activeTab === "chat" && (
+                <MemoAssistantPane
+                  meetingId={meeting.id}
+                  canUseAgentTools={meeting.can_use_agent_tools}
+                  onSeek={handleSeek}
+                />
+              )}
+              {activeTab === "docs" && (
+                <MemoArtifactsPanel meetingId={meeting.id} canDelete={canManage} />
+              )}
+            </div>
         </div>
       </div>
 
-      <ChangeHistoryDrawer
-        meetingId={meeting.id}
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        canEdit={canEdit}
-      />
+      <div className="sticky bottom-3 z-30">
+        <SpeakerTimeline
+          ref={timelineRef}
+          audioUrl={audio.data ?? null}
+          onAudioError={() => void audio.refetch()}
+          durationSec={meeting.duration_seconds}
+          segments={segments}
+          currentTime={currentTime}
+          onTimeUpdate={setCurrentTime}
+          onSegmentClick={(segment) => handleSeek(segment.start_time)}
+        />
+      </div>
+
+      {historyOpen && (
+        <ChangeHistoryDrawer
+          meetingId={meeting.id}
+          onClose={() => setHistoryOpen(false)}
+          canEdit={canEdit}
+        />
+      )}
     </div>
   );
 }
