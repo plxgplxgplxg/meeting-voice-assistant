@@ -1,6 +1,10 @@
 import re
 
 NOT_FOUND_ANSWER = "Tôi không tìm thấy thông tin này trong nội dung cuộc họp."
+READ_ONLY_ANSWER = (
+    "Ở chế độ hỏi đáp tôi chỉ đọc nội dung cuộc họp, không thể chỉnh sửa hay tạo tài liệu. "
+    "Tính năng trợ lý chỉnh sửa có ở gói Chuyên Nghiệp trở lên."
+)
 
 _REFUSAL_FILLER = re.compile(r"[\s\"'`*_.!]+")
 
@@ -10,6 +14,7 @@ def _normalize(text: str) -> str:
 
 
 _NORMALIZED_NOT_FOUND = _normalize(NOT_FOUND_ANSWER)
+_NORMALIZED_READ_ONLY = _normalize(READ_ONLY_ANSWER)
 
 
 def is_not_found_answer(answer: str) -> bool:
@@ -26,3 +31,16 @@ def is_not_found_answer(answer: str) -> bool:
         True when the whole answer is the standard "not found" sentence.
     """
     return _normalize(answer) == _NORMALIZED_NOT_FOUND
+
+
+def is_read_only_answer(answer: str) -> bool:
+    """Tell whether an answer is the standard "cannot edit in Q&A mode" reply.
+
+    Args:
+        answer: Raw answer text returned by the model.
+
+    Returns:
+        True when the whole answer is the standard read-only sentence, ignoring case,
+        quotes, markdown emphasis and trailing punctuation.
+    """
+    return _normalize(answer) == _NORMALIZED_READ_ONLY

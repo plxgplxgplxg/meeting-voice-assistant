@@ -1,7 +1,7 @@
 import pytest
 
 from app.core.errors import ProviderError, ProviderNotConfiguredError
-from app.core.messages import NOT_FOUND_ANSWER
+from app.core.messages import NOT_FOUND_ANSWER, READ_ONLY_ANSWER, is_read_only_answer
 from app.rag.generator import SYSTEM_PROMPT_RAG, RAGAnswerGenerator
 
 
@@ -151,3 +151,27 @@ async def test_answer_without_context_is_the_standard_refusal() -> None:
 
 def test_system_prompt_uses_the_shared_refusal_sentence() -> None:
     assert NOT_FOUND_ANSWER in SYSTEM_PROMPT_RAG
+
+
+def test_system_prompt_forbids_claiming_edits_and_gives_the_standard_reply() -> None:
+    """Free-plan Q&A has no write tools, so it must never say an edit was performed."""
+    assert READ_ONLY_ANSWER in SYSTEM_PROMPT_RAG
+    assert "không có công cụ" in SYSTEM_PROMPT_RAG
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reply",
+    [READ_ONLY_ANSWER, f'"{READ_ONLY_ANSWER}"', READ_ONLY_ANSWER.rstrip(".").upper()],
+)
+async def test_read_only_reply_is_grounded_without_citations(reply: str) -> None:
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM(reply))
+    result = await generator.answer_query("Đổi tên SPEAKER_00 thành Nam", SEGMENTS)
+
+    assert result["citations"] == []
+    assert result["grounded"] is True
+
+
+def test_claimed_edit_is_not_the_read_only_reply() -> None:
+    assert is_read_only_answer("Tên SPEAKER_00 đã được đổi thành Anh Nam [S01].") is False
+    assert is_read_only_answer(f"{READ_ONLY_ANSWER} Đã đổi tên giúp bạn.") is False

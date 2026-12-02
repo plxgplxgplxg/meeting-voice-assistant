@@ -7,7 +7,12 @@ from pydantic import ValidationError
 
 from app.core.config import ai_settings
 from app.core.errors import ProviderError
-from app.core.messages import NOT_FOUND_ANSWER, is_not_found_answer
+from app.core.messages import (
+    NOT_FOUND_ANSWER,
+    READ_ONLY_ANSWER,
+    is_not_found_answer,
+    is_read_only_answer,
+)
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import LLMClientProtocol
 from app.rag.summary_schema import MeetingSummaryPayload
@@ -43,6 +48,7 @@ QUY TẮC BẮT BUỘC:
 2. Mỗi luận điểm hoặc thông tin quan trọng BẮT BUỘC phải kèm thẻ trích dẫn dạng [S01], [S02] tương ứng với đoạn trích chứng minh ngay sau câu nói.
 3. Tuyệt đối không tự suy diễn, không bịa đặt mốc thời gian hay nội dung không có trong đoạn trích.
 4. Nếu trong đoạn trích không có thông tin để trả lời câu hỏi, hãy trả lời chính xác: "{NOT_FOUND_ANSWER}"
+5. Bạn chỉ có quyền đọc. Bạn không có công cụ để sửa transcript, đổi tên người nói, xóa đoạn, tạo hay xuất tài liệu. Khi người dùng yêu cầu bất kỳ thao tác nào như vậy, TUYỆT ĐỐI không nói hoặc ngụ ý rằng đã thực hiện; hãy trả lời chính xác: "{READ_ONLY_ANSWER}"
 """
 
 
@@ -301,7 +307,9 @@ class RAGAnswerGenerator:
                 seen_indices.add(idx)
                 citations.append(self._build_citation(context_segments[idx], idx))
 
-        grounded = bool(citations) or is_not_found_answer(raw_answer)
+        grounded = (
+            bool(citations) or is_not_found_answer(raw_answer) or is_read_only_answer(raw_answer)
+        )
         return {"answer": raw_answer, "citations": citations, "grounded": grounded}
 
     @staticmethod
