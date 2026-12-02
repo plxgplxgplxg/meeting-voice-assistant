@@ -49,10 +49,35 @@ async def test_empty_reasoning_effort_is_not_sent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_openai_requests_never_carry_the_reasoning_effort() -> None:
-    payload = await captured_payload({"provider": "openai", "reasoning_effort": "low"})
+async def test_classic_openai_models_never_carry_the_reasoning_effort() -> None:
+    payload = await captured_payload({"provider": "openai", "model": "gpt-4o-mini", "reasoning_effort": "low"})
 
     assert "reasoning_effort" not in payload
+    assert payload["temperature"] == 0.2
+
+
+@pytest.mark.asyncio
+async def test_gpt_6_defaults_to_effort_none_and_keeps_the_temperature() -> None:
+    payload = await captured_payload({"provider": "openai", "model": "gpt-6-luna", "reasoning_effort": ""})
+
+    assert payload["reasoning_effort"] == "none"
+    assert payload["temperature"] == 0.2
+
+
+@pytest.mark.asyncio
+async def test_gpt_6_keeps_a_configured_effort_but_drops_the_temperature_it_would_reject() -> None:
+    payload = await captured_payload({"provider": "openai", "model": "gpt-6-luna", "reasoning_effort": "low"})
+
+    assert payload["reasoning_effort"] == "low"
+    assert "temperature" not in payload
+
+
+@pytest.mark.asyncio
+async def test_gpt_5_nano_uses_minimal_because_it_rejects_none() -> None:
+    payload = await captured_payload({"provider": "openai", "model": "gpt-5-nano", "reasoning_effort": "none"})
+
+    assert payload["reasoning_effort"] == "minimal"
+    assert "temperature" not in payload
 
 
 def test_timeout_comes_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:

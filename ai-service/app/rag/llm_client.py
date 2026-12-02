@@ -6,6 +6,7 @@ import structlog
 
 from app.core.config import ai_settings
 from app.core.errors import ProviderError, ProviderNotConfiguredError
+from app.core.reasoning import accepts_temperature, openai_reasoning_effort
 from app.rag.protocols import LLMClientProtocol
 
 logger = structlog.get_logger(__name__)
@@ -34,8 +35,9 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
             timeout: HTTP request timeout in seconds. Defaults to ``LLM_TIMEOUT_SECONDS``.
             client: Optional injected httpx.AsyncClient instance for connection reuse/mocking.
             model: Chat model name. Defaults to ``ai_settings.effective_llm_model``.
-            reasoning_effort: Thinking level sent to Gemini only; empty disables it.
-                Defaults to ``LLM_REASONING_EFFORT``.
+            reasoning_effort: Thinking level for Gemini and for OpenAI reasoning models.
+                Empty disables it for Gemini and means the lowest supported effort for
+                OpenAI. Defaults to ``LLM_REASONING_EFFORT``.
         """
         self.provider = (provider or ai_settings.llm_provider).lower()
         self.api_key = api_key or (
@@ -64,6 +66,19 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
         """API endpoint URL according to selected provider."""
         base = ai_settings.llm_base_url or "https://api.openai.com/v1/"
         return f"{base.rstrip('/')}/chat/completions"
+
+    def _request_reasoning_effort(self) -> str | None:
+        """Pick the ``reasoning_effort`` for this client's provider and model.
+
+        Returns:
+            The configured effort for Gemini (None when empty), the effort suited to the
+            model for OpenAI reasoning models, and None for any other model.
+        """
+        if self.provider == "gemini":
+            return self.reasoning_effort or None
+        if self.provider == "openai":
+            return openai_reasoning_effort(self.model_name, self.reasoning_effort)
+        return None
 
     async def generate_chat_completion(
         self,
@@ -95,15 +110,14 @@ class OpenAICompatibleLLMClient(LLMClientProtocol):
             "Content-Type": "application/json",
         }
 
-        payload: dict[str, Any] = {
-            "model": self.model_name,
-            "messages": messages,
-            "temperature": temperature,
-        }
+        effort = self._request_reasoning_effort()
+        payload: dict[str, Any] = {"model": self.model_name, "messages": messages}
+        if self.provider == "gemini" or accepts_temperature(effort):
+            payload["temperature"] = temperature
         if response_format is not None:
             payload["response_format"] = response_format
-        if self.provider == "gemini" and self.reasoning_effort:
-            payload["reasoning_effort"] = self.reasoning_effort
+        if effort:
+            payload["reasoning_effort"] = effort
 
         started = time.perf_counter()
         try:

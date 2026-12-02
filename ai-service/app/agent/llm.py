@@ -8,6 +8,7 @@ from pydantic import SecretStr
 from app.agent.fake import FakeAgentChatModel
 from app.core.config import ai_settings
 from app.core.errors import ProviderNotConfiguredError
+from app.core.reasoning import accepts_temperature, openai_reasoning_effort
 
 AGENT_TEMPERATURE = 0.1
 GEMINI_REASONING_LEVELS = frozenset({"minimal", "low", "medium", "high"})
@@ -64,18 +65,27 @@ def _build_gemini_model(model: str) -> BaseChatModel:
 def _build_openai_model(model: str) -> BaseChatModel:
     """Create the OpenAI chat model.
 
+    Reasoning models (gpt-5, gpt-6, o-series) get the lowest supported
+    ``reasoning_effort``: Chat Completions only allows function tools on gpt-6 models
+    with effort ``none``. ``temperature`` is sent only where the model accepts it.
+
     Args:
         model: OpenAI model name.
 
     Returns:
         A streaming ``ChatOpenAI`` bound to the configured API key.
     """
-    return ChatOpenAI(
-        model=model,
-        api_key=SecretStr(ai_settings.llm_api_key),
-        base_url=ai_settings.llm_base_url,
-        temperature=AGENT_TEMPERATURE,
-        streaming=True,
-        timeout=ai_settings.llm_timeout_seconds,
-        max_retries=1,
-    )
+    effort = openai_reasoning_effort(model, ai_settings.llm_reasoning_effort, needs_tools=True)
+    options: dict[str, Any] = {
+        "model": model,
+        "api_key": SecretStr(ai_settings.llm_api_key),
+        "base_url": ai_settings.llm_base_url,
+        "streaming": True,
+        "timeout": ai_settings.llm_timeout_seconds,
+        "max_retries": 1,
+    }
+    if effort:
+        options["reasoning_effort"] = effort
+    if accepts_temperature(effort):
+        options["temperature"] = AGENT_TEMPERATURE
+    return ChatOpenAI(**options)

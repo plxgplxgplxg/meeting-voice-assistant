@@ -203,6 +203,41 @@ def test_gemini_reasoning_effort_comes_from_settings(monkeypatch: pytest.MonkeyP
     assert build_chat_model().reasoning_effort is None
 
 
+def test_gpt_6_agent_uses_effort_none_so_function_tools_are_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "llm_provider", "openai")
+    monkeypatch.setattr(ai_settings, "openai_api_key", "key")
+    monkeypatch.setattr(ai_settings, "agent_llm_model", "gpt-6-luna")
+    monkeypatch.setattr(ai_settings, "llm_reasoning_effort", "high")
+
+    model = build_chat_model()
+
+    assert model.model_name == "gpt-6-luna"
+    assert model.reasoning_effort == "none"
+    assert model.temperature == 0.1
+
+
+def test_gpt_5_nano_agent_uses_minimal_effort_and_no_temperature(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "llm_provider", "openai")
+    monkeypatch.setattr(ai_settings, "openai_api_key", "key")
+    monkeypatch.setattr(ai_settings, "agent_llm_model", "gpt-5-nano")
+
+    model = build_chat_model()
+
+    assert model.reasoning_effort == "minimal"
+    assert model.temperature is None
+
+
+def test_classic_openai_agent_model_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "llm_provider", "openai")
+    monkeypatch.setattr(ai_settings, "openai_api_key", "key")
+    monkeypatch.setattr(ai_settings, "agent_llm_model", "gpt-4o-mini")
+
+    model = build_chat_model()
+
+    assert model.reasoning_effort is None
+    assert model.temperature == 0.1
+
+
 def test_thought_signatures_survive_the_checkpoint_serializer() -> None:
     """Gemini 3 rejects the next tool round when these signatures are lost between turns."""
     key = "__gemini_function_call_thought_signatures__"
