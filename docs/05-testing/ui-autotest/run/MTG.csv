@@ -1,0 +1,13 @@
+id,title,steps,expect,env,note
+MTG-01,Tiêu đề trang meeting đầy đủ,open M_VIEW,"wait ""$M.M_VIEW.title""; see ""Đã Xong""; see ""Mã: $M.M_VIEW.id8""; see ~""\d{1,2}/\d{1,2}/\d{4}""; see ""$M.M_VIEW.segments lượt phát biểu""; see ""Quay lại danh sách""; see ""Xuất Biên Bản""; see ""Chia Sẻ""",any,
+MTG-02,Nút quay lại về dashboard,"open M_VIEW; click ""Quay lại danh sách""","url /; see ""Tất Cả Cuộc Họp""",any,
+MTG-03,Nút Chia Sẻ chỉ hiện với creator (bảng quyết định),open M_PROJ,"see ""Chia Sẻ""; see ""Xuất Biên Bản""; after as PEDIT; go /meetings/$M.M_PROJ.id: no ""Chia Sẻ""; see ""Xuất Biên Bản""; after as VIEW; go /meetings/$M.M_PROJ.id: no ""Chia Sẻ""; see ""Xuất Biên Bản""",any,
+MTG-04,Trang tự cập nhật trạng thái tới Đã Xong không cần tải lại,"as PRO; go /; click ""Tải Lên""; fill ""Tiêu Đề Cuộc Họp""=UAT tiến trình $RUN; up ""Tệp Âm Thanh""=$F.A_VI; click ""Xử Lý""; wait url ~""^/meetings/""; js window.__uat=1","see ~""Đang (Chờ Xử Lý|Phiên Âm|Tóm Tắt|Lập Chỉ Mục)""; wait ""Đã Xong"" 240; js window.__uat===1; see ""Tóm Tắt""; no ""Xử Lý Thất Bại""; judge ""the badge passed through at least one Đang ... state""",real,
+MTG-05,"Meeting lỗi hiện Xử Lý Thất Bại, lý do và Thử Lại",open M_FAIL,"wait ""Xử Lý Thất Bại""; see ~""(?i)no audio stream|không có""; see ""Thất Bại""; see ""Thử Lại""; no ""Trợ Lý Cuộc Họp""",any,
+MTG-06,Thử Lại đưa meeting về trạng thái xử lý,"open M_FAIL; wait ""Thử Lại""; click ""Thử Lại""","judge ""after the click the banner shows a processing state or returns to Xử Lý Thất Bại with a reason, and no page error appears""",any,
+MTG-07,Meeting không tồn tại hiện Không Tìm Thấy Cuộc Họp,as PRO; go /meetings/00000000-0000-4000-8000-000000000000,"wait ""Không Tìm Thấy Cuộc Họp""; see ""Trang Chủ""; no ""Thử Lại""; after click ""Trang Chủ"": url /",any,
+MTG-08,Meeting của người khác không lộ tiêu đề,as OTHER; go /meetings/$M.M_VIEW.id,"wait ""Không Tìm Thấy Cuộc Họp""; no ""$M.M_VIEW.title""",any,
+MTG-09,Lỗi mạng hiện Không Tải Được Cuộc Họp với Thử Lại,as PRO; block /api/v1/meetings/$M.M_VIEW.id; go /meetings/$M.M_VIEW.id,"wait ""Không Tải Được Cuộc Họp""; see ""Thử Lại""; see ""Trang Chủ""; after unblock; click ""Thử Lại"": see ""$M.M_VIEW.title""",any,
+MTG-10,Meeting nháp hiện huy hiệu Nháp và trạng thái rỗng,open M_DRAFT,"wait ""Nháp""; no ""Xử Lý Thất Bại""; see ""Không có đoạn phù hợp""; see ""Chưa có tóm tắt""; see ""Chưa có dữ liệu""; see ""Không có việc cần làm""",any,
+MTG-11,Dữ liệu mẫu được gắn nhãn Dữ Liệu Mẫu,open M_VIEW,"see ""Dữ Liệu Mẫu""; after go /: see ""Dữ Liệu Mẫu""",mock,
+MTG-12,Xử lý bằng provider thật không gắn Dữ Liệu Mẫu,open M_VIEW,"no ""Dữ Liệu Mẫu""; judge ""transcript text reads like the recorded Vietnamese meeting about the report feature, not a canned demo""",real,

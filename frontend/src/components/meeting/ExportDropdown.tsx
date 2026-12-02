@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Download,
   FileText,
@@ -8,8 +8,10 @@ import {
   File,
   ChevronDown,
   Loader2,
-  Check,
+  Lock,
 } from "lucide-react";
+import { useAllowedExportFormats } from "@/hooks/useSubscription";
+import { useDismiss } from "@/hooks/useDismiss";
 import { getErrorMessage } from "@/lib/api";
 import { downloadMeetingExport } from "@/lib/api/meetings";
 import type { ExportFormat } from "@/types/api";
@@ -34,6 +36,10 @@ export function ExportDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [downloadingType, setDownloadingType] = useState<ExportFormat | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const allowedFormats = useAllowedExportFormats();
+
+  useDismiss(containerRef, isOpen, () => setIsOpen(false));
 
   const handleDownload = async (type: ExportFormat) => {
     setDownloadingType(type);
@@ -54,9 +60,11 @@ export function ExportDropdown({
   };
 
   return (
-    <div className="relative">
+    <div className="relative" ref={containerRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
         className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm"
       >
         <Download className="w-3.5 h-3.5" />
@@ -76,13 +84,15 @@ export function ExportDropdown({
             {EXPORT_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const isDownloading = downloadingType === opt.type;
+              const isLocked = allowedFormats !== null && !allowedFormats.has(opt.type);
 
               return (
                 <button
                   key={opt.type}
                   onClick={() => handleDownload(opt.type)}
-                  disabled={isDownloading}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 transition flex items-center gap-2.5 group disabled:opacity-50"
+                  disabled={isDownloading || isLocked}
+                  title={isLocked ? "Định dạng này cần gói trả phí" : undefined}
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-slate-50 transition flex items-center gap-2.5 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                 >
                   <div className="p-1 rounded-lg bg-slate-100 group-hover:bg-emerald-50 group-hover:text-emerald-700 text-slate-600 transition shrink-0">
                     {isDownloading ? (
@@ -91,9 +101,15 @@ export function ExportDropdown({
                       <Icon className="w-3.5 h-3.5" />
                     )}
                   </div>
-                  <span className="block text-sm font-semibold text-slate-800 group-hover:text-emerald-900">
+                  <span className="block text-sm font-semibold text-slate-800 group-hover:text-emerald-900 flex-1">
                     {opt.label}
                   </span>
+                  {isLocked && (
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-slate-500 shrink-0">
+                      <Lock className="w-3 h-3" />
+                      <span>Gói trả phí</span>
+                    </span>
+                  )}
                 </button>
               );
             })}

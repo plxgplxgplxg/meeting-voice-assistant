@@ -18,6 +18,7 @@
 - `05-testing/test-cases-functional.md` — API/system and non-functional test cases (ISO/IEC/IEEE 29119-3).
 - `05-testing/test-cases-agent-rag.md` — agent, retrieval, RAG evaluation and prompt-injection test cases.
 - `05-testing/uat-ui-test-cases.md` — UAT scenarios on the web UI, Playwright plan, sign-off template.
+- `05-testing/ui-autotest/` — UI autotest suite for an LLM runner: 296 cases in token-lean CSV, runbook, fixture seed (`scripts/ui_autotest_seed.py`), coverage report.
 - `05-testing/evaluation-metrics.md`
 - `05-testing/dataset-specification.md`
 - `08-deployment/huong-dan-trien-khai-ec2-va-chay-end-to-end.md`

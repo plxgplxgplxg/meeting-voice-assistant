@@ -10,15 +10,17 @@ import { ActionItemsPanel } from "./ActionItemsPanel";
 interface SummaryPanelProps {
   meetingId: string;
   summaryStatus: SummaryStatus;
+  canEdit: boolean;
 }
 
 /**
  * Executive summary, key points and action items of a meeting.
  *
- * @param props - Meeting identifier and the state of its summary.
+ * @param props - Meeting identifier, the state of its summary and whether the viewer can
+ *   change action items.
  * @returns The scrollable summary card.
  */
-export function SummaryPanel({ meetingId, summaryStatus }: SummaryPanelProps) {
+export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanelProps) {
   const { data: summary, isLoading, isError, error } = useSummary(meetingId);
   const regenerate = useRegenerateSummary(meetingId);
 
@@ -94,7 +96,7 @@ export function SummaryPanel({ meetingId, summaryStatus }: SummaryPanelProps) {
       )}
 
       <div className="pt-4 border-t border-slate-200">
-        <ActionItemsPanel meetingId={meetingId} />
+        <ActionItemsPanel meetingId={meetingId} canEdit={canEdit} />
       </div>
     </div>
   );

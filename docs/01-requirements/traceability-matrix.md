@@ -288,3 +288,4 @@ Sau Đợt 1 (18/11/2026) còn một yêu cầu chức năng `Fail` (FR-AGENT-12
 | Đánh giá AI | `evaluation/runners/*` (sau khi có) | Ngưỡng NFR-AIQ |
 | Compose | `docker compose -f docker-compose.prod.yml config` và `ps` | Hợp lệ, healthy |
 | UAT | [uat-ui-test-cases.md](../05-testing/uat-ui-test-cases.md) | 100% case `M` Ready đạt |
+| Autotest UI (LLM chạy) | [ui-autotest](../05-testing/ui-autotest/README.md); truy vết `FR-UI-*`, `FR-*`, `NFR-*` tới ca ở [coverage.md](../05-testing/ui-autotest/coverage.md) | 100% ca ưu tiên H đạt, trừ ca gắn `KD:` |

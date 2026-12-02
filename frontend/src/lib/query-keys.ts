@@ -33,6 +33,7 @@ export const queryKeys = {
     [...meetingScope(meetingId, shareToken), "audio-url"] as const,
   projects: (userId: string | null) => ["projects", userId] as const,
   plans: ["plans"] as const,
+  subscriptions: ["subscription"] as const,
   subscription: (userId: string | null) => ["subscription", userId] as const,
   order: (orderCode: string) => ["order", orderCode] as const,
 };

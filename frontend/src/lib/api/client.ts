@@ -1,3 +1,5 @@
+import { localizeApiError } from "../error-messages";
+
 const backendOrigin = (process.env.NEXT_PUBLIC_BACKEND_API_URL || "").replace(
   /\/$/,
   ""
@@ -35,10 +37,11 @@ export function isApiError(value: unknown): value is ApiError {
  *
  * @param error - Value caught from a failed request or browser API.
  * @param fallback - Message used when the value carries no text.
- * @returns The backend message for ApiError, the message of other errors, or the fallback.
+ * @returns The Vietnamese message for a known ApiError code, else the backend message,
+ *   the message of other errors, or the fallback.
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
-  if (isApiError(error) && error.message) return error.message;
+  if (isApiError(error) && error.message) return localizeApiError(error.code, error.message);
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }

@@ -6,6 +6,7 @@ import { useAudioStreamUrl } from "@/hooks/useAudioStreamUrl";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { useTranscriptOperations } from "@/hooks/useTranscriptOperations";
 import { getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import type { Meeting } from "@/types/api";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { AssistantPane } from "./AssistantPane";
@@ -46,8 +47,10 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
     useTranscriptOperations(meeting.id);
   const audio = useAudioStreamUrl(meeting.id, meeting.status === "ready");
   const segments = transcript.data ?? EMPTY_SEGMENTS;
+  const { user } = useAuth();
   const canEdit = meeting.my_permission !== "view";
   const canManage = meeting.my_permission === "manage";
+  const canSeeHistory = user !== null || canEdit;
 
   const handleSeek = (seconds: number): void => {
     timelineRef.current?.seekTo(seconds, { play: true });
@@ -138,14 +141,16 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
                 <span>{label}</span>
               </button>
             ))}
-            <button
-              onClick={() => setHistoryOpen(true)}
-              aria-label="Lịch sử thay đổi"
-              title="Lịch sử thay đổi"
-              className="p-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-slate-900 transition"
-            >
-              <History className="w-4 h-4" />
-            </button>
+            {canSeeHistory && (
+              <button
+                onClick={() => setHistoryOpen(true)}
+                aria-label="Lịch sử thay đổi"
+                title="Lịch sử thay đổi"
+                className="p-1.5 rounded-lg text-slate-700 hover:bg-white hover:text-slate-900 transition"
+              >
+                <History className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <div className="flex-1 overflow-hidden">
@@ -153,6 +158,7 @@ export function MeetingWorkspace({ meeting }: MeetingWorkspaceProps) {
               <SummaryPanel
                 meetingId={meeting.id}
                 summaryStatus={meeting.summary_status}
+                canEdit={canEdit}
               />
             )}
             {activeTab === "chat" && (

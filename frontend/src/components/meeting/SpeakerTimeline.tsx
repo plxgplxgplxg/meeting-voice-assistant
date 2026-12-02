@@ -227,6 +227,20 @@ export const SpeakerTimeline = forwardRef<
         </div>
       </div>
 
+      {/* Speaker legend: a label inside the track would cover the first segments */}
+      <div className="flex flex-wrap gap-1.5 mb-2" aria-label="Người nói">
+        {speakerNames.map((spk, idx) => (
+          <span
+            key={spk}
+            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border ${
+              SPEAKER_PALETTE[idx % SPEAKER_PALETTE.length]
+            }`}
+          >
+            {spk}
+          </span>
+        ))}
+      </div>
+
       {/* Multi-Speaker Tracks Visualizer */}
       <div className="overflow-x-auto pb-1" ref={containerRef}>
         <div
@@ -261,10 +275,6 @@ export const SpeakerTimeline = forwardRef<
                   key={spk}
                   className="h-8 bg-slate-50 rounded-xl relative border border-slate-100 overflow-hidden"
                 >
-                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 z-10 pointer-events-none uppercase tracking-wide">
-                    {spk}
-                  </span>
-
                   {spkSegments.map((seg) => {
                     const leftPct = (seg.start_time / effectiveDuration) * 100;
                     const widthPct = Math.max(

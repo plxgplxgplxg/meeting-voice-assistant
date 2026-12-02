@@ -16,7 +16,7 @@ export const MEETING_POLL_INTERVAL_MS = 4000;
  * Polls every 4 seconds while the status is a processing state or the summary or
  * index is still being rebuilt, and stops on `ready` or `failed`. When the status or
  * the summary state changes, the transcript, summary, action items and audio URL are
- * refetched.
+ * refetched, and once the meeting is ready the quota usage is refreshed too.
  *
  * @param meetingId - Meeting identifier.
  * @returns The meeting query.
@@ -64,6 +64,9 @@ export function useMeeting(meetingId: string) {
       dependentKeys.forEach((queryKey) =>
         void queryClient.invalidateQueries({ queryKey })
       );
+      if (status === "ready") {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions });
+      }
     }
     lastSeen.current = { id: meetingId, status, summaryStatus };
   }, [meetingId, shareToken, status, summaryStatus, queryClient]);

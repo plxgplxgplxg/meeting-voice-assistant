@@ -1,0 +1,9 @@
+id,title,steps,expect,env,note
+ART-01,Meeting chưa có tài liệu hiện Chưa có tài liệu nào,"open M_VIEW; click ""Tài Liệu""","see ""Chưa có tài liệu nào""",any,
+ART-02,"Tài liệu tạo qua REST hiện trong danh sách với loại, dung lượng, thời gian","api@PRO POST /meetings/$M.M_VIEW.id/artifacts {""kind"":""custom_md"",""title"":""UAT tài liệu A"",""content_markdown"":""# Xin chào\n\nNội dung thử.""}; open M_VIEW; click ""Tài Liệu""","st 201; see ""UAT tài liệu A""; see ~""Tài liệu • \d+ KB • ""; see ""Tải xuống""",any,dep:ART-01
+ART-03,Tải xuống tài liệu đúng nội dung,"open M_VIEW; click ""Tài Liệu""; click ""Tải xuống""@1","file md has ""Xin chào""",any,dep:ART-02
+ART-04,"Creator xóa tài liệu có xác nhận, hủy thì giữ nguyên","open M_VIEW; click ""Tài Liệu""; dlg no; click ""Xóa""","see ""UAT tài liệu A""; after dlg ok; click ""Xóa"": gone ""UAT tài liệu A""; see ""Chưa có tài liệu nào""",any,dep:ART-03
+ART-05,Viewer dự án có Tải xuống nhưng không có Xóa,"api@PRO POST /meetings/$M.M_PROJ.id/artifacts {""kind"":""custom_md"",""title"":""UAT tài liệu dự án"",""content_markdown"":""Nội dung""}; open M_PROJ@VIEW; click ""Tài Liệu""","see ""UAT tài liệu dự án""; see ""Tải xuống""; no ""Xóa""",any,
+ART-06,Editor dự án không có nút Xóa,"open M_PROJ@PEDIT; click ""Tài Liệu""","see ""UAT tài liệu dự án""; no ""Xóa""",any,dep:ART-05
+ART-07,Lỗi tải danh sách tài liệu hiện thông báo,"as PRO; block /api/v1/meetings/$M.M_VIEW.id/artifacts; go /meetings/$M.M_VIEW.id; wait ""Xuất Biên Bản""; click ""Tài Liệu""","wait ""Không thể tải danh sách tài liệu.""",any,
+ART-08,Biên bản DOCX tạo qua REST tải về mở được,"api@PRO POST /meetings/$M.M_VIEW.id/artifacts {""kind"":""minutes_docx"",""title"":""UAT biên bản""}; open M_VIEW; click ""Tài Liệu""; click ""Tải xuống""@1","st 201; see ""Biên bản""; file docx has ""SPEAKER_00""",any,

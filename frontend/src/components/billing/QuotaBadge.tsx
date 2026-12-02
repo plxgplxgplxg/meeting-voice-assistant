@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Zap } from "lucide-react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/lib/auth-context";
+import { isUnlimitedMinutes } from "@/lib/plan-display";
 import type { Subscription } from "@/types/api";
 import { PricingModal } from "./PricingModal";
 
@@ -28,14 +29,14 @@ export function QuotaBadge() {
 
   if (!user || !quota) return null;
 
-  const isUnlimited = quota.total_duration_limit_minutes >= 10000;
+  const isUnlimited = isUnlimitedMinutes(quota.total_duration_limit_minutes);
   const isLow = !isUnlimited && quota.remaining_duration_minutes <= 10;
 
   return (
     <>
       <button
         onClick={() => setIsPricingOpen(true)}
-        className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition shadow-sm text-left group"
+        className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition shadow-sm text-left group whitespace-nowrap shrink-0"
         title="Bảng giá"
       >
         <div
@@ -51,7 +52,7 @@ export function QuotaBadge() {
         </div>
 
         <div>
-          <div className="text-xs font-bold text-slate-800">{quota.plan_name}</div>
+          <div className="hidden sm:block text-xs font-bold text-slate-800">{quota.plan_name}</div>
           <div className="text-xs font-medium text-slate-600">
             {isUnlimited ? (
               <span>Không giới hạn</span>

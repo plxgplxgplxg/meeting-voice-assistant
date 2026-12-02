@@ -1,4 +1,4 @@
-import type { ActionItem, Summary } from "@/types/api";
+import type { ActionItem, ActionItemStatus, Summary } from "@/types/api";
 import { fetchApi } from "./client";
 
 /**
@@ -28,4 +28,23 @@ export function listActionItems(meetingId: string): Promise<ActionItem[]> {
  */
 export async function regenerateSummary(meetingId: string): Promise<void> {
   await fetchApi(`/meetings/${meetingId}/summary:regenerate`, { method: "POST" });
+}
+
+/**
+ * Change the status of an action item.
+ *
+ * @param meetingId - Meeting identifier.
+ * @param actionItemId - Action item identifier.
+ * @param status - New status.
+ * @returns The updated action item.
+ */
+export function updateActionItemStatus(
+  meetingId: string,
+  actionItemId: string,
+  status: ActionItemStatus
+): Promise<ActionItem> {
+  return fetchApi<ActionItem>(`/meetings/${meetingId}/action-items/${actionItemId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
 }

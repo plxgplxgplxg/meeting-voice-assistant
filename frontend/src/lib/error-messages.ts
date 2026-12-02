@@ -1,0 +1,59 @@
+/**
+ * Vietnamese messages for the stable error codes returned by the backend envelope.
+ *
+ * The backend writes its messages in English for logs and API clients; the UI shows
+ * these instead so the interface stays in one language. Codes that carry field-level
+ * detail (for example ``VALIDATION_FAILED``) are intentionally absent so the backend
+ * text is shown.
+ */
+const MESSAGES_BY_CODE: Record<string, string> = {
+  AUTHENTICATION_REQUIRED: "Vui lòng đăng nhập để tiếp tục.",
+  INVALID_TOKEN: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  REFRESH_TOKEN_REUSED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+  INVALID_CREDENTIALS: "Email hoặc mật khẩu không đúng.",
+  ACCOUNT_DISABLED: "Tài khoản đã bị vô hiệu hóa.",
+  EMAIL_ALREADY_REGISTERED: "Email này đã được đăng ký.",
+  INVALID_CURRENT_PASSWORD: "Mật khẩu hiện tại không đúng.",
+  PERMISSION_DENIED: "Bạn không có quyền thực hiện thao tác này.",
+  MEETING_FORBIDDEN: "Bạn không có quyền thực hiện thao tác này với cuộc họp.",
+  MEETING_NOT_FOUND: "Không tìm thấy cuộc họp.",
+  SHARE_LINK_NOT_FOUND: "Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.",
+  QUOTA_EXCEEDED:
+    "Bạn đã dùng hết thời lượng ghi âm của tháng này. Hãy nâng cấp gói để tiếp tục.",
+  RAG_QUESTION_LIMIT:
+    "Bạn đã dùng hết số câu hỏi cho trợ lý của tháng này. Hãy nâng cấp gói để hỏi thêm.",
+  PLAN_FEATURE_REQUIRED:
+    "Tính năng này không có trong gói hiện tại. Hãy nâng cấp gói để sử dụng.",
+  INVALID_PLAN: "Gói dịch vụ không hợp lệ.",
+  ORDER_NOT_FOUND: "Không tìm thấy đơn thanh toán.",
+  UNSUPPORTED_AUDIO_TYPE: "Định dạng âm thanh không được hỗ trợ.",
+  INVALID_AUDIO_CONTENT: "Tệp tải lên không phải âm thanh hợp lệ.",
+  UPLOAD_TOO_LARGE: "Tệp vượt quá dung lượng tối đa cho phép.",
+  AUDIO_NOT_FOUND: "Không tìm thấy tệp âm thanh của cuộc họp.",
+  UNSUPPORTED_EXPORT_FORMAT: "Định dạng xuất không được hỗ trợ.",
+  INVALID_MEETING_STATE: "Cuộc họp đang ở trạng thái không cho phép thao tác này.",
+  INDEX_NOT_READY: "Cuộc họp chưa được lập chỉ mục. Vui lòng thử lại sau ít phút.",
+  SEGMENT_NOT_FOUND: "Không tìm thấy đoạn phiên âm.",
+  SPEAKER_NOT_FOUND: "Không tìm thấy người nói này.",
+  ACTION_ITEM_NOT_FOUND: "Không tìm thấy việc cần làm.",
+  ARTIFACT_NOT_FOUND: "Không tìm thấy tài liệu.",
+  TRANSCRIPT_REVISION_CONFLICT:
+    "Bản ghi vừa được thay đổi ở nơi khác. Hãy tải lại rồi thử lại.",
+  PROPOSAL_STALE:
+    "Bản ghi đã thay đổi sau khi trợ lý đề xuất. Hãy yêu cầu trợ lý làm lại.",
+  ALREADY_DECIDED: "Đề xuất này đã được xử lý.",
+  ALREADY_REVERTED: "Thay đổi này đã được hoàn tác.",
+  AI_UNAVAILABLE: "Dịch vụ AI tạm thời không khả dụng. Vui lòng thử lại sau.",
+};
+
+/**
+ * Pick the message to show for a failed request.
+ *
+ * @param code - Stable error code from the backend envelope, if any.
+ * @param backendMessage - Message the backend sent with the error.
+ * @returns The Vietnamese message for a known code, otherwise the backend message.
+ */
+export function localizeApiError(code: string | undefined, backendMessage: string): string {
+  if (code === undefined) return backendMessage;
+  return MESSAGES_BY_CODE[code] ?? backendMessage;
+}

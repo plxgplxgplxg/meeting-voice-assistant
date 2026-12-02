@@ -127,9 +127,15 @@ export default function LiveMeetingPage() {
         </div>
 
         {isRecording && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold animate-pulse">
-            <Radio className="w-3.5 h-3.5 text-rose-600" />
-            <span>Đang Ghi Âm</span>
+          <div
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold ${
+              isPaused
+                ? "bg-amber-50 border-amber-200 text-amber-800"
+                : "bg-rose-50 border-rose-200 text-rose-700 animate-pulse"
+            }`}
+          >
+            <Radio className={`w-3.5 h-3.5 ${isPaused ? "text-amber-600" : "text-rose-600"}`} />
+            <span>{isPaused ? "Đang Tạm Dừng" : "Đang Ghi Âm"}</span>
           </div>
         )}
       </div>

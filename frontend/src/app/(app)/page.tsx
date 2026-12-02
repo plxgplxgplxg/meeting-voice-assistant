@@ -90,6 +90,7 @@ export default function MeetingsDashboard() {
     return true;
   });
 
+  const isFiltering = searchQuery.trim() !== "" || statusFilter !== "all";
   const activeProcessingMeeting = meetings.find((m) => isProcessingStatus(m.status));
 
   return (
@@ -208,6 +209,22 @@ export default function MeetingsDashboard() {
             className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition shrink-0"
           >
             Thử Lại
+          </button>
+        </div>
+      ) : filteredMeetings.length === 0 && meetings.length > 0 && isFiltering ? (
+        <div className="py-16 text-center border border-dashed border-slate-200 rounded-2xl bg-white p-8">
+          <Search className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-slate-800 mb-4">
+            Không tìm thấy cuộc họp phù hợp
+          </h3>
+          <button
+            onClick={() => {
+              setSearchQuery("");
+              setStatusFilter("all");
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition"
+          >
+            Xóa bộ lọc
           </button>
         </div>
       ) : filteredMeetings.length === 0 ? (

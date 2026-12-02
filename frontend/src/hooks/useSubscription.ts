@@ -9,6 +9,7 @@ import {
   listPlans,
 } from "@/lib/api/billing";
 import { useAuth } from "@/lib/auth-context";
+import { allowedExportFormats } from "@/lib/plan-display";
 import { queryKeys } from "@/lib/query-keys";
 
 const ORDER_POLL_INTERVAL_MS = 2500;
@@ -83,4 +84,20 @@ export function useOrderStatus(orderCode: string | null) {
   }, [isCompleted, orderCode, userId, queryClient]);
 
   return query;
+}
+
+/**
+ * Export formats the current viewer's plan allows.
+ *
+ * Share-link guests are served by the Free plan, so they get its formats.
+ *
+ * @returns The allowed formats, or null while the plan is unknown.
+ */
+export function useAllowedExportFormats(): ReadonlySet<string> | null {
+  const { user } = useAuth();
+  const subscription = useSubscription();
+  const plans = usePlans(true);
+  const planSlug = user ? subscription.data?.plan_slug : "free";
+
+  return allowedExportFormats(plans.data, planSlug);
 }
