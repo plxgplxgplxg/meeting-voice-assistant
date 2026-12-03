@@ -4,18 +4,23 @@ from dataclasses import dataclass
 from typing import Any
 
 import structlog
-from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, RemoveMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.backend_client import BackendToolClient
+from app.agent.proofread import Proofreader
+from app.agent.redaction_scan import RedactionScanner
 from app.agent.state import TurnContext
 from app.core.errors import ServiceError
 
 logger = structlog.get_logger(__name__)
 
 CITATION_PATTERN = re.compile(r"\[(S\d+)\]")
+STEP_SEPARATOR = "\n\n"
 SUMMARY_LIMIT = 200
+SOURCES_PER_TURN = 50
+MAX_ANSWER_CHARS = 12000
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +32,7 @@ class AgentTurnRequest:
     meeting_id: str
     message: str
     base_revision: int
+    ui_context: dict[str, Any] | None = None
 
 
 def chunk_text(chunk: AIMessageChunk) -> str:
@@ -47,15 +53,22 @@ class AgentTurnRunner:
     backend client and never enters model-visible state.
     """
 
-    def __init__(self, graph: CompiledStateGraph, recursion_limit: int) -> None:
+    def __init__(
+        self, graph: CompiledStateGraph, recursion_limit: int, proofreader: Proofreader | None = None,
+        redaction_scanner: RedactionScanner | None = None,
+    ) -> None:
         """Initialize the runner.
 
         Args:
             graph: Compiled assistant graph.
             recursion_limit: Maximum graph steps per turn.
+            proofreader: Spelling corrector used by the ``propose_proofread`` tool.
+            redaction_scanner: Scanner for redactions across the transcript.
         """
         self.graph = graph
         self.recursion_limit = recursion_limit
+        self.proofreader = proofreader
+        self.redaction_scanner = redaction_scanner
 
     async def run(
         self, request: AgentTurnRequest, backend: BackendToolClient
@@ -69,19 +82,47 @@ class AgentTurnRunner:
         Yields:
             Events ``{"type": ..., "data": {...}}``. Failures arrive as an ``error`` event.
         """
-        context = TurnContext(backend, request.meeting_id, request.conversation_id, request.base_revision)
-        config = {
-            "configurable": {"thread_id": request.thread_id, "turn": context},
+        config: dict[str, Any] = {
+            "configurable": {"thread_id": request.thread_id},
             "recursion_limit": self.recursion_limit,
         }
+        try:
+            snapshot = await self.graph.aget_state(config)
+            previous = snapshot.values or {}
+            turn_no = int(previous.get("turn_no", 0)) + 1
+        except Exception:
+            logger.exception("agent_state_unavailable", conversation_id=request.conversation_id)
+            yield {"type": "error", "data": {"code": "AGENT_ERROR", "message": "StateUnavailable"}}
+            return
+        previous_revision = previous.get("revision")
+        reset_history = previous_revision is not None and previous_revision != request.base_revision
+        context = TurnContext(
+            backend,
+            request.meeting_id,
+            request.conversation_id,
+            request.base_revision,
+            ui_context=request.ui_context,
+            label_base=(turn_no - 1) * SOURCES_PER_TURN,
+            proofreader=self.proofreader,
+            redaction_scanner=self.redaction_scanner,
+            user_message=request.message,
+            turn_no=turn_no,
+            has_prior_context=bool(previous.get("messages")) and not reset_history,
+        )
+        config["configurable"]["turn"] = context
+        removals = [RemoveMessage(id=message.id) for message in previous.get("messages", []) if message.id] if reset_history else []
         graph_input = {
-            "messages": [HumanMessage(request.message)],
+            "messages": [*removals, HumanMessage(request.message)],
             "meeting_id": request.meeting_id,
             "conversation_id": request.conversation_id,
             "revision": request.base_revision,
+            "turn_no": turn_no,
+            "ui_context": request.ui_context,
         }
 
         answer: list[str] = []
+        streamed_since_update = False
+        gap_pending = False
         announced: set[str] = set()
         emitted_proposals = 0
         try:
@@ -93,13 +134,31 @@ class AgentTurnRunner:
                     if isinstance(chunk, AIMessageChunk) and metadata.get("langgraph_node") == "agent":
                         text = chunk_text(chunk)
                         if text:
+                            if gap_pending and answer:
+                                text = STEP_SEPARATOR + text
+                            gap_pending = False
+                            if sum(map(len, answer)) + len(text) > MAX_ANSWER_CHARS:
+                                yield {"type": "error", "data": {"code": "AGENT_OUTPUT_LIMIT", "message": "Assistant output exceeded the limit."}}
+                                return
                             answer.append(text)
+                            streamed_since_update = True
                             yield {"type": "token", "data": {"text": text}}
                     continue
 
                 for node, update in data.items():
                     for message in (update or {}).get("messages", []):
                         if node == "agent" and isinstance(message, AIMessage):
+                            if not streamed_since_update and isinstance(message.content, str) and message.content:
+                                if gap_pending and answer:
+                                    message = message.model_copy(update={"content": STEP_SEPARATOR + message.content})
+                                gap_pending = False
+                                if sum(map(len, answer)) + len(message.content) > MAX_ANSWER_CHARS:
+                                    yield {"type": "error", "data": {"code": "AGENT_OUTPUT_LIMIT", "message": "Assistant output exceeded the limit."}}
+                                    return
+                                answer.append(message.content)
+                                yield {"type": "token", "data": {"text": message.content}}
+                            gap_pending = bool(answer)
+                            streamed_since_update = False
                             for call in message.tool_calls:
                                 if call["id"] not in announced:
                                     announced.add(call["id"])

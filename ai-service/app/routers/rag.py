@@ -15,6 +15,7 @@ router = APIRouter(tags=["RAG QA"], dependencies=[Depends(require_service_token)
 class CitationItem(BaseModel):
     """Citation metadata linking an assertion directly to an audio segment."""
 
+    label: str | None = Field(default=None, description="Citation label in the answer")
     segment_id: str = Field(description="Unique UUID or ID of the segment")
     speaker_label: str = Field(description="Label or name of the speaker")
     start_time: float = Field(description="Start time in seconds")
@@ -71,6 +72,7 @@ async def answer_question(
         answer=result.get("answer", ""),
         citations=[
             CitationItem(
+                label=c.get("label"),
                 segment_id=str(c.get("segment_id", "")),
                 speaker_label=str(c.get("speaker_label", "Người nói")),
                 start_time=float(c.get("start_time", 0.0)),

@@ -1,6 +1,7 @@
 import asyncio
 import uuid
 from collections.abc import Callable, Coroutine
+from datetime import timedelta
 from typing import Any, TypeVar
 
 import httpx
@@ -8,15 +9,20 @@ import structlog
 from celery.signals import worker_process_init, worker_process_shutdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clients.ai_service_client import HttpAIServiceClient
+from app.clients.ai_service_client import HttpAIServiceClient, HttpDraftTranscriptionClient
 from app.core.config import settings
 from app.core.database import async_session_factory, engine
+from app.domain.enums import JobKind
 from app.models.processing_job import ProcessingJobModel
 from app.services.audio_normalizer import FfmpegAudioNormalizer
 from app.services.audio_probe import FfprobeAudioProbe
 from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import build_event_bus
+from app.services.live.session_service import LiveSessionService
+from app.services.meeting_events import notify_meeting
+from app.services.processing.draft import DraftTranscriber
 from app.services.processing.failure import fail_job_and_meeting
+from app.services.processing.jobs import JobService
 from app.services.processing.outbox import CeleryTaskSender, OutboxRelay, OutboxService
 from app.services.processing.pipeline import (
     MeetingProcessingPipeline,
@@ -156,8 +162,23 @@ async def run_processing_job(job_id: uuid.UUID, http_client: httpx.AsyncClient) 
     try:
         async with async_session_factory() as session:
             try:
+                job = await session.get(ProcessingJobModel, job_id)
+                if job is not None and job.kind == JobKind.DRAFT_TRANSCRIBE:
+                    await session.rollback()
+                    transcriber = DraftTranscriber(
+                        async_session_factory,
+                        HttpDraftTranscriptionClient(
+                            settings.ai_service_url, settings.ai_service_token, http_client
+                        ),
+                        max_seconds=settings.draft_max_seconds,
+                    )
+                    await transcriber.run(job_id)
+                    return StepOutcome()
+                meeting_id = job.meeting_id if job is not None else None
                 outcome = await build_pipeline(session, http_client).run_job(job_id)
                 await session.commit()
+                if meeting_id is not None:
+                    await notify_meeting(meeting_id)
                 return outcome
             except Exception:
                 await session.rollback()
@@ -219,3 +240,18 @@ async def relay_outbox() -> int:
         sent = await OutboxRelay(session, CeleryTaskSender()).dispatch_pending()
         await session.commit()
         return sent
+
+
+async def reap_live_sessions() -> int:
+    """Finish live recordings whose client has been gone longer than ``LIVE_ABANDON_MINUTES``.
+
+    Returns:
+        Number of sessions finished or discarded.
+    """
+    async with async_session_factory() as session:
+        service = LiveSessionService(
+            session, StorageService(), QuotaService(session), JobService(session)
+        )
+        handled = await service.reap(timedelta(minutes=settings.live_abandon_minutes))
+        await session.commit()
+        return handled

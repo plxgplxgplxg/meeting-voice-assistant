@@ -1,9 +1,11 @@
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 MAX_PROPOSAL_OPERATIONS = 200
+MAX_BATCH_OPERATIONS = 5000
+MAX_REDACTION_TARGETS = 50
 
 
 class UpdateText(BaseModel):
@@ -26,12 +28,28 @@ class ReplaceText(BaseModel):
     whole_word: bool = False
 
 
+SpeakerBasis = Literal["label_given", "ordinal_given", "role_with_evidence", "only_one_speaker", "unclear"]
+
+
 class RenameSpeaker(BaseModel):
-    """Rename a speaker label everywhere it appears."""
+    """Rename a speaker label everywhere it appears.
+
+    ``basis`` records how ``old_label`` was identified; it is checked by the tool and not sent on.
+    """
 
     op: Literal["rename_speaker"] = "rename_speaker"
     old_label: str = Field(min_length=1, max_length=100)
     new_label: str = Field(min_length=1, max_length=100)
+    basis: SpeakerBasis = Field(
+        description=(
+            "How you know who old_label is. label_given: the user wrote that exact label. "
+            "ordinal_given: the user gave an order number such as speaker 1 or 2. "
+            "role_with_evidence: the user named a role and you found who holds it in the transcript. "
+            "only_one_speaker: the transcript has a single speaker. "
+            "unclear: none of these, for example the user only said 'the speaker' while several speak; "
+            "the tool then refuses and you must ask the user which speaker."
+        )
+    )
 
 
 class ReassignSpeaker(BaseModel):
@@ -65,6 +83,42 @@ class MergeSegments(BaseModel):
     segment_ids: list[uuid.UUID] = Field(min_length=2)
 
 
+class RedactSpan(BaseModel):
+    """A character range of one segment to hide."""
+
+    segment_id: uuid.UUID
+    start_char: int = Field(ge=0)
+    end_char: int = Field(ge=1)
+
+
+class Redact(BaseModel):
+    """Hide text from the summary, search, exports, sharing and the assistant.
+
+    Use ``segment_ids`` to hide whole segments, ``spans`` for character ranges, or
+    ``match_text`` for every occurrence of a phrase. The original is kept and can be restored.
+    """
+
+    op: Literal["redact"] = "redact"
+    segment_ids: list[uuid.UUID] | None = None
+    spans: list[RedactSpan] | None = None
+    match_text: str | None = Field(default=None, min_length=1, max_length=500)
+    case_sensitive: bool = False
+    reason: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def _needs_a_target(self) -> "Redact":
+        if not (self.segment_ids or self.spans or self.match_text):
+            raise ValueError("redact needs segment_ids, spans or match_text")
+        return self
+
+
+class Unredact(BaseModel):
+    """Make hidden segments visible again."""
+
+    op: Literal["unredact"] = "unredact"
+    segment_ids: list[uuid.UUID] = Field(min_length=1)
+
+
 TranscriptOperation = Annotated[
     UpdateText
     | ReplaceText
@@ -72,7 +126,9 @@ TranscriptOperation = Annotated[
     | ReassignSpeaker
     | DeleteSegments
     | SplitSegment
-    | MergeSegments,
+    | MergeSegments
+    | Redact
+    | Unredact,
     Field(discriminator="op"),
 ]
 

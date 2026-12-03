@@ -1,4 +1,10 @@
-import type { AgentAction, ApproveActionInput, AssistantEvent } from "@/types/api";
+import type {
+  AgentAction,
+  ApproveActionInput,
+  AssistantEvent,
+  AssistantUiContext,
+  ProposalPage,
+} from "@/types/api";
 import { flushSseBuffer, parseSseBuffer } from "../assistant-events";
 import { fetchApi, fetchStream } from "./client";
 
@@ -8,18 +14,20 @@ import { fetchApi, fetchStream } from "./client";
  * @param meetingId - Meeting identifier.
  * @param message - The user's message.
  * @param onEvent - Called for every event as it arrives.
- * @param signal - Aborts the stream, e.g. when the pane unmounts.
+ * @param signal - Aborts the stream, e.g. when the pane unmounts or the user presses Stop.
+ * @param uiContext - What the user was looking at, so "this part" can be resolved.
  * @throws ApiError when the request is refused before streaming (quota, index not ready, ...).
  */
 export async function streamAssistantTurn(
   meetingId: string,
   message: string,
   onEvent: (event: AssistantEvent) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  uiContext?: AssistantUiContext
 ): Promise<void> {
   const response = await fetchStream(`/meetings/${meetingId}/assistant/turns`, {
     method: "POST",
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(uiContext ? { message, ui_context: uiContext } : { message }),
     headers: { Accept: "text/event-stream" },
     signal,
   });
@@ -88,4 +96,20 @@ export function rejectAgentAction(
     `/meetings/${meetingId}/agent-actions/${actionId}:reject`,
     { method: "POST" }
   );
+}
+
+/**
+ * One page of the before/after view of a transcript proposal (up to 50 segments per page).
+ *
+ * @param meetingId - Meeting identifier.
+ * @param actionId - Proposal identifier.
+ * @param page - Zero-based page number.
+ * @returns The page with its changes, computed against the current transcript.
+ */
+export function getProposalPage(
+  meetingId: string,
+  actionId: string,
+  page: number
+): Promise<ProposalPage> {
+  return fetchApi<ProposalPage>(`/meetings/${meetingId}/agent-actions/${actionId}/preview?page=${page}`);
 }

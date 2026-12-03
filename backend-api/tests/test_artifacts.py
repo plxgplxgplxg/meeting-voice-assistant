@@ -130,3 +130,58 @@ async def test_permissions_plan_gating_and_isolation(
     foreign = f"/api/v1/meetings/{other_meeting.id}/artifacts/{created['id']}/download"
     assert (await client.get(foreign, headers=owner.headers)).status_code == 404
     assert (await client.delete(f"{base}/{created['id']}", headers=owner.headers)).status_code == 204
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kind", "extension", "needle"),
+    [
+        ("minutes_txt", "txt", "Xin chào"),
+        ("vtt", "vtt", "WEBVTT"),
+        ("json_export", "json", "Speaker 1"),
+    ],
+)
+async def test_rendered_artifact_kinds_use_the_transcript_without_extra_input(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, upgrade_to_pro: UpgradeToPro, kind: str, extension: str, needle: str,
+) -> None:
+    owner = await register_user("owner@example.com")
+    await upgrade_to_pro(owner.id)
+    meeting, _ = await seed_meeting(db_session, make_meeting, owner.id)
+    base = f"/api/v1/meetings/{meeting.id}/artifacts"
+
+    created = await client.post(base, headers=owner.headers, json={"kind": kind, "title": "Bản xuất"})
+
+    assert created.status_code == 201, created.text
+    assert created.json()["kind"] == kind
+    download = await client.get(f"{base}/{created.json()['id']}/download", headers=owner.headers)
+    assert download.status_code == 200 and needle in download.text
+    assert f".{extension}" in download.headers["content-disposition"]
+
+@pytest.mark.asyncio
+async def test_artifact_created_before_redaction_cannot_be_downloaded(
+    client, register_user, make_meeting, db_session, upgrade_to_pro,
+) -> None:
+    owner = await register_user('redact-artifact@example.com')
+    await upgrade_to_pro(owner.id)
+    meeting, segments = await seed_meeting(db_session, make_meeting, owner.id)
+    base = f'/api/v1/meetings/{meeting.id}/artifacts'
+    created = await client.post(base, headers=owner.headers, json={'kind': 'srt', 'title': 'Trước khi ẩn'})
+    assert created.status_code == 201
+    redact = await client.post(
+        f'/api/v1/meetings/{meeting.id}/transcript/operations', headers=owner.headers,
+        json={'expected_revision': 0, 'operations': [{'op': 'redact', 'segment_ids': [str(segments[0].id)]}]},
+    )
+    assert redact.status_code == 200, redact.text
+    old = await client.get(f"{base}/{created.json()['id']}/download", headers=owner.headers)
+    assert old.status_code == 409 and old.json()['error']['code'] == 'ARTIFACT_REDACTION_STALE'
+    fresh = await client.post(base, headers=owner.headers, json={'kind': 'srt', 'title': 'Sau khi ẩn'})
+    download = await client.get(f"{base}/{fresh.json()['id']}/download", headers=owner.headers)
+    assert download.status_code == 200 and '[đã ẩn]' in download.text
+    deleted = await client.post(
+        f'/api/v1/meetings/{meeting.id}/transcript/operations', headers=owner.headers,
+        json={'expected_revision': 1, 'operations': [{'op': 'delete_segments', 'segment_ids': [str(segments[0].id)]}]},
+    )
+    assert deleted.status_code == 200, deleted.text
+    old_after_delete = await client.get(f"{base}/{created.json()['id']}/download", headers=owner.headers)
+    assert old_after_delete.status_code == 409

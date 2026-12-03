@@ -18,6 +18,7 @@ class AudioPlaybackResponse(BaseModel):
     """Schema providing streaming playback URL and audio metadata."""
     meeting_id: uuid.UUID
     audio_file_id: uuid.UUID
+    file_name: str
     stream_url: str
     mime_type: str
     duration_seconds: float

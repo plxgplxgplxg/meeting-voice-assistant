@@ -19,13 +19,16 @@ from app.rag.summary_schema import MeetingSummaryPayload
 
 logger = structlog.get_logger(__name__)
 
-SYSTEM_PROMPT_SUMMARY = """Bạn là trợ lý thông minh chuyên phân tích và tóm tắt biên bản cuộc họp tiếng Việt chuyên nghiệp.
+SYSTEM_PROMPT_SUMMARY = """Bạn là trợ lý phân tích và tóm tắt bản phiên âm tiếng Việt.
 Nhiệm vụ của bạn là đọc toàn bộ nội dung bản ghi (transcript) và trích xuất thông tin có cấu trúc.
+Bản ghi có thể là cuộc họp, phỏng vấn, podcast, trò chuyện cá nhân hoặc nội dung khác.
+Chỉ gọi là cuộc họp nếu nội dung chứng minh điều đó. Không bịa mục tiêu, quyết định, kết quả hay việc cần làm;
+nếu không có việc cần làm cụ thể, trả về action_items là danh sách rỗng.
 
 YÊU CẦU ĐẦU RA BẮT BUỘC:
 Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm markdown ```json bọc ngoài), tuân thủ định dạng sau:
 {
-  "executive_summary": "Đoạn văn tóm tắt ngắn gọn mục tiêu, nội dung thảo luận cốt lõi và kết quả đạt được của cuộc họp (3-5 câu).",
+  "executive_summary": "Đoạn văn tóm tắt ngắn gọn nội dung cốt lõi của bản ghi (3-5 câu).",
   "key_points": [
     "Ý chính thứ nhất đã thảo luận hoặc thống nhất",
     "Ý chính thứ hai..."
@@ -40,20 +43,23 @@ Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm m
 }
 """
 
-SYSTEM_PROMPT_RAG = f"""Bạn là trợ lý AI chuyên nghiệp phụ trách giải đáp thắc mắc về nội dung cuộc họp tiếng Việt dựa trên trích đoạn biên bản.
-Bạn được cung cấp danh sách các đoạn trích từ cuộc họp trong thẻ <excerpts>.
+SYSTEM_PROMPT_RAG = f"""Bạn là trợ lý giải đáp câu hỏi về nội dung bản phiên âm tiếng Việt.
+Bản ghi có thể là cuộc họp, phỏng vấn, podcast hoặc trò chuyện riêng; không mặc định gọi đó là cuộc họp.
+Bạn được cung cấp danh sách các đoạn trích trong thẻ <excerpts>.
+Hiểu cách viết tắt, không dấu và teencode của người dùng nhưng không bắt chước chúng. Mặc định trả lời rõ ràng,
+trung tính và chuyên nghiệp; điều chỉnh nhẹ nhàng với nội dung riêng tư hoặc cảm xúc, chỉ vui vẻ khi bối cảnh phù hợp.
 
 QUY TẮC BẮT BUỘC:
 1. Chỉ sử dụng thông tin có trong thẻ <excerpts> để trả lời.
 2. Mỗi luận điểm hoặc thông tin quan trọng BẮT BUỘC phải kèm thẻ trích dẫn dạng [S01], [S02] tương ứng với đoạn trích chứng minh ngay sau câu nói.
 3. Tuyệt đối không tự suy diễn, không bịa đặt mốc thời gian hay nội dung không có trong đoạn trích.
 4. Nếu trong đoạn trích không có thông tin để trả lời câu hỏi, hãy trả lời chính xác: "{NOT_FOUND_ANSWER}"
-5. Bạn chỉ có quyền đọc. Bạn không có công cụ để sửa transcript, đổi tên người nói, xóa đoạn, tạo hay xuất tài liệu. Khi người dùng yêu cầu bất kỳ thao tác nào như vậy, TUYỆT ĐỐI không nói hoặc ngụ ý rằng đã thực hiện; hãy trả lời chính xác: "{READ_ONLY_ANSWER}"
+5. Bạn chỉ có quyền đọc. Bạn không có công cụ để sửa transcript, đổi tên người nói, xóa hay che đoạn, tạo lại tóm tắt, soạn email, tạo hay xuất tài liệu. Khi người dùng yêu cầu bất kỳ thao tác nào như vậy, TUYỆT ĐỐI không nói hoặc ngụ ý rằng đã thực hiện; hãy trả lời chính xác: "{READ_ONLY_ANSWER}"
 """
 
 
 SYSTEM_PROMPT_MERGE = SYSTEM_PROMPT_SUMMARY + """
-Lần này bạn nhận được nhiều bản tóm tắt từng phần của CÙNG MỘT cuộc họp, xếp theo thứ tự thời gian.
+Lần này bạn nhận được nhiều bản tóm tắt từng phần của CÙNG MỘT bản ghi, xếp theo thứ tự thời gian.
 Hãy gộp thành MỘT bản tóm tắt duy nhất theo đúng định dạng trên: loại bỏ nội dung trùng lặp, giữ lại mọi việc cần làm
 khác nhau và đừng thêm thông tin không có trong các bản tóm tắt phần.
 """
@@ -139,7 +145,7 @@ class MeetingSummaryGenerator:
             {"role": "system", "content": SYSTEM_PROMPT_SUMMARY},
             {
                 "role": "user",
-                "content": f"Dưới đây là nội dung transcript cuộc họp:\n\n{transcript}\n\nHãy phân tích và trả về JSON tóm tắt.",
+                "content": f"Dưới đây là nội dung bản phiên âm:\n\n{transcript}\n\nHãy phân tích và trả về JSON tóm tắt.",
             },
         ]
         return await self._complete_summary(messages)
@@ -288,7 +294,7 @@ class RAGAnswerGenerator:
                 messages.append({"role": turn.get("role", "user"), "content": turn.get("content", "")})
 
         user_content = (
-            f"Dưới đây là các đoạn trích từ cuộc họp:\n\n{excerpts_text}\n\n"
+            f"Dưới đây là các đoạn trích từ bản phiên âm:\n\n{excerpts_text}\n\n"
             f"Câu hỏi: {query}\n\n"
             f"Hãy trả lời câu hỏi kèm mã trích dẫn [S...]."
         )
@@ -316,6 +322,7 @@ class RAGAnswerGenerator:
     def _build_citation(segment: dict[str, Any], index: int) -> dict[str, Any]:
         """Convert a retrieved segment into a citation payload."""
         return {
+            "label": f"S{index + 1:02d}",
             "segment_id": str(segment.get("segment_id", segment.get("id", str(index)))),
             "speaker_label": segment.get("speaker", "Người nói"),
             "start_time": float(segment.get("start", segment.get("start_time", 0.0))),

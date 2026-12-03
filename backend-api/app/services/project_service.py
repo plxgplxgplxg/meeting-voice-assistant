@@ -172,7 +172,7 @@ class ProjectService:
         await self._ensure_role(project_id, user.id, {ProjectRole.OWNER, ProjectRole.EDITOR})
 
         target_user = await self.session.scalar(
-            select(UserModel).where(UserModel.email == payload.email)
+            select(UserModel).where(func.lower(UserModel.email) == payload.email.lower())
         )
         if not target_user:
             raise NotFoundError(f"User with email '{payload.email}' not found.")
@@ -277,6 +277,18 @@ class ProjectService:
         self.session.add(link)
         await self.session.flush()
         return link
+
+    async def require_meeting_add_permission(self, project_id: uuid.UUID, user: UserModel) -> None:
+        """Verify that a user can add meetings before starting an upload.
+
+        Args:
+            project_id: Target project identifier.
+            user: Authenticated uploader.
+
+        Raises:
+            PermissionDeniedError: If the user is not an owner or editor.
+        """
+        await self._ensure_role(project_id, user.id, {ProjectRole.OWNER, ProjectRole.EDITOR})
 
     async def _get_membership(
         self, project_id: uuid.UUID, user_id: uuid.UUID

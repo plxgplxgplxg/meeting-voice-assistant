@@ -6,22 +6,40 @@ import { createShareLink, getMeeting, reprocessMeeting } from "@/lib/api/meeting
 import { MeetingStatus, isProcessingStatus } from "@/lib/meeting-status";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
-import type { SharePermission } from "@/types/api";
+import type { Meeting, SharePermission } from "@/types/api";
 
 export const MEETING_POLL_INTERVAL_MS = 4000;
+export const MEETING_STREAMED_POLL_INTERVAL_MS = 30000;
+
+/**
+ * Whether a meeting still changes on the server, so a client should follow it.
+ *
+ * @param meeting - The meeting as last loaded.
+ * @returns True while it is being recorded or processed, or its summary or index is being built.
+ */
+export function isMeetingActive(meeting: Pick<Meeting, "status" | "summary_status" | "index_status">): boolean {
+  return (
+    meeting.status === "recording" ||
+    isProcessingStatus(meeting.status) ||
+    meeting.summary_status === "pending" ||
+    meeting.index_status === "pending"
+  );
+}
 
 /**
  * Load a meeting and keep it fresh while the backend is processing it.
  *
- * Polls every 4 seconds while the status is a processing state or the summary or
- * index is still being rebuilt, and stops on `ready` or `failed`. When the status or
+ * Polls every 4 seconds while the meeting is recording, processing or rebuilding its summary or
+ * index, and stops on `ready` or `failed`. While an event stream delivers the changes the poll
+ * slows to a 30 second safety net. When the status or
  * the summary state changes, the transcript, summary, action items and audio URL are
  * refetched, and once the meeting is ready the quota usage is refreshed too.
  *
  * @param meetingId - Meeting identifier.
+ * @param streamOpen - True while a Server-Sent Events stream is connected for this meeting.
  * @returns The meeting query.
  */
-export function useMeeting(meetingId: string) {
+export function useMeeting(meetingId: string, streamOpen: boolean = false) {
   const shareToken = useShareToken();
   const queryClient = useQueryClient();
 
@@ -30,12 +48,8 @@ export function useMeeting(meetingId: string) {
     queryFn: () => getMeeting(meetingId),
     refetchInterval: (current) => {
       const meeting = current.state.data;
-      if (!meeting) return false;
-      const working =
-        isProcessingStatus(meeting.status) ||
-        meeting.summary_status === "pending" ||
-        meeting.index_status === "pending";
-      return working ? MEETING_POLL_INTERVAL_MS : false;
+      if (!meeting || !isMeetingActive(meeting)) return false;
+      return streamOpen ? MEETING_STREAMED_POLL_INTERVAL_MS : MEETING_POLL_INTERVAL_MS;
     },
   });
 

@@ -11,7 +11,7 @@ class TxtRenderer:
 
     def render(self, doc: MeetingDocument) -> bytes:
         lines = [
-            f"BIÊN BẢN CUỘC HỌP: {doc.title.upper()}",
+            f"TÀI LIỆU BẢN GHI: {doc.title.upper()}",
             "=" * 60,
             f"Thời gian tạo: {doc.created_at.strftime('%Y-%m-%d %H:%M:%S')}",
             f"Thời lượng: {doc.duration_seconds:.1f} giây",

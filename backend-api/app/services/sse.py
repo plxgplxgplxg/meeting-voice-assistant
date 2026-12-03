@@ -1,8 +1,24 @@
 import asyncio
 import contextlib
+import json
 from collections.abc import AsyncIterator
 
 KEEPALIVE_FRAME = ": keep-alive\n\n"
+
+
+def format_event(event_type: str, data: object, event_id: str | None = None) -> str:
+    """Format one Server-Sent Event frame.
+
+    Args:
+        event_type: Event name.
+        data: JSON-serializable payload.
+        event_id: Optional ``id`` the client sends back as ``Last-Event-ID`` when it reconnects.
+
+    Returns:
+        The frame text, ending with a blank line.
+    """
+    head = f"id: {event_id}\n" if event_id else ""
+    return f"{head}event: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 async def with_keepalive(frames: AsyncIterator[str], interval_seconds: float) -> AsyncIterator[str]:

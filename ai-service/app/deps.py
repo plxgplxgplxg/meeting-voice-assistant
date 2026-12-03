@@ -107,5 +107,6 @@ async def download_storage_key(storage_key: str) -> Path:
     Raises:
         InvalidStorageKeyError: If the key is empty, absolute, or escapes the root.
         AudioNotFoundError: If no file exists for the key.
+        StorageUnavailableError: If object storage failed for another reason.
     """
     return await MinioStorage().download(storage_key)

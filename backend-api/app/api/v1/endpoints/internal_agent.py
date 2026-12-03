@@ -47,9 +47,12 @@ async def read_segments(
     to_time: float | None = Query(default=None, ge=0),
     speaker: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
 ) -> list[AgentSegment]:
-    """Segments in a time window and/or of one speaker."""
-    return await tools.read_segments(ctx.actor, ctx.meeting_id, from_time, to_time, speaker, limit)
+    """Segments in a time window and/or of one speaker; ``offset`` pages through long transcripts."""
+    return await tools.read_segments(
+        ctx.actor, ctx.meeting_id, from_time, to_time, speaker, limit, offset
+    )
 
 
 @router.post("/meetings/{meeting_id}/find", response_model=list[AgentSegment])

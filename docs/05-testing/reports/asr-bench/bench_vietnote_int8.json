@@ -1,0 +1,15 @@
+{
+  "label": "vietnote-int8",
+  "audio_seconds": 530.0,
+  "decode_seconds": 14.5,
+  "rtf": 0.027,
+  "chunk_ms": 100,
+  "chunk_proc_p50_ms": 0.1,
+  "chunk_proc_p95_ms": 17.0,
+  "chunk_proc_max_ms": 61.0,
+  "wer": 0.1381,
+  "reference_words": 1723,
+  "hypothesis_words": 1812,
+  "sentences": 53,
+  "sample": "Xin chào mừng mọi người đến với have a sip uống gì không một chương trình mà cứ đến hẹn lại lên tối thứ sáu có thể là trong tuần mọi người sẽ xem rải rác nhưng mà thực ra là thùy minh rất là chờ đợi cái khoảnh khắc mà tám giờ tối thứ sáu các bạn mời youtube của vietcetera Xem have a sip ờ đôi khi cá"
+}

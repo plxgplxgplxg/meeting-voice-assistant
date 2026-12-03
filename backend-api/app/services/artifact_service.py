@@ -5,16 +5,21 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import NotFoundError, ValidationFailedError
+from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.models.agent import MeetingArtifactModel
 from app.models.meeting import MeetingModel
+from app.models.transcript import TranscriptSegmentModel
+from app.models.transcript_revision import TranscriptChangeSetModel, TranscriptSegmentChangeModel
 from app.services.export.document import MeetingDocumentLoader
 from app.services.export.markdown_docx import markdown_to_docx
 from app.services.export.registry import ExportRegistry, build_default_registry
 from app.services.export.renderers.docx import DOCX_MEDIA_TYPE
 from app.services.storage_service import StorageService
 
-ArtifactKind = Literal["minutes_docx", "email_draft", "srt", "custom_md"]
+ArtifactKind = Literal[
+    "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md"
+]
+RENDERED_FORMATS: dict[str, str] = {"srt": "srt", "minutes_txt": "txt", "vtt": "vtt", "json_export": "json"}
 MAX_MARKDOWN_CHARS = 200_000
 MARKDOWN_MEDIA_TYPE = "text/markdown; charset=utf-8"
 
@@ -129,6 +134,40 @@ class ArtifactService:
             raise NotFoundError("Artifact not found.", code="ARTIFACT_NOT_FOUND")
         return artifact
 
+    async def assert_download_safe(self, meeting: MeetingModel, artifact: MeetingArtifactModel) -> None:
+        """Prevent older generated files from exposing content subsequently redacted.
+
+        Args:
+            meeting: Authorized meeting containing the artifact.
+            artifact: Artifact to download.
+
+        Raises:
+            ConflictError: If a redacted transcript has changed since the artifact was created.
+        """
+        if artifact.source_revision >= meeting.transcript_revision:
+            return
+        segments = await self.session.scalars(
+            select(TranscriptSegmentModel).where(TranscriptSegmentModel.meeting_id == meeting.id)
+        )
+        currently_redacted = any(segment.redacted_spans for segment in segments)
+        changes = await self.session.execute(
+            select(TranscriptSegmentChangeModel.before, TranscriptSegmentChangeModel.after)
+            .join(TranscriptChangeSetModel)
+            .where(
+                TranscriptChangeSetModel.meeting_id == meeting.id,
+                TranscriptChangeSetModel.revision > artifact.source_revision,
+            )
+        )
+        redacted_since_creation = any(
+            (before or {}).get("redacted_spans") or (after or {}).get("redacted_spans")
+            for before, after in changes
+        )
+        if currently_redacted or redacted_since_creation:
+            raise ConflictError(
+                "This document predates a redaction. Generate it again before downloading.",
+                code="ARTIFACT_REDACTION_STALE",
+            )
+
     async def delete(self, artifact: MeetingArtifactModel) -> None:
         """Delete the artifact record and its stored file."""
         await self.storage.delete(artifact.storage_key)
@@ -138,10 +177,10 @@ class ArtifactService:
     async def _render(
         self, meeting: MeetingModel, kind: ArtifactKind, title: str, content_markdown: str | None
     ) -> RenderedArtifact:
-        if kind == "srt":
+        if kind in RENDERED_FORMATS:
             document = await self.loader.load(meeting)
-            renderer = self.registry.get("srt")
-            return RenderedArtifact(renderer.render(document), renderer.media_type, "srt")
+            renderer = self.registry.get(RENDERED_FORMATS[kind])
+            return RenderedArtifact(renderer.render(document), renderer.media_type, renderer.extension)
 
         if kind == "minutes_docx":
             if content_markdown:

@@ -7,7 +7,8 @@ PROCESSING_STATES = frozenset(
 )
 
 ALLOWED_TRANSITIONS: dict[MeetingStatus, frozenset[MeetingStatus]] = {
-    MeetingStatus.DRAFT: frozenset({MeetingStatus.UPLOADED}),
+    MeetingStatus.DRAFT: frozenset({MeetingStatus.UPLOADED, MeetingStatus.RECORDING}),
+    MeetingStatus.RECORDING: frozenset({MeetingStatus.UPLOADED}),
     MeetingStatus.UPLOADED: frozenset(
         {MeetingStatus.UPLOADED, MeetingStatus.TRANSCRIBING, MeetingStatus.FAILED}
     ),

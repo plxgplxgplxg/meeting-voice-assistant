@@ -10,8 +10,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Meeting Voice Assistant - Trợ Lý Cuộc Họp Thông Minh",
-  description: "Hệ thống phiên âm, tách người nói và tra cứu cuộc họp AI thông minh",
+  title: "Voice Assistant - Trợ Lý Bản Ghi",
+  description: "Hệ thống phiên âm, tách người nói và tra cứu bản ghi thông minh",
 };
 
 export default function RootLayout({

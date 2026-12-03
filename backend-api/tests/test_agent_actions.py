@@ -133,6 +133,44 @@ async def test_reject_discards_and_a_decision_is_final(client: AsyncClient, setu
 
 
 @pytest.mark.asyncio
+async def test_a_second_proposal_can_be_merged_into_the_pending_one(client: AsyncClient, setup) -> None:
+    owner, meeting, segments, headers = setup
+    first_id = await propose_replace(client, meeting, headers)
+
+    merged = await propose(client, meeting.id, headers, {
+        "kind": "transcript_ops", "base_revision": 0, "merge_into": first_id,
+        "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"}],
+    })
+
+    assert merged.status_code == 201, merged.text
+    assert merged.json()["id"] == first_id
+    stored = await client.get(f"/api/v1/meetings/{meeting.id}/agent-actions", headers=owner.headers)
+    pending = [a for a in stored.json() if a["status"] == "proposed"]
+    assert len(pending) == 1 and [op["op"] for op in pending[0]["payload"]["operations"]] == [
+        "replace_text", "rename_speaker",
+    ]
+    approved = await client.post(url(meeting, first_id, "approve"), headers=owner.headers)
+    assert approved.status_code == 200, approved.text
+    assert "Gemini" in (await transcript(client, meeting, owner))[0]
+
+
+@pytest.mark.asyncio
+async def test_merge_is_ignored_when_the_target_is_not_pending_in_this_conversation(
+    client: AsyncClient, setup
+) -> None:
+    owner, meeting, _, headers = setup
+    first_id = await propose_replace(client, meeting, headers)
+    await client.post(url(meeting, first_id, "reject"), headers=owner.headers)
+
+    second = await propose(client, meeting.id, headers, {
+        "kind": "transcript_ops", "base_revision": 0, "merge_into": first_id,
+        "operations": [{"op": "replace_text", "find": "Hẹn", "replace": "Gặp"}],
+    })
+
+    assert second.status_code == 201 and second.json()["id"] != first_id
+
+
+@pytest.mark.asyncio
 async def test_only_the_owner_of_a_proposal_can_decide_it(
     client: AsyncClient, setup, register_user: RegisterUser
 ) -> None:

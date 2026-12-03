@@ -145,6 +145,25 @@ async def test_agent_failures_become_error_events_and_an_error_message(
 
 
 @pytest.mark.asyncio
+async def test_uncited_agent_answer_is_marked_ungrounded_in_stream_and_history(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, upgrade_to_pro: UpgradeToPro, fake_agent: FakeAgentClient,
+) -> None:
+    owner, meeting, _ = await pro_world(client, register_user, make_meeting, db_session, upgrade_to_pro)
+
+    async def script(payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        yield {"type": "tool_start", "data": {"name": "get_summary", "args": {}}}
+        yield {"type": "token", "data": {"text": "Nội dung không có trích dẫn."}}
+        yield {"type": "done", "data": {}}
+
+    fake_agent.script = script
+    response = await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "Tóm tắt"})
+    assert parse_sse(response)[-1][1]["grounded"] is False
+    history = (await client.get(f"/api/v1/meetings/{meeting.id}/chat/messages", headers=owner.headers)).json()
+    assert history[-1]["grounded"] is False
+
+
+@pytest.mark.asyncio
 async def test_free_plan_gets_cited_qa_without_agent_tools(
     client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
     db_session: AsyncSession, fake_agent: FakeAgentClient, fake_ai: FakeAIClient,
@@ -188,15 +207,20 @@ async def test_share_link_guests_get_qa_only(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("is_pro", [False, True])
 async def test_unindexed_meetings_fail_before_streaming_starts(
-    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    upgrade_to_pro: UpgradeToPro, fake_agent: FakeAgentClient, is_pro: bool,
 ) -> None:
     owner = await register_user("free@example.com")
+    if is_pro:
+        await upgrade_to_pro(owner.id)
     meeting = await make_meeting(owner.id, status="transcribing")
 
     response = await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "hỏi"})
 
     assert response.status_code == 409 and response.json()["error"]["code"] == "INDEX_NOT_READY"
+    assert fake_agent.payloads == []
 
 
 @pytest.mark.asyncio

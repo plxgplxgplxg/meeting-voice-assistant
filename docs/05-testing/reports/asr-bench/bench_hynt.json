@@ -1,0 +1,15 @@
+{
+  "label": "hynt-30m",
+  "audio_seconds": 530.0,
+  "decode_seconds": 16.5,
+  "rtf": 0.031,
+  "chunk_ms": 100,
+  "chunk_proc_p50_ms": 0.1,
+  "chunk_proc_p95_ms": 19.2,
+  "chunk_proc_max_ms": 49.2,
+  "wer": 0.1132,
+  "reference_words": 1723,
+  "hypothesis_words": 1722,
+  "sentences": 62,
+  "sample": "XIN CHÀO MỪNG MỌI NGƯỜI ĐỀU ĐẾN HAVE SẾP UỐNG GÌ KHÔNG MỘT CHƯƠNG TRÌNH MÀ CỨ ĐẾN HẸN LẠI LÊN TỐI THỨ SÁU CÓ THỂ LÀ TRONG TUẦN MỌI NGƯỜI SẼ XEM RẢI RÁC NHƯNG MÀ THỰC RA LÀ THẾ MÌNH RẤT LÀ CHỜ ĐỢI CÁI KHOẢNH KHẮC MÀ TÁM GIỜ TỐI THỨ SÁU CÁC BẠN MỜI YOUTUBE CỦA VIETT STRA XEM HAVE SEO ĐÔI KHI CÁC BẠN R"
+}

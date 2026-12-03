@@ -65,6 +65,17 @@ class Settings(BaseSettings):
     job_reaper_interval_seconds: float = 60.0
     job_reaper_grace_seconds: int = 60
     sse_keepalive_seconds: float = 15.0
+    # Live recording (FR-REC-*): audio parts of this many seconds are stored; a session with no
+    # client for live_abandon_minutes is finished on its own.
+    live_part_seconds: float = Field(default=5.0, gt=0)
+    live_abandon_minutes: int = Field(default=30, ge=1)
+    live_max_frame_bytes: int = Field(default=65536, ge=1024)
+    live_quota_check_seconds: float = Field(default=60.0, gt=0)
+    live_reaper_interval_seconds: float = Field(default=60.0, gt=0)
+    # Draft transcripts of uploaded files (FR-PROC-11); needs the local ASR in the AI service.
+    draft_asr_for_uploads: bool = True
+    draft_max_seconds: float = Field(default=240.0, gt=0)
+    events_poll_seconds: float = Field(default=2.0, gt=0)
     db_pool_size: int = 10
     db_max_overflow: int = 10
     db_pool_timeout_seconds: int = 10

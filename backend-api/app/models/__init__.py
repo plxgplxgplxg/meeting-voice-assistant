@@ -12,6 +12,7 @@ from app.models.billing import (
     SepayWebhookEventModel,
     SubscriptionModel,
 )
+from app.models.live import DraftSegmentModel, LiveSessionModel
 from app.models.meeting import MeetingModel
 from app.models.outbox import OutboxEventModel
 from app.models.processing_job import ProcessingJobModel
@@ -53,4 +54,6 @@ __all__ = [
     "AgentMessageModel",
     "AgentActionModel",
     "MeetingArtifactModel",
+    "LiveSessionModel",
+    "DraftSegmentModel",
 ]

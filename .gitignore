@@ -27,6 +27,7 @@ ENV/
 # Node.js / Next.js
 node_modules/
 .next/
+.next-*/
 out/
 *.tsbuildinfo
 npm-debug.log*
@@ -59,6 +60,7 @@ yarn-error.log*
 .coverage
 htmlcov/
 .pytest_cache/
+.playwright-mcp/
 
 # OS specific
 .DS_Store
@@ -67,3 +69,6 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Eval fixtures derived from a copyrighted recording
+data/fixtures/

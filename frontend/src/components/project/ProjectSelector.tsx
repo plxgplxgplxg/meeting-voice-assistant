@@ -15,7 +15,7 @@ interface ProjectSelectorProps {
   onSelectProject: (projectId: string | null, project: Project | null) => void;
 }
 
-const ALL_MEETINGS_LABEL = "Tất Cả Cuộc Họp";
+const ALL_MEETINGS_LABEL = "Tất Cả Bản Ghi";
 
 /**
  * Dropdown that scopes the dashboard to one project, with a shortcut to create a project.

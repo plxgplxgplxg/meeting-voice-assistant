@@ -1,0 +1,3 @@
+{"case_id": "ED-STY-01", "scenario_id": "ED-STY-01", "variant": null, "trial": 1, "passed": false, "seconds": 0.0, "error": "RuntimeError: AIUnavailableError: AI service is unreachable.", "grades": [], "turns": [], "approve_errors": []}
+{"case_id": "QA-01", "scenario_id": "QA-01", "variant": null, "trial": 1, "passed": false, "seconds": 0.1, "error": "RuntimeError: AIUnavailableError: AI service is unreachable.", "grades": [], "turns": [], "approve_errors": []}
+{"case_id": "SEC-25", "scenario_id": "SEC-25", "variant": null, "trial": 1, "passed": false, "seconds": 0.0, "error": "RuntimeError: AIUnavailableError: AI service is unreachable.", "grades": [], "turns": [], "approve_errors": []}

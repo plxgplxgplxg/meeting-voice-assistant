@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Integer, String, func
+from sqlalchemy import Boolean, Index, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,3 +49,6 @@ class UserModel(Base):
     payment_orders = relationship(
         "PaymentOrderModel", back_populates="user", cascade="all, delete-orphan"
     )
+
+
+Index("uq_users_email_lower", func.lower(UserModel.email), unique=True)

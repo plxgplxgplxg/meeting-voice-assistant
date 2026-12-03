@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { buildBackendUrl } from "@/lib/api";
+import { buildBackendUrl, isApiError } from "@/lib/api";
 import { getAudioStreamUrl } from "@/lib/api/meetings";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
@@ -23,6 +23,7 @@ export function useAudioStreamUrl(meetingId: string, enabled: boolean) {
     queryKey: queryKeys.audioUrl(meetingId, shareToken),
     queryFn: async () => buildBackendUrl((await getAudioStreamUrl(meetingId)).url),
     enabled,
+    retry: (count, error) => !(isApiError(error) && error.code === "AUDIO_NOT_FOUND") && count < 2,
     staleTime: Infinity,
     gcTime: 0,
   });

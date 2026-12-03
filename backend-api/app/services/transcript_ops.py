@@ -1,7 +1,7 @@
 import re
 import uuid
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from app.core.errors import ValidationFailedError
@@ -9,15 +9,20 @@ from app.schemas.transcript_ops import (
     DeleteSegments,
     MergeSegments,
     ReassignSpeaker,
+    Redact,
     RenameSpeaker,
     ReplaceText,
     SplitSegment,
     TranscriptOperation,
+    Unredact,
     UpdateText,
 )
+from app.services.redaction import find_spans, normalize_spans
 
 ChangeKind = Literal["update", "delete", "insert"]
-SNAPSHOT_FIELDS = ("speaker_label", "start_time", "end_time", "content", "sequence_order")
+SNAPSHOT_FIELDS = (
+    "speaker_label", "start_time", "end_time", "content", "sequence_order", "redacted_spans",
+)
 
 
 @dataclass
@@ -30,6 +35,7 @@ class SegmentState:
     end_time: float
     content: str
     sequence_order: int
+    redacted_spans: list[list[int]] = field(default_factory=list)
 
     def snapshot(self) -> dict[str, Any]:
         """Return a JSON-friendly copy of the segment's editable state."""
@@ -40,6 +46,7 @@ class SegmentState:
             "end_time": self.end_time,
             "content": self.content,
             "sequence_order": self.sequence_order,
+            "redacted_spans": [list(span) for span in self.redacted_spans],
         }
 
 
@@ -113,6 +120,8 @@ class TranscriptPlanner:
             DeleteSegments: self._delete_segments,
             SplitSegment: self._split_segment,
             MergeSegments: self._merge_segments,
+            Redact: self._redact,
+            Unredact: self._unredact,
         }
         for operation in operations:
             handlers[type(operation)](operation)
@@ -143,8 +152,18 @@ class TranscriptPlanner:
     def _find_all(self, segment_ids: Sequence[uuid.UUID]) -> list[SegmentState]:
         return [self._find(segment_id) for segment_id in dict.fromkeys(segment_ids)]
 
+    @staticmethod
+    def _require_visible(segment: SegmentState) -> None:
+        if segment.redacted_spans:
+            raise ValidationFailedError(
+                "This segment is redacted; restore it before changing its text.",
+                code="SEGMENT_REDACTED",
+            )
+
     def _update_text(self, op: UpdateText) -> None:
-        self._find(op.segment_id).content = op.new_text.strip()
+        segment = self._find(op.segment_id)
+        self._require_visible(segment)
+        segment.content = op.new_text.strip()
 
     def _replace_text(self, op: ReplaceText) -> None:
         targets = (
@@ -160,6 +179,10 @@ class TranscriptPlanner:
         pattern = rf"(?<!\w){escaped}(?!\w)" if op.whole_word else escaped
         regex = re.compile(pattern, 0 if op.case_sensitive else re.IGNORECASE)
         for segment in targets:
+            if segment.redacted_spans:
+                if op.scope == "segments":
+                    self._require_visible(segment)
+                continue
             segment.content = regex.sub(lambda _m: op.replace, segment.content)
 
     def _rename_speaker(self, op: RenameSpeaker) -> None:
@@ -182,6 +205,7 @@ class TranscriptPlanner:
 
     def _split_segment(self, op: SplitSegment) -> None:
         segment = self._find(op.segment_id)
+        self._require_visible(segment)
         head, tail = segment.content[: op.at_char].strip(), segment.content[op.at_char :].strip()
         if not head or not tail:
             raise ValidationFailedError(
@@ -210,6 +234,8 @@ class TranscriptPlanner:
     def _merge_segments(self, op: MergeSegments) -> None:
         selected = self._find_all(op.segment_ids)
         selected.sort(key=lambda s: s.sequence_order)
+        for item in selected:
+            self._require_visible(item)
         if len(selected) < 2:
             raise ValidationFailedError("Merging needs at least two segments.", code="INVALID_MERGE")
         if len({s.speaker_label for s in selected}) > 1:
@@ -228,3 +254,42 @@ class TranscriptPlanner:
         first.end_time = max(s.end_time for s in selected)
         removed = {s.id for s in selected[1:]}
         self.working = [s for s in self.working if s.id not in removed]
+
+    def _redact(self, op: Redact) -> None:
+        targets: list[SegmentState]
+        if op.segment_ids:
+            targets = self._find_all(op.segment_ids)
+        elif op.match_text:
+            targets = list(self.working)
+        else:
+            targets = []
+        touched = False
+        for segment in targets:
+            if op.match_text:
+                found = find_spans(segment.content, op.match_text, op.case_sensitive)
+                if found:
+                    segment.redacted_spans = normalize_spans(
+                        [*segment.redacted_spans, *found], len(segment.content)
+                    )
+                    touched = True
+            elif op.segment_ids and not op.spans:
+                segment.redacted_spans = [[0, len(segment.content)]]
+                touched = True
+        for span in op.spans or []:
+            segment = self._find(span.segment_id)
+            if span.end_char > len(segment.content):
+                raise ValidationFailedError(
+                    "A redaction span is longer than the segment.", code="INVALID_SPAN"
+                )
+            segment.redacted_spans = normalize_spans(
+                [*segment.redacted_spans, [span.start_char, span.end_char]], len(segment.content)
+            )
+            touched = True
+        if not touched:
+            raise ValidationFailedError(
+                "Nothing matched the redaction.", code="REDACTION_NO_MATCH"
+            )
+
+    def _unredact(self, op: Unredact) -> None:
+        for segment in self._find_all(op.segment_ids):
+            segment.redacted_spans = []

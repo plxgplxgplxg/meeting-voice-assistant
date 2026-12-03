@@ -11,6 +11,7 @@ import React, {
 import { ChevronDown, ChevronUp, Pause, Play, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Alert } from "@/components/ui/Alert";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { cn, formatDuration } from "@/lib/utils";
@@ -34,7 +35,9 @@ interface SpeakerTimelineProps {
   currentTime: number;
   onTimeUpdate: (seconds: number) => void;
   onSegmentClick?: (segment: TimelineSegment) => void;
-  onAudioError?: () => void;
+  onAudioError?: () => Promise<unknown> | void;
+  audioLoading?: boolean;
+  audioUnavailable?: boolean;
 }
 
 /** One entry per speaker slot: ``block`` colours a segment on the track, ``chip`` the legend. */
@@ -120,11 +123,15 @@ const SpeakerTracks = memo(function SpeakerTracks({
  */
 export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
   function SpeakerTimeline(
-    { audioUrl, durationSec, segments, currentTime, onTimeUpdate, onSegmentClick, onAudioError },
+    { audioUrl, durationSec, segments, currentTime, onTimeUpdate, onSegmentClick, onAudioError,
+      audioLoading = false, audioUnavailable = false },
     ref
   ) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const retriedAudioRef = useRef(false);
+    const resumeAfterErrorRef = useRef(false);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [playbackError, setPlaybackError] = useState<string | null>(null);
     const [playbackRate, setPlaybackRate] = useState<number>(1);
     const [zoom, setZoom] = useState<number>(1);
     const [showTracks, setShowTracks] = useState(true);
@@ -146,8 +153,14 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
     }, [segments, durationSec]);
 
     const play = (): void => {
-      audioRef.current?.play().catch(() => {});
-      setIsPlaying(true);
+      const audio = audioRef.current;
+      if (!audio) return;
+      setPlaybackError(null);
+      void audio.play().catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setIsPlaying(false);
+        setPlaybackError("Không thể phát âm thanh. Vui lòng thử tải lại.");
+      });
     };
 
     const pause = (): void => {
@@ -198,9 +211,31 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
             preload="metadata"
             onTimeUpdate={(event) => onTimeUpdate(event.currentTarget.currentTime)}
             onPlay={() => setIsPlaying(true)}
+            onPlaying={() => { retriedAudioRef.current = false; }}
             onPause={() => setIsPlaying(false)}
             onEnded={() => setIsPlaying(false)}
-            onError={() => onAudioError?.()}
+            onError={() => {
+              const source = audioRef.current?.src;
+              resumeAfterErrorRef.current = isPlaying;
+              setIsPlaying(false);
+              if (!retriedAudioRef.current && onAudioError) {
+                retriedAudioRef.current = true;
+                setPlaybackError("Đang tải lại âm thanh...");
+                void Promise.resolve(onAudioError()).then(() => {
+                  if (audioRef.current?.src === source) audioRef.current?.load();
+                }).catch(() => setPlaybackError("Không thể tải âm thanh. Vui lòng thử lại."));
+              } else {
+                resumeAfterErrorRef.current = false;
+                setPlaybackError("Không thể tải âm thanh. Vui lòng thử lại.");
+              }
+            }}
+            onCanPlay={() => {
+              setPlaybackError(null);
+              if (resumeAfterErrorRef.current) {
+                resumeAfterErrorRef.current = false;
+                play();
+              }
+            }}
           />
         )}
 
@@ -211,6 +246,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
               size="icon"
               onClick={isPlaying ? pause : play}
               title={isPlaying ? "Tạm dừng" : "Phát"}
+              disabled={!audioUrl || audioLoading}
             >
               {isPlaying ? (
                 <Pause aria-hidden="true" className="h-4 w-4 fill-current" />
@@ -271,6 +307,20 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
             </Button>
           </div>
         </div>
+
+        {(audioUnavailable || playbackError) && (
+          <Alert action={onAudioError && (
+            <Button size="sm" onClick={() => {
+              retriedAudioRef.current = false;
+              resumeAfterErrorRef.current = false;
+              setPlaybackError(null);
+              void Promise.resolve(onAudioError()).then(() => audioRef.current?.load());
+            }}>Thử lại</Button>
+          )}>
+            {playbackError ?? "Bản ghi này chưa có tệp âm thanh hoặc không thể tải tệp."}
+          </Alert>
+        )}
+        {audioLoading && <p className="text-xs text-ink-muted">Đang tải âm thanh...</p>}
 
         {/* Legend outside the track: a label inside it would cover the first segments */}
         {showTracks && (

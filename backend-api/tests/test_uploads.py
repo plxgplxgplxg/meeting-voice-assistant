@@ -36,6 +36,46 @@ async def test_anonymous_upload_is_rejected(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_upload_creates_meeting_in_project_and_rejects_unauthorized_project(
+    client: AsyncClient, register_user: RegisterUser
+) -> None:
+    """A new upload is linked to an authorized project and denied for outsiders."""
+    owner = await register_user("owner-upload@example.com")
+    outsider = await register_user("outsider-upload@example.com")
+    project = await client.post("/api/v1/projects", headers=owner.headers, json={"name": "Upload"})
+    project_id = project.json()["id"]
+    data = {"title": "Uploaded meeting", "project_id": project_id}
+    denied = await client.post(
+        "/api/v1/audio/upload", headers=outsider.headers, data=data,
+        files={"file": ("test.wav", WAV, "audio/wav")},
+    )
+    assert denied.status_code == 403
+    assert (await client.get("/api/v1/meetings", headers=outsider.headers)).json() == []
+
+    response = await client.post(
+        "/api/v1/audio/upload", headers=owner.headers, data=data,
+        files={"file": ("test.wav", WAV, "audio/wav")},
+    )
+    assert response.status_code == 201, response.text
+    details = await client.get(f"/api/v1/projects/{project_id}", headers=owner.headers)
+    assert [m["id"] for m in details.json()["meetings"]] == [response.json()["meeting_id"]]
+
+
+@pytest.mark.asyncio
+async def test_new_upload_rejects_long_title_before_creating_meeting(
+    client: AsyncClient, register_user: RegisterUser
+) -> None:
+    """A title above the meeting limit does not create a meeting."""
+    user = await register_user("long-upload@example.com")
+    response = await client.post(
+        "/api/v1/audio/upload", headers=user.headers, data={"title": "a" * 256},
+        files={"file": ("test.wav", WAV, "audio/wav")},
+    )
+    assert response.status_code == 422
+    assert (await client.get("/api/v1/meetings", headers=user.headers)).json() == []
+
+
+@pytest.mark.asyncio
 async def test_upload_creates_owned_meeting_in_uploaded_state(
     client: AsyncClient, register_user: RegisterUser, db_session: AsyncSession, storage: StorageService
 ) -> None:
@@ -50,6 +90,13 @@ async def test_upload_creates_owned_meeting_in_uploaded_state(
     assert audio.storage_key == f"{body['meeting_id']}/{audio.id}.wav"
     assert await storage.exists(audio.storage_key)
     assert audio.file_name == "standup.wav"
+
+    playback = await client.get(f"/api/v1/meetings/{body['meeting_id']}/audio/playback", headers=user.headers)
+    assert playback.status_code == 200
+    assert playback.json()["file_name"] == "standup.wav"
+    assert playback.json()["mime_type"] == "audio/wav"
+    assert playback.json()["duration_seconds"] == 0.0
+    assert playback.json()["stream_url"].startswith("/api/v1/meetings/")
 
 
 @pytest.mark.asyncio

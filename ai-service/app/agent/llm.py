@@ -54,6 +54,7 @@ def _build_gemini_model(model: str) -> BaseChatModel:
         "api_key": SecretStr(ai_settings.llm_api_key),
         "timeout": ai_settings.llm_timeout_seconds,
         "max_retries": 1,
+        "max_tokens": 4096,
     }
     if not model.lower().startswith("gemini-3"):
         options["temperature"] = AGENT_TEMPERATURE
@@ -83,6 +84,7 @@ def _build_openai_model(model: str) -> BaseChatModel:
         "streaming": True,
         "timeout": ai_settings.llm_timeout_seconds,
         "max_retries": 1,
+        "max_tokens": 4096,
     }
     if effort:
         options["reasoning_effort"] = effort

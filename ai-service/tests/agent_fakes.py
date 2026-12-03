@@ -51,7 +51,7 @@ class ScriptedChatModel(BaseChatModel):
         if reply.tool_calls:
             yield ChatGenerationChunk(
                 message=AIMessageChunk(
-                    content="",
+                    content=reply.content if isinstance(reply.content, str) else "",
                     tool_call_chunks=[
                         {
                             "name": call["name"],
@@ -105,9 +105,11 @@ class FakeBackend:
         return [{"segment_id": SEGMENT_ID, "speaker_label": "Speaker 1", "start_time": 0.0,
                  "end_time": 10.0, "text": "Xin chào, họp về Gemany."}]
 
-    async def read_segments(self, meeting_id, from_time, to_time, speaker, limit) -> list[dict[str, Any]]:
+    async def read_segments(
+        self, meeting_id, from_time, to_time, speaker, limit, offset: int = 0
+    ) -> list[dict[str, Any]]:
         self._record("read_segments", meeting_id, from_time, to_time, speaker, limit)
-        return self._segments()
+        return self._segments()[offset:]
 
     async def find_text(self, meeting_id: str, pattern: str, case_sensitive: bool) -> list[dict[str, Any]]:
         self._record("find_text", meeting_id, pattern, case_sensitive)

@@ -6,6 +6,12 @@ router = APIRouter(tags=["Exports"])
 legacy_router = APIRouter(prefix="/exports", tags=["Exports (deprecated paths)"], deprecated=True)
 
 
+@router.get("/meetings/{meeting_id}/export-formats", response_model=list[str])
+async def list_export_formats(meeting: MeetingForView, service: ExportServiceDep) -> list[str]:
+    """List the formats permitted by this meeting owner's plan."""
+    return await service.available_formats(meeting)
+
+
 @router.get("/meetings/{meeting_id}/exports/{format}")
 @legacy_router.get("/{meeting_id}/{format}")
 async def export_meeting_document(

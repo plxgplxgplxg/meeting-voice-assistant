@@ -44,9 +44,12 @@ async def test_free_plan_exports_txt_and_json_only(
     meeting = await make_meeting(owner.id)
     await seed_content(db_session, meeting.id)
 
+    formats = await client.get(f"/api/v1/meetings/{meeting.id}/export-formats", headers=owner.headers)
+    assert set(formats.json()) == {"txt", "json"}
+
     txt = await client.get(f"/api/v1/meetings/{meeting.id}/exports/txt", headers=owner.headers)
     assert txt.status_code == 200
-    assert "BIÊN BẢN CUỘC HỌP" in txt.text and "Xin chào mọi người" in txt.text
+    assert "TÀI LIỆU BẢN GHI" in txt.text and "Xin chào mọi người" in txt.text
 
     json_res = await client.get(f"/api/v1/meetings/{meeting.id}/exports/json", headers=owner.headers)
     assert json_res.status_code == 200
@@ -71,6 +74,14 @@ async def test_pro_plan_exports_every_format(
     await SubscriptionService(db_session).activate_paid_plan(owner.id, pro, utc_now())
     meeting = await make_meeting(owner.id, share_token="guest-share-token-0123456789")
     await seed_content(db_session, meeting.id)
+
+    guest_formats = await client.get(
+        f"/api/v1/meetings/{meeting.id}/export-formats",
+        headers={"X-Meeting-Share": "guest-share-token-0123456789"},
+    )
+    assert guest_formats.status_code == 200
+    assert set(guest_formats.json()) == {"txt", "docx", "srt", "vtt", "json"}
+    assert (await client.get(f"/api/v1/meetings/{meeting.id}/export-formats")).status_code == 403
 
     srt = await client.get(f"/api/v1/meetings/{meeting.id}/exports/srt", headers=owner.headers)
     assert "00:00:00,000 --> 00:00:12,500" in srt.text

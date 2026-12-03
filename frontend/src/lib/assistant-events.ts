@@ -3,7 +3,7 @@ import type { AssistantEvent, Citation } from "../types/api";
 const FRAME_SEPARATOR = "\n\n";
 
 export const TOOL_LABELS: Record<string, string> = {
-  get_meeting_overview: "Đang xem tổng quan cuộc họp",
+  get_meeting_overview: "Đang xem tổng quan bản ghi",
   search_transcript: "Đang tìm trong transcript",
   read_segments: "Đang đọc transcript",
   find_text: "Đang tìm đoạn cần sửa",
@@ -11,6 +11,9 @@ export const TOOL_LABELS: Record<string, string> = {
   propose_transcript_edits: "Đang soạn đề xuất sửa transcript",
   propose_action_item_changes: "Đang soạn đề xuất việc cần làm",
   request_summary_regeneration: "Đang đề xuất tạo lại tóm tắt",
+  propose_redaction: "Đang soạn đề xuất ẩn nội dung",
+  propose_proofread: "Đang soát chính tả",
+  export_minutes: "Đang tạo biên bản",
   create_artifact: "Đang tạo tài liệu",
 };
 

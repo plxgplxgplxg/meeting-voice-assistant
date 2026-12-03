@@ -77,6 +77,7 @@ class MeetingStatus(StrEnum):
     """Processing state of a meeting."""
 
     DRAFT = "draft"
+    RECORDING = "recording"
     UPLOADED = "uploaded"
     TRANSCRIBING = "transcribing"
     SUMMARIZING = "summarizing"
@@ -102,6 +103,7 @@ class JobKind(StrEnum):
     SUMMARIZE = "summarize"
     INDEX = "index"
     AGENT_ARTIFACT = "agent_artifact"
+    DRAFT_TRANSCRIBE = "draft_transcribe"
 
 
 class JobStatus(StrEnum):
@@ -111,3 +113,12 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+
+
+class LiveSessionStatus(StrEnum):
+    """State of a live recording session."""
+
+    ACTIVE = "active"
+    INTERRUPTED = "interrupted"
+    FINALIZED = "finalized"
+    ABANDONED = "abandoned"

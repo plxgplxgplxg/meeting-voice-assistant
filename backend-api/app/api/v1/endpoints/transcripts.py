@@ -11,7 +11,7 @@ from app.api.deps import (
     TranscriptServiceDep,
 )
 from app.core.errors import ValidationFailedError
-from app.domain.enums import Permission
+from app.domain.enums import PERMISSION_RANK, Permission
 from app.models.meeting import MeetingModel
 from app.schemas.transcript import (
     BulkRenameSpeakerRequest,
@@ -35,6 +35,7 @@ from app.schemas.transcript_ops import (
     TranscriptDiffResponse,
     UpdateText,
 )
+from app.services.redaction import mask_snapshot
 
 router = APIRouter(tags=["Transcripts"])
 legacy_router = APIRouter(
@@ -204,17 +205,22 @@ async def preview_operations(
     "/meetings/{meeting_id}/transcript/change-sets", response_model=list[ChangeSetSummaryResponse]
 )
 async def list_change_sets(
-    meeting: MeetingForView, actor: ActorDep, editor: TranscriptEditorDep
+    meeting: MeetingForView, actor: ActorDep, editor: TranscriptEditorDep,
+    policy: AccessPolicy, service: TranscriptServiceDep,
 ) -> list[ChangeSetSummaryResponse]:
     """List the transcript edit history, newest first."""
     entries = await editor.list_change_sets(actor, meeting.id)
+    granted = await policy.granted_permission(actor, meeting)
+    hidden = granted != Permission.MANAGE and bool(
+        await editor.historically_redacted_segment_ids(actor, meeting.id)
+    )
     return [
         ChangeSetSummaryResponse(
             id=cs.id,
             revision=cs.revision,
             actor_type=cs.actor_type,
             actor_user_id=cs.actor_user_id,
-            summary=cs.summary,
+            summary="Lịch sử chỉnh sửa" if hidden else cs.summary,
             reverts_change_set_id=cs.reverts_change_set_id,
             reverted=reverted,
             created_at=cs.created_at,
@@ -223,27 +229,68 @@ async def list_change_sets(
     ]
 
 
+def _spans_of(snapshot: dict | None) -> list[list[int]]:
+    return list(snapshot.get("redacted_spans", [])) if snapshot else []
+
+
+def _strip_redaction_targets(operations: list[dict]) -> list[dict]:
+    """Drop the phrase and free-text reason of redact operations for readers who cannot see them."""
+    return [
+        {k: v for k, v in op.items() if k not in ("match_text", "reason")} if op.get("op") == "redact" else op
+        for op in operations
+    ]
+
+
 @router.get(
     "/meetings/{meeting_id}/transcript/change-sets/{change_set_id}",
     response_model=ChangeSetDetailResponse,
 )
 async def get_change_set(
-    change_set_id: uuid.UUID, meeting: MeetingForView, actor: ActorDep, editor: TranscriptEditorDep
+    change_set_id: uuid.UUID,
+    meeting: MeetingForView,
+    actor: ActorDep,
+    editor: TranscriptEditorDep,
+    policy: AccessPolicy,
+    service: TranscriptServiceDep,
 ) -> ChangeSetDetailResponse:
-    """Show one change set with the before and after of every segment it touched."""
+    """Show one change set with the before and after of every segment it touched.
+
+    Redacted text is hidden unless the caller has MANAGE access (BR-13).
+    """
     cs, reverted = await editor.get_change_set(actor, meeting.id, change_set_id)
+    granted = await policy.granted_permission(actor, meeting)
+    can_manage = granted is not None and PERMISSION_RANK[granted] >= PERMISSION_RANK[Permission.MANAGE]
+    redacted_ids = (
+        await editor.historically_redacted_segment_ids(actor, meeting.id) if not can_manage else set()
+    )
+
+    def safe_snapshot(snapshot: dict | None, other: dict | None, segment_id: uuid.UUID) -> dict | None:
+        if snapshot is None:
+            return None
+        if segment_id in redacted_ids:
+            return {**snapshot, "content": "[đã ẩn]", "redacted_spans": []}
+        return mask_snapshot(snapshot, _spans_of(other))
+
     return ChangeSetDetailResponse(
         id=cs.id,
         revision=cs.revision,
         actor_type=cs.actor_type,
         actor_user_id=cs.actor_user_id,
-        summary=cs.summary,
+        summary="Lịch sử chỉnh sửa" if redacted_ids else cs.summary,
         reverts_change_set_id=cs.reverts_change_set_id,
         reverted=reverted,
         created_at=cs.created_at,
-        operations=cs.operations,
+        operations=cs.operations if can_manage else (
+            [{"op": op.get("op")} for op in cs.operations]
+            if redacted_ids else _strip_redaction_targets(cs.operations)
+        ),
         changes=[
-            SegmentDiffResponse(op=c.op, segment_id=c.segment_id, before=c.before, after=c.after)
+            SegmentDiffResponse(
+                op=c.op,
+                segment_id=c.segment_id,
+                before=c.before if can_manage else safe_snapshot(c.before, c.after, c.segment_id),
+                after=c.after if can_manage else safe_snapshot(c.after, c.before, c.segment_id),
+            )
             for c in cs.changes
         ],
     )

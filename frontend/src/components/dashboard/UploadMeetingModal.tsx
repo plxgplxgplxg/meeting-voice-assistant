@@ -44,19 +44,19 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
     if (!audioFile) return;
     uploadMeeting.mutate(
       { title: meetingTitle.trim() || audioFile.name, file: audioFile, projectId },
-      { onSuccess: (meeting) => router.push(`/meetings/${meeting.id}`) }
+      { onSuccess: (result) => router.push(`/meetings/${result.meeting_id}`) }
     );
   };
 
   return (
-    <Modal title="Tải Lên Cuộc Họp" size="lg" showCloseButton={false} onClose={onClose}>
+    <Modal title="Tải Lên Bản Ghi" size="lg" showCloseButton={false} onClose={onClose}>
       {uploadMeeting.isError && (
         <Alert className="mb-4">{getErrorMessage(uploadMeeting.error, "Tải lên tệp âm thanh thất bại.")}</Alert>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
-          label="Tiêu Đề Cuộc Họp"
+          label="Tiêu Đề Bản Ghi"
           type="text"
           required
           value={meetingTitle}
@@ -72,7 +72,7 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
             <input
               id={fileInputId}
               type="file"
-              accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg"
+              accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.webm,.mp4"
               required
               onChange={handleFileChange}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -85,7 +85,7 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
             ) : (
               <div>
                 <span className="text-sm font-medium text-ink">Chọn tệp</span>
-                <p className="mt-1 text-[13px] text-ink-muted">MP3, WAV, M4A, AAC, OGG</p>
+                <p className="mt-1 text-[13px] text-ink-muted">MP3, WAV, M4A, AAC, FLAC, OGG, WebM, MP4</p>
               </div>
             )}
           </div>

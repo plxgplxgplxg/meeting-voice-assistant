@@ -25,6 +25,10 @@ celery_app.conf.update(
     broker_transport_options={"visibility_timeout": settings.celery_visibility_timeout_seconds},
     beat_schedule={
         "dispatch-outbox": {"task": "dispatch_outbox", "schedule": 2.0},
+        "reap-live-sessions": {
+            "task": "reap_live_sessions",
+            "schedule": settings.live_reaper_interval_seconds,
+        },
         "reap-stale-jobs": {
             "task": "reap_stale_jobs",
             "schedule": settings.job_reaper_interval_seconds,

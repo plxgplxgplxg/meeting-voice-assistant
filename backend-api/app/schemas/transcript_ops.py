@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 MAX_OPERATIONS = 200
 
@@ -69,6 +69,44 @@ class MergeSegments(BaseModel):
     segment_ids: list[uuid.UUID] = Field(min_length=2)
 
 
+class RedactSpan(BaseModel):
+    """A character range of one segment to hide."""
+
+    segment_id: uuid.UUID
+    start_char: int = Field(ge=0)
+    end_char: int = Field(ge=1)
+
+
+class Redact(BaseModel):
+    """Hide content from summaries, search, exports, sharing and the assistant (BR-13).
+
+    Give ``segment_ids`` to hide whole segments, ``spans`` to hide character ranges, or
+    ``match_text`` to hide every occurrence of a phrase (in ``segment_ids`` when given, else
+    in all segments). The original text is kept and can be restored with ``unredact`` or by
+    reverting the change set.
+    """
+
+    op: Literal["redact"] = "redact"
+    segment_ids: list[uuid.UUID] | None = None
+    spans: list[RedactSpan] | None = None
+    match_text: str | None = Field(default=None, min_length=1, max_length=500)
+    case_sensitive: bool = False
+    reason: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def _needs_a_target(self) -> "Redact":
+        if not (self.segment_ids or self.spans or self.match_text):
+            raise ValueError("redact needs segment_ids, spans or match_text")
+        return self
+
+
+class Unredact(BaseModel):
+    """Restore the visibility of hidden segments."""
+
+    op: Literal["unredact"] = "unredact"
+    segment_ids: list[uuid.UUID] = Field(min_length=1)
+
+
 TranscriptOperation = Annotated[
     UpdateText
     | ReplaceText
@@ -76,7 +114,9 @@ TranscriptOperation = Annotated[
     | ReassignSpeaker
     | DeleteSegments
     | SplitSegment
-    | MergeSegments,
+    | MergeSegments
+    | Redact
+    | Unredact,
     Field(discriminator="op"),
 ]
 

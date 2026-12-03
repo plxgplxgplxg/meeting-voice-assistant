@@ -4,7 +4,7 @@
 |---|---|
 | Phiên bản | 1.0 — 02/12/2026, đối chiếu code `13cf23c` cộng working tree lúc 21:45 |
 | Phạm vi | Toàn bộ yêu cầu giao diện `FR-UI-*` và các yêu cầu `FR-*`, `NFR-*` kiểm được qua trình duyệt hoặc HTTP; nguồn: [srs.md](../../01-requirements/srs.md) v4.0, [use-cases.md](../../01-requirements/use-cases.md) v4.0 |
-| Số liệu | 296 ca, 20 nhóm; 311 yêu cầu trong SRS: 251 có ca, 60 ngoài phạm vi có lý do ([coverage.md](coverage.md)); ưu tiên H 119, M 129, L 48 |
+| Số liệu | 305 ca, 20 nhóm; 311 yêu cầu trong SRS: 251 có ca, 60 ngoài phạm vi có lý do ([coverage.md](coverage.md)); ưu tiên H 119, M 138, L 48 |
 | Dạng file | CSV UTF-8 (dạng rẻ token nhất, không có định dạng thừa), bước chạy viết bằng DSL ngắn |
 | Chạy bởi | Một agent LLM có browser tool (Playwright MCP hoặc tương đương) và shell |
 
@@ -16,6 +16,7 @@
 | `run/<NHÓM>.csv` | 20 lát cắt theo nhóm, cột `id,title,steps,expect,env,note`; **đây là file đưa cho LLM**, mỗi lần một nhóm |
 | `ui-autotest-runbook.md` | Ngữ cảnh nạp một lần (~2,8k token): fixture, động từ DSL, macro JS, quy tắc kết quả |
 | `coverage.md` | Yêu cầu → ca, ca → yêu cầu, thống kê, danh sách ngoài phạm vi (sinh tự động) |
+| [`playwright-mcp.md`](playwright-mcp.md) | Cấu hình Playwright MCP cho Codex và cách chuẩn bị để chạy UI autotest |
 | `scripts/ui_autotest_seed.py` | Dựng fixture qua API, ghi `/tmp/mva_ui_fixtures/fixtures.json` |
 | `scripts/ui_autotest/` | Nguồn ca (`cases_*.py`), `dsl.py` (macro viết ca), `build.py` (sinh CSV, kiểm tra, sinh coverage) |
 
@@ -61,7 +62,7 @@ So với file mẫu AI Explorer: giữ ý Component/ID/Pre-condition/Steps/Expec
 
 ## 5. Ca kỳ vọng thất bại (`KD:`)
 
-6 ca gắn `KD:` vì lỗi còn mở tại thời điểm viết ([srs.md](../../01-requirements/srs.md) mục 4.16): `UPL-12` (gợi ý định dạng, DEF-13), `SUM-06` (viewer thấy "Tạo lại", DEF-11), `SUM-08` (tóm tắt lỗi, DEF-12, cần `ops`), `SHR-14` (token trong query, FR-SHARE-05), `API-35` (giới hạn tần suất, NFR-SEC-09), `API-36` (header bảo mật, cần `prod`). Các ca `X-03..X-07`, `X-11`, `BIL-18` đã bỏ nhãn `KD` sau redesign UI 2026-12-02 vì DEF-14, 16, 17 được sửa. Ca vẫn báo kết quả thật; ca `KD` đạt nghĩa là lỗi đã được sửa, hãy gỡ nhãn và đóng `DEF`.
+Không còn ca gắn `KD:` trong bộ này. `API-35` đạt cho login; các endpoint đăng ký, refresh, trợ lý và upload cũng có giới hạn riêng. `API-36` được kiểm tra qua cấu hình Nginx HTTPS thử nghiệm. `SHR-14` đạt trên giao diện dùng header; API vẫn nhận query cũ để tương thích nên FR-SHARE-05 còn một phần. Ca vẫn báo kết quả thật; việc bỏ nhãn `KD` không đồng nghĩa toàn bộ ca đã được chạy.
 
 Một phiên làm việc khác đang sửa song song các lỗi F01–F11 của [báo cáo E2E](../e2e-local-run-2026-12-02.md) trong working tree (chưa commit). Các ca tương ứng đã bỏ nhãn `KD` và kỳ vọng hành vi đã sửa; chạy trên bản commit cũ chúng sẽ thất bại.
 

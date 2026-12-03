@@ -91,7 +91,7 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
           isLoading={createShare.isPending}
           errorMessage={
             createShare.isError
-              ? getErrorMessage(createShare.error, "Không thể tạo liên kết chia sẻ.")
+              ? `Không thể tạo liên kết chia sẻ. ${getErrorMessage(createShare.error, "Vui lòng thử lại.")}`
               : null
           }
           onGenerate={() => createShare.mutate(sharePermission)}

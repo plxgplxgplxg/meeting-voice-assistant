@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 PH_PRO = "Hỏi hoặc nhờ chỉnh sửa"
-PH_FREE = "Đặt câu hỏi về cuộc họp"
+PH_FREE = "Đặt câu hỏi về bản ghi"
 SEARCH_TRANSCRIPT = "Tìm kiếm nội dung hoặc người nói..."
 SEARCH_MEETINGS = "Tìm theo tiêu đề"
 AUDIO = "$AUDIO"

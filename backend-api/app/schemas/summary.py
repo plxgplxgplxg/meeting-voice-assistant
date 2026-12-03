@@ -33,4 +33,5 @@ class ActionItemResponse(BaseModel):
     assignee: str
     status: str
     due_date: datetime | None = None
+    source: str = "user"
     created_at: datetime

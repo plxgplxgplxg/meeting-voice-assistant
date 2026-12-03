@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utc_now
-from app.domain.enums import JobStatus
+from app.domain.enums import JobKind, JobStatus
 from app.models.processing_job import ProcessingJobModel
 from app.services.processing.failure import fail_job_and_meeting
 from app.services.processing.jobs import RUN_JOB_TASK
@@ -83,6 +83,7 @@ class StaleJobReaper:
                 select(ProcessingJobModel)
                 .where(
                     ProcessingJobModel.status.in_([JobStatus.PENDING, JobStatus.RUNNING]),
+                    ProcessingJobModel.kind != JobKind.DRAFT_TRANSCRIBE,
                     ProcessingJobModel.heartbeat_at.is_not(None),
                     ProcessingJobModel.heartbeat_at < now - self.stale_after,
                 )

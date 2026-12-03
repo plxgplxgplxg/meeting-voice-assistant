@@ -22,6 +22,8 @@ def production(**overrides: object) -> Settings:
         "secret_key": STRONG,
         "sepay_webhook_api_key": STRONG,
         "ai_service_token": STRONG,
+        "minio_access_key": "test-access-key",
+        "minio_secret_key": "test-secret-key",
         "cors_origins": "https://app.example.com",
     }
     values.update(overrides)

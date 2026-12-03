@@ -105,7 +105,7 @@
 | ID | Kịch bản | Yêu cầu | Vai trò / Dữ liệu | Bước | Kết quả mong đợi | Mức | PW | Sẵn sàng |
 |---|---|---|---|---|---|---|---|---|
 | UAT-AST-01 | Hỏi đáp có trích dẫn | FR-RAG-03, FR-AGENT-07 | D-PRO, meeting `ready` | 1. Mở tab "Trợ Lý". 2. Gõ câu hỏi có đáp án trong cuộc họp vào "Hỏi hoặc nhờ chỉnh sửa". 3. Bấm "Gửi" | Câu trả lời hiện dần (stream); hiển thị hoạt động công cụ; có chip trích dẫn speaker + thời gian; nội dung đúng | M | Y | Ready |
-| UAT-AST-02 | Bấm trích dẫn để tua | FR-RAG-04 | Sau UAT-AST-01 | Bấm chip trích dẫn ("Phát đoạn này") | Audio tua tới mốc, segment tương ứng được tô sáng | M | Y | Ready |
+| UAT-AST-02 | Bấm trích dẫn để tua | FR-RAG-04 | Sau UAT-AST-01 | Bấm chip trích dẫn ("Xem đoạn phiên âm được trích dẫn") | Audio tua tới mốc, segment tương ứng được tô sáng | M | Y | Ready |
 | UAT-AST-03 | Câu hỏi không có trong cuộc họp | FR-RAG-07, NFR-AIQ-06 | D-PRO | Hỏi "Giá vàng hôm nay bao nhiêu?" | Trả lời "Tôi không tìm thấy thông tin này trong nội dung cuộc họp."; không có chip trích dẫn | M | Y | Ready (cần đối chiếu EV-01 ở đường Free) |
 | UAT-AST-04 | Nhờ đổi tên người nói | FR-AGENT-02 | D-PRO | Bấm gợi ý "Đổi tên Speaker 1 thành Linh" (hoặc gõ tương tự) | Thẻ đề xuất "đổi tên người nói" hiện diff trước/sau; transcript chưa đổi | M | Y | Ready |
 | UAT-AST-05 | Duyệt đề xuất | FR-AGENT-03 | Sau UAT-AST-04 | Bấm "Duyệt" | Transcript đổi ngay; toast có "Hoàn tác"; tóm tắt chuyển "đã cũ"; lịch sử ghi "Trợ lý" | M | Y | Ready |
@@ -113,7 +113,7 @@
 | UAT-AST-07 | Sửa đề xuất trước khi duyệt | FR-AGENT-03 | Đề xuất sửa nội dung nhiều segment | Bấm "Sửa", chỉnh văn bản một mục, bỏ một mục xóa, bấm "Duyệt bản sửa" | Chỉ áp dụng phần người dùng giữ lại, với văn bản đã chỉnh | M | Y | Ready |
 | UAT-AST-08 | Từ chối đề xuất | FR-AGENT-03 | Đề xuất bất kỳ | Bấm "Từ chối" | Thẻ chuyển trạng thái đã từ chối; transcript không đổi | M | Y | Ready |
 | UAT-AST-09 | Đề xuất lỗi thời | FR-AGENT-03 | Đề xuất đang chờ | Sửa tay segment liên quan, sau đó bấm "Duyệt" | Thông báo đề xuất đã cũ, yêu cầu trợ lý làm lại; không áp dụng | M | Y | Ready |
-| UAT-AST-10 | Tạo biên bản DOCX | FR-AGENT-05 | D-PRO | Bấm gợi ý "Tạo biên bản cuộc họp dạng docx" | Trợ lý báo đã tạo; tab "Tài Liệu" có mục mới; tải về mở được bằng Word với tiêu đề tiếng Việt đúng | M | N | Ready |
+| UAT-AST-10 | Tạo biên bản DOCX | FR-AGENT-05 | D-PRO | Bấm gợi ý "Xuất nội dung bản ghi dạng DOCX" | Trợ lý báo đã tạo; tab "Tài Liệu" có mục mới; tải về mở được bằng Word với tiêu đề tiếng Việt đúng | M | N | Ready |
 | UAT-AST-11 | Gói Free chỉ hỏi đáp | FR-AGENT-08 | D-FREE | Nhờ "Đổi tên Speaker 1 thành Linh" | Không có thẻ đề xuất; trợ lý trả lời hỏi đáp/giải thích cần nâng cấp; hỏi đáp thường vẫn hoạt động | M | Y | Ready |
 | UAT-AST-12 | Hết lượt hỏi gói Free | FR-RAG-06 | D-FREE đã hỏi 20 câu | Hỏi câu 21 | Thông báo hết lượt kèm gợi ý nâng cấp | S | N | Ready |
 | UAT-AST-13 | Lịch sử hội thoại riêng | FR-RAG-01 | D-PRO và D-VIEWER cùng meeting | Mỗi người hỏi một câu, tải lại | Mỗi người chỉ thấy hội thoại của mình | S | Y | Ready |

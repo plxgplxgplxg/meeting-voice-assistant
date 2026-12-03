@@ -1,0 +1,42 @@
+{
+  "meeting_id": "3f8c23b5-8e6f-4aa8-9e25-a786a8576875",
+  "email": "e2e.bd06ca0952@e2e-mail.com",
+  "results": [
+    {
+      "step": "health ready",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 3}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 3}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 1}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "unauthenticated request rejected",
+      "ok": true,
+      "detail": "anonymous list -> 401",
+      "seconds": 0.0
+    },
+    {
+      "step": "register + login + me",
+      "ok": true,
+      "detail": "user e2e.bd06ca0952@e2e-mail.com",
+      "seconds": 0.53
+    },
+    {
+      "step": "free plan 60 minute limit",
+      "ok": true,
+      "detail": "plan=free limit=60m",
+      "seconds": 0.01
+    },
+    {
+      "step": "upload audio",
+      "ok": true,
+      "detail": "meeting=3f8c23b5-8e6f-4aa8-9e25-a786a8576875 status=uploaded",
+      "seconds": 0.63
+    },
+    {
+      "step": "pipeline reaches ready",
+      "ok": false,
+      "detail": "AssertionError: stuck at failed stage=transcribe reason=ASR provider failed: ",
+      "seconds": 700.0
+    }
+  ]
+}

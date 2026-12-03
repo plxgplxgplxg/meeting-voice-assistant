@@ -7,6 +7,9 @@
 #   scripts/dev-local.sh logs [x]  follow all logs, or only one service
 #   scripts/dev-local.sh down      stop every process; data stays under $MVA_DEV_ROOT
 #
+# A second stack can run next to the first one: set MVA_DEV_ROOT, MVA_ENV_FILE and the
+# MVA_{PG,REDIS,BACKEND,AI,FRONTEND}_PORT variables (and NEXT_DIST_DIR for the frontend).
+#
 # All state lives under $MVA_DEV_ROOT (default /tmp/mva_dev). To start from scratch, run `down`
 # and remove that directory yourself; this script never deletes data.
 #
@@ -24,15 +27,15 @@ PG_DIR="$DEV_ROOT/pg"
 REDIS_DIR="$DEV_ROOT/redis"
 LOG_DIR="$DEV_ROOT/logs"
 PID_DIR="$DEV_ROOT/pids"
-ENV_FILE="$REPO_DIR/.env.development"
+ENV_FILE="${MVA_ENV_FILE:-$REPO_DIR/.env.development}"
 ENV_EXAMPLE="$REPO_DIR/.env.development.example"
 
-PG_PORT=55432
-REDIS_PORT=6380
+PG_PORT="${MVA_PG_PORT:-55432}"
+REDIS_PORT="${MVA_REDIS_PORT:-6380}"
 DB_NAME=meeting_dev
-BACKEND_PORT=8000
-AI_PORT=8001
-FRONTEND_PORT=3100
+BACKEND_PORT="${MVA_BACKEND_PORT:-8000}"
+AI_PORT="${MVA_AI_PORT:-8001}"
+FRONTEND_PORT="${MVA_FRONTEND_PORT:-3100}"
 
 VENV_BIN="$REPO_DIR/.venv/bin"
 SERVICES="backend worker beat ai-service frontend"

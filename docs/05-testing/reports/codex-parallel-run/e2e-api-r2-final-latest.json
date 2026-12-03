@@ -1,0 +1,108 @@
+{
+  "meeting_id": "9947a3fe-a344-4453-b257-b45093cfa366",
+  "email": "e2e.bfccc23ec7@e2e-mail.com",
+  "results": [
+    {
+      "step": "health ready",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 5}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 5}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 3}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "unauthenticated request rejected",
+      "ok": true,
+      "detail": "anonymous list -> 401",
+      "seconds": 0.02
+    },
+    {
+      "step": "register + login + me",
+      "ok": true,
+      "detail": "user e2e.bfccc23ec7@e2e-mail.com",
+      "seconds": 0.62
+    },
+    {
+      "step": "free plan 60 minute limit",
+      "ok": true,
+      "detail": "plan=free limit=60m",
+      "seconds": 0.44
+    },
+    {
+      "step": "upload audio",
+      "ok": true,
+      "detail": "meeting=9947a3fe-a344-4453-b257-b45093cfa366 status=uploaded",
+      "seconds": 0.87
+    },
+    {
+      "step": "pipeline reaches ready",
+      "ok": true,
+      "detail": "uploaded > transcribing > summarizing > ready duration=530.012494s revision=1",
+      "seconds": 233.07
+    },
+    {
+      "step": "transcript content",
+      "ok": true,
+      "detail": "196 segments, 7309 chars, speakers=['SPEAKER_00', 'SPEAKER_01']",
+      "seconds": 0.02
+    },
+    {
+      "step": "summary",
+      "ok": true,
+      "detail": "548 chars, 6 key points",
+      "seconds": 0.01
+    },
+    {
+      "step": "action items",
+      "ok": true,
+      "detail": "no action items in recording",
+      "seconds": 0.01
+    },
+    {
+      "step": "quota usage recorded",
+      "ok": true,
+      "detail": "used=8.8m remaining=51.2m",
+      "seconds": 0.02
+    },
+    {
+      "step": "assistant grounded Q&A (SSE)",
+      "ok": true,
+      "detail": "events=['done', 'token'] answer='Các đoạn trích quá ngắn và rời rạc nên không đủ để xác định bản ghi âm nói về nội dung gì. Tôi không tìm thấy thông tin '",
+      "seconds": 19.32
+    },
+    {
+      "step": "assistant has no write tools on Free",
+      "ok": true,
+      "detail": "events=['done', 'token'] answer='Ở chế độ hỏi đáp tôi chỉ đọc bản phiên âm, không thể chỉnh sửa hay tạo tài liệu. Bạn vẫn xuất được t'",
+      "seconds": 2.75
+    },
+    {
+      "step": "export txt/json",
+      "ok": true,
+      "detail": "txt=15220B, json=44161B",
+      "seconds": 0.03
+    },
+    {
+      "step": "export docx/srt gated on Free",
+      "ok": true,
+      "detail": "gated formats -> {'docx': 402, 'srt': 402}",
+      "seconds": 0.01
+    },
+    {
+      "step": "artifact creation gated on Free",
+      "ok": true,
+      "detail": "artifact on Free -> 402 {'error': {'code': 'PLAN_FEATURE_REQUIRED', 'message': 'Assistant edits and generated documents are not included in the Gói Miễn Phí plan. Please upgrade to use them.', 'path': '/api/v1/meetings/9947a3fe-a344-4453-b257-b45093cfa366/artifacts', 'request_id': '10eeb95f-ef88-432e-aa8e-f2627d2f56a5'}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "audio playback signed URL + range",
+      "ok": false,
+      "detail": "AssertionError: expected 200, got 500: Internal Server Error",
+      "seconds": 0.01
+    },
+    {
+      "step": "cross-user isolation",
+      "ok": false,
+      "detail": "ReadError: [Errno 54] Connection reset by peer",
+      "seconds": 0.01
+    }
+  ]
+}

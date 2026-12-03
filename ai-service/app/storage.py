@@ -4,9 +4,14 @@ from pathlib import Path, PurePosixPath
 
 import anyio.to_thread
 from minio import Minio
+from minio.error import S3Error
 
 from app.core.config import ai_settings
-from app.core.errors import AudioNotFoundError, InvalidStorageKeyError
+from app.core.errors import AudioNotFoundError, InvalidStorageKeyError, StorageUnavailableError
+
+TEMP_DOWNLOAD_PREFIX = "ai-download-"
+TEMP_DOWNLOAD_DIR = ".ai-downloads"
+MISSING_OBJECT_CODES = frozenset({"NoSuchKey", "NoSuchBucket"})
 
 
 class MinioStorage:
@@ -33,14 +38,19 @@ class MinioStorage:
         Raises:
             InvalidStorageKeyError: If key is unsafe.
             AudioNotFoundError: If the object does not exist.
+            StorageUnavailableError: If MinIO failed for another reason (network, clock skew,
+                credentials); the caller may retry because the object may still exist.
         """
         safe_key = self._validate_key(key)
         if ai_settings.use_mock_engine:
             path = (Path(ai_settings.storage_root).resolve() / safe_key).resolve()
-            if not path.is_file():
-                raise AudioNotFoundError("Audio file not found in storage.")
-            return path
-        descriptor, value = tempfile.mkstemp(dir=ai_settings.storage_root, suffix=Path(safe_key).suffix)
+            if path.is_file():
+                return path
+        download_dir = Path(ai_settings.storage_root).resolve() / TEMP_DOWNLOAD_DIR
+        download_dir.mkdir(parents=True, exist_ok=True)
+        descriptor, value = tempfile.mkstemp(
+            dir=download_dir, prefix=TEMP_DOWNLOAD_PREFIX, suffix=Path(safe_key).suffix
+        )
         os.close(descriptor)
         path = Path(value)
         try:
@@ -48,13 +58,21 @@ class MinioStorage:
                 self.client.fget_object, ai_settings.minio_bucket, safe_key, str(path)
             )
             return path
+        except S3Error as exc:
+            path.unlink(missing_ok=True)
+            if exc.code in MISSING_OBJECT_CODES:
+                raise AudioNotFoundError("Audio file not found in MinIO.") from exc
+            raise StorageUnavailableError(f"Object storage failed: {exc.code}.") from exc
         except Exception as exc:
             path.unlink(missing_ok=True)
-            raise AudioNotFoundError("Audio file not found in MinIO.") from exc
+            raise StorageUnavailableError("Object storage is unreachable.") from exc
 
     def delete_temp(self, path: Path) -> None:
         """Delete a MinIO download while preserving mock test files."""
-        if not ai_settings.use_mock_engine:
+        if (
+            path.resolve().parent == Path(ai_settings.storage_root).resolve() / TEMP_DOWNLOAD_DIR
+            and path.name.startswith(TEMP_DOWNLOAD_PREFIX)
+        ):
             path.unlink(missing_ok=True)
 
     @staticmethod

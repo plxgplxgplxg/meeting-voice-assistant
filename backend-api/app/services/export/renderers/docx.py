@@ -22,7 +22,7 @@ class DocxRenderer:
         document = Document()
 
         title = document.add_paragraph()
-        run = title.add_run(f"BIÊN BẢN CUỘC HỌP\n{doc.title}")
+        run = title.add_run(f"TÀI LIỆU BẢN GHI\n{doc.title}")
         run.bold = True
         run.font.size = Pt(18)
         run.font.color.rgb = RGBColor(15, 23, 42)
@@ -32,7 +32,7 @@ class DocxRenderer:
         meta.style = "Table Grid"
         meta.cell(0, 0).text = f"Ngày tạo: {doc.created_at.strftime('%d/%m/%Y %H:%M')}"
         meta.cell(0, 1).text = f"Thời lượng: {doc.duration_seconds / 60:.1f} phút"
-        meta.cell(1, 0).text = f"Mã cuộc họp: {str(doc.meeting_id)[:8]}"
+        meta.cell(1, 0).text = f"Mã bản ghi: {str(doc.meeting_id)[:8]}"
         meta.cell(1, 1).text = f"Số lượt phát biểu: {len(doc.segments)}"
         document.add_paragraph()
 
@@ -56,7 +56,7 @@ class DocxRenderer:
                 cells[2].text = "Hoàn thành" if item.status == "completed" else "Đang chờ"
             document.add_paragraph()
 
-        heading = document.add_heading("3. Biên Bản Chi Tiết Theo Người Nói", level=2)
+        heading = document.add_heading("3. Phiên Âm Theo Người Nói", level=2)
         heading.style.font.color.rgb = HEADING_COLOR
         table = document.add_table(rows=1, cols=3)
         table.style = "Table Grid"

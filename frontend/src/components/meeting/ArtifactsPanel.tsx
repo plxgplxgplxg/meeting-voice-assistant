@@ -16,8 +16,11 @@ interface ArtifactsPanelProps {
 
 const KIND_LABELS: Record<ArtifactKind, string> = {
   minutes_docx: "Biên bản",
+  minutes_txt: "Biên bản",
   email_draft: "Email",
   srt: "Phụ đề",
+  vtt: "Phụ đề",
+  json_export: "Dữ liệu",
   custom_md: "Tài liệu",
 };
 
@@ -38,7 +41,7 @@ export function ArtifactsPanel({ meetingId, canDelete }: ArtifactsPanelProps) {
   return (
     <Card className="h-full space-y-2.5 overflow-y-auto">
       {isLoading && <Spinner className="text-ink-muted" />}
-      {error && <p className="text-sm text-danger-ink">{getErrorMessage(error, "Không thể tải danh sách tài liệu.")}</p>}
+      {error && <p className="text-sm text-danger-ink">Không thể tải danh sách tài liệu. {getErrorMessage(error, "")}</p>}
       {failure && <p className="text-sm font-medium text-danger-ink">{getErrorMessage(failure, "Thao tác thất bại.")}</p>}
 
       {!isLoading && !error && artifacts.length === 0 && (

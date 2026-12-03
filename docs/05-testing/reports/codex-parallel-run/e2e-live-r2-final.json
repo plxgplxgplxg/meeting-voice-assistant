@@ -1,0 +1,128 @@
+{
+  "audio": "Những cách bao bọc đứa trẻ bên trong mình là gì hoanglongmckMCK HaveASip 117.mp3",
+  "speed": 6.0,
+  "disconnect_seconds": 60.0,
+  "metrics": {},
+  "steps": [
+    {
+      "step": "health",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 4}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 5}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 2}}",
+      "seconds": 0.03
+    },
+    {
+      "step": "register and sign in",
+      "ok": true,
+      "detail": "live.5d718f3f23@e2e-mail.com",
+      "seconds": 0.73
+    },
+    {
+      "step": "start live session",
+      "ok": true,
+      "detail": "meeting d5bacb75-8a7c-4f99-8bce-565ec672cacb, audio 530s, 5300 frames",
+      "seconds": 0.61
+    },
+    {
+      "step": "stream the first part over WebSocket",
+      "ok": true,
+      "detail": "sent 2385 frames, acked up to 2350, finals 24, partials 315",
+      "seconds": 40.84
+    },
+    {
+      "step": "draft transcript arrives while recording (WS and SSE)",
+      "ok": true,
+      "detail": "ws finals 24, sse draft segments 24, first: 'Xin chào mừng mọi người đến với have a sip uống gì không một'",
+      "seconds": 0.0
+    },
+    {
+      "step": "drop the connection, session becomes interrupted",
+      "ok": true,
+      "detail": "status interrupted, server last_seq 2385, client last ack 2350",
+      "seconds": 2.01
+    },
+    {
+      "step": "stay offline, meeting and SSE survive",
+      "ok": true,
+      "detail": "60.0s offline; meeting still recording; SSE still open",
+      "seconds": 60.01
+    },
+    {
+      "step": "reconnect, server asks for the missing frames, stream the rest",
+      "ok": true,
+      "detail": "server asked for frame 2386; resent 0 unacknowledged frames, burst 600 frames buffered during the outage, then 2315 more paced; acked 5285",
+      "seconds": 39.7
+    },
+    {
+      "step": "finish recording, no audio lost",
+      "ok": true,
+      "detail": "stored 530.0s of 530.0s; draft sentences over WS 28",
+      "seconds": 0.03
+    },
+    {
+      "step": "finalize starts processing and is idempotent",
+      "ok": true,
+      "detail": "status uploaded, audio file 888c52e9-61f5-4e66-8df2-954e6e2f1196, repeat call gave the same file",
+      "seconds": 0.81
+    },
+    {
+      "step": "leave the page, processing still completes",
+      "ok": false,
+      "detail": "AssertionError: failed: AI service is unreachable.",
+      "seconds": 584.85
+    },
+    {
+      "step": "events seen before leaving follow the lifecycle",
+      "ok": false,
+      "detail": "KeyError: 'first_capture'",
+      "seconds": 0.0
+    },
+    {
+      "step": "reopen the meeting, official segments stream",
+      "ok": false,
+      "detail": "AssertionError: draft segments sent for a meeting that already has the official transcript",
+      "seconds": 31.14
+    },
+    {
+      "step": "resume the stream with Last-Event-ID",
+      "ok": false,
+      "detail": "KeyError: 'final_capture'",
+      "seconds": 0.0
+    },
+    {
+      "step": "official transcript, duration, summary, draft cleared",
+      "ok": false,
+      "detail": "KeyError: 'transcript'",
+      "seconds": 0.0
+    },
+    {
+      "step": "draft is close to the official transcript",
+      "ok": false,
+      "detail": "KeyError: 'first_capture'",
+      "seconds": 0.0
+    },
+    {
+      "step": "finished recording refuses new connections",
+      "ok": true,
+      "detail": "a finished recording refuses new connections with LIVE_SESSION_CLOSED",
+      "seconds": 0.06
+    },
+    {
+      "step": "invalid token is refused",
+      "ok": true,
+      "detail": "invalid token refused with INVALID_TOKEN",
+      "seconds": 0.06
+    },
+    {
+      "step": "newer connection replaces the older one",
+      "ok": true,
+      "detail": "the second connection replaced the first one, which was closed",
+      "seconds": 0.12
+    },
+    {
+      "step": "empty recording is discarded",
+      "ok": true,
+      "detail": "a recording without audio is discarded and the meeting is gone",
+      "seconds": 0.01
+    }
+  ]
+}

@@ -45,6 +45,13 @@ class AudioNotFoundError(ServiceError):
     default_status = 404
 
 
+class StorageUnavailableError(ServiceError):
+    """Object storage could not be reached or refused the request, so the file's existence is unknown."""
+
+    default_code = "STORAGE_UNAVAILABLE"
+    default_status = 503
+
+
 class ProviderNotConfiguredError(ServiceError):
     """A required external provider (ASR, LLM, embeddings) has no credentials or model."""
 

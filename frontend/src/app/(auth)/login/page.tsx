@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng Nhập"
-      subtitle="Hệ thống trợ lý cuộc họp thông minh"
+      subtitle="Trợ lý phiên âm và hỏi đáp thông minh"
       error={error}
       footer={
         <>

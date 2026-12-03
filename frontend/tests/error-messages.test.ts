@@ -9,6 +9,7 @@ test("a known code is shown in Vietnamese instead of the backend text", () => {
   );
   assert.match(localizeApiError("PLAN_FEATURE_REQUIRED", "Export format 'docx' ..."), /nâng cấp gói/);
   assert.match(localizeApiError("QUOTA_EXCEEDED", "Monthly recording quota exhausted"), /thời lượng ghi âm/);
+  assert.match(localizeApiError("TRANSCRIPT_REVERT_CONFLICT", "A later edit conflicts"), /chỉnh sửa sau đó/);
 });
 
 test("an unknown or missing code keeps the backend message", () => {

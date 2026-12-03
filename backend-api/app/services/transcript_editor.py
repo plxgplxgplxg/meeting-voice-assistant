@@ -23,6 +23,7 @@ from app.schemas.transcript_ops import (
 )
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.event_bus import EventBus
+from app.services.redaction import mask_snapshot, normalize_spans
 from app.services.transcript_ops import (
     SNAPSHOT_FIELDS,
     PlannedChange,
@@ -49,8 +50,8 @@ class TranscriptDiff:
                 SegmentDiffResponse(
                     op=c.kind,
                     segment_id=c.segment_id,
-                    before=c.before,
-                    after=c.after,
+                    before=mask_snapshot(c.before, (c.after or {}).get("redacted_spans") or []),
+                    after=mask_snapshot(c.after, (c.before or {}).get("redacted_spans") or []),
                     order_only=c.order_only,
                 )
                 for c in self.changes
@@ -77,6 +78,38 @@ class ChangeSetResult:
             affected_segment_ids=self.affected_segment_ids,
             diff=self.diff.to_response(),
         )
+
+
+def hides_content(changes: Sequence[PlannedChange]) -> bool:
+    """True when any change adds or widens a redaction."""
+    for change in changes:
+        if change.after is None:
+            continue
+        after_spans = change.after.get("redacted_spans") or []
+        before_spans = (change.before or {}).get("redacted_spans") or []
+        if after_spans and after_spans != before_spans:
+            return True
+    return False
+
+
+def reveals_content(changes: Sequence[PlannedChange]) -> bool:
+    """Return whether a change exposes any previously redacted characters.
+
+    Args:
+        changes: Planned transcript changes before persistence.
+
+    Returns:
+        Whether any surviving segment loses part of its redaction.
+    """
+    for change in changes:
+        if not change.before or not change.after:
+            continue
+        before = change.before.get("redacted_spans") or []
+        after = change.after.get("redacted_spans") or []
+        length = len(change.before.get("content") or "")
+        if normalize_spans([*before, *after], length) != normalize_spans(after, length):
+            return True
+    return False
 
 
 def describe(operations: Sequence[TranscriptOperation], changes: Sequence[PlannedChange]) -> str:
@@ -155,6 +188,8 @@ class TranscriptEditor:
 
         rows = await self._load_rows(meeting_id)
         changes = self._plan(rows, operations)
+        if reveals_content(changes):
+            await self.access_policy.require(actor, meeting_id, Permission.MANAGE)
         summary = describe(operations, changes)
         if reason:
             summary = f"{summary}: {reason}"
@@ -168,7 +203,11 @@ class TranscriptEditor:
             agent_run_id=agent_run_id,
         )
         await self._persist(meeting_id, rows, changes)
-        await self.events.publish(TranscriptEdited(meeting_id, meeting.transcript_revision, change_set.id))
+        await self.events.publish(
+            TranscriptEdited(
+                meeting_id, meeting.transcript_revision, change_set.id, hides_content(changes)
+            )
+        )
         return self._result(change_set, changes, summary, base_revision=meeting.transcript_revision - 1)
 
     async def preview(
@@ -193,6 +232,8 @@ class TranscriptEditor:
         """
         meeting = await self.access_policy.require(actor, meeting_id, Permission.EDIT)
         changes = self._plan(await self._load_rows(meeting_id), operations)
+        if reveals_content(changes):
+            await self.access_policy.require(actor, meeting_id, Permission.MANAGE)
         return TranscriptDiff(changes, describe(operations, changes), meeting.transcript_revision)
 
     async def revert(
@@ -250,12 +291,18 @@ class TranscriptEditor:
             else:
                 inverse.append(PlannedChange("update", change.segment_id, change.after, change.before))
 
+        if reveals_content(inverse):
+            await self.access_policy.require(actor, meeting_id, Permission.MANAGE)
         summary = f"revert of revision {original.revision}"
         change_set = await self._record(
             meeting, actor, inverse, summary=summary, operations=[], reverts=original.id
         )
         await self._persist(meeting.id, rows, inverse)
-        await self.events.publish(TranscriptEdited(meeting.id, meeting.transcript_revision, change_set.id))
+        await self.events.publish(
+            TranscriptEdited(
+                meeting.id, meeting.transcript_revision, change_set.id, hides_content(inverse)
+            )
+        )
         return self._result(change_set, inverse, summary, base_revision=meeting.transcript_revision - 1)
 
     async def list_change_sets(
@@ -289,6 +336,33 @@ class TranscriptEditor:
             )
         )
         return [(cs, cs.id in reverted_ids) for cs in sets]
+
+    async def historically_redacted_segment_ids(
+        self, actor: Actor, meeting_id: uuid.UUID
+    ) -> set[uuid.UUID]:
+        """Identify segments whose history must remain private after deletion or restoration.
+
+        Args:
+            actor: Identity requesting the history.
+            meeting_id: Recording whose history is being read.
+
+        Returns:
+            IDs with a redaction in at least one saved snapshot.
+        """
+        await self.access_policy.require(actor, meeting_id, Permission.VIEW)
+        changes = await self.session.execute(
+            select(
+                TranscriptSegmentChangeModel.segment_id,
+                TranscriptSegmentChangeModel.before,
+                TranscriptSegmentChangeModel.after,
+            )
+            .join(TranscriptChangeSetModel)
+            .where(TranscriptChangeSetModel.meeting_id == meeting_id)
+        )
+        return {
+            segment_id for segment_id, before, after in changes
+            if (before or {}).get("redacted_spans") or (after or {}).get("redacted_spans")
+        }
 
     async def get_change_set(
         self, actor: Actor, meeting_id: uuid.UUID, change_set_id: uuid.UUID
@@ -356,6 +430,7 @@ class TranscriptEditor:
                 end_time=r.end_time,
                 content=r.content,
                 sequence_order=r.sequence_order,
+                redacted_spans=[list(span) for span in (r.redacted_spans or [])],
             )
             for r in rows
         ]
@@ -425,6 +500,7 @@ class TranscriptEditor:
             row.end_time = after["end_time"]
             row.content = after["content"]
             row.sequence_order = after["sequence_order"]
+            row.redacted_spans = after.get("redacted_spans", [])
             if not change.order_only:
                 row.version += 1
         await self.session.flush()
@@ -441,13 +517,19 @@ class TranscriptEditor:
                         end_time=after["end_time"],
                         content=after["content"],
                         sequence_order=after["sequence_order"],
+                        redacted_spans=after.get("redacted_spans", []),
                     )
                 )
         await self.session.flush()
 
     @staticmethod
     def _matches(row: TranscriptSegmentModel, snapshot: dict) -> bool:
-        return all(getattr(row, field) == snapshot[field] for field in SNAPSHOT_FIELDS)
+        return all(
+            (getattr(row, field) or []) == (snapshot.get(field) or [])
+            if field == "redacted_spans"
+            else getattr(row, field) == snapshot[field]
+            for field in SNAPSHOT_FIELDS
+        )
 
     async def _get_change_set(
         self, meeting_id: uuid.UUID, change_set_id: uuid.UUID

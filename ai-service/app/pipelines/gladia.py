@@ -7,6 +7,7 @@ import structlog
 from app.core.config import ai_settings
 from app.core.errors import ProviderError, ProviderNotConfiguredError
 from app.pipelines.protocols import AudioProcessorProtocol, TranscriptionResult
+from app.pipelines.turns import merge_adjacent_turns
 
 logger = structlog.get_logger(__name__)
 
@@ -74,8 +75,10 @@ class GladiaAudioPipeline(AudioProcessorProtocol):
                 audio_url, language, min_speakers, max_speakers
             )
         except (RuntimeError, httpx.HTTPError) as exc:
-            logger.error("gladia_submit_failed", error=str(exc))
-            raise ProviderError(f"ASR provider failed: {exc}") from exc
+            error_type = type(exc).__name__
+            logger.error("gladia_submit_failed", error_type=error_type, error=str(exc))
+            detail = f"{error_type}: {exc}" if str(exc) else error_type
+            raise ProviderError(f"ASR provider failed: {detail}") from exc
 
     async def get_result(self, provider_job_id: str) -> TranscriptionResult:
         """Check the job state once.
@@ -103,7 +106,14 @@ class GladiaAudioPipeline(AudioProcessorProtocol):
         data = response.json()
         status = data.get("status")
         if status == "done":
-            return TranscriptionResult("done", self.parse_utterances_to_segments(data))
+            segments = merge_adjacent_turns(
+                self.parse_utterances_to_segments(data),
+                ai_settings.transcript_merge_gap_seconds,
+                ai_settings.transcript_merge_max_turn_seconds,
+                ai_settings.transcript_merge_max_turn_chars,
+                ai_settings.transcript_merge_soft_turn_seconds,
+            )
+            return TranscriptionResult("done", segments)
         if status == "error":
             return TranscriptionResult("error", error=str(data.get("error") or "Unknown error"))
         return TranscriptionResult("processing")

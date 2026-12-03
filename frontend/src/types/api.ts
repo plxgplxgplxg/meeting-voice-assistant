@@ -6,7 +6,7 @@ export type SharePermission = "viewer" | "editor";
 export type MeetingPermission = "view" | "edit" | "manage";
 export type ActionItemStatus = "pending" | "completed";
 export type ChatRole = "user" | "assistant" | "tool";
-export type ChatMessageStatus = "ok" | "error";
+export type ChatMessageStatus = "ok" | "error" | "cancelled";
 export type ExportFormat = "docx" | "txt" | "srt" | "vtt" | "json";
 
 export interface User {
@@ -122,6 +122,7 @@ export interface ActionItem {
 }
 
 export interface Citation {
+  label?: string | null;
   segment_id?: string;
   speaker_label?: string;
   start_time: number;
@@ -223,7 +224,11 @@ export interface OrderStatus {
   paid_at: string | null;
 }
 
-export type AgentActionKind = "transcript_ops" | "action_item_ops" | "summary_regenerate";
+export type AgentActionKind =
+  | "transcript_ops"
+  | "transcript_ops_batch"
+  | "action_item_ops"
+  | "summary_regenerate";
 export type AgentActionStatus =
   | "proposed"
   | "approved"
@@ -260,6 +265,10 @@ export interface AgentActionPreview {
   changes?: Array<SegmentDiff | ActionItemDiff>;
   summary?: string;
   base_revision?: number;
+  operations?: number;
+  segments_changed?: number;
+  page_size?: number;
+  pages?: number;
 }
 
 export interface AgentAction {
@@ -284,6 +293,21 @@ export type TranscriptOperationPayload =
 
 export interface ApproveActionInput {
   operations?: TranscriptOperationPayload[];
+  operation_indexes?: number[];
+}
+
+export interface ProposalPage {
+  page: number;
+  pages: number;
+  total: number;
+  changes: SegmentDiff[];
+}
+
+export interface AssistantUiContext {
+  playing_segment_id?: string | null;
+  playing_time?: number | null;
+  selected_segment_ids?: string[];
+  active_tab?: "transcript" | "summary" | "tasks" | "documents" | "chat";
 }
 
 export interface ChangeSetSummary {
@@ -308,7 +332,14 @@ export interface ChangeSetResult {
   affected_segment_ids: string[];
 }
 
-export type ArtifactKind = "minutes_docx" | "email_draft" | "srt" | "custom_md";
+export type ArtifactKind =
+  | "minutes_docx"
+  | "minutes_txt"
+  | "email_draft"
+  | "srt"
+  | "vtt"
+  | "json_export"
+  | "custom_md";
 
 export interface MeetingArtifact {
   id: string;
@@ -329,3 +360,29 @@ export type AssistantEvent =
   | { type: "citation"; data: Citation }
   | { type: "done"; data: { message_id: string; grounded?: boolean | null } }
   | { type: "error"; data: { code: string; message: string } };
+
+export interface LiveSession {
+  meeting_id: string;
+  session_id: string;
+  title: string;
+  status: "active" | "interrupted" | "finalized" | "abandoned";
+  audio_seconds: number;
+  last_seq: number;
+  created_at: string;
+  last_seen_at: string;
+}
+
+export interface LiveFinalizeResult {
+  meeting_id: string;
+  status: MeetingStatus;
+  audio_file_id: string | null;
+  discarded: boolean;
+}
+
+export interface DraftSegment {
+  id: string;
+  sequence_order: number;
+  start_time: number;
+  end_time: number;
+  content: string;
+}

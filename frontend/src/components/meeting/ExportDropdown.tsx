@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Download, File, FileCode, FileText, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MenuItem, PopoverPanel } from "@/components/ui/Popover";
 import { Spinner } from "@/components/ui/Spinner";
-import { useAllowedExportFormats } from "@/hooks/useSubscription";
 import { useDismiss } from "@/hooks/useDismiss";
 import { getErrorMessage } from "@/lib/api";
-import { downloadMeetingExport } from "@/lib/api/meetings";
+import { downloadMeetingExport, listMeetingExportFormats } from "@/lib/api/meetings";
+import { queryKeys } from "@/lib/query-keys";
+import { useShareToken } from "@/lib/share-token";
 import type { ExportFormat } from "@/types/api";
 
 interface ExportDropdownProps {
@@ -27,7 +29,7 @@ const EXPORT_OPTIONS: { type: ExportFormat; label: string; icon: typeof File }[]
 /**
  * Menu button that downloads the meeting in one of the export formats.
  *
- * Formats outside the user's plan stay visible but locked.
+ * Formats outside the meeting owner's plan stay visible but locked.
  *
  * @param props - Meeting id and title (used to name the file).
  * @returns The dropdown.
@@ -40,7 +42,13 @@ export function ExportDropdown({
   const [downloadingType, setDownloadingType] = useState<ExportFormat | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const allowedFormats = useAllowedExportFormats();
+  const shareToken = useShareToken();
+  const { data: formats } = useQuery({
+    queryKey: queryKeys.exportFormats(meetingId, shareToken),
+    queryFn: () => listMeetingExportFormats(meetingId),
+    enabled: isOpen,
+  });
+  const allowedFormats = formats ? new Set(formats) : null;
 
   useDismiss(containerRef, isOpen, () => setIsOpen(false));
 
@@ -56,7 +64,7 @@ export function ExportDropdown({
       await downloadMeetingExport(meetingId, type, filename);
       setIsOpen(false);
     } catch (error: unknown) {
-      setErrorMessage(getErrorMessage(error, "Không thể tải tệp xuất biên bản."));
+      setErrorMessage(getErrorMessage(error, "Không thể tải tệp xuất bản ghi."));
     } finally {
       setDownloadingType(null);
     }
@@ -71,7 +79,7 @@ export function ExportDropdown({
         aria-expanded={isOpen}
       >
         <Download aria-hidden="true" className="h-4 w-4" />
-        <span>Xuất Biên Bản</span>
+        <span>Xuất Bản Ghi</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 opacity-70" />
       </Button>
 

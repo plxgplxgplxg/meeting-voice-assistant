@@ -14,12 +14,16 @@ class AgentState(TypedDict):
         meeting_id: Meeting the conversation is about.
         conversation_id: Backend conversation id, for tracing.
         revision: Transcript revision the current turn started from.
+        turn_no: One-based number of the current user turn in this conversation.
+        ui_context: What the user was looking at when sending the current message.
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
     meeting_id: str
     conversation_id: str
     revision: int
+    turn_no: int
+    ui_context: dict[str, Any] | None
 
 
 class TurnContext:
@@ -36,6 +40,13 @@ class TurnContext:
         meeting_id: str,
         conversation_id: str,
         base_revision: int,
+        ui_context: dict[str, Any] | None = None,
+        label_base: int = 0,
+        proofreader: Any = None,
+        redaction_scanner: Any = None,
+        user_message: str = "",
+        turn_no: int = 1,
+        has_prior_context: bool = False,
     ) -> None:
         """Initialize the context.
 
@@ -44,11 +55,25 @@ class TurnContext:
             meeting_id: The meeting the turn is scoped to.
             conversation_id: Backend conversation id.
             base_revision: Transcript revision the turn started from; proposals are based on it.
+            ui_context: Resolved screen state of the user for this turn.
+            label_base: Offset added to citation labels so they never repeat across turns.
+            proofreader: Corrector used by ``propose_proofread``; None disables the tool.
+            redaction_scanner: Scanner for redaction candidates, if configured.
+            user_message: Original user request for the current turn.
+            turn_no: One-based conversation turn number.
+            has_prior_context: Whether earlier conversation turns remain available to the model.
         """
         self.backend = backend
         self.meeting_id = meeting_id
         self.conversation_id = conversation_id
         self.base_revision = base_revision
+        self.ui_context = ui_context
+        self.label_base = label_base
+        self.proofreader = proofreader
+        self.redaction_scanner = redaction_scanner
+        self.user_message = user_message
+        self.turn_no = turn_no
+        self.has_prior_context = has_prior_context
         self.sources: dict[str, dict[str, Any]] = {}
         self.proposals: list[dict[str, Any]] = []
         self.tool_calls = 0

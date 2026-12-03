@@ -3,6 +3,19 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
+async def test_email_matching_ignores_case(client: AsyncClient) -> None:
+    """Registration and login treat differently cased email addresses as one account."""
+    payload = {"email": "Example@Example.com", "full_name": "Example User", "password": "Password123!"}
+    created = await client.post("/api/v1/auth/register", json=payload)
+    assert created.status_code == 201
+    duplicate = await client.post("/api/v1/auth/register", json={**payload, "email": "EXAMPLE@example.com"})
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "EMAIL_ALREADY_REGISTERED"
+    login = await client.post("/api/v1/auth/login", json={"email": "EXAMPLE@example.com", "password": payload["password"]})
+    assert login.status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_auth_register_and_login_flow(client: AsyncClient) -> None:
     """Test user registration, login, token refresh, and profile retrieval flow.
 

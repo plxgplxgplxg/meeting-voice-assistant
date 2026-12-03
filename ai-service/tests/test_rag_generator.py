@@ -71,6 +71,18 @@ async def test_answer_query_builds_citations_from_cited_excerpts() -> None:
 
 
 @pytest.mark.asyncio
+async def test_citation_label_survives_rag_api_response() -> None:
+    """The source label remains available to the client for inline navigation."""
+    from app.routers.rag import CitationItem
+
+    generator = RAGAnswerGenerator(llm_client=ScriptedLLM("Dùng Gladia API [S01]."))
+    result = await generator.answer_query("Dùng model gì?", SEGMENTS)
+    item = CitationItem(**result["citations"][0])
+    assert item.model_dump()["label"] == "S01"
+    assert item.segment_id == "seg-1"
+
+
+@pytest.mark.asyncio
 async def test_answer_query_without_llm_key_raises_instead_of_quoting_the_transcript() -> None:
     """No API key means a configuration error, not a quote presented as an answer."""
     generator = RAGAnswerGenerator(provider="gemini")
@@ -175,3 +187,12 @@ async def test_read_only_reply_is_grounded_without_citations(reply: str) -> None
 def test_claimed_edit_is_not_the_read_only_reply() -> None:
     assert is_read_only_answer("Tên SPEAKER_00 đã được đổi thành Anh Nam [S01].") is False
     assert is_read_only_answer(f"{READ_ONLY_ANSWER} Đã đổi tên giúp bạn.") is False
+
+
+def test_summary_and_rag_prompts_allow_non_meeting_recordings() -> None:
+    from app.rag.generator import SYSTEM_PROMPT_RAG, SYSTEM_PROMPT_SUMMARY
+
+    for prompt in (SYSTEM_PROMPT_RAG, SYSTEM_PROMPT_SUMMARY):
+        assert 'phỏng vấn' in prompt and 'podcast' in prompt
+        assert 'cuộc họp' in prompt and ('không' in prompt.lower() or 'Chỉ gọi' in prompt)
+    assert 'danh sách rỗng' in SYSTEM_PROMPT_SUMMARY

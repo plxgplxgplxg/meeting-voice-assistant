@@ -111,4 +111,6 @@ def test_request_timeouts_fit_inside_the_job_step_timeout() -> None:
     from app.core.config import settings
 
     assert ai_service_client.SUMMARY_TIMEOUT_SECONDS < settings.job_step_timeout_seconds
+    # Submission includes both an upload and a job-creation request to the provider.
+    assert ai_service_client.SUBMIT_TIMEOUT_SECONDS > 2 * 120.0
     assert ai_service_client.SUBMIT_TIMEOUT_SECONDS < settings.job_step_timeout_seconds

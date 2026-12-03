@@ -19,6 +19,7 @@ const VISIBLE_CHANGES = 6;
 
 const KIND_LABELS: Record<AgentAction["kind"], { label: string; icon: typeof FileText }> = {
   transcript_ops: { label: "Sửa transcript", icon: FileText },
+  transcript_ops_batch: { label: "Sửa transcript hàng loạt", icon: FileText },
   action_item_ops: { label: "Việc cần làm", icon: ListTodo },
   summary_regenerate: { label: "Tạo lại tóm tắt", icon: RefreshCw },
 };
@@ -126,8 +127,13 @@ export function ProposalCard({ proposal, busy, error, onApprove, onReject }: Pro
   }, [proposal]);
 
   const segmentChanges = changes.filter(isSegmentDiff);
+  const hasRedaction = Array.isArray(proposal.payload.operations) && proposal.payload.operations.some(
+    (operation: unknown) => typeof operation === "object" && operation !== null
+      && "op" in operation && operation.op === "redact"
+  );
   const canEdit =
     proposal.kind === "transcript_ops" &&
+    !hasRedaction &&
     segmentChanges.length > 0 &&
     segmentChanges.every((change) => change.op !== "insert");
   const visible = showAll ? changes : changes.slice(0, VISIBLE_CHANGES);
@@ -155,6 +161,12 @@ export function ProposalCard({ proposal, busy, error, onApprove, onReject }: Pro
         </div>
         <Badge tone="warning">Chờ duyệt</Badge>
       </div>
+
+      {hasRedaction && (
+        <p className="text-xs text-ink-soft">
+          Kiểm tra các đoạn liên quan trước khi duyệt hoặc chia sẻ; kết quả tự động có thể bỏ sót.
+        </p>
+      )}
 
       {changes.length > 0 && (
         <ul className="space-y-2">

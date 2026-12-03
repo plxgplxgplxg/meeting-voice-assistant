@@ -1,9 +1,10 @@
 import re
 
-NOT_FOUND_ANSWER = "Tôi không tìm thấy thông tin này trong nội dung cuộc họp."
+NOT_FOUND_ANSWER = "Tôi không tìm thấy thông tin này trong bản phiên âm."
 READ_ONLY_ANSWER = (
-    "Ở chế độ hỏi đáp tôi chỉ đọc nội dung cuộc họp, không thể chỉnh sửa hay tạo tài liệu. "
-    "Tính năng trợ lý chỉnh sửa có ở gói Chuyên Nghiệp trở lên."
+    "Ở chế độ hỏi đáp tôi chỉ đọc bản phiên âm, không thể chỉnh sửa hay tạo tài liệu. "
+    "Bạn vẫn xuất được transcript dạng TXT hoặc JSON ở nút Xuất; biên bản Word (DOCX) "
+    "và trợ lý chỉnh sửa có ở gói Chuyên Nghiệp trở lên."
 )
 
 _REFUSAL_FILLER = re.compile(r"[\s\"'`*_.!]+")

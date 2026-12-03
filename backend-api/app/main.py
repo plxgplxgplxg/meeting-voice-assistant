@@ -7,6 +7,7 @@ import httpx
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from redis.asyncio import Redis
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
@@ -54,8 +55,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
     """Manage application startup and shutdown lifespan."""
     await init_database()
     http_client = httpx.AsyncClient(timeout=30.0)
-    yield {"http_client": http_client}
-    await http_client.aclose()
+    app.state.rate_limit_redis = Redis.from_url(
+        settings.redis_url, socket_connect_timeout=2, socket_timeout=2
+    )
+    try:
+        yield {"http_client": http_client}
+    finally:
+        await http_client.aclose()
+        await app.state.rate_limit_redis.aclose()
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):

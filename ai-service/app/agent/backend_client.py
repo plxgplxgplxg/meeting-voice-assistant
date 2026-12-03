@@ -44,8 +44,9 @@ class BackendToolClient(Protocol):
         to_time: float | None,
         speaker: str | None,
         limit: int,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
-        """Segments in a time window and/or of one speaker."""
+        """Segments in a time window and/or of one speaker; ``offset`` pages through long ones."""
         ...
 
     async def find_text(
@@ -103,6 +104,7 @@ class HttpBackendToolClient:
         to_time: float | None,
         speaker: str | None,
         limit: int,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
         params = {
             key: value
@@ -111,6 +113,7 @@ class HttpBackendToolClient:
                 "to_time": to_time,
                 "speaker": speaker,
                 "limit": limit,
+                "offset": offset or None,
             }.items()
             if value is not None
         }

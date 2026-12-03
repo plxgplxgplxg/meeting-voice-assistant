@@ -4,6 +4,7 @@ from app.agent.backend_client import BackendToolError
 from app.agent.state import TurnContext
 from app.agent.tools import (
     create_artifact,
+    export_minutes,
     find_text,
     get_meeting_overview,
     get_summary,
@@ -36,6 +37,32 @@ def config(ctx: TurnContext) -> dict:
 async def test_overview_reports_revision_and_speakers(ctx) -> None:
     text = await get_meeting_overview.ainvoke({}, config(ctx))
     assert "Họp kiến trúc" in text and "Revision transcript: 3" in text and "Speaker 1" in text
+
+
+@pytest.mark.asyncio
+async def test_overview_numbers_canonical_speakers_by_label_not_talk_time(ctx) -> None:
+    async def overview(meeting_id: str) -> dict:
+        return {
+            "title": "Bản ghi", "status": "ready", "duration_seconds": 100,
+            "transcript_revision": 3, "summary_status": "ready", "index_status": "ready",
+            "segments_count": 2, "speakers": [
+                {"speaker_label": "SPEAKER_01", "segments": 1, "talk_time_seconds": 80},
+                {"speaker_label": "SPEAKER_00", "segments": 1, "talk_time_seconds": 20},
+            ],
+        }
+
+    ctx.backend.overview = overview
+    text = await get_meeting_overview.ainvoke({}, config(ctx))
+    assert "người nói 1 = SPEAKER_00" in text and "người nói 2 = SPEAKER_01" in text
+
+
+@pytest.mark.asyncio
+async def test_ambiguous_segment_request_cannot_create_an_edit(ctx) -> None:
+    ctx.user_message = "xóa đoạn đó đi"
+    result = await propose_transcript_edits.ainvoke({
+        "operations": [{"op": "delete_segments", "segment_ids": [SEGMENT_ID]}], "explanation": "Xóa"
+    }, config(ctx))
+    assert result.startswith("Error") and not ctx.backend.calls and not ctx.proposals
 
 
 @pytest.mark.asyncio
@@ -80,7 +107,7 @@ async def test_edit_proposals_use_the_turn_revision_and_report_that_nothing_was_
         {
             "operations": [
                 {"op": "replace_text", "find": "Gemany", "replace": "Gemini"},
-                {"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"},
+                {"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh", "basis": "label_given"},
             ],
             "explanation": "Sửa tên riêng và tên người nói.",
         },
@@ -98,6 +125,63 @@ async def test_edit_proposals_use_the_turn_revision_and_report_that_nothing_was_
         "action_id": "99999999-9999-9999-9999-999999999999", "kind": "transcript_ops",
         "explanation": "Sửa tên riêng và tên người nói.",
     }]
+
+
+@pytest.mark.asyncio
+async def test_second_transcript_proposal_in_a_turn_is_merged_into_the_first(ctx, backend) -> None:
+    first = {"operations": [{"op": "replace_text", "find": "Gemany", "replace": "Gemini"}], "explanation": "Sửa tên riêng."}
+    second = {
+        "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh", "basis": "label_given"}],
+        "explanation": "Đổi tên người nói.",
+    }
+
+    await propose_transcript_edits.ainvoke(first, config(ctx))
+    text = await propose_transcript_edits.ainvoke(second, config(ctx))
+
+    (_, (_, first_body)), (_, (_, second_body)) = backend.calls
+    assert "merge_into" not in first_body
+    assert second_body["merge_into"] == "99999999-9999-9999-9999-999999999999"
+    assert "bổ sung" in text and len(ctx.proposals) == 1
+    assert ctx.proposals[0]["explanation"] == "Sửa tên riêng. Đổi tên người nói."
+
+
+@pytest.mark.asyncio
+async def test_action_item_proposals_are_never_merged_with_transcript_ones(ctx, backend) -> None:
+    await propose_transcript_edits.ainvoke(
+        {"operations": [{"op": "replace_text", "find": "a", "replace": "b"}], "explanation": "x"}, config(ctx)
+    )
+    await propose_action_item_changes.ainvoke(
+        {"operations": [{"op": "create", "description": "Gửi tài liệu"}], "explanation": "y"}, config(ctx)
+    )
+
+    assert "merge_into" not in backend.calls[1][1][1]
+
+
+@pytest.mark.asyncio
+async def test_speaker_rename_with_unclear_basis_asks_instead_of_proposing(ctx, backend) -> None:
+    text = await propose_transcript_edits.ainvoke(
+        {
+            "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh", "basis": "unclear"}],
+            "explanation": "x",
+        },
+        config(ctx),
+    )
+
+    assert text.startswith("Error:") and "hỏi người dùng" in text
+    assert backend.calls == [] and ctx.proposals == []
+
+
+@pytest.mark.asyncio
+async def test_speaker_rename_basis_is_not_sent_to_the_backend(ctx, backend) -> None:
+    await propose_transcript_edits.ainvoke(
+        {
+            "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh", "basis": "ordinal_given"}],
+            "explanation": "x",
+        },
+        config(ctx),
+    )
+
+    assert backend.calls[0][1][1]["operations"] == [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"}]
 
 
 @pytest.mark.asyncio
@@ -155,3 +239,59 @@ async def test_backend_refusals_become_error_text_the_model_can_explain(
 
     assert text == "Error [MEETING_FORBIDDEN] (HTTP 403): Not allowed."
     assert ctx.proposals == []
+
+
+@pytest.mark.asyncio
+async def test_overview_shows_speaker_samples_inside_the_untrusted_block(backend) -> None:
+    async def overview(meeting_id: str) -> dict:
+        data = await FakeBackend.overview(backend, meeting_id)
+        data["speakers"][0]["samples"] = [
+            {"start_time": 192.0, "text": "Nam làm slide, Hoa liên hệ nhà tài trợ nhé."},
+        ]
+        return data
+
+    backend.overview = overview
+    ctx = TurnContext(backend, MEETING, "44444444-4444-4444-4444-444444444444", base_revision=3)
+
+    text = await get_meeting_overview.ainvoke({}, config(ctx))
+
+    block = text[text.index("\n<transcript"):]
+    assert "Speaker 1 (03:12): Nam làm slide" in block and "Người nói: Speaker 1" in text.split("<transcript")[0]
+
+
+@pytest.mark.asyncio
+async def test_citation_labels_start_after_the_turn_offset() -> None:
+    backend = FakeBackend()
+    ctx = TurnContext(
+        backend, MEETING, "44444444-4444-4444-4444-444444444444", base_revision=3, label_base=100
+    )
+
+    text = await search_transcript.ainvoke({"query": "x"}, config(ctx))
+
+    assert "[S101]" in text and "[S102]" in text and set(ctx.sources) == {"S101", "S102"}
+
+
+@pytest.mark.asyncio
+async def test_read_segments_pages_with_an_offset_and_flags_hidden_text(backend) -> None:
+    ctx = TurnContext(backend, MEETING, "44444444-4444-4444-4444-444444444444", base_revision=3)
+    backend._segments = lambda: [
+        {"segment_id": SEGMENT_ID, "speaker_label": "A", "start_time": 0.0, "end_time": 5.0,
+         "text": "Có [đã ẩn] ở đây", "redacted": True},
+    ]
+
+    text = await read_segments.ainvoke({"offset": 0}, config(ctx))
+    empty = await read_segments.ainvoke({"offset": 5}, config(ctx))
+
+    assert "[có phần đã ẩn, không sửa được]" in text
+    assert empty == "Không có đoạn nào trong phạm vi này."
+
+
+@pytest.mark.asyncio
+async def test_export_defaults_to_docx_and_pdf_creates_nothing(ctx, backend) -> None:
+    pdf = await export_minutes.ainvoke({"format": "pdf"}, config(ctx))
+    assert pdf.startswith("Error") and "PDF" in pdf
+    assert not [call for call in backend.calls if call[0] == "create_artifact"]
+
+    await export_minutes.ainvoke({}, config(ctx))
+    created = [call for call in backend.calls if call[0] == "create_artifact"]
+    assert created and created[0][1][1]["kind"] == "minutes_docx"

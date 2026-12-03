@@ -1,9 +1,10 @@
 import uuid
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from typing import Annotated
 
 import structlog
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Header, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,8 +15,9 @@ from app.clients.ai_service_client import (
     HttpAgentStreamClient,
     HttpAIServiceClient,
 )
+from app.clients.live_asr_client import LiveAsrConnector, WebsocketLiveAsrConnector
 from app.core.config import settings
-from app.core.database import get_db_session
+from app.core.database import async_session_factory, get_db_session
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.security import decode_jwt_token
 from app.domain.actor import Actor
@@ -33,6 +35,7 @@ from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import ChatService
 from app.services.event_bus import EventBus, build_event_bus
 from app.services.export.service import ExportService
+from app.services.live.session_service import LiveSessionService, PcmEncoder
 from app.services.meeting_service import MeetingService
 from app.services.processing.commands import ProcessingCommands
 from app.services.processing.jobs import JobService
@@ -126,19 +129,22 @@ OptionalUser = Annotated[UserModel | None, Depends(get_current_user_optional)]
 async def get_actor(
     user: OptionalUser,
     share: Annotated[str | None, Query(alias="share")] = None,
+    share_header: Annotated[str | None, Header(alias="X-Meeting-Share")] = None,
 ) -> Actor:
     """Build the acting identity from the bearer token and optional share token.
 
     Args:
         user: User resolved from the Authorization header, if any.
         share: Share token from the ``share`` query parameter.
+        share_header: Share token sent in a header to avoid API URL logging.
 
     Returns:
         Actor carrying the user id and share token.
     """
+    token = share_header if share_header is not None else share
     if user is not None:
-        return Actor(user_id=user.id, share_token=share, via="user")
-    return Actor(user_id=None, share_token=share, via="share")
+        return Actor(user_id=user.id, share_token=token, via="user")
+    return Actor(user_id=None, share_token=token, via="share")
 
 
 ActorDep = Annotated[Actor, Depends(get_actor)]
@@ -340,3 +346,54 @@ AgentActionServiceDep = Annotated[AgentActionService, Depends(get_agent_action_s
 AgentToolServiceDep = Annotated[AgentToolService, Depends(get_agent_tool_service)]
 ArtifactServiceDep = Annotated[ArtifactService, Depends(get_artifact_service)]
 AssistantServiceDep = Annotated[AssistantService, Depends(get_assistant_service)]
+
+
+async def authenticate_access_token(token: str, db: AsyncSession) -> UserModel:
+    """Resolve the user of an access token sent outside the Authorization header (WebSocket).
+
+    Args:
+        token: Encoded JWT access token.
+        db: Active database session.
+
+    Returns:
+        The active user the token belongs to.
+
+    Raises:
+        AuthenticationError: If the token is invalid or stale.
+        PermissionDeniedError: If the account is deactivated.
+    """
+    return await _load_user_from_token(token, db)
+
+
+SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+
+def get_session_factory() -> SessionFactory:
+    """Provide the factory long-lived connections use to open short database sessions."""
+    return async_session_factory
+
+
+def get_live_connector() -> LiveAsrConnector:
+    """Provide the connector to the AI service's live speech recognition."""
+    return WebsocketLiveAsrConnector()
+
+
+def get_live_encoder() -> PcmEncoder | None:
+    """Provide the PCM encoder for finishing live recordings; None selects ffmpeg."""
+    return None
+
+
+def get_live_session_service(
+    db: DbSession,
+    storage: Storage,
+    quota: Annotated[QuotaService, Depends(get_quota_service)],
+    jobs: Annotated[JobService, Depends(get_job_service)],
+    encoder: Annotated[PcmEncoder | None, Depends(get_live_encoder)],
+) -> LiveSessionService:
+    """Provide the live recording service bound to the request session."""
+    return LiveSessionService(db, storage, quota, jobs, encoder)
+
+
+LiveSessionServiceDep = Annotated[LiveSessionService, Depends(get_live_session_service)]
+
+SessionFactoryDep = Annotated[SessionFactory, Depends(get_session_factory)]

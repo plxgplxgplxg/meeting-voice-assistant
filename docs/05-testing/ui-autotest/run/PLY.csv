@@ -1,5 +1,5 @@
 id,title,steps,expect,env,note
-PLY-01,Thanh điều khiển trình phát đầy đủ,open M_VIEW,"wait ""Xuất Biên Bản""; see ""Phát""; see ""Lùi 5 giây""; see ""Tiến 5 giây""; see ~""\d{2}:\d{2}\s*/\s*\d{2}:\d{2}""; see ""0.75x""; see ""1x""; see ""1.25x""; see ""1.5x""; see ""2x""; js document.querySelector('input[type=range]').min==='1' && document.querySelector('input[type=range]').max==='4'",any,
+PLY-01,Thanh điều khiển trình phát đầy đủ,open M_VIEW,"wait ""Xuất Bản Ghi""; see ""Phát""; see ""Lùi 5 giây""; see ""Tiến 5 giây""; see ~""\d{2}:\d{2}\s*/\s*\d{2}:\d{2}""; see ""0.75x""; see ""1x""; see ""1.25x""; see ""1.5x""; see ""2x""; js document.querySelector('input[type=range]').min==='1' && document.querySelector('input[type=range]').max==='4'",any,
 PLY-02,Âm thanh chỉ tải khi meeting ready,open M_VIEW,"js $AUDIO!==null && $AUDIO.src.length>0; js $AUDIO.readyState>=1; after go /meetings/$M.M_FAIL.id; wait ""Xử Lý Thất Bại"": js $AUDIO===null",any,
 PLY-03,Phát và tạm dừng,"open M_VIEW; click ""Phát""; sleep 2","js !$AUDIO.paused; after click ""Tạm dừng"": js $AUDIO.paused",any,
 PLY-04,Tiến và lùi 5 giây,"open M_VIEW; click ""Tiến 5 giây""","js Math.abs($AUDIO.currentTime-5)<0.6; after click ""Tiến 5 giây"": js Math.abs($AUDIO.currentTime-10)<0.6; after click ""Lùi 5 giây"": js Math.abs($AUDIO.currentTime-5)<0.6",any,

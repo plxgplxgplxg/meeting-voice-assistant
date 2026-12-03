@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
@@ -9,12 +9,17 @@ import { PageSpinner } from "@/components/ui/Spinner";
 import { MeetingHeader } from "@/components/meeting/MeetingHeader";
 import { MeetingStatusBanner } from "@/components/meeting/MeetingStatusBanner";
 import { MeetingWorkspace } from "@/components/meeting/MeetingWorkspace";
-import { useMeeting } from "@/hooks/useMeeting";
+import { isMeetingActive, useMeeting } from "@/hooks/useMeeting";
+import { useMeetingEvents } from "@/hooks/useMeetingEvents";
 import { getErrorMessage, isApiError } from "@/lib/api";
 import { ShareTokenProvider } from "@/lib/share-token";
 
 function MeetingDetail({ meetingId }: { meetingId: string }) {
-  const { data: meeting, isLoading, error, refetch } = useMeeting(meetingId);
+  const [streamOpen, setStreamOpen] = useState(false);
+  const { data: meeting, isLoading, error, refetch } = useMeeting(meetingId, streamOpen);
+  const events = useMeetingEvents(meetingId, meeting !== undefined && isMeetingActive(meeting));
+  const connected = events.connected;
+  if (connected !== streamOpen) setStreamOpen(connected);
 
   if (isLoading) return <PageSpinner className="py-24" />;
 
@@ -24,10 +29,10 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
       <div className="mx-auto max-w-md space-y-4 py-16 text-center">
         <AlertCircle aria-hidden="true" className="mx-auto h-10 w-10 text-danger" />
         <h2 className="text-xl font-medium tracking-tight text-ink">
-          {isDenied ? "Không Tìm Thấy Cuộc Họp" : "Không Tải Được Cuộc Họp"}
+          {isDenied ? "Không Tìm Thấy Bản Ghi" : "Không Tải Được Bản Ghi"}
         </h2>
         <p className="text-sm text-ink-muted">
-          {getErrorMessage(error, "Cuộc họp không tồn tại hoặc bạn không có quyền truy cập.")}
+          {getErrorMessage(error, "Bản ghi không tồn tại hoặc bạn không có quyền truy cập.")}
         </p>
         <div className="flex justify-center gap-2">
           {!isDenied && (
@@ -49,7 +54,7 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
     <div className="space-y-6">
       <MeetingHeader meeting={meeting} />
       <MeetingStatusBanner meeting={meeting} />
-      <MeetingWorkspace meeting={meeting} />
+      <MeetingWorkspace meeting={meeting} streamed={events} />
     </div>
   );
 }

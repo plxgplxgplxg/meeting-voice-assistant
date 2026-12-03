@@ -44,7 +44,7 @@ test("a free plan advertises only the formats the backend allows", () => {
 
   assert.deepEqual(lines, [
     "30 phút ghi âm / tháng",
-    "Tối đa 5 cuộc họp",
+      "Tối đa 5 bản ghi",
     "Xuất TXT, JSON",
     "20 câu hỏi cho trợ lý / tháng",
   ]);
@@ -69,7 +69,7 @@ test("an unlimited paid plan lists its tools and highlights paid-only capabiliti
     lines.map((line) => line.label),
     [
       "Không giới hạn thời lượng họp",
-      "Không giới hạn số cuộc họp",
+      "Không giới hạn số bản ghi",
       "Xuất Word (.docx), SRT",
       "Hỏi đáp với trợ lý không giới hạn",
       "Trợ lý sửa transcript và tạo tài liệu",

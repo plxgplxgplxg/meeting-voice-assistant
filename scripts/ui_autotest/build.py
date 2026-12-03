@@ -17,7 +17,14 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import cases_api, cases_assistant, cases_auth, cases_dashboard, cases_workspace
+from . import (
+    cases_api,
+    cases_assistant,
+    cases_auth,
+    cases_dashboard,
+    cases_live,
+    cases_workspace,
+)
 from .dsl import Case
 
 REPO = Path(__file__).resolve().parents[2]
@@ -29,7 +36,7 @@ COVERAGE_PATH = OUT_DIR / "coverage.md"
 HEADER = ["id", "grp", "req", "title", "pre", "steps", "expect", "pri", "tech", "env", "note"]
 
 USERS = {"FREE", "PRO", "VIEW", "PEDIT", "OTHER", "LOWQ"}
-MEETINGS = {"M_VIEW", "M_EDIT", "M_AGENT", "M_SHARE", "M_PROJ", "M_FREE", "M_FAIL", "M_DRAFT"}
+MEETINGS = {"M_VIEW", "M_EDIT", "M_AGENT", "M_SHARE", "M_PROJ", "M_FREE", "M_FAIL", "M_DRAFT", "M_REAL"}
 SHARES = {"SH_V", "SH_E", "SH_REVOKED", "SH_WRONG_MEETING", "SH_BAD"}
 FILES = {"A_VI", "A_SHORT", "A_NOAUDIO", "A_FAKE", "A_TXT"}
 PRI = {"H", "M", "L"}
@@ -47,6 +54,53 @@ COMPUTED_LABELS = {
 JSON_VALUE = re.compile(r'"(?:title|full_name|name)":"([^"]+)"')
 
 OUT_REASONS: dict[str, str] = {
+    "FR-AUTH-09": "Planned: cần nhà cung cấp email; chưa triển khai",
+    "FR-AUTH-10": "Planned: cần nhà cung cấp email; chưa triển khai",
+    "FR-AUTH-11": "Planned: chưa triển khai",
+    "FR-USER-03": "Planned: chưa triển khai",
+    "FR-USER-04": "Planned: chưa triển khai",
+    "FR-PROJ-06": "Planned: chưa triển khai",
+    "FR-MTG-04": "Planned: chưa triển khai",
+    "FR-AUD-08": "Planned: tải lên theo phần chưa triển khai",
+    "FR-AI-09": "Planned: chọn ngôn ngữ và từ khóa chưa triển khai",
+    "FR-AI-10": "AI Service nội bộ (WebSocket live ASR); test ai-service và E2E live (scripts/e2e_live_recording.py)",
+    "FR-AI-11": "job nội bộ draft_transcribe; test backend và E2E",
+    "FR-PROC-07": "Planned: hủy xử lý chưa triển khai",
+    "FR-TR-12": "Planned: xóa vĩnh viễn bản gốc vùng che chưa triển khai",
+    "FR-REV-05": "Planned: hoàn tác change set cũ chưa triển khai",
+    "FR-SUM-08": "Planned: người phụ trách và hạn chót của action item chưa triển khai",
+    "FR-SUM-09": "che rồi tóm tắt lại: kiểm ở test backend test_redaction và bộ agent eval RED",
+    "FR-EXP-04": "Planned: mẫu biên bản Word đầy đủ chưa triển khai",
+    "FR-PLAN-09": "Planned: lịch sử giao dịch chưa triển khai",
+    "FR-PLAN-10": "Planned: thông báo sắp hết hạn gói chưa triển khai",
+    "FR-PLAN-11": "Planned: xử lý hết hạn gói chưa triển khai",
+    "FR-OPS-05": "Planned: metric ASR chưa xuất",
+    "FR-AGENT-22": "Planned: cuộc trò chuyện mới chưa triển khai",
+    "FR-UI-AST-22": "Planned: cuộc trò chuyện mới chưa triển khai",
+    "FR-UI-AST-23": "Planned: nút thích/không thích chưa triển khai",
+    "FR-UI-LGN-06": "Planned: quên mật khẩu chưa triển khai",
+    "FR-UI-LGN-07": "Planned: quên mật khẩu chưa triển khai",
+    "FR-UI-UPL-08": "Planned: tiến độ và hủy tải lên chưa triển khai",
+    "FR-UI-UPL-09": "Planned: không để meeting nháp mồ côi chưa triển khai",
+    "FR-UI-UPL-10": "Planned: chọn ngôn ngữ khi tải lên chưa triển khai",
+    "FR-UI-PRJ-08": "Planned: đổi tên, xóa dự án trên giao diện chưa triển khai",
+    "FR-UI-PRJ-09": "Planned: quản lý thành viên dự án chưa triển khai",
+    "FR-UI-PRJ-10": "Planned: quản lý thành viên dự án chưa triển khai",
+    "FR-UI-PRJ-11": "Planned: rời dự án chưa triển khai",
+    "FR-UI-DSH-09": "Planned: đổi tên, xóa meeting trong danh sách chưa triển khai",
+    "FR-UI-PRF-09": "Planned: tải dữ liệu cá nhân chưa triển khai",
+    "FR-UI-PRF-10": "Planned: xóa tài khoản chưa triển khai",
+    "FR-UI-PRF-11": "Planned: đăng xuất mọi thiết bị chưa triển khai",
+    "FR-UI-MTG-08": "Planned: đổi tên, xóa meeting tại trang chưa triển khai",
+    "FR-UI-TRS-13": "Planned: nút Ẩn nội dung trong transcript chưa triển khai (che qua trợ lý và API)",
+    "FR-UI-TRS-14": "Planned: nút Ẩn đoạn này chưa triển khai",
+    "FR-UI-TRS-15": "Planned: giao diện vùng đã che và nút khôi phục chưa triển khai",
+    "FR-UI-TRS-16": "Planned: tìm và thay thế chưa triển khai",
+    "FR-UI-TRS-17": "Planned: tách, gộp đoạn trên giao diện chưa triển khai",
+    "FR-UI-TRS-18": "Planned: phím tắt khi soạn chưa triển khai",
+    "FR-UI-SHR-11": "Planned: danh sách và thu hồi link chưa triển khai",
+    "FR-UI-SUM-11": "banner tóm tắt cũ đã có sẵn (SUM); che làm tóm tắt cũ kiểm ở RED-02",
+    "NFR-SEC-14": "WebSocket live: kiểm ở test backend test_live_api và scripts/e2e_live_recording.py",
     "FR-AI-01": "luồng nội bộ worker và AI Service, không có giao diện; test backend",
     "FR-AI-02": "luồng nội bộ worker và AI Service; test backend",
     "FR-AI-08": "embedding nội bộ; test ai-service",
@@ -59,7 +113,6 @@ OUT_REASONS: dict[str, str] = {
     "FR-AGENT-06": "công cụ nội bộ bị Nginx chặn; test backend",
     "FR-AGENT-11": "Planned (EV-03)",
     "FR-AGENT-12": "Defect (EV-04), cần agent với nhiều lượt; đo ở bộ AEV",
-    "FR-REC-03": "Planned",
     "FR-OPS-03": "kiểm tra tĩnh OpenAPI; test backend test_openapi_contract",
     "FR-OPS-04": "route cũ ẩn sau cờ deprecated; test backend",
     "FR-UI-PRF-08": "Planned: chưa có UI sửa avatar",
@@ -90,6 +143,7 @@ def all_cases() -> list[Case]:
     return (
         cases_auth.CASES
         + cases_dashboard.CASES
+        + cases_live.CASES
         + cases_workspace.CASES
         + cases_assistant.CASES
         + cases_api.CASES
@@ -135,7 +189,7 @@ def load_corpus() -> str:
 
 def requirement_ids() -> set[str]:
     """Requirement and use case ids defined in the SRS and the use case document."""
-    pattern = re.compile(r"\b(?:N?FR|NFR)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+\b|\bUC-\d+[a-c]?\b|\bUC-S\d+\b")
+    pattern = re.compile(r"\b(?:N?FR|NFR)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d+\b|\bBR-\d+\b|\bUC-\d+[a-c]?\b|\bUC-S\d+\b")
     ids: set[str] = set()
     for name in ("srs.md", "use-cases.md"):
         ids |= set(pattern.findall((REPO / "docs" / "01-requirements" / name).read_text(encoding="utf-8")))

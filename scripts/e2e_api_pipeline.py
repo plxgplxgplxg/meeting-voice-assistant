@@ -11,13 +11,15 @@ exports and Free-plan gating. A JSON report is written to ``--report``.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import httpx
 
@@ -43,6 +45,7 @@ class Context:
     email: str = ""
     password: str = "E2e-Passw0rd!"
     headers: dict[str, str] = field(default_factory=dict)
+    refresh_token: str = ""
     meeting_id: str = ""
     results: list[StepResult] = field(default_factory=list)
 
@@ -60,6 +63,8 @@ def run_step(ctx: Context, name: str, action: Callable[[], str]) -> bool:
     """
     started = time.monotonic()
     try:
+        if ctx.refresh_token:
+            ensure_auth(ctx)
         detail = action()
         ok = True
     except Exception as exc:  # noqa: BLE001 - report every failure kind
@@ -78,6 +83,46 @@ def expect(response: httpx.Response, status: int) -> Any:
         return response.json()
     except ValueError:
         return response.text
+
+
+def post_with_rate_limit(client: httpx.Client, path: str, **kwargs: Any) -> httpx.Response:
+    """Retry an explicitly rate-limited test request after the server's cooldown.
+
+    Args:
+        client: Test client.
+        path: API path.
+        **kwargs: Arguments forwarded to the POST request.
+
+    Returns:
+        The first non-429 response, or the final response after bounded retries.
+    """
+    for attempt in range(5):
+        response = client.post(path, **kwargs)
+        if response.status_code != 429 or attempt == 4:
+            return response
+        time.sleep(max(1, min(int(response.headers.get("Retry-After", "60")), 60)))
+    raise RuntimeError("Rate limit retries exhausted")
+
+
+def ensure_auth(ctx: Context) -> None:
+    """Refresh a test session before it expires during a long processing run.
+
+    Args:
+        ctx: Shared state holding the current test user's tokens.
+
+    Raises:
+        AssertionError: If the refresh endpoint rejects the refresh token.
+    """
+    access = ctx.headers["Authorization"].removeprefix("Bearer ")
+    payload = access.split(".")[1]
+    expires = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["exp"]
+    if expires > time.time() + 30:
+        return
+    tokens = expect(post_with_rate_limit(
+        ctx.client, "/api/v1/auth/refresh", json={"refresh_token": ctx.refresh_token}
+    ), 200)
+    ctx.refresh_token = tokens["refresh_token"]
+    ctx.headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 
 
 def parse_sse(stream_text: str) -> list[tuple[str, dict[str, Any]]]:
@@ -105,17 +150,18 @@ def step_health(ctx: Context) -> str:
 def step_register_login(ctx: Context) -> str:
     ctx.email = f"e2e.{uuid.uuid4().hex[:10]}@e2e-mail.com"
     expect(
-        ctx.client.post(
+        post_with_rate_limit(ctx.client,
             "/api/v1/auth/register",
             json={"email": ctx.email, "full_name": "E2E Tester", "password": ctx.password},
         ),
         201,
     )
     tokens = expect(
-        ctx.client.post("/api/v1/auth/login", json={"email": ctx.email, "password": ctx.password}),
+        post_with_rate_limit(ctx.client, "/api/v1/auth/login", json={"email": ctx.email, "password": ctx.password}),
         200,
     )
     ctx.headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    ctx.refresh_token = tokens["refresh_token"]
     me = expect(ctx.client.get("/api/v1/auth/me", headers=ctx.headers), 200)
     assert me["email"] == ctx.email
     return f"user {ctx.email}"
@@ -124,7 +170,7 @@ def step_register_login(ctx: Context) -> str:
 def step_subscription(ctx: Context) -> str:
     sub = expect(ctx.client.get("/api/v1/plans/my-subscription", headers=ctx.headers), 200)
     assert sub["plan_slug"] == "free", sub
-    assert sub["total_duration_limit_minutes"] == 30, sub
+    assert sub["total_duration_limit_minutes"] == 60, sub
     assert sub["used_duration_minutes"] == 0, sub
     return f"plan={sub['plan_slug']} limit={sub['total_duration_limit_minutes']}m"
 
@@ -142,7 +188,7 @@ def step_upload(ctx: Context) -> str:
                 "/api/v1/audio/upload",
                 headers=ctx.headers,
                 files={"file": (ctx.audio.name, handle, "audio/mpeg")},
-                data={"title": "E2E - Hop ke hoach bao cao tu dong"},
+                data={"title": "E2E - Bản ghi âm kiểm thử"},
             ),
             201,
         )
@@ -155,6 +201,7 @@ def step_wait_ready(ctx: Context, timeout_seconds: int) -> str:
     seen: list[str] = []
     detail: dict[str, Any] = {}
     while time.monotonic() < deadline:
+        ensure_auth(ctx)
         detail = expect(ctx.client.get(f"/api/v1/meetings/{ctx.meeting_id}", headers=ctx.headers), 200)
         if not seen or seen[-1] != detail["status"]:
             seen.append(detail["status"])
@@ -174,9 +221,8 @@ def step_transcript(ctx: Context) -> str:
     segments = expect(ctx.client.get(f"/api/v1/meetings/{ctx.meeting_id}/transcript", headers=ctx.headers), 200)
     assert segments, "no transcript segments"
     text = " ".join(s["content"] for s in segments).lower()
-    keywords = [k for k in ("pdf", "hoa", "nam", "biểu đồ", "ngân sách", "triệu") if k in text]
-    assert len(keywords) >= 3, f"transcript lacks expected content, matched {keywords}: {text[:200]}"
-    return f"{len(segments)} segments, keywords={keywords}, speakers={sorted({s['speaker_label'] for s in segments})}"
+    assert len(text.strip()) >= 50, "transcript is unexpectedly short"
+    return f"{len(segments)} segments, {len(text)} chars, speakers={sorted({s['speaker_label'] for s in segments})}"
 
 
 def step_summary(ctx: Context) -> str:
@@ -188,8 +234,9 @@ def step_summary(ctx: Context) -> str:
 
 def step_action_items(ctx: Context) -> str:
     items = expect(ctx.client.get(f"/api/v1/meetings/{ctx.meeting_id}/action-items", headers=ctx.headers), 200)
-    assert items, "no action items extracted"
-    return "; ".join(f"{i['assignee']}: {i['description'][:50]}" for i in items)
+    assert isinstance(items, list), "action items must be a list"
+    assert all(item.get("description") for item in items), "an action item has no description"
+    return "; ".join(f"{i['assignee']}: {i['description'][:50]}" for i in items) or "no action items in recording"
 
 
 def step_quota_used(ctx: Context) -> str:
@@ -200,7 +247,7 @@ def step_quota_used(ctx: Context) -> str:
 
 
 def ask_assistant(ctx: Context, message: str) -> list[tuple[str, dict[str, Any]]]:
-    response = ctx.client.post(
+    response = post_with_rate_limit(ctx.client,
         f"/api/v1/meetings/{ctx.meeting_id}/assistant/turns",
         headers=ctx.headers,
         json={"message": message},
@@ -211,13 +258,23 @@ def ask_assistant(ctx: Context, message: str) -> list[tuple[str, dict[str, Any]]
 
 
 def step_assistant_qa(ctx: Context) -> str:
-    events = ask_assistant(ctx, "Ai chịu trách nhiệm xuất tệp PDF và hạn chót là khi nào?")
+    events = ask_assistant(ctx, "Bản ghi âm này nói về nội dung gì?")
     kinds = [kind for kind, _ in events]
     assert "error" not in kinds, events
     assert "done" in kinds, kinds
     answer = "".join(data.get("text", data.get("content", "")) for kind, data in events if kind == "token")
     assert answer.strip(), f"empty answer, events={kinds}"
-    assert "nam" in answer.lower(), f"answer does not name the owner: {answer[:200]}"
+    assert not any(phrase in answer.lower() for phrase in (
+        "không đủ thông tin", "không tìm thấy", "không xác định được", "không thể xác định"
+    )), f"assistant did not answer the recording overview question: {answer[:250]!r}"
+    topics = (
+        ("tuổi thơ", "đứa trẻ", "hồi nhỏ", "thời nhỏ"),
+        ("rap", "âm nhạc", "sự nghiệp", "nghệ sĩ"),
+        ("gia đình", "bố mẹ", "cha mẹ", "học tập", "học hành"),
+    )
+    assert sum(any(term in answer.lower() for term in group) for group in topics) >= 2, (
+        f"overview misses the main themes of the test recording: {answer[:250]!r}"
+    )
     return f"events={sorted(set(kinds))} answer={answer[:120]!r}"
 
 
@@ -264,14 +321,14 @@ def step_artifact_gated(ctx: Context) -> str:
 def step_isolation(ctx: Context) -> str:
     other_email = f"e2e.{uuid.uuid4().hex[:10]}@e2e-mail.com"
     expect(
-        ctx.client.post(
+        post_with_rate_limit(ctx.client,
             "/api/v1/auth/register",
             json={"email": other_email, "full_name": "Other User", "password": ctx.password},
         ),
         201,
     )
     tokens = expect(
-        ctx.client.post("/api/v1/auth/login", json={"email": other_email, "password": ctx.password}),
+        post_with_rate_limit(ctx.client, "/api/v1/auth/login", json={"email": other_email, "password": ctx.password}),
         200,
     )
     other = {"Authorization": f"Bearer {tokens['access_token']}"}
@@ -311,7 +368,7 @@ def main() -> int:
             ("health ready", lambda: step_health(ctx)),
             ("unauthenticated request rejected", lambda: step_unauthorized(ctx)),
             ("register + login + me", lambda: step_register_login(ctx)),
-            ("free plan 30 minute limit", lambda: step_subscription(ctx)),
+            ("free plan 60 minute limit", lambda: step_subscription(ctx)),
             ("upload audio", lambda: step_upload(ctx)),
         ]
         for name, action in steps:

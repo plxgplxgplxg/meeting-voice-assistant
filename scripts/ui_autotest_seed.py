@@ -54,6 +54,7 @@ MEETING_DEFS: tuple[MeetingSpec, ...] = (
     ("M_PROJ", "PRO", "UAT Hop du an", "A_VI"),
     ("M_FREE", "FREE", "UAT Hop Free", "A_VI"),
     ("M_FAIL", "PRO", "UAT Hop loi", "A_NOAUDIO"),
+    ("M_REAL", "PRO", "UAT Hop that", "A_REAL"),
 )
 
 
@@ -152,6 +153,16 @@ def build_fixture_files(out_dir: Path, audio: Path | None) -> dict[str, str]:
         run_command(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=20", str(main_audio)])
     files["A_VI"] = str(main_audio)
 
+    real = Path(os.environ.get("MVA_TEST_AUDIO", ""))
+    if real.is_file():
+        real_copy = files_dir / "meeting_real.mp3"
+        shutil.copyfile(real, real_copy)
+        files["A_REAL"] = str(real_copy)
+        if shutil.which("ffmpeg"):
+            mic_wav = files_dir / "mic_real.wav"
+            run_command(["ffmpeg", "-y", "-i", str(real), "-ar", "48000", "-ac", "1", str(mic_wav)])
+            files["MIC_WAV"] = str(mic_wav)
+
     if shutil.which("ffmpeg"):
         short_wav = files_dir / "short.wav"
         run_command(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=3", str(short_wav)])
@@ -214,18 +225,35 @@ class Seeder:
         for key, full_name in ACCOUNT_DEFS:
             email = f"uat.{key.lower()}.{self.state.run_id}@{EMAIL_DOMAIN}"
             self.expect(
-                self.client.post(
+                self._post_auth(
                     "/api/v1/auth/register", json={"email": email, "full_name": full_name, "password": PASSWORD}
                 ),
                 201,
             )
             tokens = self.expect(
-                self.client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD}), 200
+                self._post_auth("/api/v1/auth/login", json={"email": email, "password": PASSWORD}), 200
             )
             account = Account(key=key, email=email, full_name=full_name, token=tokens["access_token"])
             profile = self.expect(self.client.get("/api/v1/auth/me", headers=account.headers), 200)
             account.user_id = profile["id"]
             self.state.accounts[key] = account
+
+    def _post_auth(self, path: str, *, json: dict[str, str]) -> httpx.Response:
+        """Respect the server's rate limit while preparing local test accounts.
+
+        Args:
+            path: Authentication endpoint.
+            json: Request body.
+
+        Returns:
+            The response, including a final 429 if retries were exhausted.
+        """
+        for attempt in range(4):
+            response = self.client.post(path, json=json)
+            if response.status_code != 429 or attempt == 3:
+                return response
+            time.sleep(max(1, min(int(response.headers.get("Retry-After", "60")), 60)))
+        raise SeedError("Authentication retries exhausted")
 
     def upgrade_pro(self) -> None:
         """Move the PRO account to the Pro plan through checkout and a SePay webhook."""
@@ -297,6 +325,9 @@ class Seeder:
     def create_meetings(self) -> None:
         """Upload every meeting fixture, link the project one, and create the draft meeting."""
         for key, owner_key, title, file_key in MEETING_DEFS:
+            if file_key not in self.state.files:
+                self.state.warnings.append(f"{key} skipped: {file_key} is missing (set MVA_TEST_AUDIO).")
+                continue
             owner = self.state.accounts[owner_key]
             file_path = Path(self.state.files[file_key])
             created = self.upload(owner, f"{title} {self.state.run_id}", file_path)
@@ -518,8 +549,8 @@ def main() -> int:
         Process exit code: 0 on success, 1 when a required fixture could not be created.
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--api", default="http://localhost:8000", help="backend origin")
-    parser.add_argument("--web", default="http://localhost:3100", help="frontend origin")
+    parser.add_argument("--api", default=os.environ.get("MVA_API_URL", "http://localhost:8000"), help="backend origin")
+    parser.add_argument("--web", default=os.environ.get("MVA_WEB_URL", "http://localhost:3100"), help="frontend origin")
     parser.add_argument("--audio", type=Path, default=DEFAULT_AUDIO, help="recording used for ready meetings")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--db-url", default=to_plain_db_url(read_env_value("DATABASE_URL")))

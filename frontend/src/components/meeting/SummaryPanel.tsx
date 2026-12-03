@@ -30,17 +30,19 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanel
 
   return (
     <Card className="h-full space-y-6 overflow-y-auto">
-      {summaryStatus === "stale" && (
+      {(summaryStatus === "stale" || summaryStatus === "failed") && (
         <Alert
-          tone="warning"
-          action={
+          tone={summaryStatus === "failed" ? "danger" : "warning"}
+          action={canEdit ? (
             <Button size="sm" loading={regenerate.isPending} onClick={() => regenerate.mutate()} className="shrink-0">
               {!regenerate.isPending && <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
               <span>Tạo lại</span>
             </Button>
-          }
+          ) : undefined}
         >
-          <span className="font-medium">Tóm tắt đã cũ so với phiên âm</span>
+          <span className="font-medium">
+            {summaryStatus === "failed" ? "Không thể tạo tóm tắt." : "Tóm tắt đã cũ so với phiên âm"}
+          </span>
         </Alert>
       )}
 
@@ -53,7 +55,7 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanel
 
       {regenerate.isError && (
         <p className="text-sm font-medium text-danger-ink">
-          {getErrorMessage(regenerate.error, "Không thể tạo lại tóm tắt.")}
+          Không thể tạo lại tóm tắt. {getErrorMessage(regenerate.error, "Vui lòng thử lại.")}
         </p>
       )}
 
@@ -61,7 +63,7 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanel
 
       {isError && (
         <p className="text-sm font-medium text-danger-ink">
-          {getErrorMessage(error, "Không thể tải bản tóm tắt.")}
+          Không thể tải bản tóm tắt. {getErrorMessage(error, "")}
         </p>
       )}
 

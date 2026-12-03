@@ -20,8 +20,10 @@ from app.models.transcript import TranscriptSegmentModel
 from app.services.audio_normalizer import AudioNormalizer
 from app.services.audio_probe import AudioMetadata, AudioProbe, UnknownDurationError
 from app.services.billing.quota_service import QuotaService
+from app.services.draft_service import DraftSegmentService
 from app.services.event_bus import EventBus
 from app.services.processing.state import transition
+from app.services.redaction import visible_text
 from app.services.retrieval_service import TranscriptIndexer
 from app.services.storage_service import StorageService
 
@@ -124,7 +126,7 @@ class MeetingProcessingPipeline:
         if job is None:
             raise DomainError("Processing job not found.", code="JOB_NOT_FOUND")
         meeting = await self.session.scalar(
-            select(MeetingModel).where(MeetingModel.id == job.meeting_id).with_for_update()
+            select(MeetingModel).where(MeetingModel.id == job.meeting_id).with_for_update(key_share=True)
         )
         await self.session.refresh(job)
         if meeting is None:
@@ -286,7 +288,9 @@ class MeetingProcessingPipeline:
             await self._finish_if_complete(meeting, job)
             return StepOutcome()
 
-        transcript = "\n".join(f"{s.speaker_label}: {s.content}" for s in segments)
+        transcript = "\n".join(
+            f"{s.speaker_label}: {visible_text(s.content, s.redacted_spans)}" for s in segments
+        )
         result = await self.ai_client.summarize(str(meeting.id), transcript)
 
         summary = await self.session.scalar(
@@ -410,5 +414,6 @@ class MeetingProcessingPipeline:
                     sequence_order=order,
                 )
             )
+        await DraftSegmentService(self.session).clear(meeting.id)
         meeting.transcript_revision += 1
         await self.session.flush()

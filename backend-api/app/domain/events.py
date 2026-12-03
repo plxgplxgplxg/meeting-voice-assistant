@@ -10,11 +10,14 @@ class TranscriptEdited:
         meeting_id: Meeting whose transcript changed.
         revision: Transcript revision after the change.
         change_set_id: Change set recording the edit.
+        hides_content: True when the edit newly redacts text, so derived data (summary) that
+            may quote it must be rebuilt (BR-13).
     """
 
     meeting_id: uuid.UUID
     revision: int
     change_set_id: uuid.UUID
+    hides_content: bool = False
 
 
 @dataclass(frozen=True, slots=True)

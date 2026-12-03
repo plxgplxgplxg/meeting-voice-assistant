@@ -66,6 +66,22 @@ export function uploadMeetingAudio(
 }
 
 /**
+ * Create a meeting and upload its audio in one request.
+ *
+ * @param title - Meeting title.
+ * @param file - Audio file to process.
+ * @param projectId - Optional project to attach the meeting to.
+ * @returns Upload summary containing the new meeting identifier.
+ */
+export function uploadNewMeeting(title: string, file: File, projectId: string | null): Promise<AudioUploadResult> {
+  const formData = new FormData();
+  formData.append("title", title);
+  formData.append("file", file);
+  if (projectId) formData.append("project_id", projectId);
+  return fetchApi<AudioUploadResult>("/audio/upload", { method: "POST", body: formData });
+}
+
+/**
  * Restart processing of a failed meeting.
  *
  * @param meetingId - Meeting identifier.
@@ -118,4 +134,14 @@ export function downloadMeetingExport(
   fallbackFilename: string
 ): Promise<void> {
   return downloadFile(`/meetings/${meetingId}/exports/${format}`, fallbackFilename);
+}
+
+/**
+ * Load the formats allowed for this meeting by its owner's plan.
+ *
+ * @param meetingId - Meeting identifier.
+ * @returns Format identifiers available to an authorized viewer.
+ */
+export function listMeetingExportFormats(meetingId: string): Promise<string[]> {
+  return fetchApi<string[]>(`/meetings/${meetingId}/export-formats`);
 }

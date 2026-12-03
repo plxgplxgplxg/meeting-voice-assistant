@@ -1,6 +1,6 @@
 import json
 from collections.abc import AsyncIterator, Callable
-from typing import Annotated
+from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, Request
@@ -29,6 +29,7 @@ class AgentTurnBody(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     delegated_token: str = Field(min_length=20, max_length=4000)
     base_revision: int = Field(ge=0)
+    ui_context: dict[str, Any] | None = None
 
 
 def get_agent_runner(request: Request) -> AgentTurnRunner:
@@ -83,6 +84,7 @@ async def agent_turn(
         meeting_id=body.meeting_id,
         message=body.message,
         base_revision=body.base_revision,
+        ui_context=body.ui_context,
     )
 
     async def stream() -> AsyncIterator[str]:

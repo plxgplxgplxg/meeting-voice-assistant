@@ -5,6 +5,7 @@ from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.core.security import sanitize_filename
 from app.core.signed_urls import sign_audio_stream
@@ -115,6 +116,7 @@ class AudioService:
         await self.jobs.enqueue(
             meeting.id, JobKind.TRANSCRIBE, f"transcribe:{audio_file.id}", audio_file.id
         )
+        await self._enqueue_draft(meeting.id, audio_file.id, f"draft:{audio_file.id}")
 
         return AudioUploadResponse(
             meeting_id=meeting.id,
@@ -123,6 +125,11 @@ class AudioService:
             file_size_bytes=audio_file.file_size_bytes,
             status=meeting.status,
         )
+
+    async def _enqueue_draft(self, meeting_id: uuid.UUID, audio_file_id: uuid.UUID, key: str) -> None:
+        """Queue the draft transcript job (FR-PROC-11) unless drafts for uploads are turned off."""
+        if settings.draft_asr_for_uploads:
+            await self.jobs.enqueue(meeting_id, JobKind.DRAFT_TRANSCRIBE, key, audio_file_id)
 
     async def get_latest_audio(self, meeting_id: uuid.UUID) -> AudioFileModel:
         """Return the most recent audio file of a meeting.
@@ -155,12 +162,11 @@ class AudioService:
         audio_file = await self.get_latest_audio(meeting.id)
         transition(meeting, MeetingStatus.UPLOADED)
         await self.session.flush()
+        run_key = uuid.uuid4().hex
         await self.jobs.enqueue(
-            meeting.id,
-            JobKind.TRANSCRIBE,
-            f"transcribe:{audio_file.id}:{uuid.uuid4().hex}",
-            audio_file.id,
+            meeting.id, JobKind.TRANSCRIBE, f"transcribe:{audio_file.id}:{run_key}", audio_file.id
         )
+        await self._enqueue_draft(meeting.id, audio_file.id, f"draft:{audio_file.id}:{run_key}")
         return AudioUploadResponse(
             meeting_id=meeting.id,
             audio_file_id=audio_file.id,
@@ -188,6 +194,7 @@ class AudioService:
         return AudioPlaybackResponse(
             meeting_id=meeting_id,
             audio_file_id=audio_file.id,
+            file_name=audio_file.file_name,
             stream_url=(await self.get_stream_url(meeting_id)).url,
             mime_type=audio_file.mime_type,
             duration_seconds=audio_file.duration_seconds,

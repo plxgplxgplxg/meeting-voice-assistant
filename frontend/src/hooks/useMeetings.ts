@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createMeeting,
   listMeetings,
+  uploadNewMeeting,
   uploadMeetingAudio,
 } from "@/lib/api/meetings";
-import { getProject, linkMeetingToProject } from "@/lib/api/projects";
+import { getProject } from "@/lib/api/projects";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@/lib/query-keys";
 import type { Meeting } from "@/types/api";
@@ -45,18 +46,13 @@ export function useMeetings(projectId: string | null) {
 /**
  * Create a meeting, attach it to a project and upload its recording.
  *
- * @returns Mutation resolving to the created meeting.
+ * @returns Mutation resolving to the audio upload summary and meeting identifier.
  */
 export function useUploadMeeting() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ title, file, projectId }: UploadMeetingInput) => {
-      const meeting = await createMeeting(title);
-      if (projectId) await linkMeetingToProject(projectId, meeting.id);
-      await uploadMeetingAudio(meeting.id, file);
-      return meeting;
-    },
+    mutationFn: ({ title, file, projectId }: UploadMeetingInput) => uploadNewMeeting(title, file, projectId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.meetings }),
   });
 }

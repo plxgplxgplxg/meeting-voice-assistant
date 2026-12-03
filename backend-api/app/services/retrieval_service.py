@@ -9,6 +9,7 @@ from app.clients.ai_service_client import AIServiceClient
 from app.models.transcript import TranscriptSegmentModel
 from app.models.transcript_chunk import TranscriptChunkModel
 from app.services.chunking import chunk_by_speaker_turn
+from app.services.redaction import visible_text
 
 EMBED_BATCH_SIZE = 64
 CANDIDATES_PER_STREAM = 30
@@ -127,7 +128,7 @@ class RetrievalService:
                     "speaker": segment.speaker_label,
                     "start": segment.start_time,
                     "end": segment.end_time,
-                    "text": segment.content,
+                    "text": visible_text(segment.content, segment.redacted_spans),
                 }
                 for segment in segments
             ]

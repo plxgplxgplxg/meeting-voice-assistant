@@ -83,7 +83,7 @@ export default function MeetingsDashboard() {
             </Button>
           }
         >
-          {getErrorMessage(meetingsQuery.error, "Không thể tải danh sách cuộc họp.")}
+          {getErrorMessage(meetingsQuery.error, "Không thể tải danh sách bản ghi.")}
         </Alert>
       );
     }
@@ -92,14 +92,14 @@ export default function MeetingsDashboard() {
       return (
         <EmptyState
           icon={Search}
-          title="Không tìm thấy cuộc họp phù hợp"
+          title="Không tìm thấy bản ghi phù hợp"
           action={<Button onClick={clearFilters}>Xóa bộ lọc</Button>}
         />
       );
     }
 
     if (filteredMeetings.length === 0) {
-      return <EmptyState icon={FileAudio} title="Chưa có cuộc họp" action={uploadButton} />;
+      return <EmptyState icon={FileAudio} title="Chưa có bản ghi" action={uploadButton} />;
     }
 
     return (
@@ -125,7 +125,7 @@ export default function MeetingsDashboard() {
             }}
           />
         }
-        title={selectedProject ? selectedProject.name : "Tất Cả Cuộc Họp"}
+        title={selectedProject ? selectedProject.name : "Tất Cả Bản Ghi"}
         meta={
           selectedProject?.description && (
             <p className="mt-0.5 text-sm text-ink-muted">{selectedProject.description}</p>

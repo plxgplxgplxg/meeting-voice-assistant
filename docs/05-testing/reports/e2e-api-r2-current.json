@@ -1,0 +1,108 @@
+{
+  "meeting_id": "cd1f01ad-fb85-49ed-abe2-ddd5175925fb",
+  "email": "e2e.6511eacdd0@e2e-mail.com",
+  "results": [
+    {
+      "step": "health ready",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 7}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 7}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 4}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "unauthenticated request rejected",
+      "ok": true,
+      "detail": "anonymous list -> 401",
+      "seconds": 0.0
+    },
+    {
+      "step": "register + login + me",
+      "ok": true,
+      "detail": "user e2e.6511eacdd0@e2e-mail.com",
+      "seconds": 0.98
+    },
+    {
+      "step": "free plan 60 minute limit",
+      "ok": true,
+      "detail": "plan=free limit=60m",
+      "seconds": 0.05
+    },
+    {
+      "step": "upload audio",
+      "ok": true,
+      "detail": "meeting=cd1f01ad-fb85-49ed-abe2-ddd5175925fb status=uploaded",
+      "seconds": 0.97
+    },
+    {
+      "step": "pipeline reaches ready",
+      "ok": true,
+      "detail": "uploaded > transcribing > summarizing > ready duration=530.012494s revision=1",
+      "seconds": 323.27
+    },
+    {
+      "step": "transcript content",
+      "ok": true,
+      "detail": "196 segments, 7308 chars, speakers=['SPEAKER_00', 'SPEAKER_01']",
+      "seconds": 0.01
+    },
+    {
+      "step": "summary",
+      "ok": true,
+      "detail": "526 chars, 6 key points",
+      "seconds": 0.0
+    },
+    {
+      "step": "action items",
+      "ok": true,
+      "detail": "no action items in recording",
+      "seconds": 0.0
+    },
+    {
+      "step": "quota usage recorded",
+      "ok": true,
+      "detail": "used=8.8m remaining=51.2m",
+      "seconds": 0.0
+    },
+    {
+      "step": "assistant grounded Q&A (SSE)",
+      "ok": true,
+      "detail": "events=['citation', 'done', 'token'] answer='Các đoạn trích không đủ thông tin để xác định bản ghi âm nói về nội dung gì. [S01] [S02] [S04] [S05]'",
+      "seconds": 1.45
+    },
+    {
+      "step": "assistant has no write tools on Free",
+      "ok": true,
+      "detail": "events=['done', 'token'] answer='Ở chế độ hỏi đáp tôi chỉ đọc bản phiên âm, không thể chỉnh sửa hay tạo tài liệu. Bạn vẫn xuất được t'",
+      "seconds": 2.48
+    },
+    {
+      "step": "export txt/json",
+      "ok": true,
+      "detail": "txt=15197B, json=44182B",
+      "seconds": 0.02
+    },
+    {
+      "step": "export docx/srt gated on Free",
+      "ok": true,
+      "detail": "gated formats -> {'docx': 402, 'srt': 402}",
+      "seconds": 0.01
+    },
+    {
+      "step": "artifact creation gated on Free",
+      "ok": true,
+      "detail": "artifact on Free -> 402 {'error': {'code': 'PLAN_FEATURE_REQUIRED', 'message': 'Assistant edits and generated documents are not included in the Gói Miễn Phí plan. Please upgrade to use them.', 'path': '/api/v1/meetings/cd1f01ad-fb85-49ed-abe2-ddd5175925fb/artifacts', 'request_id': 'd9246b3e-a675-401c-9d91-fec61a55d197'}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "audio playback signed URL + range",
+      "ok": true,
+      "detail": "signed stream -> 206, 1024B",
+      "seconds": 0.04
+    },
+    {
+      "step": "cross-user isolation",
+      "ok": true,
+      "detail": "other user -> 403, list does not contain the meeting",
+      "seconds": 0.53
+    }
+  ]
+}

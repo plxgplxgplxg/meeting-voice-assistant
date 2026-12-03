@@ -63,7 +63,7 @@ export function describePlanFeatures(plan: Plan): PlanFeatureLine[] {
   const meetings = readCountLimit(features.max_meetings);
   if (meetings !== null) {
     lines.push({
-      label: meetings === "unlimited" ? "Không giới hạn số cuộc họp" : `Tối đa ${meetings} cuộc họp`,
+      label: meetings === "unlimited" ? "Không giới hạn số bản ghi" : `Tối đa ${meetings} bản ghi`,
       highlighted: false,
     });
   }

@@ -5,12 +5,12 @@ from __future__ import annotations
 from .dsl import AUDIO, SEARCH_TRANSCRIPT, Case, edit_segment, meeting, tab, tc
 
 HIST = 'click "Lịch sử thay đổi"'
-OPEN_EXPORT = 'click "Xuất Biên Bản"'
+OPEN_EXPORT = 'click "Xuất Bản Ghi"'
 
 PLAYER: list[Case] = [
     tc("PLY-01", "FR-UI-PLY-01", "Thanh điều khiển trình phát đầy đủ", "PRO,M_VIEW",
        meeting("M_VIEW"),
-       '''wait "Xuất Biên Bản"; see "Phát"; see "Lùi 5 giây"; see "Tiến 5 giây"; see ~"\\d{2}:\\d{2}\\s*/\\s*\\d{2}:\\d{2}";
+       '''wait "Xuất Bản Ghi"; see "Phát"; see "Lùi 5 giây"; see "Tiến 5 giây"; see ~"\\d{2}:\\d{2}\\s*/\\s*\\d{2}:\\d{2}";
           see "0.75x"; see "1x"; see "1.25x"; see "1.5x"; see "2x";
           js document.querySelector('input[type=range]').min==='1' && document.querySelector('input[type=range]').max==='4' ''',
        "H"),
@@ -70,7 +70,7 @@ PLAYER: list[Case] = [
 TRANSCRIPT: list[Case] = [
     tc("TRS-01", "FR-UI-TRS-01;FR-TR-01", "Mỗi đoạn có nhãn, thời gian, nội dung và nút sửa xóa cho người có quyền", "PRO,M_EDIT",
        meeting("M_EDIT"),
-       '''wait "Xuất Biên Bản"; see "Bấm để đổi tên người nói"; see ~"\\d{2}:\\d{2} - \\d{2}:\\d{2}";
+       '''wait "Xuất Bản Ghi"; see "Bấm để đổi tên người nói"; see ~"\\d{2}:\\d{2} - \\d{2}:\\d{2}";
           js $EDITBTNS==$M.M_EDIT.segments;
           js document.querySelectorAll('button[title="Xóa đoạn này"]').length==$M.M_EDIT.segments''',
        "H", "EP"),
@@ -90,12 +90,12 @@ TRANSCRIPT: list[Case] = [
        "L", "EP"),
     tc("TRS-05", "FR-UI-TRS-03", "Cuộn Tự Động bật mặc định và đổi được", "PRO,M_VIEW",
        f'{meeting("M_VIEW")}',
-       '''js document.querySelector('button[title="Tự động cuộn theo tiến trình phát"]').className.includes('emerald');
-          after click "Cuộn Tự Động": js !document.querySelector('button[title="Tự động cuộn theo tiến trình phát"]').className.includes('emerald')''',
+       '''js document.querySelector('button[title="Tự động cuộn theo tiến trình phát"]').getAttribute('aria-pressed')==='true';
+          after click "Cuộn Tự Động": js document.querySelector('button[title="Tự động cuộn theo tiến trình phát"]').getAttribute('aria-pressed')==='false' ''',
        "L", "ST"),
     tc("TRS-06", "FR-TR-02;FR-UI-TRS-04", "Sửa nội dung đoạn, lưu và còn sau khi tải lại", "PRO,M_EDIT",
        f'{meeting("M_EDIT")}; {edit_segment(1, "UAT đã sửa nội dung $RUN")}',
-       'see "UAT đã sửa nội dung $RUN"; no "Lưu"; after reload; wait "Xuất Biên Bản": see "UAT đã sửa nội dung $RUN"',
+       'see "UAT đã sửa nội dung $RUN"; no "Lưu"; after reload; wait "Xuất Bản Ghi": see "UAT đã sửa nội dung $RUN"',
        "H", "SC"),
     tc("TRS-07", "FR-UI-TRS-04", "Hủy sửa giữ nguyên nội dung", "PRO,M_EDIT",
        f'''{meeting("M_EDIT")}; rec T0 "content of segment 2"; click "Chỉnh sửa nội dung"@2;
@@ -109,12 +109,12 @@ TRANSCRIPT: list[Case] = [
     tc("TRS-09", "FR-UI-TRS-05;FR-TR-02", "Nội dung rỗng bị từ chối, giữ nội dung cũ", "PRO,M_EDIT",
        f'''{meeting("M_EDIT")}; rec T0 "content of segment 4"; click "Chỉnh sửa nội dung"@4;
            fill "textarea"=; click "Lưu"''',
-       'wait "Đóng thông báo"; after click "Hủy"; reload; wait "Xuất Biên Bản": same $T0',
+       'wait "Đóng thông báo"; after click "Hủy"; reload; wait "Xuất Bản Ghi": same $T0',
        "M", "EP"),
     tc("TRS-10", "FR-TR-03;FR-UI-TRS-06;FR-UI-TRS-07", "Đổi tên người nói áp dụng cho mọi đoạn và còn sau khi tải lại", "PRO,M_EDIT",
        f'''{meeting("M_EDIT")}; rec T0 "label of the first speaker button"; click "Bấm để đổi tên người nói"@1;
            see "Đổi Tên Người Nói"; fill "Ví dụ: Giám Đốc An"=Giám Đốc An; click "Cập Nhật"''',
-       '''gone "Đổi Tên Người Nói"; see "Giám Đốc An"; no $T0; after reload; wait "Xuất Biên Bản": see "Giám Đốc An"; no $T0''',
+       '''gone "Đổi Tên Người Nói"; see "Giám Đốc An"; no $T0; after reload; wait "Xuất Bản Ghi": see "Giám Đốc An"; no $T0''',
        "H", "SC"),
     tc("TRS-11", "FR-UI-TRS-06", "Hộp thoại đổi tên hiện tên hiện tại và chặn tên trống", "PRO,M_VIEW",
        f'{meeting("M_VIEW")}; click "Bấm để đổi tên người nói"@1',
@@ -134,7 +134,7 @@ TRANSCRIPT: list[Case] = [
        "L", "BVA", note="dep:TRS-10"),
     tc("TRS-15", "FR-TR-04;FR-UI-TRS-08;FR-UI-TRS-11", "Xóa đoạn có xác nhận và số lượt phát biểu giảm", "PRO,M_EDIT",
        f'''{meeting("M_EDIT")}; rec N0 "number in 'N lượt phát biểu'"; dlg ok; click "Xóa đoạn này"@1''',
-       'judge "header count equals N0 minus 1 and one fewer segment is listed"; after reload; wait "Xuất Biên Bản": judge "header count still equals N0 minus 1"',
+       'judge "header count equals N0 minus 1 and one fewer segment is listed"; after reload; wait "Xuất Bản Ghi": judge "header count still equals N0 minus 1"',
        "H", "SC", note="dep:TRS-01"),
     tc("TRS-16", "FR-UI-TRS-08", "Hủy xác nhận xóa giữ nguyên đoạn", "PRO,M_EDIT",
        f'{meeting("M_EDIT")}; rec N0 "number in N lượt phát biểu"; dlg no; click "Xóa đoạn này"@1',
@@ -142,7 +142,7 @@ TRANSCRIPT: list[Case] = [
        "M", "EP"),
     tc("TRS-17", "FR-UI-TRS-09;FR-TR-08;FR-REV-02", "Hai tab sửa cùng đoạn: tab sau nhận xung đột và không ghi đè", "PRO,M_EDIT",
        f'''open M_EDIT; open M_EDIT@PRO#2; as PRO; {edit_segment(5, "TAB A $RUN")}; wait "TAB A $RUN"; as PRO#2; {edit_segment(5, "TAB B $RUN")}''',
-       'wait "Đóng thông báo"; no "TAB B $RUN"; after reload; wait "Xuất Biên Bản": see "TAB A $RUN"; no "TAB B $RUN"',
+       'wait "Đóng thông báo"; no "TAB B $RUN"; after reload; wait "Xuất Bản Ghi": see "TAB A $RUN"; no "TAB B $RUN"',
        "H", "ST"),
     tc("TRS-18", "FR-UI-TRS-10;NFR-SEC-08", "Viewer dự án không có nút sửa, xóa, đổi tên", "VIEW,M_PROJ",
        f'{meeting("M_PROJ", "VIEW")}',
@@ -164,12 +164,20 @@ TRANSCRIPT: list[Case] = [
        f'''{meeting("M_EDIT")}; {edit_segment(7, "<img src=x onerror=window.__xss=1>")}''',
        'wait "<img src=x onerror=window.__xss=1>"; js !window.__xss',
        "M", "SEC"),
+    tc("TRS-23", "FR-UI-X-02;FR-UI-TRS-07", "Mất mạng khi đổi người nói không tự gửi lại", "PRO,M_EDIT",
+       f'{meeting("M_EDIT")}; rec L0 "first speaker label"; click "Bấm để đổi tên người nói"@1; net off; fill "Ví dụ: Giám Đốc An"=Offline $RUN; click "Cập Nhật"',
+       'wait "Không thể kết nối máy chủ"; click "Hủy"; after net on; reload; wait "Xuất Bản Ghi": judge "first speaker label equals L0"',
+       "M", "EG"),
+    tc("TRS-24", "FR-UI-X-02;FR-UI-TRS-08", "Mất mạng khi xóa đoạn khôi phục đoạn cũ", "PRO,M_EDIT",
+       f'{meeting("M_EDIT")}; rec N0 "number of transcript segments"; net off; dlg ok; click "Xóa đoạn này"@1',
+       'wait "Đóng thông báo"; judge "segment count equals N0"; after net on; reload; wait "Xuất Bản Ghi": judge "segment count still equals N0"',
+       "M", "EG"),
 ]
 
 SUMMARY: list[Case] = [
     tc("SUM-01", "FR-SUM-03;FR-UI-SUM-01;FR-SUM-01;FR-SUM-02", "Tab tóm tắt mặc định có Tóm Tắt, Điểm Chính, Việc Cần Làm", "PRO,M_VIEW",
        meeting("M_VIEW"),
-       '''wait "Xuất Biên Bản"; js document.querySelector('[role=tab][aria-selected=true]').innerText.includes('Tóm Tắt & Việc Cần Làm');
+       '''wait "Xuất Bản Ghi"; js document.querySelector('[role=tab][aria-selected=true]').innerText.includes('Tóm Tắt & Việc Cần Làm');
           see "Tóm Tắt"; see "Điểm Chính"; see "Việc Cần Làm"; no "Chưa có tóm tắt";
           judge "executive summary is meaningful Vietnamese text about the meeting and key points has at least one item"''',
        "H"),
@@ -192,7 +200,7 @@ SUMMARY: list[Case] = [
     tc("SUM-06", "FR-UI-SUM-06;FR-SUM-05", "Viewer không thấy nút Tạo lại", "VIEW,M_PROJ",
        f'{meeting("M_PROJ", "VIEW")}; wait "Tóm tắt đã cũ so với phiên âm"',
        'no "Tạo lại"',
-       "H", "DT", note="KD:DEF-11"),
+       "H", "DT"),
     tc("SUM-07", "FR-UI-SUM-06;FR-SUM-05", "Editor dự án thấy nút Tạo lại", "PEDIT,M_PROJ",
        f'{meeting("M_PROJ", "PEDIT")}; wait "Tóm tắt đã cũ so với phiên âm"',
        'see "Tạo lại"',
@@ -200,7 +208,7 @@ SUMMARY: list[Case] = [
     tc("SUM-08", "FR-UI-SUM-07;FR-SUM-07", "Tóm tắt lỗi được báo trên giao diện và tạo lại được", "PRO,M_EDIT",
        f'{meeting("M_EDIT")}',
        'judge "when summary_status is failed the summary panel shows a failure notice with a way to regenerate while transcript stays usable"',
-       "M", "ST", "ops", "KD:DEF-12;needs-ops: unset the LLM key, restart ai-service, regenerate"),
+       "M", "ST", "ops", "needs-ops: unset the LLM key, restart ai-service, regenerate"),
     tc("SUM-09", "FR-UI-SUM-09", "Lỗi tải tóm tắt hiện thông báo", "PRO,M_VIEW",
        "as PRO; block /api/v1/meetings/$M.M_VIEW.id/summary; go /meetings/$M.M_VIEW.id",
        'wait "Không thể tải bản tóm tắt."',
@@ -259,7 +267,7 @@ HISTORY: list[Case] = [
        'see "Trợ lý"',
        "M", "SC", note="dep:AST-12"),
     tc("HST-10", "FR-UI-HST-02", "Lỗi tải lịch sử hiện thông báo", "PRO,M_VIEW",
-       f'as PRO; block /change-sets; go /meetings/$M.M_VIEW.id; wait "Xuất Biên Bản"; {HIST}',
+       f'as PRO; block /change-sets; go /meetings/$M.M_VIEW.id; wait "Xuất Bản Ghi"; {HIST}',
        'wait "Không thể tải lịch sử."',
        "L", "EG"),
     tc("HST-11", "FR-REV-03;FR-TR-06", "Sau hoàn tác tóm tắt thành cũ", "PRO,M_EDIT",
@@ -303,14 +311,14 @@ EXPORT: list[Case] = [
        "M", "DT"),
     tc("EXP-09", "FR-EXP-02", "Gói Free vẫn xuất được TXT và JSON", "FREE,M_FREE",
        f'{meeting("M_FREE", "FREE")}; {OPEN_EXPORT}; click "Văn bản (.txt)"',
-       'file txt has ~"."; after click "Xuất Biên Bản"; click "Dữ liệu JSON (.json)": file json parses',
+       'file txt has ~"."; after click "Xuất Bản Ghi"; click "Dữ liệu JSON (.json)": file json parses',
        "H", "DT"),
     tc("EXP-10", "FR-UI-EXP-03", "Menu đánh dấu định dạng bị khóa với Free", "FREE,M_FREE",
        f'{meeting("M_FREE", "FREE")}; {OPEN_EXPORT}',
        'n "Gói trả phí"=3; off "Microsoft Word (.docx)"; off "Phụ đề SubRip (.srt)"; off "Phụ đề WebVTT (.vtt)"; on "Văn bản (.txt)"; on "Dữ liệu JSON (.json)"',
        "M", "EP"),
     tc("EXP-11", "FR-EXP-02;FR-SHARE-03", "Khách link xem xuất theo gói của chủ meeting", "SH_V",
-       f'as guest; go $SH.SH_V; wait "Xuất Biên Bản"; {OPEN_EXPORT}; click "Microsoft Word (.docx)"',
+       f'as guest; go $SH.SH_V; wait "Xuất Bản Ghi"; {OPEN_EXPORT}; click "Microsoft Word (.docx)"',
        'file docx has "SPEAKER_00"',
        "M", "DT"),
     tc("EXP-12", "FR-UI-EXP-02", "Tên tệp tải về theo mẫu tiêu đề rút gọn", "PRO,M_VIEW",
@@ -351,7 +359,7 @@ ARTIFACT: list[Case] = [
        'see "UAT tài liệu dự án"; no "Xóa"',
        "M", "DT", note="dep:ART-05"),
     tc("ART-07", "FR-UI-ART-01", "Lỗi tải danh sách tài liệu hiện thông báo", "PRO,M_VIEW",
-       f'as PRO; block /api/v1/meetings/$M.M_VIEW.id/artifacts; go /meetings/$M.M_VIEW.id; wait "Xuất Biên Bản"; {tab("Tài Liệu")}',
+       f'as PRO; block /api/v1/meetings/$M.M_VIEW.id/artifacts; go /meetings/$M.M_VIEW.id; wait "Xuất Bản Ghi"; {tab("Tài Liệu")}',
        'wait "Không thể tải danh sách tài liệu."',
        "L", "EG"),
     tc("ART-08", "FR-AGENT-05;FR-UI-ART-02", "Biên bản DOCX tạo qua REST tải về mở được", "PRO,M_VIEW",

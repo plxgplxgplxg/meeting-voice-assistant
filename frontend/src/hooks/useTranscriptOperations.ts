@@ -85,6 +85,7 @@ export function useTranscriptOperations(meetingId: string) {
   };
 
   const updateSegment = useMutation({
+    networkMode: "always",
     mutationFn: ({ segmentId, content }: UpdateSegmentInput) =>
       guarded((revision) =>
         updateTranscriptSegment(meetingId, segmentId, content, revision)
@@ -100,6 +101,7 @@ export function useTranscriptOperations(meetingId: string) {
   });
 
   const renameSpeakerLabel = useMutation({
+    networkMode: "always",
     mutationFn: ({ oldLabel, newLabel }: RenameSpeakerInput) =>
       guarded((revision) => renameSpeaker(meetingId, oldLabel, newLabel, revision)),
     onMutate: ({ oldLabel, newLabel }) =>
@@ -115,6 +117,7 @@ export function useTranscriptOperations(meetingId: string) {
   });
 
   const deleteSegments = useMutation({
+    networkMode: "always",
     mutationFn: (segmentIds: string[]) =>
       guarded((revision) => deleteTranscriptSegments(meetingId, segmentIds, revision)),
     onMutate: (segmentIds) =>

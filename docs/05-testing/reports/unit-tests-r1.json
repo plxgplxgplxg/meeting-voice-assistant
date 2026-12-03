@@ -1,0 +1,28 @@
+{
+  "suites": [
+    {
+      "name": "backend-api (pytest)",
+      "total": 622,
+      "passed": 613,
+      "failed": 0,
+      "skipped": 9,
+      "note": "Số đếm đầu phiên, trước khi thêm 3 test chờ reindex; không chạy lại ở trạng thái đó"
+    },
+    {
+      "name": "ai-service (pytest)",
+      "total": 255,
+      "passed": 254,
+      "failed": 0,
+      "skipped": 1,
+      "note": "Số đếm đầu phiên, trước khi viết lại test guard"
+    },
+    {
+      "name": "frontend (node --test)",
+      "total": 52,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "note": ""
+    }
+  ]
+}

@@ -46,7 +46,7 @@ export function ShareDialog({
   const { copiedKey, failed, copy } = useCopyToClipboard<"link">();
 
   return (
-    <Modal title="Chia Sẻ Cuộc Họp" onClose={onClose}>
+    <Modal title="Chia Sẻ Bản Ghi" onClose={onClose}>
       <div role="radiogroup" aria-label="Quyền của liên kết" className="mb-4 space-y-2">
         {PERMISSION_OPTIONS.map((option) => (
           <label

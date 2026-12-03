@@ -27,6 +27,7 @@ from app.api.deps import (
     get_retriever,
     get_storage_service,
 )
+from app.api.rate_limit import limit_assistant, limit_login, limit_refresh, limit_registration, limit_upload
 from app.clients.ai_service_client import RagAnswer, TranscriptionStatus
 from app.core.config import settings
 from app.core.database import Base, get_db_session
@@ -45,6 +46,7 @@ from app.services.storage_service import StorageService
 def fast_password_hashing() -> None:
     """Use the minimum bcrypt cost so tests that register accounts stay fast."""
     settings.bcrypt_rounds = 4
+    settings.draft_asr_for_uploads = False
 
 
 @compiles(JSONB, "sqlite")
@@ -336,6 +338,8 @@ async def client(
         yield db_session
 
     fastapi_app.dependency_overrides[get_db_session] = override_get_db_session
+    for limiter in (limit_login, limit_registration, limit_refresh, limit_assistant, limit_upload):
+        fastapi_app.dependency_overrides[limiter] = lambda: None
     fastapi_app.dependency_overrides[get_ai_client] = lambda: fake_ai
     fastapi_app.dependency_overrides[get_storage_service] = lambda: storage
     fastapi_app.dependency_overrides[get_retriever] = lambda: fake_retriever

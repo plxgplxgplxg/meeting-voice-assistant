@@ -81,6 +81,23 @@ async def test_issuing_an_editor_link_does_not_upgrade_existing_viewer_links(
 
 
 @pytest.mark.asyncio
+async def test_share_header_enforces_viewer_and_editor_permissions(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting
+) -> None:
+    """Header-based share access preserves the link's permissions without a URL token."""
+    owner = await register_user("header-owner@example.com")
+    meeting = await make_meeting(owner.id)
+    viewer = await issue(client, meeting.id, owner.headers, "viewer")
+    editor = await issue(client, meeting.id, owner.headers, "editor")
+    url = f"/api/v1/meetings/{meeting.id}"
+    view_headers = {"X-Meeting-Share": viewer["share_token"]}
+    edit_headers = {"X-Meeting-Share": editor["share_token"]}
+    assert (await client.get(url, headers=view_headers)).status_code == 200
+    assert (await client.patch(url, headers=view_headers, json={"title": "Denied"})).status_code == 403
+    assert (await client.patch(url, headers=edit_headers, json={"title": "Edited"})).status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_only_the_token_hash_is_stored(
     client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession
 ) -> None:

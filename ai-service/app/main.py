@@ -9,13 +9,17 @@ from fastapi.responses import JSONResponse
 from app.agent.checkpoint import open_checkpointer
 from app.agent.graph import build_graph
 from app.agent.llm import build_chat_model
+from app.agent.proofread import LlmProofreader
+from app.agent.redaction_scan import LlmRedactionScanner
 from app.agent.runner import AgentTurnRunner
 from app.agent.tools import ALL_TOOLS
 from app.core.config import ai_settings
 from app.core.errors import ProviderNotConfiguredError, ServiceError
 from app.core.logging import configure_logging
 from app.deps import build_embedder
-from app.routers import agent, audio, embeddings, rag
+from app.live_asr.factory import build_asr_engine
+from app.live_asr.session_registry import SessionRegistry
+from app.routers import agent, audio, embeddings, live_asr, rag
 
 configure_logging(json_logs=ai_settings.is_production)
 logger = structlog.get_logger(__name__)
@@ -29,6 +33,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.embedder_error = None
     app.state.agent_runner = None
     app.state.agent_error = None
+    app.state.asr_engine = build_asr_engine(ai_settings)
+    app.state.asr_sessions = SessionRegistry(ai_settings.live_asr_max_sessions)
 
     async with AsyncExitStack() as stack:
         try:
@@ -41,8 +47,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             logger.warning("agent_checkpointer_unavailable", exc_info=True)
             checkpointer = await stack.enter_async_context(open_checkpointer(""))
         try:
-            graph = build_graph(build_chat_model(), ALL_TOOLS, checkpointer)
-            app.state.agent_runner = AgentTurnRunner(graph, ai_settings.agent_recursion_limit)
+            model = build_chat_model()
+            graph = build_graph(model, ALL_TOOLS, checkpointer)
+            app.state.agent_runner = AgentTurnRunner(
+                graph, ai_settings.agent_recursion_limit, LlmProofreader(model), LlmRedactionScanner(model)
+            )
         except ProviderNotConfiguredError as exc:
             app.state.agent_error = exc.message
         yield
@@ -72,6 +81,8 @@ async def bind_request_id(request: Request, call_next):
 
 
 app.include_router(audio.router)
+app.include_router(live_asr.router)
+app.include_router(live_asr.ws_router)
 app.include_router(embeddings.router)
 app.include_router(rag.router)
 app.include_router(agent.router)

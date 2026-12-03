@@ -9,7 +9,7 @@ const AUTO_DISMISS_MS = 15_000;
 interface UndoToastProps {
   message: string;
   isUndoing: boolean;
-  onUndo: () => void;
+  onUndo?: () => void;
   onDismiss: () => void;
 }
 
@@ -31,7 +31,7 @@ export function UndoToast({ message, isUndoing, onUndo, onDismiss }: UndoToastPr
       className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 animate-pop-in items-center gap-3 rounded-full bg-ink py-1.5 pl-5 pr-1.5 text-sm text-white shadow-float"
     >
       <span>{message}</span>
-      <Button
+      {onUndo && <Button
         onClick={onUndo}
         loading={isUndoing}
         variant="secondary"
@@ -40,7 +40,7 @@ export function UndoToast({ message, isUndoing, onUndo, onDismiss }: UndoToastPr
       >
         {!isUndoing && <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />}
         <span>Hoàn tác</span>
-      </Button>
+      </Button>}
     </div>
   );
 }

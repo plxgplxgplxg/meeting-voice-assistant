@@ -40,6 +40,11 @@ class AISettings(BaseSettings):
     gladia_api_key: str = ""
     gladia_base_url: str = "https://api.gladia.io"
     gladia_max_wait_seconds: int = 1800
+    # Fragments of one speaker closer than this are stored as a single transcript turn (0 disables).
+    transcript_merge_gap_seconds: float = Field(default=1.0, ge=0)
+    transcript_merge_max_turn_seconds: float = Field(default=30.0, gt=0)
+    transcript_merge_max_turn_chars: int = Field(default=500, gt=0)
+    transcript_merge_soft_turn_seconds: float = Field(default=15.0, gt=0)
 
     # LLM & Generation Configuration
     llm_provider: str = "openai"  # 'openai' or 'gemini'
@@ -59,7 +64,7 @@ class AISettings(BaseSettings):
     backend_api_url: str = "http://backend-api:8000"
     # ai-service-private conversation state (LangGraph checkpoints) in its own schema. Never business data.
     agent_checkpoint_db_url: str = ""
-    agent_recursion_limit: int = 8
+    agent_recursion_limit: int = 24
 
     # Embedding & Vector Database
     # 'auto' uses OpenAI except in mock mode, where it uses deterministic fake vectors.
@@ -68,6 +73,20 @@ class AISettings(BaseSettings):
     embedding_dimensions: Literal[384] = 384
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/meeting_intelligence"
     redis_url: str = "redis://localhost:6379/0"
+
+    # Local streaming ASR used for draft transcripts (live recording and upload previews).
+    # 'auto' picks sherpa when the model files below exist, the fake engine in mock mode, else none.
+    live_asr_engine: Literal["auto", "sherpa", "fake", "off"] = "auto"
+    live_asr_encoder: str = ""
+    live_asr_decoder: str = ""
+    live_asr_joiner: str = ""
+    live_asr_tokens: str = ""
+    live_asr_num_threads: int = Field(default=2, ge=1, le=16)
+    live_asr_decoding_method: Literal["greedy_search", "modified_beam_search"] = "greedy_search"
+    live_asr_max_sessions: int = Field(default=4, ge=1, le=64)
+    # Seconds of trailing silence that close a sentence, and the longest sentence before a forced cut.
+    live_asr_endpoint_silence_seconds: float = Field(default=0.8, gt=0)
+    live_asr_max_utterance_seconds: float = Field(default=15.0, gt=1)
 
     # Legacy / Local fallback configurations
     whisper_model_size: str = "base"

@@ -9,20 +9,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import utc_now
 from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailedError
 from app.domain.actor import Actor
-from app.domain.enums import MeetingStatus, Permission
+from app.domain.enums import PERMISSION_RANK, MeetingStatus, Permission
 from app.models.agent import AgentActionModel, AgentConversationModel
 from app.models.meeting import MeetingModel
 from app.models.user import UserModel
 from app.schemas.action_item_ops import ActionItemOperation
-from app.schemas.agent import ApproveRequest, ProposalRequest
-from app.schemas.transcript_ops import TranscriptOperation
+from app.schemas.agent import MAX_BATCH_OPERATIONS, AgentActionResponse, ApproveRequest, ProposalRequest
+from app.schemas.transcript_ops import MAX_OPERATIONS, SegmentDiffResponse, TranscriptOperation
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.billing.quota_service import QuotaService
 from app.services.processing.commands import ProcessingCommands
+from app.services.redaction import mask_snapshot
 from app.services.summary_service import SummaryService
 from app.services.transcript_editor import TranscriptEditor
 
 PROPOSAL_TTL = timedelta(minutes=30)
+BATCH_PROPOSAL_TTL = timedelta(hours=24)
+PREVIEW_PAGE_SIZE = 50
+TRANSCRIPT_KINDS = ("transcript_ops", "transcript_ops_batch")
 TRANSCRIPT_OPERATIONS = TypeAdapter(list[TranscriptOperation])
 ACTION_ITEM_OPERATIONS = TypeAdapter(list[ActionItemOperation])
 
@@ -61,6 +65,30 @@ class AgentActionService:
         self.commands = commands
         self.quota = quota
 
+    async def response_for_user(
+        self, user: UserModel, meeting: MeetingModel, action: AgentActionModel
+    ) -> AgentActionResponse:
+        """Hide stale proposal contents that may predate a transcript redaction.
+
+        Args:
+            user: User receiving the proposal.
+            meeting: Authorized recording containing the proposal.
+            action: Stored proposal to serialize.
+
+        Returns:
+            A proposal response appropriate for the user's permission.
+        """
+        response = AgentActionResponse.model_validate(action)
+        if action.base_revision >= meeting.transcript_revision:
+            return response
+        actor = Actor(user_id=user.id)
+        permission = await self.policy.granted_permission(actor, meeting)
+        if permission is not None and PERMISSION_RANK[permission] >= PERMISSION_RANK[Permission.MANAGE]:
+            return response
+        if await self.editor.historically_redacted_segment_ids(actor, meeting.id):
+            return response.model_copy(update={"payload": {}, "preview": {}, "result": None})
+        return response
+
     async def propose(
         self,
         actor: Actor,
@@ -90,17 +118,41 @@ class AgentActionService:
         await self.quota.assert_agent_allowed(actor.user_id)
 
         payload: dict[str, Any]
-        if request.kind == "transcript_ops":
+        if request.kind in TRANSCRIPT_KINDS:
             if not request.operations:
                 raise ValidationFailedError("operations are required.", code="VALIDATION_FAILED")
+            limit = MAX_OPERATIONS if request.kind == "transcript_ops" else MAX_BATCH_OPERATIONS
+            if len(request.operations) > limit:
+                raise ValidationFailedError(
+                    f"A {request.kind} proposal holds at most {limit} operations.",
+                    code="TOO_MANY_OPERATIONS",
+                )
             if meeting.transcript_revision != request.base_revision:
                 raise ConflictError(
                     f"The transcript is now at revision {meeting.transcript_revision}.",
                     code="TRANSCRIPT_REVISION_CONFLICT",
                 )
+            target = await self._merge_target(request, conversation_id, meeting)
+            if target is not None:
+                combined = [
+                    *TRANSCRIPT_OPERATIONS.validate_python(target.payload["operations"]),
+                    *request.operations,
+                ]
+                if len(combined) <= MAX_OPERATIONS:
+                    return await self._extend(target, actor, meeting_id, combined)
             diff = await self.editor.preview(actor, meeting_id, request.operations)
             payload = {"operations": [op.model_dump(mode="json") for op in request.operations]}
-            preview = diff.to_response().model_dump(mode="json")
+            if request.kind == "transcript_ops":
+                preview = diff.to_response().model_dump(mode="json")
+            else:
+                changed = sum(1 for change in diff.changes if not change.order_only)
+                preview = {
+                    "summary": diff.summary,
+                    "operations": len(request.operations),
+                    "segments_changed": changed,
+                    "page_size": PREVIEW_PAGE_SIZE,
+                    "pages": max(1, -(-changed // PREVIEW_PAGE_SIZE)),
+                }
         elif request.kind == "action_item_ops":
             if not request.action_item_operations:
                 raise ValidationFailedError(
@@ -170,12 +222,20 @@ class AgentActionService:
 
         agent_actor = Actor(user_id=user.id, via="agent")
         result: dict[str, Any]
-        if action.kind == "transcript_ops":
+        if action.kind in TRANSCRIPT_KINDS:
             operations = (
                 edits.operations
                 if edits and edits.operations
                 else TRANSCRIPT_OPERATIONS.validate_python(action.payload["operations"])
             )
+            if edits and edits.operation_indexes is not None:
+                wanted = set(edits.operation_indexes)
+                if not wanted or max(wanted) >= len(operations) or min(wanted) < 0:
+                    raise ValidationFailedError(
+                        "operation_indexes must point into the proposed operations.",
+                        code="VALIDATION_FAILED",
+                    )
+                operations = [op for position, op in enumerate(operations) if position in wanted]
             applied = await self.editor.apply(
                 agent_actor,
                 meeting_id,
@@ -230,6 +290,55 @@ class AgentActionService:
         await self.session.flush()
         return action
 
+    async def preview_page(
+        self, user: UserModel, meeting_id: uuid.UUID, action_id: uuid.UUID, page: int
+    ) -> dict[str, Any]:
+        """One page of the diff of a transcript proposal, computed against the current transcript.
+
+        Args:
+            user: Owner of the proposal.
+            meeting_id: Meeting of the proposal.
+            action_id: Proposal to preview.
+            page: Zero-based page number.
+
+        Returns:
+            ``{"page", "pages", "total", "changes"}`` with up to 50 changes; redacted text is
+            hidden unless the user has MANAGE access.
+
+        Raises:
+            NotFoundError: If the proposal is not a transcript proposal of this meeting.
+            PermissionDeniedError: If the user does not own it.
+            ValidationFailedError: If the page is out of range.
+        """
+        actor = Actor(user_id=user.id)
+        meeting = await self.policy.require(actor, meeting_id, Permission.VIEW)
+        action = await self._load_owned(user, meeting_id, action_id)
+        if action.kind not in TRANSCRIPT_KINDS:
+            raise NotFoundError("This proposal has no transcript diff.", code="PROPOSAL_NOT_FOUND")
+        operations = TRANSCRIPT_OPERATIONS.validate_python(action.payload["operations"])
+        diff = await self.editor.preview(actor, meeting_id, operations)
+        changes = [c for c in diff.to_response().changes if not c.order_only]
+        pages = max(1, -(-len(changes) // PREVIEW_PAGE_SIZE))
+        if not 0 <= page < pages:
+            raise ValidationFailedError("Page out of range.", code="VALIDATION_FAILED")
+        granted = await self.policy.granted_permission(actor, meeting)
+        can_manage = granted is not None and PERMISSION_RANK[granted] >= PERMISSION_RANK[Permission.MANAGE]
+        window = changes[page * PREVIEW_PAGE_SIZE : (page + 1) * PREVIEW_PAGE_SIZE]
+        return {
+            "page": page,
+            "pages": pages,
+            "total": len(changes),
+            "changes": [
+                SegmentDiffResponse(
+                    op=c.op,
+                    segment_id=c.segment_id,
+                    before=c.before,
+                    after=c.after if can_manage else mask_snapshot(c.after),
+                ).model_dump(mode="json")
+                for c in window
+            ],
+        }
+
     async def list_for_user(
         self, user: UserModel, meeting_id: uuid.UUID, status: str | None = None
     ) -> list[AgentActionModel]:
@@ -271,11 +380,44 @@ class AgentActionService:
             )
         return action
 
+    async def _merge_target(
+        self, request: ProposalRequest, conversation_id: uuid.UUID, meeting: MeetingModel
+    ) -> AgentActionModel | None:
+        """Return the pending proposal a new one should be folded into, if the request names one."""
+        if request.merge_into is None or request.kind != "transcript_ops":
+            return None
+        target = await self.session.scalar(
+            select(AgentActionModel).where(
+                AgentActionModel.id == request.merge_into,
+                AgentActionModel.conversation_id == conversation_id,
+                AgentActionModel.meeting_id == meeting.id,
+                AgentActionModel.kind == "transcript_ops",
+                AgentActionModel.status == "proposed",
+                AgentActionModel.base_revision == meeting.transcript_revision,
+            )
+        )
+        return target
+
+    async def _extend(
+        self,
+        action: AgentActionModel,
+        actor: Actor,
+        meeting_id: uuid.UUID,
+        operations: list[Any],
+    ) -> AgentActionModel:
+        """Replace a pending proposal's operations with a longer list and recompute its preview."""
+        diff = await self.editor.preview(actor, meeting_id, operations)
+        action.payload = {"operations": [op.model_dump(mode="json") for op in operations]}
+        action.preview = diff.to_response().model_dump(mode="json")
+        await self.session.flush()
+        return action
+
     async def _reject_if_outdated(self, action: AgentActionModel, meeting: MeetingModel) -> None:
         """Mark the proposal expired and fail the request when it is too old or stale."""
-        too_old = utc_now() - action.created_at > PROPOSAL_TTL
+        ttl = BATCH_PROPOSAL_TTL if action.kind == "transcript_ops_batch" else PROPOSAL_TTL
+        too_old = utc_now() - action.created_at > ttl
         stale = (
-            action.kind == "transcript_ops" and meeting.transcript_revision != action.base_revision
+            action.kind in TRANSCRIPT_KINDS and meeting.transcript_revision != action.base_revision
         )
         if not (too_old or stale):
             return

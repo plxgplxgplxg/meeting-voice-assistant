@@ -1,3 +1,4 @@
+import asyncio
 import json
 import uuid
 from collections.abc import AsyncIterator
@@ -5,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import structlog
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AgentStreamClient
@@ -14,14 +16,25 @@ from app.core.errors import AIUnavailableError, DomainError
 from app.core.security import create_agent_token
 from app.models.agent import AgentMessageModel
 from app.models.meeting import MeetingModel
+from app.models.transcript import TranscriptSegmentModel
 from app.models.user import UserModel
-from app.schemas.agent import AgentActionResponse
+from app.schemas.agent import AgentActionResponse, UiContext
 from app.services.agent_actions import AgentActionService
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import AI_ERROR_MESSAGE, ChatService
+from app.services.redaction import visible_text
 from app.services.sse import with_keepalive
 
 logger = structlog.get_logger(__name__)
+ACTION_TOOLS = frozenset({
+    "propose_transcript_edits",
+    "propose_action_item_changes",
+    "request_summary_regeneration",
+    "create_artifact",
+    "propose_redaction",
+    "propose_proofread",
+    "export_minutes",
+})
 
 
 def sse(event_type: str, data: dict[str, Any]) -> str:
@@ -49,6 +62,7 @@ class PreparedTurn:
         conversation_id: Persisted conversation (agent path only).
         thread_id: LangGraph thread id for multi-turn state (agent path only).
         base_revision: Transcript revision the turn starts from.
+        ui_context: What the user was looking at, with ids checked against the meeting.
     """
 
     message: str
@@ -57,6 +71,7 @@ class PreparedTurn:
     conversation_id: uuid.UUID | None
     thread_id: str | None
     base_revision: int
+    ui_context: dict[str, Any] | None = None
 
 
 class AssistantService:
@@ -93,7 +108,11 @@ class AssistantService:
         self.quota = quota
 
     async def prepare_turn(
-        self, user: UserModel | None, meeting: MeetingModel, message: str
+        self,
+        user: UserModel | None,
+        meeting: MeetingModel,
+        message: str,
+        ui_context: UiContext | None = None,
     ) -> PreparedTurn:
         """Check limits and persist the user's message when the agent will run.
 
@@ -101,23 +120,24 @@ class AssistantService:
             user: Asking user, or None for share-link guests (plain Q&A only).
             meeting: Meeting already authorized for viewing.
             message: The user's message.
+            ui_context: Segment ids and tab the user had open; unknown ids are dropped.
 
         Returns:
             A turn ready for :meth:`run_turn`.
 
         Raises:
-            ConflictError: ``INDEX_NOT_READY`` for plain Q&A on an unindexed meeting.
+            ConflictError: ``INDEX_NOT_READY`` when the meeting is not indexed.
             QuotaExceededError: ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
         """
         user_id = user.id if user else None
+        await self.chat.check_can_ask(meeting, user_id)
         use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
         if not use_agent:
-            await self.chat.check_can_ask(meeting, user_id)
             await release_connection(self.session)
             return PreparedTurn(message, False, user_id, None, None, meeting.transcript_revision)
 
         assert user is not None
-        await self.quota.assert_question_allowed(user.id)
+        resolved_context = await self._resolve_ui_context(meeting, ui_context)
         conversation = await self.chat.get_or_create_session(meeting.id, user.id)
         self.session.add(
             AgentMessageModel(
@@ -132,6 +152,7 @@ class AssistantService:
             conversation.id,
             conversation.langgraph_thread_id,
             meeting.transcript_revision,
+            resolved_context,
         )
 
     async def run_turn(
@@ -183,6 +204,7 @@ class AssistantService:
             "message": prepared.message,
             "delegated_token": delegated_token,
             "base_revision": prepared.base_revision,
+            "ui_context": prepared.ui_context,
         }
 
         text_parts: list[str] = []
@@ -217,7 +239,12 @@ class AssistantService:
                     break
         except AIUnavailableError as exc:
             failure = {"code": exc.code, "message": exc.message}
+        except (asyncio.CancelledError, GeneratorExit):
+            await asyncio.shield(self._save_cancelled(prepared, text_parts, citations, tool_calls))
+            raise
 
+        is_action_response = any(call.get("name") in ACTION_TOOLS for call in tool_calls)
+        grounded = None if failure or is_action_response else bool(citations)
         message = AgentMessageModel(
             conversation_id=prepared.conversation_id,
             role="assistant",
@@ -225,6 +252,7 @@ class AssistantService:
             citations=citations,
             tool_calls=tool_calls,
             status="error" if failure else "ok",
+            grounded=grounded,
         )
         self.session.add(message)
         await self.session.commit()
@@ -232,7 +260,7 @@ class AssistantService:
             logger.warning("assistant_turn_failed", **failure)
             yield sse("error", failure)
         else:
-            yield sse("done", {"message_id": str(message.id)})
+            yield sse("done", {"message_id": str(message.id), "grounded": grounded})
 
     async def _proposal_frame(self, data: dict[str, Any], conversation_id: uuid.UUID) -> str | None:
         """Re-emit a proposal from the database so the client never sees unverified content."""
@@ -247,3 +275,71 @@ class AssistantService:
         return sse(
             "proposal", AgentActionResponse.model_validate(action).model_dump(mode="json")
         )
+
+    async def _save_cancelled(
+        self,
+        prepared: PreparedTurn,
+        text_parts: list[str],
+        citations: list[dict[str, Any]],
+        tool_calls: list[dict[str, Any]],
+    ) -> None:
+        """Store what the user already received when they stopped the turn (FR-AGENT-21)."""
+        assert prepared.conversation_id is not None
+        self.session.add(
+            AgentMessageModel(
+                conversation_id=prepared.conversation_id,
+                role="assistant",
+                content="".join(text_parts),
+                citations=citations,
+                tool_calls=tool_calls,
+                status="cancelled",
+                grounded=None,
+            )
+        )
+        await self.session.commit()
+
+    async def _resolve_ui_context(
+        self, meeting: MeetingModel, ui: UiContext | None
+    ) -> dict[str, Any] | None:
+        """Turn UI ids into segment descriptions, keeping only segments of this meeting."""
+        if ui is None:
+            return None
+        wanted = [i for i in [ui.playing_segment_id, *ui.selected_segment_ids] if i is not None]
+        found: dict[uuid.UUID, TranscriptSegmentModel] = {}
+        if wanted:
+            rows = await self.session.scalars(
+                select(TranscriptSegmentModel).where(
+                    TranscriptSegmentModel.meeting_id == meeting.id,
+                    TranscriptSegmentModel.id.in_(wanted),
+                )
+            )
+            found = {row.id: row for row in rows}
+
+        def view(row: TranscriptSegmentModel) -> dict[str, Any]:
+            return {
+                "segment_id": str(row.id),
+                "speaker_label": row.speaker_label,
+                "start_time": row.start_time,
+                "end_time": row.end_time,
+                "text": visible_text(row.content, row.redacted_spans),
+                "redacted": bool(row.redacted_spans),
+            }
+
+        playing = found.get(ui.playing_segment_id) if ui.playing_segment_id else None
+        if playing is None and ui.playing_time is not None:
+            playing = await self.session.scalar(
+                select(TranscriptSegmentModel)
+                .where(
+                    TranscriptSegmentModel.meeting_id == meeting.id,
+                    TranscriptSegmentModel.start_time <= ui.playing_time,
+                )
+                .order_by(TranscriptSegmentModel.start_time.desc())
+                .limit(1)
+            )
+        return {
+            "playing_segment": view(playing) if playing else None,
+            "playing_time": ui.playing_time,
+            "selected_segments": [view(found[i]) for i in ui.selected_segment_ids if i in found],
+            "visible_range": list(ui.visible_range) if ui.visible_range else None,
+            "active_tab": ui.active_tab,
+        }

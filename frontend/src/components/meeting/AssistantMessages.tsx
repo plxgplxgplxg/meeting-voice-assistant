@@ -9,10 +9,10 @@ type Role = "user" | "assistant";
 
 export function CitationChips({
   citations,
-  onSeek,
+  onCitation,
 }: {
   citations: Citation[];
-  onSeek: (seconds: number) => void;
+  onCitation: (citation: Citation) => void;
 }) {
   if (citations.length === 0) return null;
   return (
@@ -21,17 +21,55 @@ export function CitationChips({
         <button
           key={index}
           type="button"
-          onClick={() => onSeek(citation.start_time)}
-          title="Phát đoạn này"
+          onClick={() => onCitation(citation)}
+          title="Xem đoạn phiên âm được trích dẫn"
           className="flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink-soft shadow-hairline transition-shadow hover:shadow-hairline-hover"
         >
           <Clock aria-hidden="true" className="h-3 w-3" />
           <span>
+            {citation.label ? `[${citation.label}] ` : ""}
             {citation.speaker_label ? `${citation.speaker_label} • ` : ""}
             {formatDuration(citation.start_time)}
           </span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Render verified citation labels as buttons while leaving unknown labels as plain text. */
+export function CitationText({
+  text,
+  citations,
+  onCitation,
+}: {
+  text: string;
+  citations: Citation[];
+  onCitation: (citation: Citation) => void;
+}) {
+  const labels = Array.from(new Set(text.match(/\[S\d+\]/g) ?? []));
+  const lookup = new Map<string, Citation>();
+  const normalize = (label: string): string => String(Number(label.replace(/\D/g, "")));
+  citations.forEach((citation, index) => {
+    const label = citation.label ?? (labels.length === citations.length ? labels[index] : undefined);
+    if (label) lookup.set(normalize(label), citation);
+  });
+  return (
+    <div className="whitespace-pre-wrap">
+      {text.split(/(\[S\d+\])/g).map((part, index) => {
+        const source = /^\[S\d+\]$/.test(part) ? lookup.get(normalize(part)) : undefined;
+        return source ? (
+          <button
+            key={`${index}-${part}`}
+            type="button"
+            onClick={() => onCitation(source)}
+            aria-label={`Xem đoạn phiên âm được trích dẫn ${part}`}
+            className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
+          >
+            {part}
+          </button>
+        ) : part;
+      })}
     </div>
   );
 }
@@ -82,12 +120,12 @@ export function Bubble({ role, isError = false, children }: BubbleProps) {
 
 interface LiveTurnViewProps {
   turn: LiveTurn;
-  onSeek: (seconds: number) => void;
+  onCitation: (citation: Citation) => void;
   onDismissError: () => void;
 }
 
 /** The question being answered right now: tool activity, streamed text, citations or error. */
-export function LiveTurnView({ turn, onSeek, onDismissError }: LiveTurnViewProps) {
+export function LiveTurnView({ turn, onCitation, onDismissError }: LiveTurnViewProps) {
   const isWaiting = !turn.text && !turn.error && turn.tools.length === 0;
   return (
     <>
@@ -122,8 +160,8 @@ export function LiveTurnView({ turn, onSeek, onDismissError }: LiveTurnViewProps
                 turn.error ? "bg-danger-soft text-danger-ink" : "bg-surface text-ink-soft"
               )}
             >
-              <div className="whitespace-pre-wrap">{turn.error ?? turn.text}</div>
-              {!turn.error && <CitationChips citations={turn.citations} onSeek={onSeek} />}
+              <CitationText text={turn.error ?? turn.text} citations={turn.citations} onCitation={onCitation} />
+              {!turn.error && <CitationChips citations={turn.citations} onCitation={onCitation} />}
               {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
               {turn.error && (
                 <button

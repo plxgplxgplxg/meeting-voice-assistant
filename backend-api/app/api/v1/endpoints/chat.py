@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.deps import ActorDep, ChatServiceDep, MeetingForView
+from app.api.rate_limit import limit_assistant
 from app.schemas.chat import ChatMessageResponse, ChatQueryRequest
 
 router = APIRouter(tags=["Chat"])
@@ -14,11 +15,25 @@ async def list_chat_messages(
 ) -> list[ChatMessageResponse]:
     """Retrieve the caller's chat history for a meeting in chronological order."""
     messages = await service.list_messages(meeting.id, actor.user_id)
-    return [ChatMessageResponse.model_validate(m) for m in messages]
+    cutoff = await service.redaction_cutoff(meeting.id)
+    visible = []
+    for message in messages:
+        response = ChatMessageResponse.model_validate(message)
+        if cutoff is not None and message.created_at <= cutoff:
+            response = response.model_copy(update={
+                "content": "[Nội dung trước khi che đã được ẩn]", "citations": [],
+                "tool_calls": [], "grounded": None,
+            })
+        visible.append(response)
+    return visible
 
 
-@router.post("/meetings/{meeting_id}/chat", response_model=ChatMessageResponse)
-@legacy_router.post("/{meeting_id}", response_model=ChatMessageResponse)
+@router.post(
+    "/meetings/{meeting_id}/chat", response_model=ChatMessageResponse, dependencies=[Depends(limit_assistant)]
+)
+@legacy_router.post(
+    "/{meeting_id}", response_model=ChatMessageResponse, dependencies=[Depends(limit_assistant)]
+)
 async def ask_question(
     payload: ChatQueryRequest,
     meeting: MeetingForView,

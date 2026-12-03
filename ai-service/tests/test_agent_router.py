@@ -123,6 +123,27 @@ async def test_agent_turn_streams_sse_events_and_hands_the_token_only_to_the_bac
 
 
 @pytest.mark.asyncio
+async def test_agent_turn_forwards_ui_context_to_the_model_as_untrusted_context(client_factory) -> None:
+    model = ScriptedChatModel(replies=[AIMessage(content="Đã rõ.")], seen=[])
+    runner = AgentTurnRunner(build_graph(model, ALL_TOOLS, InMemorySaver()), recursion_limit=8)
+    ui_context = {
+        "playing_segment": {
+            "segment_id": "55555555-5555-5555-5555-555555555555", "speaker_label": "SPEAKER_00",
+            "start_time": 10.0, "end_time": 20.0, "text": "đoạn đang phát", "redacted": False,
+        },
+        "selected_segments": [], "active_tab": "transcript",
+    }
+    app.dependency_overrides[get_agent_runner] = lambda: runner
+    app.dependency_overrides[get_backend_client_factory] = lambda: (lambda token: FakeBackend())
+    async with client_factory() as client:
+        response = await client.post("/agent/turn", headers=TOKEN, json={**BODY, "ui_context": ui_context})
+
+    assert response.status_code == 200
+    system = str(model.seen[0][0].content)
+    assert "ĐANG PHÁT: id=55555555" in system and "Tab đang mở: transcript" in system
+
+
+@pytest.mark.asyncio
 async def test_http_backend_client_sends_both_credentials_and_maps_errors() -> None:
     seen: list[httpx.Request] = []
 

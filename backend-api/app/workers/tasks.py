@@ -3,6 +3,7 @@ import uuid
 from app.core.config import settings
 from app.workers.celery_app import celery_app
 from app.workers.container import (
+    reap_live_sessions,
     reap_stale_jobs,
     record_step_timeout,
     relay_outbox,
@@ -57,3 +58,13 @@ def reap_stale_jobs_task() -> int:
     """
     result = runtime.run(lambda _http_client: reap_stale_jobs())
     return result.requeued + result.failed
+
+
+@celery_app.task(name="reap_live_sessions")
+def reap_live_sessions_task() -> int:
+    """Finish abandoned live recordings; scheduled by Celery beat.
+
+    Returns:
+        Number of sessions finished or discarded.
+    """
+    return runtime.run(lambda _http_client: reap_live_sessions())

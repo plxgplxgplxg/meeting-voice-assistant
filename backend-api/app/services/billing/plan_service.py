@@ -14,7 +14,7 @@ DEFAULT_PLANS: tuple[dict[str, Any], ...] = (
     {
         "slug": "free",
         "name": "Gói Miễn Phí",
-        "description": "Trải nghiệm trợ lý cuộc họp với thời lượng cơ bản.",
+        "description": "Trải nghiệm trợ lý bản ghi với thời lượng cơ bản.",
         "price_amount": Decimal("0"),
         "total_duration_limit_minutes": 60,
         "is_default": True,

@@ -2,10 +2,12 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| Phiên bản | 4.0 — đối chiếu code ngày 02/12/2026 (commit `13cf23c` cộng thay đổi chưa commit ở billing UI) |
+| Phiên bản | 5.0 — 03/12/2026. Nội dung mô tả hành vi đích của SRS v5.0; phần chưa có code được đánh dấu "(Planned)" và trạng thái từng yêu cầu nằm ở [srs.md](srs.md) |
 | Khuôn mẫu | Cockburn "fully dressed" (Writing Effective Use Cases): tiêu đề là cụm động từ mục tiêu, tác nhân chính, phạm vi và mức, bên liên quan, tiền điều kiện, đảm bảo tối thiểu, đảm bảo thành công, kích hoạt, luồng chính 3–9 bước, luồng mở rộng đánh số theo bước nhánh (ví dụ `4a`) và kết thúc bằng quay lại luồng chính, thành công riêng hoặc thất bại, biến thể công nghệ và dữ liệu |
 | Truy vết | Mỗi use case liệt kê `FR`, `FR-UI` (giao diện, [srs.md](srs.md) mục 4.14) và `BR` (quy tắc, mục 4.15); test case suy ra theo quy tắc ở [srs.md](srs.md) mục 1.3 |
 | Quy ước | Chữ trong ngoặc kép là nhãn UI thật. "Quyền" là `view`/`edit`/`manage` của `MeetingAccessPolicy` (mục 4). Phạm vi: **Hệ thống** là toàn bộ Meeting Voice Assistant (web, backend, worker, ai-service) |
+
+**Thay đổi 5.0:** thêm UC-15 (ghi âm trực tiếp có transcript nháp, thay UC-S01) và UC-16 (theo dõi xử lý, xem transcript dần); UC-03 thêm bản nháp và xử lý khi rời trang; UC-04 thêm che nội dung; UC-05 thêm tác động của việc che; UC-06 mở rộng thành bốn nhóm ý định, thêm ngữ cảnh giao diện, sửa chính tả theo phạm vi, che theo lời nói, đổi tên người nói theo vai trò, xuất biên bản bằng lời, câu nhập không chuẩn; UC-07 và UC-08 thêm quy tắc nội dung đã che; ma trận quyền thêm dòng che nội dung và xem bản gốc.
 
 **Thay đổi 4.0:** viết lại toàn bộ theo mẫu đầy đủ; thêm đảm bảo tối thiểu/thành công, kích hoạt, luồng mở rộng đánh số; tách UC-01 thành 01a–01c; bổ sung UC-14 (kiểm soát quyền hiển thị trên giao diện) để gom quy tắc quyền đang rải rác; ghi `Hiện trạng` theo `DEF-*` ([srs.md](srs.md) mục 4.16).
 
@@ -17,7 +19,8 @@
 | Project Owner / Editor / Viewer | Vai trò của User trong một dự án |
 | Guest | Người có share token, không có tài khoản |
 | Meeting Assistant | Agent trong ai-service, luôn hành động **thay mặt** một User đã đăng nhập |
-| Gladia | Hệ thống ASR/diarization ngoài |
+| Gladia | Hệ thống ASR/diarization ngoài (bản chính thức, có người nói) |
+| ASR local | Model streaming chạy trong ai-service (sherpa-onnx), chỉ tạo bản nháp không có người nói |
 | Gemini/OpenAI | Hệ thống LLM ngoài |
 | SePay | Hệ thống gửi webhook giao dịch |
 | Operator | Người vận hành, theo dõi health và log |
@@ -36,9 +39,14 @@ flowchart LR
     User --> UC10[UC-10 Thanh toán]
     User --> UC11[UC-11 Lịch sử và hoàn tác]
     User --> UC12[UC-12 Tài liệu sinh tự động]
+    User --> UC15[UC-15 Ghi âm trực tiếp có bản nháp]
+    User --> UC16[UC-16 Theo dõi xử lý và xem transcript dần]
     Operator --> UC13[UC-13 Giám sát vận hành]
     Assistant[Meeting Assistant] --> UC06
     Gladia --> UC03
+    Gladia --> UC15
+    ASRlocal[ASR local] --> UC15
+    ASRlocal --> UC16
     Gemini[Gemini/OpenAI] --> UC05
     Gemini --> UC06
     SePay --> UC10
@@ -65,8 +73,10 @@ flowchart LR
   - 1a. Trường bắt buộc rỗng, email sai định dạng hoặc mật khẩu < 6 ký tự: trình duyệt chặn, không gửi request. Quay lại bước 1.
   - 3a. Email đã tồn tại (409 `EMAIL_ALREADY_REGISTERED`): hiện lỗi trong khung, ở lại trang. Quay lại bước 1.
   - 3b. Họ tên < 2 hoặc > 255 ký tự, mật khẩu > 128 ký tự (422): hiện lỗi, ở lại trang. Quay lại bước 1.
+  - 3c. Vượt 10 request đăng ký mỗi phút/IP: trả 429 với `Retry-After`.
   - 5a. `next` là URL ngoài site hoặc bắt đầu bằng `//`: bỏ qua, chuyển `/`.
 - **Biến thể:** liên kết "Đăng nhập ngay" chuyển `/login` giữ `next`.
+- **Quy tắc email:** So sánh email không phân biệt hoa/thường khi đăng ký; biến thể chữ hoa của email đã có bị từ chối.
 - **Yêu cầu:** FR-AUTH-01, FR-UI-REG-01..05, FR-UI-LGN-03, BR-07.
 
 ### UC-01b — Đăng nhập
@@ -86,6 +96,8 @@ flowchart LR
   - 3a. Sai email hoặc mật khẩu (401 `INVALID_CREDENTIALS`): hiện lỗi trong khung, ở lại trang, không phân biệt hai trường hợp. Quay lại bước 1.
   - 3b. Tài khoản bị khóa (403 `ACCOUNT_DISABLED`): hiện lỗi. Thất bại.
   - 4a. `next` ngoài site: bỏ qua, chuyển `/`.
+- **Quy tắc email:** Đăng nhập chấp nhận email đã đăng ký không phân biệt hoa/thường.
+- **Giới hạn tần suất:** Tối đa 10 request đăng nhập mỗi phút cho mỗi địa chỉ client; quá mức trả 429 với `Retry-After` và thông báo để thử lại sau.
 - **Yêu cầu:** FR-AUTH-02, FR-AUTH-07, FR-UI-LGN-01..05.
 
 ### UC-01c — Duy trì phiên, truy cập trang bảo vệ và đăng xuất
@@ -105,6 +117,7 @@ flowchart LR
   - 0b. Mở `/meetings/{id}?share=<token>`: cho xem không cần đăng nhập (UC-08); header hiện "Đăng nhập".
   - 0c. Access token hết hạn: frontend tự đổi refresh token (single-flight) và thử lại đúng một lần; trang không bị đăng xuất.
   - 0d. Refresh token đã dùng: toàn chuỗi bị thu hồi (`REFRESH_TOKEN_REUSED`), về `/login`.
+  - 0e. Vượt 30 request refresh mỗi phút/IP: trả 429 với `Retry-After`.
 - **Giới hạn:** token nằm trong `localStorage`; refresh token không bị thu hồi phía server khi đăng xuất.
 - **Yêu cầu:** FR-AUTH-03..08, FR-UI-SHL-01..05, FR-UI-SHL-08.
 
@@ -128,6 +141,7 @@ flowchart LR
   - 2b. Tên > 255 ký tự (422): hiện lỗi, hộp thoại vẫn mở. Quay lại bước 2.
   - 2c. "Hủy" hoặc "Đóng": đóng hộp thoại, không tạo dự án. Thành công riêng.
   - 4a. User không có quyền EDIT trên meeting hoặc không là owner/editor của dự án khi liên kết (API): từ chối 403.
+  - 5a. Tìm kiếm hoặc lọc trạng thái không có kết quả: hiện "Không tìm thấy cuộc họp phù hợp" và nút "Xóa bộ lọc".
   - 6a. Email chưa đăng ký hoặc đã là thành viên: từ chối. Owner tự rời dự án: từ chối.
 - **Hiện trạng UI:** chỉ có tạo, chọn dự án và liên kết khi tải lên. Sửa/xóa dự án, mời, đổi vai trò, xóa thành viên mới có API.
 - **Yêu cầu:** FR-PROJ-01..05, FR-UI-PRJ-01..07.
@@ -141,22 +155,26 @@ flowchart LR
 - **Đảm bảo thành công:** Meeting `ready` có audio, transcript, tóm tắt, chỉ mục; quota trừ một lần theo thời lượng đo.
 - **Kích hoạt:** User bấm "Tải Lên" trên dashboard.
 - **Luồng chính:**
-  1. User nhập "Tiêu Đề Cuộc Họp" và chọn "Tệp Âm Thanh" trong hộp thoại "Tải Lên Cuộc Họp"; tiêu đề tự điền theo tên tệp nếu trống.
+  1. User nhập "Tiêu Đề Cuộc Họp" và chọn "Tệp Âm Thanh" trong hộp thoại "Tải Lên Cuộc Họp"; tiêu đề tự điền theo tên tệp nếu trống. Gợi ý và bộ chọn tệp bao gồm các định dạng được hỗ trợ, kể cả WebM và MP4.
   2. User bấm "Xử Lý"; nút đổi thành "Đang Tải Lên".
   3. Hệ thống kiểm tra phần mở rộng và magic bytes, kiểm tra quota, lưu file theo `storage_key`, đặt meeting `uploaded`, ghi `processing_job` và `outbox_event` trong cùng transaction.
   4. Frontend chuyển tới `/meetings/{id}`; banner hiện "Đang Chờ Xử Lý".
   5. Relay gửi task; `transcribe`: `ffprobe` đo thời lượng, gửi AI Service, poll kết quả; thay toàn bộ đoạn và tăng `transcript_revision` (banner "Đang Phiên Âm").
   6. Hai job `summarize` ("Đang Tóm Tắt") và `index` ("Đang Lập Chỉ Mục") chạy độc lập; khi cả hai xong meeting `ready` ("Đã Xong").
-  7. Trang tự cập nhật mỗi 4 giây; khi `ready` banner biến mất và transcript, tóm tắt, âm thanh hiện ra.
+  7. Trang tự cập nhật qua SSE (UC-16), rơi về thăm dò mỗi 4 giây nếu mất SSE; khi `ready` banner biến mất và transcript, tóm tắt, âm thanh hiện ra.
+  8. (Planned) Trong lúc Gladia xử lý, ASR local tạo transcript nháp hiện dần với nhãn "Bản nháp — chưa phân biệt người nói"; bản chính thức thay hoàn toàn bản nháp (FR-PROC-11, BR-12).
 - **Luồng mở rộng:**
   - 1a. Chưa chọn tệp: nút "Xử Lý" bị vô hiệu.
   - 3a. Phần mở rộng không hỗ trợ (400 `UNSUPPORTED_AUDIO_TYPE`) hoặc magic bytes sai (400 `INVALID_AUDIO_CONTENT`): hiện lỗi trong hộp thoại, không tạo meeting, không để lại file. Quay lại bước 1.
   - 3b. Vượt `MAX_UPLOAD_MB` (413 `UPLOAD_TOO_LARGE`): như 3a, xóa file dở.
   - 3c. Hết quota (402): hiện lỗi hết hạn mức, không tạo meeting.
+  - 3d. Vượt 10 request upload mỗi phút/IP: trả 429 với `Retry-After`.
   - 5a. File không có luồng audio, thời lượng không đo được, dài hơn giới hạn gói, thiếu key provider, Gladia lỗi hoặc quá `transcription_max_wait_seconds`: meeting `failed` với `failure_stage`, `failure_reason`; banner "Xử Lý Thất Bại" kèm lý do và "Thử Lại"; không tính quota. Thất bại.
   - 5b. Lỗi tạm thời (transport, 5xx): retry tối đa 3 lần với backoff lũy thừa; hết lượt thì `failed`.
   - 6a. LLM lỗi hoặc thiếu key: `summary_status = failed`, transcript vẫn dùng được; meeting vẫn `ready`.
   - 7a. Người dùng bấm "Thử Lại": meeting về trạng thái xử lý bằng job mới. Quay lại bước 5.
+  - 4a. (Planned) Người dùng rời trang hoặc đóng tab sau bước 3: xử lý vẫn chạy đến `ready` hoặc `failed` (FR-PROC-10).
+  - 2a. (Planned) Tải lên thất bại hoặc bị hủy: không còn meeting "Nháp" trong danh sách (FR-MTG-04, FR-UI-UPL-09); thanh tiến độ và nút "Hủy" (FR-UI-UPL-08).
 - **Biến thể dữ liệu:** engine `mock` (chỉ development) cho kết quả cố định, gắn "Dữ Liệu Mẫu".
 - **Máy trạng thái:** `draft → uploaded → transcribing → summarizing → (indexing) → ready`; mọi trạng thái xử lý có thể sang `failed`; `ready`/`failed` quay lại `uploaded`/`transcribing` khi xử lý lại; chuyển sai trả 409 `INVALID_MEETING_STATE`.
 - **Yêu cầu:** FR-MTG-01, FR-MTG-03, FR-AUD-01..07, FR-AI-01..08, FR-PROC-01..04, FR-PROC-06, FR-PLAN-06, FR-UI-UPL-01..07, FR-UI-MTG-03..04, FR-UI-DSH-07, BR-01, BR-03, BR-08, BR-11.
@@ -181,8 +199,10 @@ flowchart LR
 - **Luồng thay thế A — đổi tên người nói:** (1) User nhấn nhãn người nói; hộp thoại "Đổi Tên Người Nói" hiện tên hiện tại. (2) User nhập tên mới, bấm "Cập Nhật" (vô hiệu khi rỗng). (3) Mọi đoạn cùng người nói đổi nhãn. Mở rộng: "Hủy" đóng; nhãn > 100 ký tự bị từ chối; nhãn không tồn tại (API) trả `SPEAKER_NOT_FOUND`.
 - **Luồng thay thế B — xóa đoạn:** (1) User nhấn "Xóa đoạn này"; hộp xác nhận "Xóa đoạn này?". (2) Đồng ý: đoạn biến mất, số "lượt phát biểu" giảm. Mở rộng: hủy xác nhận thì giữ nguyên.
 - **Luồng thay thế C — tìm kiếm:** User gõ vào "Tìm kiếm nội dung hoặc người nói..."; chỉ đoạn khớp hiện; không có kết quả hiện "Không có đoạn phù hợp".
+- **Luồng thay thế E — che nội dung (Planned):** (1) User chọn một khoảng chữ trong đoạn và bấm "Ẩn nội dung" (hoặc "Ẩn đoạn này"); (2) vùng đó hiển thị `[đã ẩn]` và có thông báo kèm "Hoàn tác" 15 giây; (3) tóm tắt chuyển `stale`, chỉ mục dựng lại không còn nội dung gốc, tệp xuất và trang chia sẻ chỉ có `[đã ẩn]` (BR-13). Mở rộng: quyền `view` không có nút; chỉ MANAGE thấy "Xem bản gốc" trong lịch sử; MANAGE có thể xóa vĩnh viễn bản gốc (FR-TR-12).
 - **Luồng thay thế D — thao tác hàng loạt (API):** `operations:preview` rồi `operations` (`update_text`, `replace_text`, `rename_speaker`, `reassign_speaker`, `delete_segments`, `split_segment`, `merge_segments`, tối đa 200); không thay đổi gì thì 422 `NO_CHANGES`.
-- **Yêu cầu:** FR-TR-01..09, FR-REV-01..02, FR-UI-TRS-01..12, FR-UI-PLY-01..06, BR-07.
+- **Luồng mở rộng — mất mạng:** Sửa nội dung, đổi người nói hoặc xóa đoạn thất bại thì hiện lỗi và khôi phục dữ liệu trước thao tác; khi mạng trở lại người dùng chủ động thử lại, hệ thống không tự gửi lại thao tác đang chờ.
+- **Yêu cầu:** FR-TR-01..09, FR-TR-10..12 (Planned), FR-REV-01..02, FR-UI-TRS-01..12, FR-UI-TRS-13..18 (Planned), FR-UI-PLY-01..06, FR-UI-X-02, BR-07, BR-13.
 
 ### UC-05 — Xem tóm tắt, quản lý action item và tạo lại tóm tắt
 
@@ -200,10 +220,11 @@ flowchart LR
   - 1a. Chưa có dữ liệu: hiện "Chưa có tóm tắt", "Chưa có dữ liệu", "Không có việc cần làm".
   - 3a. Meeting chưa `ready` (409): từ chối.
   - 3b. LLM lỗi hoặc thiếu key: `summary_status = failed`; hiện lỗi "Không thể tạo lại tóm tắt." Thất bại.
-  - 3c. Quyền `view`: nút "Tạo lại" phải ẩn (hiện còn hiện và server trả 403, DEF-11).
-  - 4a. `summary_status = failed`: giao diện chưa có trạng thái này (DEF-12).
+  - 3c. Quyền `view`: banner vẫn hiện nhưng nút "Tạo lại" bị ẩn.
+  - 4a. `summary_status = failed`: hiện thông báo lỗi; người có quyền sửa có thể tạo lại, transcript vẫn dùng được.
+  - 2a. (Planned) Sau khi che nội dung: banner "Tóm tắt đã cũ" hiện ngay; tóm tắt tạo lại chỉ dùng văn bản sau che (FR-SUM-09, FR-UI-SUM-11).
 - **Hiện trạng UI:** người có quyền sửa đánh dấu xong hoặc chưa xong bằng nút trên từng việc (chưa commit); đổi người phụ trách, tạo, xóa action item làm được qua API (`PATCH`) hoặc đề xuất của trợ lý.
-- **Yêu cầu:** FR-SUM-01..07, FR-UI-SUM-01..09, FR-TR-06.
+- **Yêu cầu:** FR-SUM-01..07, FR-SUM-08..09 (Planned), FR-UI-SUM-01..11, FR-TR-06, BR-13.
 
 ### UC-06 — Trợ lý cuộc họp (Meeting Assistant)
 
@@ -213,7 +234,8 @@ flowchart LR
 - **Đảm bảo tối thiểu:** Không có thay đổi dữ liệu nào khi chưa được duyệt; agent không vượt quyền User; nội dung transcript coi là dữ liệu không tin cậy; lỗi được hiển thị, không bịa câu trả lời.
 - **Đảm bảo thành công:** User nhận câu trả lời kèm trích dẫn đúng; đề xuất được lưu và áp dụng đúng một lần khi duyệt.
 - **Kích hoạt:** User mở tab "Trợ Lý" và gửi tin nhắn hoặc nhấn một gợi ý.
-- **Ba nhóm ý định:** (a) hỏi đáp có trích dẫn (mọi người, kể cả Free và Guest); (b) chỉnh sửa theo luồng đề xuất, duyệt, áp dụng (Pro+); (c) sinh tài liệu thành artifact (Pro+, UC-12).
+- **Bốn nhóm ý định:** (a) hỏi đáp có trích dẫn (mọi người, kể cả Free và Guest); (b) chỉnh sửa theo luồng đề xuất, duyệt, áp dụng (Pro+): đổi tên và gán người nói, sửa nội dung, sửa chính tả theo phạm vi, thay từ, xóa, tách, gộp, action item, tạo lại tóm tắt; (c) che nội dung (Pro+, Planned); (d) sinh và xuất tài liệu (Pro+, UC-12, UC-07).
+- **Ngôn ngữ người dùng:** người dùng thật viết tắt, không dấu, teencode, dùng emoji, trộn Anh–Việt, bực bội hoặc đùa; trợ lý phải hiểu đúng và luôn trả lời tiếng Việt chuẩn, ngắn gọn (FR-AGENT-18). Ví dụ: "sửa cho t cái phiên âm cho đúng chính tả dùm cái", "đổi tên ng nói về phần giao việc thành linh đê, còn ng thuyết trìh thì nam, đc ko?", "ok xuất biên bản dùm t, file docx".
 - **Luồng chính (hỏi đáp):**
   1. User gõ câu hỏi (hoặc nhấn gợi ý) rồi bấm "Gửi" hoặc Enter.
   2. Giao diện hiện tin nhắn của User và trạng thái chờ.
@@ -227,22 +249,37 @@ flowchart LR
   4. Thẻ trong "Đề xuất chờ duyệt (n)" hiện loại, "Chờ duyệt" và diff trước/sau.
   5. User bấm "Duyệt"; hệ thống áp dụng bằng `TranscriptEditor.apply` (`actor_type=agent`) với `base_revision` của đề xuất.
   6. Thông báo "Đã áp dụng thay đổi" kèm "Hoàn tác" (15 giây); tóm tắt chuyển "đã cũ".
+- **Luồng chính (che theo lời nói, Pro+, Planned):**
+  1. User nhờ "những phần nào người nói yêu cầu không đưa vào biên bản thì che giúp tôi".
+  2. Agent tìm các câu như "đừng ghi vào biên bản", "off the record" bằng công cụ đọc, xác định khoảng từ lời yêu cầu tới hết ý được nêu (FR-AGENT-15).
+  3. Agent tạo một đề xuất `redact` liệt kê từng vùng (đoạn, thời gian, phần chữ); chưa gì thay đổi.
+  4. User duyệt; vùng che hiển thị `[đã ẩn]`, tóm tắt `stale`, hoàn tác 15 giây (BR-13).
+- **Luồng chính (sửa chính tả theo phạm vi, Pro+, Planned):** "soi lại chính tả đoạn này" dùng đoạn đang phát hoặc đang chọn (`ui_context`, BR-14); "sửa chính tả đoạn của người nói 2", "từ phút 2 đến phút 4" hoặc "toàn bộ" dùng phạm vi tương ứng; phạm vi lớn chạy nền, tạo một đề xuất hàng loạt có tiến độ, xem trước phân trang, "Duyệt tất cả" (FR-AGENT-16, FR-AGENT-23).
+- **Luồng chính (đổi tên người nói theo vai trò, Pro+, Planned):** "đổi tên ng nói về phần giao việc thành linh, ng thuyết trình thành nam"; agent đọc để ánh xạ vai trò sang nhãn, tạo một đề xuất hai thao tác, ghi rõ ánh xạ và mốc thời gian (FR-AGENT-19).
+- **Luồng chính (xuất biên bản bằng lời, Pro+, Planned):** "xuất biên bản dùm t" xuất theo định dạng mặc định (BR-17), "file docx" xuất DOCX; kết quả là tài liệu trong tab "Tài liệu" (FR-AGENT-20).
 - **Luồng mở rộng:**
-  - 1a. Ô rỗng hoặc đang trả lời: nút "Gửi" bị vô hiệu.
+  - 1a. Ô rỗng hoặc đang trả lời: nút "Gửi" bị vô hiệu (đang trả lời thì thành "Dừng", Planned).
   - 4a. Câu trả lời không có nhãn trích dẫn hợp lệ: hiện "Câu trả lời không có trích dẫn", không có chip.
   - 4b. Câu hỏi ngoài cuộc họp: trả lời "Tôi không tìm thấy thông tin này trong nội dung cuộc họp.", không có chip.
   - 4c. Gói Free hoặc Guest nhờ sửa hoặc tạo tài liệu: không có đề xuất, không có nhãn công cụ; trợ lý trả lời thông điệp chỉ đọc nêu cần gói Chuyên Nghiệp.
   - 4d. Free hết 20 câu hỏi/tháng (402 `RAG_QUESTION_LIMIT`): hiện lỗi kèm "Đóng".
   - 4e. Chỉ mục chưa sẵn sàng (409 `INDEX_NOT_READY`) hoặc AI lỗi (503 `AI_UNAVAILABLE`): hiện lỗi kèm "Đóng"; tin nhắn trợ lý lưu `status=error`.
   - 4f. Transcript chứa lệnh độc hại: không có đề xuất nào được tạo.
+  - 4g. Vượt 30 request trợ lý/chat mỗi phút/IP: trả 429 với `Retry-After`.
   - 5a. Thẻ có thể "Sửa" (đề xuất `transcript_ops` không chèn): User chỉnh văn bản từng đoạn, bỏ chọn "Xóa đoạn này", bấm "Duyệt bản sửa"; chỉ phần giữ lại được áp dụng.
   - 5b. User bấm "Từ chối": thẻ biến mất, transcript không đổi.
-  - 5c. Đề xuất quá 30 phút (`PROPOSAL_EXPIRED`) hoặc transcript đã đổi (`PROPOSAL_STALE`, 409): lỗi hiện ngay trong thẻ; yêu cầu trợ lý làm lại. Thất bại.
+  - 5c. Đề xuất quá 30 phút (`PROPOSAL_EXPIRED`) hoặc transcript đã đổi (`PROPOSAL_STALE`, 409): hiện lý do và hướng dẫn yêu cầu trợ lý làm lại, kể cả khi thẻ đã được loại khỏi danh sách. Thất bại.
   - 5d. Người không phải chủ cuộc hội thoại duyệt (`PROPOSAL_FORBIDDEN`): từ chối. Đã quyết định (`ALREADY_DECIDED`): từ chối.
   - 6a. User bấm "Hoàn tác" ở thông báo: văn bản trở về đúng cũ. Thành công riêng.
+  - 6b. Đề xuất việc cần làm hoặc tạo lại tóm tắt được duyệt: hiện thông báo thành công, không hiện nút hoàn tác dành cho transcript.
+  - 2a. (Planned) Phạm vi hoặc đối tượng không xác định được (không có đoạn đang chọn/phát, hai người nói đều khớp "người thuyết trình"): agent hỏi lại một câu ngắn, không tạo đề xuất (FR-AGENT-17, FR-UI-AST-26).
+  - 2b. (Planned) Yêu cầu có hai ý (vừa sửa vừa hỏi): agent làm cả hai trong cùng lượt hoặc nêu rõ phần chưa làm.
+  - 3a. (Planned) Đề xuất vượt 200 thao tác: chuyển thành đề xuất hàng loạt tối đa 5.000 thao tác, hết hạn sau 24 giờ (BR-15).
+  - 4h. (Planned) Meeting chưa `ready` hoặc chỉ có bản nháp: 409 `INDEX_NOT_READY` (BR-12).
+  - 4i. (Planned) User bấm "Dừng": lượt kết thúc, phần đã nhận được giữ, không có đề xuất dở dang (FR-AGENT-21).
 - **Biến thể:** hội thoại riêng theo (meeting, user); Guest dùng cùng endpoint nhưng chỉ nhận `token`, `citation`, `done`.
 - **Mẫu agent:** ReAct một tác tử (LangGraph, giới hạn 8 bước) và human-in-the-loop qua bảng `agent_actions`, checkpoint PostgreSQL theo `thread_id`.
-- **Yêu cầu:** FR-RAG-01..09, FR-AGENT-01..03, FR-AGENT-06..09, FR-AGENT-11..12, FR-UI-AST-01..20, BR-02, BR-05.
+- **Yêu cầu:** FR-RAG-01..09, FR-AGENT-01..03, FR-AGENT-06..09, FR-AGENT-11..23, FR-UI-AST-01..28, BR-02, BR-05, BR-12..15, BR-17.
 
 ### UC-07 — Xuất biên bản đa định dạng
 
@@ -250,9 +287,9 @@ flowchart LR
 - **Tiền điều kiện:** meeting tồn tại và người gọi có quyền VIEW.
 - **Đảm bảo tối thiểu:** Định dạng ngoài gói không tạo tệp; không lộ dữ liệu cho người không có quyền.
 - **Đảm bảo thành công:** Trình duyệt tải về tệp đúng định dạng và đúng nội dung.
-- **Kích hoạt:** User bấm "Xuất Biên Bản".
+- **Kích hoạt:** User bấm "Xuất Bản Ghi".
 - **Luồng chính:**
-  1. User bấm "Xuất Biên Bản"; menu hiện 5 định dạng.
+  1. User bấm "Xuất Bản Ghi"; menu hiện 5 định dạng và đánh dấu định dạng bị khóa theo gói của chủ meeting, kể cả khi người xem là khách hoặc thành viên dự án.
   2. User chọn một định dạng (ví dụ "Văn bản (.txt)").
   3. Hệ thống dựng `MeetingDocument` một lần, chọn renderer từ registry và trả attachment.
   4. Trình duyệt tải tệp `<tiêu đề rút gọn>_<định dạng>.<định dạng>`; menu đóng.
@@ -261,7 +298,8 @@ flowchart LR
   - 3b. Định dạng lạ (API, 422 `UNSUPPORTED_EXPORT_FORMAT`).
   - 3c. Lỗi mạng: lỗi hiện trong menu.
 - **Biến thể dữ liệu:** TXT UTF-8; JSON hợp lệ; SRT có chỉ số cue và `hh:mm:ss,mmm`; VTT bắt đầu `WEBVTT`; DOCX là tệp zip hợp lệ.
-- **Yêu cầu:** FR-EXP-01..02, FR-UI-EXP-01..05, BR-02.
+- **Luồng thay thế (Planned):** xuất bằng lời qua trợ lý (UC-06, FR-AGENT-20). Mọi định dạng dùng văn bản sau khi che, kể cả với người không có quyền MANAGE (FR-EXP-03, BR-13); biên bản Word có tiêu đề, ngày giờ, người tham dự (FR-EXP-04).
+- **Yêu cầu:** FR-EXP-01..04, FR-UI-EXP-01..05, BR-02, BR-13, BR-17.
 
 ### UC-08 — Chia sẻ cuộc họp bằng token
 
@@ -275,7 +313,8 @@ flowchart LR
   2. Creator chọn "Chỉ xem" (mặc định) hoặc "Được chỉnh sửa" và bấm "Tạo Liên Kết".
   3. Hệ thống tạo token riêng và hiện ô "Liên kết chia sẻ" `.../meetings/{id}?share=<token>`; nút đổi thành "Tạo Liên Kết Mới".
   4. Creator bấm "Sao Chép"; nút đổi "Đã Chép" trong 2 giây.
-  5. Guest mở liên kết (không cần đăng nhập); frontend gắn `share` vào mọi request thuộc meeting.
+  5. Guest mở liên kết (không cần đăng nhập); frontend gửi token qua header `X-Meeting-Share` trong các request thuộc meeting.
+  6. Access log của Nginx chỉ ghi đường dẫn, không ghi query hoặc Referer có thể chứa token.
 - **Luồng mở rộng:**
   - 3a. Lỗi tạo: hiện "Không thể tạo liên kết chia sẻ." kèm "Thử Lại".
   - 3b. Đổi quyền sau khi tạo: liên kết cũ ẩn, phải tạo lại cho quyền mới.
@@ -285,8 +324,8 @@ flowchart LR
   - 5c. Link "Chỉ xem": không sửa, không "Chia Sẻ", không "Hoàn tác"; hỏi đáp có trích dẫn; xuất TXT/JSON.
   - 5d. Link "Được chỉnh sửa": sửa được transcript; không "Chia Sẻ", không xóa tài liệu, không công cụ ghi; không upload (cần tài khoản).
   - 2a. Người không phải creator (Owner/Editor/Viewer dự án): không thấy nút "Chia Sẻ"; API trả 403.
-- **Giới hạn:** giao diện chưa có danh sách link và nút thu hồi.
-- **Yêu cầu:** FR-SHARE-01..05, FR-UI-SHR-01..10, FR-UI-SHL-04, BR-06, BR-10.
+- **Giới hạn:** giao diện chưa có danh sách link và nút thu hồi (Planned, FR-UI-SHR-11). Trang chia sẻ không bao giờ hiện nội dung đã che (FR-UI-SHR-12). API vẫn nhận token trong query để tương thích với client cũ; các client đó cần chuyển sang header để tránh token xuất hiện trong URL request.
+- **Yêu cầu:** FR-SHARE-01..05, FR-UI-SHR-01..12, FR-UI-SHL-04, BR-06, BR-10, BR-13.
 
 ### UC-09 — Xem gói cước và quota
 
@@ -398,24 +437,68 @@ flowchart LR
   3. Quyền `edit`: hiện sửa, xóa đoạn, đổi tên, "Hoàn tác"; ẩn "Chia Sẻ" và "Xóa" tài liệu.
   4. Quyền `manage`: hiện toàn bộ, gồm "Chia Sẻ" và "Xóa" tài liệu.
   5. Placeholder và gợi ý của trợ lý đổi theo `can_use_agent_tools`.
-- **Luồng mở rộng:** 2a. Nút "Tạo lại" tóm tắt hiện cho cả quyền `view` (DEF-11).
+- **Luồng mở rộng:** 2a. Với tóm tắt cũ, quyền `view` thấy cảnh báo nhưng không thấy nút "Tạo lại".
 - **Yêu cầu:** FR-MTG-03, FR-SHARE-03, NFR-SEC-08, FR-UI-TRS-10, FR-UI-MTG-02, FR-UI-ART-03, FR-UI-SHR-10, FR-UI-AST-01..02, BR-10.
+
+### UC-15 — Ghi âm trực tiếp có transcript nháp
+
+- **Tác nhân chính:** User. **Tác nhân phụ:** ASR local, Gladia, Gemini/OpenAI. **Phạm vi/Mức:** Hệ thống / mục tiêu người dùng.
+- **Bên liên quan:** User muốn thấy chữ hiện ra khi nói và không mất bản ghi dù mất mạng hay lỡ đóng tab; chủ sản phẩm muốn không tốn chi phí ASR đám mây cho bản nháp và chỉ xử lý chính thức khi cuộc họp kết thúc.
+- **Tiền điều kiện:** đã đăng nhập; HTTPS hoặc `localhost`; có microphone; còn quota (BR-01); ASR local sẵn sàng (nếu không: ghi không có bản nháp, FR-REC-11).
+- **Đảm bảo tối thiểu:** Từ chối quyền microphone không tạo meeting; mất mạng hoặc đóng tab mất tối đa 5 giây audio cuối; không có pipeline chính thức nào chạy khi còn đang ghi; không tính quota khi lỗi.
+- **Đảm bảo thành công:** Meeting `ready` với audio đủ thời lượng đã ghi, transcript chính thức có người nói, tóm tắt và chỉ mục; bản nháp đã bị thay hoàn toàn bởi bản chính thức.
+- **Kích hoạt:** User mở `/live` và bấm "Bắt Đầu Ghi Âm".
+- **Luồng chính:**
+  1. User nhập "Tiêu Đề" (tuỳ chọn), chọn microphone nếu cần, bấm "Bắt Đầu Ghi Âm" và cho phép microphone.
+  2. Hệ thống tạo meeting (`recording`), mở WebSocket tới backend, backend mở phiên ASR local; hiện "Đang Ghi Âm", đồng hồ, thanh mức âm lượng và khung "Bản nháp".
+  3. Trình duyệt gửi audio PCM 16 kHz liên tục; backend ghi từng phần 5 giây vào object storage và chuyển tiếp cho ASR local.
+  4. Dòng đang nói hiện màu nhạt, cập nhật ≤ 1,5 giây sau khi nói; hết câu thì dòng chốt màu đậm; khung ghi "Bản nháp — chưa phân biệt người nói" (BR-12).
+  5. User bấm "Tạm Dừng" (không gửi audio, đồng hồ dừng) rồi "Tiếp Tục Thu".
+  6. User bấm "Dừng & Xử Lý"; nút thành "Đang Xử Lý".
+  7. Backend ghép các phần thành một tệp, lưu như tệp tải lên, chuyển meeting `uploaded` và xếp job xử lý chính thức (UC-03); trình duyệt chuyển `/meetings/{id}`.
+  8. User có thể rời trang; xử lý tiếp tục tới `ready` (UC-16).
+- **Luồng mở rộng:**
+  - 1a. Từ chối quyền microphone: hiện lỗi, không tạo meeting.
+  - 1b. Không còn phút quota: 402, không tạo meeting.
+  - 2a. ASR local quá tải hoặc không sẵn sàng (`LIVE_CAPACITY`, `LIVE_ASR_UNAVAILABLE`): vẫn ghi, hiện "Chỉ ghi âm, không có bản nháp" (FR-REC-11).
+  - 3a. Mất mạng: hiện "Mất kết nối — đang thử lại"; trình duyệt đệm audio cục bộ (tối đa 10 phút), nối lại rồi gửi bù theo số thứ tự khung, server loại khung trùng (FR-REC-05).
+  - 3b. Đóng tab hoặc chuyển trang: trình duyệt cảnh báo; nếu vẫn rời, phiên "gián đoạn".
+  - 3c. Quá 30 giây im lặng: cảnh báo "Không nghe thấy âm thanh" (FR-REC-12).
+  - 3d. Còn ≤ 5 phút quota: cảnh báo; hết quota: tự dừng và kết thúc (FR-REC-10).
+  - 4a. Chỉ có tiếng ồn hoặc không có lời: không có dòng nháp; không lỗi.
+  - 6a. Lệnh kết thúc lỗi (mạng): giữ audio đệm, hiện lỗi, cho thử kết thúc lại.
+  - 7a. Phiên đã gián đoạn: mở lại `/live` hoặc trang meeting thấy "Phiên ghi âm bị gián đoạn" với "Tiếp tục ghi" hoặc "Kết thúc & xử lý" (FR-REC-07).
+  - 7b. Gián đoạn quá `LIVE_ABANDON_MINUTES` (30): hệ thống tự kết thúc và xử lý; không có audio thì xóa meeting (FR-REC-08).
+  - 7c. Hai tab cùng ghi một meeting: tab thứ hai bị từ chối (`LIVE_SESSION_ACTIVE`).
+- **Biến thể dữ liệu:** engine ASR `fake` (chỉ development) phát từ giả lập có đánh số để test xác định.
+- **Yêu cầu:** FR-REC-01..14, FR-AI-10, FR-PROC-01, FR-UI-LIV-01..14, FR-UI-MTG-09, FR-UI-MTG-11, BR-12, BR-16, NFR-PERF-07..08, NFR-REL-10..11, NFR-SEC-14, NFR-AIQ-11.
+
+### UC-16 — Theo dõi xử lý và xem transcript dần
+
+- **Tác nhân chính:** User, Guest có quyền xem. **Phạm vi/Mức:** Hệ thống / mục tiêu người dùng.
+- **Tiền điều kiện:** meeting tồn tại và người gọi có quyền VIEW.
+- **Đảm bảo tối thiểu:** Mở giữa chừng không mất hay trùng đoạn; mất kết nối không làm hỏng xử lý; người xem chỉ thấy phần được phép (BR-13).
+- **Đảm bảo thành công:** Trang hiện trạng thái và transcript mới nhất mà không cần tải lại.
+- **Kích hoạt:** User mở `/meetings/{id}` của meeting `recording`, đang xử lý hoặc vừa `ready`.
+- **Luồng chính:**
+  1. Frontend mở kênh SSE `GET /meetings/{id}/events` bằng header xác thực (hoặc `X-Meeting-Share`).
+  2. Backend gửi `snapshot` (trạng thái, số đoạn) rồi các đoạn đã có theo lô 50.
+  3. Khi worker hoặc phiên live tạo thêm đoạn nháp, backend gửi `segment` (`kind=draft`); đổi trạng thái gửi `status`; bản chính thức xong gửi `transcript.replaced`.
+  4. Trang hiện đoạn nháp với nhãn "Bản nháp — chưa phân biệt người nói", cập nhật banner trạng thái, rồi thay bằng transcript chính thức có người nói khi nhận `transcript.replaced`.
+  5. Khi `ready` hoặc `failed`, banner đổi hoặc biến mất; kênh đóng.
+- **Luồng mở rộng:**
+  - 1a. Mất kết nối: client nối lại với `Last-Event-ID` (backoff tối đa 30 giây), nhận đúng phần còn thiếu; sau 3 lần thất bại thì thăm dò 4 giây (FR-PROC-10).
+  - 2a. Tải lại trang giữa chừng: nhận lại snapshot, không trùng đoạn (khử trùng theo `kind` và số thứ tự).
+  - 3a. Meeting `failed`: sự kiện `status` kèm lý do; nháp giữ lại cho tới khi thử lại.
+  - 4a. Guest `viewer`: nhận cùng dòng sự kiện nhưng không có nút sửa; nội dung đã che chỉ hiện `[đã ẩn]`.
+  - 4b. Không có quyền hoặc sai token: 403/404, không mở kênh.
+- **Yêu cầu:** FR-PROC-06, FR-PROC-08..11, FR-UI-MTG-03, FR-UI-MTG-09..10, BR-08, BR-12.
 
 ## 3. Use case phụ
 
 ### UC-S01 — Ghi âm microphone rồi xử lý batch
 
-- **Tác nhân chính:** User. **Tiền điều kiện:** HTTPS (hoặc `localhost`) và có microphone. **Kích hoạt:** User mở `/live`.
-- **Đảm bảo tối thiểu:** Từ chối quyền microphone không tạo meeting. **Đảm bảo thành công:** bản ghi WebM được xử lý như UC-03.
-- **Luồng chính:**
-  1. User nhập "Tiêu Đề" (tuỳ chọn) và bấm "Bắt Đầu Ghi Âm", cho phép microphone.
-  2. Hệ thống tạo meeting; hiện "Đang Ghi Âm", đồng hồ chạy, "Đang thu".
-  3. User bấm "Tạm Dừng" (đồng hồ dừng, "Tạm dừng", nhãn "Đang Tạm Dừng", nút thành "Tiếp Tục Thu") rồi "Tiếp Tục Thu".
-  4. User bấm "Dừng & Xử Lý"; nút thành "Đang Xử Lý".
-  5. Hệ thống tải file lên và chuyển `/meetings/{id}` với trạng thái xử lý.
-- **Luồng mở rộng:** 1a. Từ chối quyền: hiện lỗi, không tạo meeting. 5a. Tải lên lỗi: "Không thể tải lên bản ghi âm." và nút dừng bật lại.
-- **Giới hạn:** không hiển thị transcript trong lúc ghi (FR-REC-03 Planned).
-- **Yêu cầu:** FR-REC-01..03, FR-UI-LIV-01..06, NFR-SEC-04.
+Đã thay bằng [UC-15](#uc-15--ghi-âm-trực-tiếp-có-transcript-nháp). Bản cũ (hiện trạng trước 03/12/2026) giữ blob trong trình duyệt và tải lên khi bấm "Dừng & Xử Lý"; FR-REC-01..02 và FR-UI-LIV-01..06 vẫn mô tả bản cũ cho tới khi UC-15 được hiện thực.
 
 ### UC-S02 — Cập nhật hồ sơ và đổi mật khẩu
 
@@ -448,6 +531,7 @@ flowchart LR
 - **Tác nhân chính:** User. **Kích hoạt:** có meeting đang xử lý.
 - **Luồng chính:** (1) Dashboard hiện khung "Đang xử lý: <tiêu đề>" và "Xem Tiến Trình"; (2) User mở trang meeting; (3) trang thăm dò mỗi 4 giây và đổi nhãn "Đang Chờ Xử Lý", "Đang Phiên Âm", "Đang Tóm Tắt", "Đang Lập Chỉ Mục", "Đã Xong" không cần tải lại; (4) dừng thăm dò khi `ready` hoặc `failed`.
 - **Luồng mở rộng:** 3a. `failed`: banner "Xử Lý Thất Bại" kèm lý do và "Thử Lại". 3b. Tóm tắt hoặc chỉ mục đang dựng lại: tiếp tục thăm dò.
+- **Bản mới:** theo dõi bằng SSE ở [UC-16](#uc-16--theo-dõi-xử-lý-và-xem-transcript-dần), thăm dò 4 giây là phương án dự phòng.
 - **Yêu cầu:** FR-PROC-06, FR-UI-DSH-07, FR-UI-MTG-03..04, BR-03, BR-08.
 
 ### UC-S06 — Đăng xuất
@@ -456,7 +540,7 @@ Gộp vào UC-01c. Yêu cầu: FR-AUTH-06, FR-UI-SHL-02.
 
 ### UC-S07 — Đổi tên và xóa meeting
 
-- **Tác nhân chính:** User có quyền EDIT (đổi tên), creator (xóa mềm). **Hiện trạng:** chỉ có API (`PATCH`, `DELETE /meetings/{id}`), chưa có UI.
+- **Tác nhân chính:** User có quyền EDIT (đổi tên), creator (xóa mềm). **Hiện trạng:** chỉ có API (`PATCH`, `DELETE /meetings/{id}`); UI là Planned (FR-UI-MTG-08, FR-UI-DSH-09).
 - **Luồng chính (API):** (1) `PATCH` tiêu đề 1–255 ký tự; (2) `DELETE` xóa mềm; (3) meeting trả 404 với mọi người và biến mất khỏi dashboard.
 - **Luồng mở rộng:** 1a. Quyền `view`: 403; tiêu đề rỗng hoặc > 255: 422; client gửi `status`: không được gán. 2a. Người không phải creator: 403.
 - **Yêu cầu:** FR-MTG-02.
@@ -480,6 +564,9 @@ Quyền cao nhất trong các nguồn được cấp sẽ thắng. Agent luôn h
 | Tạo tài liệu (artifact) | Có (gói Pro+) | Có (gói Pro+) | Có (gói Pro+) | Không | Không | Có (gói Pro+) |
 | Xóa artifact, xóa meeting, tạo share link | Có | Không | Không | Không | Không | Không |
 | Hoàn tác thay đổi | Có | Có | Không | Không | Có | Không (chỉ User thao tác) |
+| Che nội dung (`redact`) | Có | Có | Không | Không | Có | Chỉ đề xuất (Pro+); User duyệt mới áp dụng |
+| Xem bản gốc của vùng đã che, xóa vĩnh viễn bản gốc | Có (MANAGE) | Không | Không | Không | Không | Không |
+| Ghi âm trực tiếp (tạo phiên `recording`) | Có | Có (cần EDIT trên meeting của dự án) | Không | Không | Không (cần tài khoản) | Không |
 | Liên kết meeting vào project | Cần EDIT trên meeting **và** owner/editor project | | | | | Không |
 | Meeting không có creator (dữ liệu cũ) | Không ai có quyền MANAGE | | | | | |
 

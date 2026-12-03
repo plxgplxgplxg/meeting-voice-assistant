@@ -45,7 +45,7 @@ export function ActionItemsPanel({ meetingId, canEdit }: ActionItemsPanelProps) 
 
       {isError && (
         <p className="text-sm font-medium text-danger-ink">
-          {getErrorMessage(error, "Không thể tải danh sách việc cần làm.")}
+          Không thể tải danh sách việc cần làm. {getErrorMessage(error, "")}
         </p>
       )}
 

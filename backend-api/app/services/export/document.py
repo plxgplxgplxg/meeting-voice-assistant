@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.meeting import MeetingModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
+from app.services.redaction import visible_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +106,9 @@ class MeetingDocumentLoader:
             duration_seconds=meeting.duration_seconds,
             revision=meeting.transcript_revision,
             segments=[
-                SegmentView(s.id, s.speaker_label, s.start_time, s.end_time, s.content)
+                SegmentView(
+                    s.id, s.speaker_label, s.start_time, s.end_time, visible_text(s.content, s.redacted_spans)
+                )
                 for s in segments
             ],
             executive_summary=summary.executive_summary if summary else None,

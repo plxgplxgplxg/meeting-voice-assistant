@@ -1,0 +1,44 @@
+{
+  "suites": [
+    {
+      "name": "backend-api (pytest)",
+      "total": 625,
+      "passed": 616,
+      "failed": 0,
+      "skipped": 9,
+      "note": "SQLite in-memory; 9 ca cần PostgreSQL bị bỏ qua"
+    },
+    {
+      "name": "ai-service (pytest)",
+      "total": 255,
+      "passed": 254,
+      "failed": 0,
+      "skipped": 1,
+      "note": ""
+    },
+    {
+      "name": "frontend (node --test)",
+      "total": 52,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "note": ""
+    },
+    {
+      "name": "frontend tsc --noEmit",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "note": "không lỗi kiểu"
+    },
+    {
+      "name": "frontend eslint src",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "note": "không cảnh báo"
+    }
+  ]
+}

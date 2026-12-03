@@ -8,5 +8,5 @@ HST-06,Mục hoàn tác và mục đã hoàn tác không có nút Hoàn tác,"op
 HST-07,Viewer xem được lịch sử nhưng không có nút Hoàn tác,"open M_PROJ@VIEW; click ""Lịch sử thay đổi""","see ""Lịch Sử Thay Đổi""; see ""Người dùng""; js [...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='Hoàn tác').length===0",any,
 HST-08,Editor dự án thấy nút Hoàn tác,"open M_PROJ@PEDIT; click ""Lịch sử thay đổi""","see ""Người dùng""; see ""Hoàn tác""",any,
 HST-09,Thay đổi của trợ lý hiện với tác nhân Trợ lý,"open M_AGENT; click ""Lịch sử thay đổi""","see ""Trợ lý""",any,dep:AST-12
-HST-10,Lỗi tải lịch sử hiện thông báo,"as PRO; block /change-sets; go /meetings/$M.M_VIEW.id; wait ""Xuất Biên Bản""; click ""Lịch sử thay đổi""","wait ""Không thể tải lịch sử.""",any,
+HST-10,Lỗi tải lịch sử hiện thông báo,"as PRO; block /change-sets; go /meetings/$M.M_VIEW.id; wait ""Xuất Bản Ghi""; click ""Lịch sử thay đổi""","wait ""Không thể tải lịch sử.""",any,
 HST-11,Sau hoàn tác tóm tắt thành cũ,"open M_EDIT; click ""Chỉnh sửa nội dung""@12; fill ""textarea""=UAT hoàn tác tóm tắt $RUN; click ""Lưu""; wait ""UAT hoàn tác tóm tắt $RUN""; click ""Lịch sử thay đổi""; click ""Hoàn tác""@1; wait ""Đã hoàn tác""",api GET /meetings/$M.M_EDIT.id: json summary_status=stale,any,

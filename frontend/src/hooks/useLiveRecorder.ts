@@ -1,124 +1,300 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useCreateMeeting, useUploadRecording } from "@/hooks/useMeetings";
-import { getErrorMessage } from "@/lib/api";
-import { extensionForRecording, pickRecordingFormat } from "@/lib/recording-format";
+import { useStableCallback } from "@/hooks/useStableCallback";
+import { fetchApi, getAccessToken, getErrorMessage } from "@/lib/api";
+import { buildBackendUrl } from "@/lib/api/client";
+import { finalizeLiveSession, startLiveSession } from "@/lib/api/live";
+import { LiveSocket, type SocketState } from "@/lib/live/live-socket";
+import { FRAME_SAMPLES, FrameCutter, PcmResampler, TARGET_SAMPLE_RATE, rmsLevel } from "@/lib/live/pcm";
+import type { LiveSession } from "@/types/api";
 
-interface LiveRecorder {
+export type RecorderPhase = "idle" | "starting" | "recording" | "paused" | "finishing";
+
+export interface LiveLine {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface LiveRecorder {
+  phase: RecorderPhase;
   isRecording: boolean;
   isPaused: boolean;
   isFinalizing: boolean;
   elapsedSeconds: number;
   errorMessage: string | null;
+  connection: SocketState;
+  draftAvailable: boolean;
+  partial: string;
+  lines: LiveLine[];
+  level: number;
+  silentSeconds: number;
+  quotaMessage: string | null;
+  lostSeconds: number;
+  devices: MediaDeviceInfo[];
+  deviceId: string;
+  setDeviceId: (id: string) => void;
   start: (title: string) => Promise<void>;
+  resume: (session: LiveSession) => Promise<void>;
   togglePause: () => void;
-  stopAndUpload: () => Promise<void>;
+  stopAndFinish: () => Promise<void>;
+}
+
+const FRAME_SECONDS = FRAME_SAMPLES / TARGET_SAMPLE_RATE;
+const SILENCE_LEVEL = 0.004;
+const SILENCE_WARNING_SECONDS = 30;
+const FINISH_WAIT_MS = 15000;
+
+function liveSocketUrl(meetingId: string): string {
+  const origin = buildBackendUrl("/").replace(/\/$/, "") || window.location.origin;
+  return `${origin.replace(/^http/, "ws")}/api/v1/meetings/${meetingId}/live`;
+}
+
+async function freshToken(): Promise<string | null> {
+  try {
+    await fetchApi("/auth/me");
+  } catch {
+    return getAccessToken();
+  }
+  return getAccessToken();
 }
 
 /**
- * Microphone recording session of the live page.
+ * Live recording: streams microphone audio to the server while it recognises a draft transcript.
  *
- * Creates the meeting when recording starts, tracks elapsed time while not paused, and on
- * stop uploads the recording and reports the meeting id through ``onFinished``.
+ * The audio goes to the server continuously as numbered frames, so closing the tab or losing the
+ * network never loses the recording: the server keeps what it stored and the session can be
+ * continued or finished later. Pausing stops sending audio and the clock.
  *
- * @param onFinished - Called with the meeting id once the recording has been uploaded.
- * @returns Recording state and the start, pause and stop actions.
+ * @param onFinished - Called with the meeting id once the recording was handed to processing.
+ * @returns State of the recording and the actions to control it.
  */
 export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRecorder {
-  const [isRecording, setIsRecording] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [phase, setPhase] = useState<RecorderPhase>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [meetingId, setMeetingId] = useState<string | null>(null);
-  const [isFinalizing, setIsFinalizing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const createMeeting = useCreateMeeting();
-  const uploadRecording = useUploadRecording();
+  const [connection, setConnection] = useState<SocketState>("closed");
+  const [draftAvailable, setDraftAvailable] = useState(true);
+  const [partial, setPartial] = useState("");
+  const [lines, setLines] = useState<LiveLine[]>([]);
+  const [level, setLevel] = useState(0);
+  const [silentSeconds, setSilentSeconds] = useState(0);
+  const [quotaMessage, setQuotaMessage] = useState<string | null>(null);
+  const [lostSeconds, setLostSeconds] = useState(0);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState("");
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const socketRef = useRef<LiveSocket | null>(null);
+  const meetingRef = useRef<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const contextRef = useRef<AudioContext | null>(null);
+  const pausedRef = useRef(false);
+  const framesRef = useRef(0);
+  const baseSecondsRef = useRef(0);
+  const silenceRef = useRef(0);
+  const finishedRef = useRef<((audioSeconds: number) => void) | null>(null);
+  const notifyFinished = useStableCallback(onFinished);
+
+  const releaseAudio = useCallback((): void => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    void contextRef.current?.close();
+    contextRef.current = null;
+  }, []);
+
+  useEffect(() => () => {
+    socketRef.current?.close();
+    releaseAudio();
+  }, [releaseAudio]);
 
   useEffect(() => {
-    if (!isRecording || isPaused) return;
-    const timer = setInterval(() => setElapsedSeconds((seconds) => seconds + 1), 1000);
-    return () => clearInterval(timer);
-  }, [isRecording, isPaused]);
+    if (phase !== "recording" && phase !== "paused") return;
+    const warn = (event: BeforeUnloadEvent): void => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [phase]);
+
+  const refreshDevices = useCallback(async (): Promise<void> => {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    setDevices(all.filter((device) => device.kind === "audioinput"));
+  }, []);
+
+  const handleSamples = useCallback((samples: Float32Array, resampler: PcmResampler, cutter: FrameCutter): void => {
+    const current = rmsLevel(samples);
+    setLevel(current);
+    const chunkSeconds = samples.length / (contextRef.current?.sampleRate ?? TARGET_SAMPLE_RATE);
+    if (pausedRef.current) return;
+    silenceRef.current = current < SILENCE_LEVEL ? silenceRef.current + chunkSeconds : 0;
+    setSilentSeconds(silenceRef.current >= SILENCE_WARNING_SECONDS ? Math.floor(silenceRef.current) : 0);
+    for (const frame of cutter.push(resampler.push(samples))) {
+      socketRef.current?.sendAudio(frame);
+      framesRef.current += 1;
+      if (framesRef.current % 10 === 0) {
+        setElapsedSeconds(baseSecondsRef.current + framesRef.current * FRAME_SECONDS);
+        setLostSeconds(Math.round((socketRef.current?.lostFrames ?? 0) * FRAME_SECONDS));
+      }
+    }
+  }, []);
+
+  const open = useCallback(
+    async (session: LiveSession): Promise<void> => {
+      const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true };
+      if (deviceId) audio.deviceId = { exact: deviceId };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio });
+      streamRef.current = stream;
+      void refreshDevices();
+
+      const context = new AudioContext();
+      contextRef.current = context;
+      await context.audioWorklet.addModule("/live-worklet.js");
+      const resampler = new PcmResampler(context.sampleRate);
+      const cutter = new FrameCutter();
+      const node = new AudioWorkletNode(context, "live-capture");
+      node.port.onmessage = (event: MessageEvent<Float32Array>) => handleSamples(event.data, resampler, cutter);
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      context.createMediaStreamSource(stream).connect(node);
+      node.connect(mute).connect(context.destination);
+
+      meetingRef.current = session.meeting_id;
+      baseSecondsRef.current = session.audio_seconds;
+      framesRef.current = 0;
+      pausedRef.current = false;
+      silenceRef.current = 0;
+      setElapsedSeconds(session.audio_seconds);
+      setPartial("");
+      setLines([]);
+      setDraftAvailable(true);
+      setQuotaMessage(null);
+      setLostSeconds(0);
+
+      const socket = new LiveSocket(liveSocketUrl(session.meeting_id), freshToken, {
+        onState: setConnection,
+        onPartial: setPartial,
+        onFinal: (text, start, end) => {
+          setPartial("");
+          setLines((current) => [...current, { start, end, text }]);
+        },
+        onDraftUnavailable: () => setDraftAvailable(false),
+        onQuota: (event) =>
+          setQuotaMessage(
+            event.kind === "exhausted"
+              ? "Đã hết thời lượng ghi âm của gói. Bản ghi đang được kết thúc."
+              : `Chỉ còn khoảng ${Math.max(1, Math.round(event.remainingSeconds / 60))} phút ghi âm trong gói.`
+          ),
+        onError: (_code, message) => setErrorMessage(message || "Kết nối ghi âm gặp lỗi."),
+        onFinished: (seconds) => finishedRef.current?.(seconds),
+      });
+      socket.continueAfter(session.last_seq);
+      socketRef.current = socket;
+      await socket.connect();
+      setPhase("recording");
+    },
+    [deviceId, handleSamples, refreshDevices]
+  );
+
+  const fail = useCallback(
+    (error: unknown): void => {
+      socketRef.current?.close();
+      socketRef.current = null;
+      releaseAudio();
+      setPhase("idle");
+      setErrorMessage(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "Không được cấp quyền microphone. Hãy cho phép microphone trong trình duyệt."
+          : getErrorMessage(error, "Không thể bắt đầu ghi âm. Vui lòng kiểm tra microphone.")
+      );
+    },
+    [releaseAudio]
+  );
 
   const start = useCallback(
     async (title: string): Promise<void> => {
       setErrorMessage(null);
+      setPhase("starting");
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-        const format = pickRecordingFormat((mimeType) => MediaRecorder.isTypeSupported(mimeType));
-        const mediaRecorder = new MediaRecorder(stream, format ? { mimeType: format.mimeType } : undefined);
-        mediaRecorderRef.current = mediaRecorder;
-        chunksRef.current = [];
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data.size > 0) chunksRef.current.push(event.data);
-        };
-
-        const meeting = await createMeeting.mutateAsync(
-          title.trim() || `Ghi Âm Trực Tiếp ${new Date().toLocaleTimeString("vi-VN")}`
-        );
-        setMeetingId(meeting.id);
-
-        mediaRecorder.start(1000);
-        setIsRecording(true);
-        setIsPaused(false);
-        setElapsedSeconds(0);
+        const name = title.trim() || `Ghi Âm Trực Tiếp ${new Date().toLocaleTimeString("vi-VN")}`;
+        await open(await startLiveSession(name));
       } catch (error: unknown) {
-        setErrorMessage(
-          getErrorMessage(error, "Không thể bắt đầu ghi âm. Vui lòng cấp quyền microphone.")
-        );
+        fail(error);
       }
     },
-    [createMeeting]
+    [fail, open]
+  );
+
+  const resume = useCallback(
+    async (session: LiveSession): Promise<void> => {
+      setErrorMessage(null);
+      setPhase("starting");
+      try {
+        await open(session);
+      } catch (error: unknown) {
+        fail(error);
+      }
+    },
+    [fail, open]
   );
 
   const togglePause = useCallback((): void => {
-    const mediaRecorder = mediaRecorderRef.current;
-    if (!mediaRecorder || !isRecording) return;
-    if (isPaused) {
-      mediaRecorder.resume();
-    } else {
-      mediaRecorder.pause();
-    }
-    setIsPaused(!isPaused);
-  }, [isPaused, isRecording]);
+    if (phase !== "recording" && phase !== "paused") return;
+    pausedRef.current = phase === "recording";
+    setPhase(phase === "recording" ? "paused" : "recording");
+  }, [phase]);
 
-  const stopAndUpload = useCallback(async (): Promise<void> => {
-    const mediaRecorder = mediaRecorderRef.current;
-    if (!mediaRecorder) return;
-    setIsFinalizing(true);
-
-    const stopped = new Promise<void>((resolve) => {
-      mediaRecorder.addEventListener("stop", () => resolve(), { once: true });
-    });
-    mediaRecorder.stop();
-    await stopped;
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-
-    if (!meetingId) {
-      setIsFinalizing(false);
-      return;
-    }
+  const stopAndFinish = useCallback(async (): Promise<void> => {
+    const meetingId = meetingRef.current;
+    if (!meetingId) return;
+    setPhase("finishing");
+    const socket = socketRef.current;
+    releaseAudio();
     try {
-      const mimeType = mediaRecorder.mimeType || "audio/webm";
-      const recording = new Blob(chunksRef.current, { type: mimeType });
-      await uploadRecording.mutateAsync({
-        meetingId,
-        recording,
-        fileName: `live_recording_${meetingId}.${extensionForRecording(mimeType)}`,
-      });
-      onFinished(meetingId);
+      if (socket) {
+        const finished = new Promise<void>((resolve) => {
+          finishedRef.current = () => resolve();
+          setTimeout(resolve, FINISH_WAIT_MS);
+        });
+        socket.finish();
+        await finished;
+        socket.close();
+      }
+      const result = await finalizeLiveSession(meetingId);
+      if (result.discarded) {
+        setErrorMessage("Không có âm thanh nào được ghi nên bản ghi đã được hủy.");
+        setPhase("idle");
+        return;
+      }
+      notifyFinished(meetingId);
     } catch (error: unknown) {
-      setErrorMessage(getErrorMessage(error, "Không thể tải lên bản ghi âm."));
-      setIsFinalizing(false);
+      setErrorMessage(getErrorMessage(error, "Không thể kết thúc bản ghi. Hãy thử lại."));
+      setPhase("paused");
     }
-  }, [meetingId, onFinished, uploadRecording]);
+  }, [releaseAudio, notifyFinished]);
 
-  return { isRecording, isPaused, isFinalizing, elapsedSeconds, errorMessage, start, togglePause, stopAndUpload };
+  return {
+    phase,
+    isRecording: phase === "recording" || phase === "paused" || phase === "finishing",
+    isPaused: phase === "paused",
+    isFinalizing: phase === "finishing",
+    elapsedSeconds,
+    errorMessage,
+    connection,
+    draftAvailable,
+    partial,
+    lines,
+    level,
+    silentSeconds,
+    quotaMessage,
+    lostSeconds,
+    devices,
+    deviceId,
+    setDeviceId,
+    start,
+    resume,
+    togglePause,
+    stopAndFinish,
+  };
 }

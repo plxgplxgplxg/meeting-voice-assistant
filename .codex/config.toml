@@ -1,0 +1,10 @@
+[mcp_servers.playwright]
+command = "npx"
+args = [
+  "--yes",
+  "@playwright/mcp@latest",
+  "--headless",
+  "--isolated",
+  "--caps=testing,network,storage",
+  "--output-dir=.playwright-mcp",
+]

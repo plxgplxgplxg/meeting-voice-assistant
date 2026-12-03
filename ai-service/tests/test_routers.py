@@ -68,7 +68,13 @@ async def test_transcribe_rejects_keys_that_escape_the_storage_root(client_facto
 
 
 @pytest.mark.asyncio
-async def test_transcribe_unknown_key_is_404(client_factory) -> None:
+async def test_transcribe_unknown_key_is_404(client_factory, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.errors import AudioNotFoundError
+
+    async def missing_audio(_storage_key: str) -> None:
+        raise AudioNotFoundError("Audio file not found in MinIO.")
+
+    monkeypatch.setattr("app.routers.audio.download_storage_key", missing_audio)
     async with client_factory() as client:
         response = await client.post(
             "/audio/transcribe", headers=TOKEN, json={"meeting_id": "m", "storage_key": "m1/missing.wav"}

@@ -15,7 +15,7 @@ Runner reads `fixtures.json`: `web`, `api`, `password`, `sepay_key`, `users` (id
 
 - Browser tool with text snapshot, click, fill, key, file upload, native dialog handling, JS eval, network log and request blocking, viewport, separate contexts (Playwright MCP or equivalent). Shell for `curl`, `unzip`, `python3`.
 - Prefer text snapshot or find over screenshots; screenshot only for a FAILED row. No narration. Batch the steps of a row. Keep contexts open. Do not re-snapshot after each step.
-- Files in `run/`: `id,title,steps,expect,env,note`. Run groups in this order (later groups rely on state made earlier): LGN REG SHL DSH PRJ UPL MTG PLY TRS SUM HST EXP ART AST SHR BIL PRF LIV X API. Skip `env` rows your stack cannot run (BLOCKED).
+- Files in `run/`: `id,title,steps,expect,env,note`. Run groups in this order (later groups rely on state made earlier): LGN REG SHL DSH PRJ UPL MTG PLY TRS SUM HST EXP ART AST SHR BIL PRF LIV PRG RED X API. Skip `env` rows your stack cannot run (BLOCKED).
 
 ## 3. Columns
 
@@ -24,15 +24,15 @@ Runner reads `fixtures.json`: `web`, `api`, `password`, `sepay_key`, `users` (id
 
 ## 4. Variables
 
-`$WEB $API $PW $SEPAY $RUN` (run id) `$EPOCH` (current epoch ms, new each use); `$U.K.email|id|name`, K in FREE PRO VIEW PEDIT OTHER LOWQ; `$M.K.id|id8|title|segments|speakers[i]|status`, K in M_VIEW M_EDIT M_AGENT M_SHARE M_PROJ M_FREE M_FAIL M_DRAFT; `$SH.K` (URL) and `$SH.K.token` (value of the `share` query parameter), K in SH_V SH_E SH_REVOKED SH_WRONG_MEETING SH_BAD; `$F.K` file path, K in A_VI (real 64 s speech) A_SHORT (3 s wav) A_NOAUDIO (mp4 without audio) A_FAKE (text named mp3) A_TXT; `$PROJ.id|name`; `$PLAN.FREE.limit_minutes`; `$NEW` a fresh email `uat.new.<epoch>@e2e-mail.com`, new for each row; `$T0 $L0 $C0 ...` values stored by `rec`; `$last.json...` and `$last.status` of the last API call. Filter `|upper` upper-cases a value. Value `{c*n}` is character c repeated n times (`{ *3}` is three spaces).
+`$WEB $API $PW $SEPAY $RUN` (run id) `$EPOCH` (current epoch ms, new each use); `$U.K.email|id|name`, K in FREE PRO VIEW PEDIT OTHER LOWQ; `$M.K.id|id8|title|segments|speakers[i]|status`, K in M_VIEW M_EDIT M_AGENT M_SHARE M_PROJ M_FREE M_FAIL M_DRAFT M_REAL; `$SH.K` (URL) and `$SH.K.token` (value of the `share` query parameter), K in SH_V SH_E SH_REVOKED SH_WRONG_MEETING SH_BAD; `$F.K` file path, K in A_VI (real 64 s speech) A_SHORT (3 s wav) A_NOAUDIO (mp4 without audio) A_FAKE (text named mp3) A_TXT; `$PROJ.id|name`; `$PLAN.FREE.limit_minutes`; `$NEW` a fresh email `uat.new.<epoch>@e2e-mail.com`, new for each row; `$T0 $L0 $C0 ...` values stored by `rec`; `$last.json...` and `$last.status` of the last API call. Filter `|upper` upper-cases a value. Value `{c*n}` is character c repeated n times (`{ *3}` is three spaces).
 
-Seeded facts: `PRO` is on Pro, `FREE` on Free, `LOWQ` (Free) has no minutes left, `VIEW` is viewer and `PEDIT` editor of `$PROJ`, which contains `M_PROJ` (speakers SPEAKER_00 and SPEAKER_01, stale summary). Other ready meetings are pristine, single speaker. `M_FAIL` failed (no audio stream), `M_DRAFT` has no audio. All passwords are `$PW`.
+Seeded facts: `PRO` is on Pro, `FREE` on Free, `LOWQ` (Free) has no minutes left, `VIEW` is viewer and `PEDIT` editor of `$PROJ`, which contains `M_PROJ` (speakers SPEAKER_00 and SPEAKER_01, stale summary). Other ready meetings are pristine, single speaker. `M_FAIL` failed (no audio stream), `M_DRAFT` has no audio, `M_REAL` is the 530 s test recording (long transcript, two speakers, off-the-record passages) processed by the real providers. All passwords are `$PW`.
 
 ## 5. Step verbs
 
 | Verb | Meaning |
 |---|---|
-| `open K` / `open K@U` | as PRO (or user U) go to `/meetings/$M.K.id` and wait for the text "Xuất Biên Bản" |
+| `open K` / `open K@U` | as PRO (or user U) go to `/meetings/$M.K.id` and wait for the text "Xuất Bản Ghi" |
 | `as K` | switch to the persistent logged-in context of user K (login on first use); `as guest` fresh anonymous context; `as K#2` second context of K; `as $NEW` user with email `$NEW` |
 | `go P` | navigate; `P` path (prefixed with `$WEB`) or full URL |
 | `click "N"` / `click "N"@i` | click the visible control named N (accessible name, `aria-label`, `title` or visible text) among buttons, links, tabs, radios; never a plain badge; `@i` is the i-th match, 1-based |
@@ -50,7 +50,7 @@ Seeded facts: `PRO` is on Pro, `FREE` on Free, `LOWQ` (Free) has no minutes left
 | `block P` / `unblock` | abort browser requests whose URL contains P / remove blocks |
 | `net off` / `net on` | browser offline / online |
 | `vp WxH` | viewport (restore 1440x900 after the row) |
-| `mic deny` / `mic fake` | stub `getUserMedia`: reject NotAllowedError / generated tone |
+| `mic deny` / `mic fake` / `mic file` / `mic silent` | stub the microphone: reject NotAllowedError / generated tone / the recording named by `MVA_TEST_AUDIO` (start Chrome with `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<wav>`; make the wav with `ffmpeg -i <mp3> -ar 48000 -ac 1 file.wav`) / silence |
 | `sleep s`, `reload`, `back` | wait, reload, history back |
 
 ## 6. Expectation verbs

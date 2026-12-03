@@ -27,6 +27,10 @@ components:
           format: uuid
           title: Meeting Id
           type: string
+        source:
+          default: user
+          title: Source
+          type: string
         status:
           title: Status
           type: string
@@ -143,7 +147,12 @@ components:
       title: AgentActionResponse
       type: object
     ApproveRequest:
-      description: Optional user edits applied to the proposal before it runs.
+      description: 'Optional user edits applied to the proposal before it runs.
+
+
+        ``operation_indexes`` approves only part of a proposal (positions in the proposed
+
+        operation list); the rest is dropped.'
       properties:
         action_item_operations:
           anyOf:
@@ -162,6 +171,14 @@ components:
             type: array
           - type: 'null'
           title: Action Item Operations
+        operation_indexes:
+          anyOf:
+          - items:
+              type: integer
+            maxItems: 5000
+            type: array
+          - type: 'null'
+          title: Operation Indexes
         operations:
           anyOf:
           - items:
@@ -170,9 +187,11 @@ components:
                   delete_segments: '#/components/schemas/DeleteSegments'
                   merge_segments: '#/components/schemas/MergeSegments'
                   reassign_speaker: '#/components/schemas/ReassignSpeaker'
+                  redact: '#/components/schemas/Redact'
                   rename_speaker: '#/components/schemas/RenameSpeaker'
                   replace_text: '#/components/schemas/ReplaceText'
                   split_segment: '#/components/schemas/SplitSegment'
+                  unredact: '#/components/schemas/Unredact'
                   update_text: '#/components/schemas/UpdateText'
                 propertyName: op
               oneOf:
@@ -183,7 +202,9 @@ components:
               - $ref: '#/components/schemas/DeleteSegments'
               - $ref: '#/components/schemas/SplitSegment'
               - $ref: '#/components/schemas/MergeSegments'
-            maxItems: 200
+              - $ref: '#/components/schemas/Redact'
+              - $ref: '#/components/schemas/Unredact'
+            maxItems: 5000
             type: array
           - type: 'null'
           title: Operations
@@ -200,8 +221,11 @@ components:
         kind:
           enum:
           - minutes_docx
+          - minutes_txt
           - email_draft
           - srt
+          - vtt
+          - json_export
           - custom_md
           title: Kind
           type: string
@@ -266,6 +290,9 @@ components:
         duration_seconds:
           title: Duration Seconds
           type: number
+        file_name:
+          title: File Name
+          type: string
         meeting_id:
           format: uuid
           title: Meeting Id
@@ -279,6 +306,7 @@ components:
       required:
       - meeting_id
       - audio_file_id
+      - file_name
       - stream_url
       - mime_type
       - duration_seconds
@@ -338,9 +366,17 @@ components:
             type: string
           - type: 'null'
           title: Meeting Id
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
         title:
           anyOf:
-          - type: string
+          - maxLength: 255
+            minLength: 1
+            type: string
           - type: 'null'
           title: Title
       required:
@@ -788,6 +824,33 @@ components:
       - latency_ms
       title: DependencyStatus
       type: object
+    DraftSegmentResponse:
+      description: One sentence of the draft transcript.
+      properties:
+        content:
+          title: Content
+          type: string
+        end_time:
+          title: End Time
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        sequence_order:
+          title: Sequence Order
+          type: integer
+        start_time:
+          title: Start Time
+          type: number
+      required:
+      - id
+      - sequence_order
+      - start_time
+      - end_time
+      - content
+      title: DraftSegmentResponse
+      type: object
     HTTPValidationError:
       properties:
         detail:
@@ -796,6 +859,84 @@ components:
           title: Detail
           type: array
       title: HTTPValidationError
+      type: object
+    LiveFinalizeResponse:
+      description: Result of finishing a live recording.
+      properties:
+        audio_file_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Audio File Id
+        discarded:
+          default: false
+          title: Discarded
+          type: boolean
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - meeting_id
+      - status
+      title: LiveFinalizeResponse
+      type: object
+    LiveSessionResponse:
+      description: A live recording and how far the server has stored it.
+      properties:
+        audio_seconds:
+          title: Audio Seconds
+          type: number
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        last_seen_at:
+          format: date-time
+          title: Last Seen At
+          type: string
+        last_seq:
+          title: Last Seq
+          type: integer
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        session_id:
+          format: uuid
+          title: Session Id
+          type: string
+        status:
+          title: Status
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - meeting_id
+      - session_id
+      - title
+      - status
+      - audio_seconds
+      - last_seq
+      - created_at
+      - last_seen_at
+      title: LiveSessionResponse
+      type: object
+    LiveSessionStartRequest:
+      description: Start a live recording.
+      properties:
+        title:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Title
+      title: LiveSessionStartRequest
       type: object
     LivenessResponse:
       description: Process liveness; carries no dependency information.
@@ -989,9 +1130,11 @@ components:
                 delete_segments: '#/components/schemas/DeleteSegments'
                 merge_segments: '#/components/schemas/MergeSegments'
                 reassign_speaker: '#/components/schemas/ReassignSpeaker'
+                redact: '#/components/schemas/Redact'
                 rename_speaker: '#/components/schemas/RenameSpeaker'
                 replace_text: '#/components/schemas/ReplaceText'
                 split_segment: '#/components/schemas/SplitSegment'
+                unredact: '#/components/schemas/Unredact'
                 update_text: '#/components/schemas/UpdateText'
               propertyName: op
             oneOf:
@@ -1002,6 +1145,8 @@ components:
             - $ref: '#/components/schemas/DeleteSegments'
             - $ref: '#/components/schemas/SplitSegment'
             - $ref: '#/components/schemas/MergeSegments'
+            - $ref: '#/components/schemas/Redact'
+            - $ref: '#/components/schemas/Unredact'
           maxItems: 200
           minItems: 1
           title: Operations
@@ -1026,9 +1171,11 @@ components:
                 delete_segments: '#/components/schemas/DeleteSegments'
                 merge_segments: '#/components/schemas/MergeSegments'
                 reassign_speaker: '#/components/schemas/ReassignSpeaker'
+                redact: '#/components/schemas/Redact'
                 rename_speaker: '#/components/schemas/RenameSpeaker'
                 replace_text: '#/components/schemas/ReplaceText'
                 split_segment: '#/components/schemas/SplitSegment'
+                unredact: '#/components/schemas/Unredact'
                 update_text: '#/components/schemas/UpdateText'
               propertyName: op
             oneOf:
@@ -1039,6 +1186,8 @@ components:
             - $ref: '#/components/schemas/DeleteSegments'
             - $ref: '#/components/schemas/SplitSegment'
             - $ref: '#/components/schemas/MergeSegments'
+            - $ref: '#/components/schemas/Redact'
+            - $ref: '#/components/schemas/Unredact'
           maxItems: 200
           minItems: 1
           title: Operations
@@ -1280,6 +1429,78 @@ components:
       - segment_ids
       - new_label
       title: ReassignSpeaker
+      type: object
+    Redact:
+      description: 'Hide content from summaries, search, exports, sharing and the assistant (BR-13).
+
+
+        Give ``segment_ids`` to hide whole segments, ``spans`` to hide character ranges, or
+
+        ``match_text`` to hide every occurrence of a phrase (in ``segment_ids`` when given, else
+
+        in all segments). The original text is kept and can be restored with ``unredact`` or by
+
+        reverting the change set.'
+      properties:
+        case_sensitive:
+          default: false
+          title: Case Sensitive
+          type: boolean
+        match_text:
+          anyOf:
+          - maxLength: 500
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Match Text
+        op:
+          const: redact
+          default: redact
+          title: Op
+          type: string
+        reason:
+          anyOf:
+          - maxLength: 300
+            type: string
+          - type: 'null'
+          title: Reason
+        segment_ids:
+          anyOf:
+          - items:
+              format: uuid
+              type: string
+            type: array
+          - type: 'null'
+          title: Segment Ids
+        spans:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/RedactSpan'
+            type: array
+          - type: 'null'
+          title: Spans
+      title: Redact
+      type: object
+    RedactSpan:
+      description: A character range of one segment to hide.
+      properties:
+        end_char:
+          minimum: 1.0
+          title: End Char
+          type: integer
+        segment_id:
+          format: uuid
+          title: Segment Id
+          type: string
+        start_char:
+          minimum: 0.0
+          title: Start Char
+          type: integer
+      required:
+      - segment_id
+      - start_char
+      - end_char
+      title: RedactSpan
       type: object
     RefreshTokenRequest:
       description: Schema for refreshing an expired access token.
@@ -1604,6 +1825,10 @@ components:
           format: uuid
           title: Meeting Id
           type: string
+        redacted:
+          default: false
+          title: Redacted
+          type: boolean
         sequence_order:
           title: Sequence Order
           type: integer
@@ -1675,6 +1900,10 @@ components:
           format: uuid
           title: Meeting Id
           type: string
+        redacted:
+          default: false
+          title: Redacted
+          type: boolean
         sequence_order:
           title: Sequence Order
           type: integer
@@ -1711,9 +1940,80 @@ components:
           minLength: 1
           title: Message
           type: string
+        ui_context:
+          anyOf:
+          - $ref: '#/components/schemas/UiContext'
+          - type: 'null'
       required:
       - message
       title: TurnRequest
+      type: object
+    UiContext:
+      description: 'What the user was looking at when they sent the message (FR-AGENT-13).
+
+
+        Ids that do not belong to the meeting are dropped by the backend before the agent sees them.'
+      properties:
+        active_tab:
+          anyOf:
+          - enum:
+            - transcript
+            - summary
+            - tasks
+            - documents
+            - chat
+            type: string
+          - type: 'null'
+          title: Active Tab
+        playing_segment_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Playing Segment Id
+        playing_time:
+          anyOf:
+          - minimum: 0.0
+            type: number
+          - type: 'null'
+          title: Playing Time
+        selected_segment_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 50
+          title: Selected Segment Ids
+          type: array
+        visible_range:
+          anyOf:
+          - maxItems: 2
+            minItems: 2
+            prefixItems:
+            - type: number
+            - type: number
+            type: array
+          - type: 'null'
+          title: Visible Range
+      title: UiContext
+      type: object
+    Unredact:
+      description: Restore the visibility of hidden segments.
+      properties:
+        op:
+          const: unredact
+          default: unredact
+          title: Op
+          type: string
+        segment_ids:
+          items:
+            format: uuid
+            type: string
+          minItems: 1
+          title: Segment Ids
+          type: array
+      required:
+      - segment_ids
+      title: Unredact
       type: object
     UpdateActionItem:
       description: Change fields of an existing action item.
@@ -1940,6 +2240,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           multipart/form-data:
@@ -1977,6 +2285,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           multipart/form-data:
@@ -2022,6 +2338,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2080,6 +2404,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2214,6 +2546,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2259,6 +2599,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2307,6 +2655,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2324,6 +2680,52 @@ paths:
       summary: Export Meeting Document
       tags:
       - Exports (deprecated paths)
+  /api/v1/live/sessions:
+    get:
+      description: Recordings of the caller that can still be continued or finished (FR-REC-07).
+      operationId: list_open_live_sessions_api_v1_live_sessions_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/LiveSessionResponse'
+                title: Response List Open Live Sessions Api V1 Live Sessions Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List Open Live Sessions
+      tags:
+      - Live recording
+    post:
+      description: Create a meeting in the ``recording`` state; connect to its WebSocket to stream audio.
+      operationId: start_live_session_api_v1_live_sessions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiveSessionStartRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Start Live Session
+      tags:
+      - Live recording
   /api/v1/meetings:
     get:
       description: List the meetings visible to the authenticated user.
@@ -2353,6 +2755,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2386,6 +2796,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2430,6 +2848,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '204':
           description: Successful Response
@@ -2463,6 +2889,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2500,6 +2934,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2544,6 +2986,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2592,6 +3042,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2644,6 +3102,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2663,6 +3129,70 @@ paths:
       security:
       - HTTPBearer: []
       summary: List Agent Actions
+      tags:
+      - Assistant
+  /api/v1/meetings/{meeting_id}/agent-actions/{action_id}/preview:
+    get:
+      description: One page (50 changes) of the diff of a transcript proposal.
+      operationId: preview_agent_action_api_v1_meetings__meeting_id__agent_actions__action_id__preview_get
+      parameters:
+      - in: path
+        name: action_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Page
+          type: integer
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Preview Agent Action Api V1 Meetings  Meeting Id  Agent Actions  Action
+                  Id  Preview Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Preview Agent Action
       tags:
       - Assistant
   /api/v1/meetings/{meeting_id}/agent-actions/{action_id}:approve:
@@ -2695,6 +3225,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2748,6 +3286,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2786,6 +3332,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2826,6 +3380,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -2877,6 +3439,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '204':
           description: Successful Response
@@ -2918,6 +3488,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -2962,6 +3540,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3005,6 +3591,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           multipart/form-data:
@@ -3049,6 +3643,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3106,6 +3708,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3143,6 +3753,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3181,6 +3799,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3225,6 +3851,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3246,6 +3880,167 @@ paths:
       summary: List Chat Messages
       tags:
       - Chat
+  /api/v1/meetings/{meeting_id}/draft-transcript:
+    get:
+      description: The draft transcript recognised so far (no speaker labels); empty once the official
+        one exists.
+      operationId: draft_transcript_api_v1_meetings__meeting_id__draft_transcript_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DraftSegmentResponse'
+                title: Response Draft Transcript Api V1 Meetings  Meeting Id  Draft Transcript Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Draft Transcript
+      tags:
+      - Meeting events
+  /api/v1/meetings/{meeting_id}/events:
+    get:
+      description: 'Follow a meeting as Server-Sent Events (FR-PROC-08..10).
+
+
+        Events: ``status``, ``summary.status``, ``index.status``, ``segment`` (a batch of up to 50
+
+        ``draft`` or ``final`` segments), ``transcript.replaced`` and ``gone``. A client that connects
+
+        in the middle receives everything that exists first, then follows changes. Send the token in the
+
+        ``Authorization`` header (or ``X-Meeting-Share``), never in the URL.'
+      operationId: meeting_events_api_v1_meetings__meeting_id__events_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: Last-Event-ID
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last-Event-Id
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Meeting Events
+      tags:
+      - Meeting events
+  /api/v1/meetings/{meeting_id}/export-formats:
+    get:
+      description: List the formats permitted by this meeting owner's plan.
+      operationId: list_export_formats_api_v1_meetings__meeting_id__export_formats_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                title: Response List Export Formats Api V1 Meetings  Meeting Id  Export Formats Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Export Formats
+      tags:
+      - Exports
   /api/v1/meetings/{meeting_id}/exports/{format}:
     get:
       description: Export meeting transcript and summary in DOCX, TXT, SRT, VTT, or JSON format.
@@ -3272,6 +4067,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3289,6 +4092,55 @@ paths:
       summary: Export Meeting Document
       tags:
       - Exports
+  /api/v1/meetings/{meeting_id}/live:finalize:
+    post:
+      description: 'Finish a recording: join the stored audio and start official processing.
+
+
+        A recording with no audio is discarded. Repeating the call returns the same result.'
+      operationId: finalize_live_session_api_v1_meetings__meeting_id__live_finalize_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveFinalizeResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Finalize Live Session
+      tags:
+      - Live recording
   /api/v1/meetings/{meeting_id}/reindex:
     post:
       description: Queue a rebuild of the retrieval index used for question answering.
@@ -3309,6 +4161,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '202':
           content:
@@ -3350,6 +4210,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3411,6 +4279,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3449,6 +4325,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3497,6 +4381,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '204':
           description: Successful Response
@@ -3531,6 +4423,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3572,6 +4472,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '202':
           content:
@@ -3613,6 +4521,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3654,6 +4570,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3677,7 +4601,10 @@ paths:
       - Transcripts
   /api/v1/meetings/{meeting_id}/transcript/change-sets/{change_set_id}:
     get:
-      description: Show one change set with the before and after of every segment it touched.
+      description: 'Show one change set with the before and after of every segment it touched.
+
+
+        Redacted text is hidden unless the caller has MANAGE access (BR-13).'
       operationId: get_change_set_api_v1_meetings__meeting_id__transcript_change_sets__change_set_id__get
       parameters:
       - in: path
@@ -3702,6 +4629,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3747,6 +4682,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -3785,6 +4728,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3829,6 +4780,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3873,6 +4832,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3917,6 +4884,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -3968,6 +4943,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -4427,6 +5410,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -4472,6 +5463,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -4514,6 +5513,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -4556,6 +5563,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -4601,6 +5616,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       responses:
         '200':
           content:
@@ -4643,6 +5666,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:
@@ -4688,6 +5719,14 @@ paths:
           - type: string
           - type: 'null'
           title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
       requestBody:
         content:
           application/json:

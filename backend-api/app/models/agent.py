@@ -11,7 +11,10 @@ from app.core.database import Base
 from app.models.constraints import enum_check
 from app.models.types import UTCDateTime
 
-ACTION_KINDS = ("transcript_ops", "action_item_ops", "summary_regenerate")
+ACTION_KINDS = ("transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate")
+ARTIFACT_KINDS = (
+    "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md",
+)
 ACTION_STATUSES = ("proposed", "approved", "rejected", "applied", "failed", "expired")
 
 
@@ -49,7 +52,7 @@ class AgentMessageModel(Base):
     __tablename__ = "agent_messages"
     __table_args__ = (
         enum_check("role", ("user", "assistant", "tool"), "role"),
-        enum_check("status", ("ok", "error"), "status"),
+        enum_check("status", ("ok", "error", "cancelled"), "status"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -122,7 +125,7 @@ class MeetingArtifactModel(Base):
     """A generated file (minutes, email draft, subtitles) stored with the meeting."""
     __tablename__ = "meeting_artifacts"
     __table_args__ = (
-        enum_check("kind", ("minutes_docx", "email_draft", "srt", "custom_md"), "kind"),
+        enum_check("kind", ARTIFACT_KINDS, "kind"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

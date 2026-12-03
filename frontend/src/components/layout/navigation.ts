@@ -11,7 +11,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/",
-    label: "Cuộc Họp & Dự Án",
+    label: "Bản Ghi & Dự Án",
     icon: LayoutList,
     matches: (pathname) => pathname === "/" || pathname.startsWith("/meetings"),
   },

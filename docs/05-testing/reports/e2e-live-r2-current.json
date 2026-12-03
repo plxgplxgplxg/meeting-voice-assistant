@@ -1,0 +1,132 @@
+{
+  "audio": "Những cách bao bọc đứa trẻ bên trong mình là gì hoanglongmckMCK HaveASip 117.mp3",
+  "speed": 4.0,
+  "disconnect_seconds": 60.0,
+  "metrics": {
+    "draft_vs_official_wer": 0.1908,
+    "draft_words": 1794,
+    "official_words": 1677
+  },
+  "steps": [
+    {
+      "step": "health",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 24}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 24}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 20}}",
+      "seconds": 0.46
+    },
+    {
+      "step": "register and sign in",
+      "ok": true,
+      "detail": "live.5b8de50f05@e2e-mail.com",
+      "seconds": 1.36
+    },
+    {
+      "step": "start live session",
+      "ok": true,
+      "detail": "meeting 1ea33a9a-2cce-46e4-8b83-ec99d010150f, audio 530s, 5300 frames",
+      "seconds": 0.16
+    },
+    {
+      "step": "stream the first part over WebSocket",
+      "ok": true,
+      "detail": "sent 2385 frames, acked up to 2350, finals 24, partials 315",
+      "seconds": 60.62
+    },
+    {
+      "step": "draft transcript arrives while recording (WS and SSE)",
+      "ok": true,
+      "detail": "ws finals 24, sse draft segments 24, first: 'Xin chào mừng mọi người đến với have a sip uống gì không một'",
+      "seconds": 0.0
+    },
+    {
+      "step": "drop the connection, session becomes interrupted",
+      "ok": true,
+      "detail": "status interrupted, server last_seq 2385, client last ack 2350",
+      "seconds": 2.02
+    },
+    {
+      "step": "stay offline, meeting and SSE survive",
+      "ok": true,
+      "detail": "60.0s offline; meeting still recording; SSE still open",
+      "seconds": 60.01
+    },
+    {
+      "step": "reconnect, server asks for the missing frames, stream the rest",
+      "ok": true,
+      "detail": "server asked for frame 2386; resent 0 unacknowledged frames, burst 600 frames buffered during the outage, then 2315 more paced; acked 5285",
+      "seconds": 59.18
+    },
+    {
+      "step": "finish recording, no audio lost",
+      "ok": true,
+      "detail": "stored 530.0s of 530.0s; draft sentences over WS 28",
+      "seconds": 0.08
+    },
+    {
+      "step": "finalize starts processing and is idempotent",
+      "ok": true,
+      "detail": "status uploaded, audio file f9de582f-8354-459d-9dd9-cc3a9a831a96, repeat call gave the same file",
+      "seconds": 3.95
+    },
+    {
+      "step": "leave the page, processing still completes",
+      "ok": true,
+      "detail": "closed the stream after ['recording', 'uploaded']; processing still reached ready in 169s",
+      "seconds": 168.82
+    },
+    {
+      "step": "events seen before leaving follow the lifecycle",
+      "ok": true,
+      "detail": "statuses seen before leaving: ['recording', 'uploaded']",
+      "seconds": 0.0
+    },
+    {
+      "step": "reopen the meeting, official segments stream",
+      "ok": true,
+      "detail": "188 official segments in 4 batch(es); statuses ['ready']",
+      "seconds": 1.52
+    },
+    {
+      "step": "resume the stream with Last-Event-ID",
+      "ok": true,
+      "detail": "resumed after 1/40 with 148 segments, none repeated",
+      "seconds": 4.06
+    },
+    {
+      "step": "official transcript, duration, summary, draft cleared",
+      "ok": true,
+      "detail": "2 speakers, duration 530.0s, draft endpoint empty, summary present",
+      "seconds": 0.13
+    },
+    {
+      "step": "draft is close to the official transcript",
+      "ok": true,
+      "detail": "draft 1794 words vs official 1677 words, WER 19.1%",
+      "seconds": 2.9
+    },
+    {
+      "step": "finished recording refuses new connections",
+      "ok": true,
+      "detail": "a finished recording refuses new connections with LIVE_SESSION_CLOSED",
+      "seconds": 0.06
+    },
+    {
+      "step": "invalid token is refused",
+      "ok": true,
+      "detail": "invalid token refused with INVALID_TOKEN",
+      "seconds": 0.06
+    },
+    {
+      "step": "newer connection replaces the older one",
+      "ok": true,
+      "detail": "the second connection replaced the first one, which was closed",
+      "seconds": 0.18
+    },
+    {
+      "step": "empty recording is discarded",
+      "ok": true,
+      "detail": "a recording without audio is discarded and the meeting is gone",
+      "seconds": 0.02
+    }
+  ]
+}

@@ -31,6 +31,9 @@ export const queryKeys = {
     [...meetingScope(meetingId, shareToken), "artifacts"] as const,
   audioUrl: (meetingId: string, shareToken: ShareScope) =>
     [...meetingScope(meetingId, shareToken), "audio-url"] as const,
+  exportFormats: (meetingId: string, shareToken: ShareScope) =>
+    [...meetingScope(meetingId, shareToken), "export-formats"] as const,
+  liveSessions: ["live-sessions"] as const,
   projects: (userId: string | null) => ["projects", userId] as const,
   plans: ["plans"] as const,
   subscriptions: ["subscription"] as const,

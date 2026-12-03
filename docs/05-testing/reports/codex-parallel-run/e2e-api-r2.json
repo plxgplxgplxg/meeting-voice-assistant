@@ -1,0 +1,42 @@
+{
+  "meeting_id": "f73fd5df-5b15-4bd3-94f9-7277ea42c847",
+  "email": "e2e.3f00e879cf@e2e-mail.com",
+  "results": [
+    {
+      "step": "health ready",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 5}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 5}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 4}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "unauthenticated request rejected",
+      "ok": true,
+      "detail": "anonymous list -> 401",
+      "seconds": 0.0
+    },
+    {
+      "step": "register + login + me",
+      "ok": true,
+      "detail": "user e2e.3f00e879cf@e2e-mail.com",
+      "seconds": 0.51
+    },
+    {
+      "step": "free plan 60 minute limit",
+      "ok": true,
+      "detail": "plan=free limit=60m",
+      "seconds": 0.0
+    },
+    {
+      "step": "upload audio",
+      "ok": true,
+      "detail": "meeting=f73fd5df-5b15-4bd3-94f9-7277ea42c847 status=uploaded",
+      "seconds": 0.12
+    },
+    {
+      "step": "pipeline reaches ready",
+      "ok": false,
+      "detail": "AssertionError: stuck at failed stage=transcribe reason=AI service is unreachable.",
+      "seconds": 391.92
+    }
+  ]
+}

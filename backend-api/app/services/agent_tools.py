@@ -12,9 +12,11 @@ from app.schemas.agent import (
     AgentSummaryResponse,
     OverviewResponse,
     SearchHit,
+    SpeakerSample,
     SpeakerStat,
 )
 from app.services.access_policy import MeetingAccessPolicy
+from app.services.redaction import visible_text
 from app.services.retrieval_service import TranscriptRetriever
 from app.services.summary_service import SummaryService
 
@@ -50,13 +52,31 @@ class AgentToolService:
         meeting = await self.policy.require(actor, meeting_id, Permission.VIEW)
         segments = await self._segments(meeting_id)
         stats: dict[str, SpeakerStat] = {}
+        lines: dict[str, list[TranscriptSegmentModel]] = {}
         for segment in segments:
             stat = stats.setdefault(
                 segment.speaker_label,
-                SpeakerStat(speaker_label=segment.speaker_label, segments=0, talk_time_seconds=0.0),
+                SpeakerStat(
+                    speaker_label=segment.speaker_label,
+                    segments=0,
+                    talk_time_seconds=0.0,
+                    first_start=segment.start_time,
+                ),
             )
             stat.segments += 1
             stat.talk_time_seconds += max(0.0, segment.end_time - segment.start_time)
+            stat.last_end = segment.end_time
+            lines.setdefault(segment.speaker_label, []).append(segment)
+        for label, items in lines.items():
+            substantial = [s for s in items if len(s.content.split()) >= 6] or items
+            picks = {0, len(substantial) // 2, len(substantial) - 1}
+            stats[label].samples = [
+                SpeakerSample(
+                    start_time=substantial[i].start_time,
+                    text=visible_text(substantial[i].content, substantial[i].redacted_spans)[:160],
+                )
+                for i in sorted(picks)
+            ]
         return OverviewResponse(
             title=meeting.title,
             status=meeting.status,
@@ -95,8 +115,9 @@ class AgentToolService:
         to_time: float | None,
         speaker: str | None,
         limit: int,
+        offset: int = 0,
     ) -> list[AgentSegment]:
-        """Read segments in a time window and/or of one speaker, capped at 200."""
+        """Read segments in a time window and/or of one speaker, capped at 200 per call."""
         await self.policy.require(actor, meeting_id, Permission.VIEW)
         selected = [
             s
@@ -105,7 +126,8 @@ class AgentToolService:
             and (to_time is None or s.start_time <= to_time)
             and (speaker is None or s.speaker_label == speaker)
         ]
-        return [self._view(s) for s in selected[: min(limit, MAX_SEGMENTS)]]
+        window = selected[offset : offset + min(limit, MAX_SEGMENTS)]
+        return [self._view(s) for s in window]
 
     async def find_text(
         self, actor: Actor, meeting_id: uuid.UUID, pattern: str, case_sensitive: bool
@@ -113,7 +135,11 @@ class AgentToolService:
         """Return segments containing the literal text, so edits can target exact ids."""
         await self.policy.require(actor, meeting_id, Permission.VIEW)
         regex = re.compile(re.escape(pattern), 0 if case_sensitive else re.IGNORECASE)
-        matches = [s for s in await self._segments(meeting_id) if regex.search(s.content)]
+        matches = [
+            s
+            for s in await self._segments(meeting_id)
+            if regex.search(visible_text(s.content, s.redacted_spans))
+        ]
         return [self._view(s) for s in matches[:MAX_MATCHES]]
 
     async def get_summary(self, actor: Actor, meeting_id: uuid.UUID) -> AgentSummaryResponse:
@@ -152,5 +178,6 @@ class AgentToolService:
             speaker_label=segment.speaker_label,
             start_time=segment.start_time,
             end_time=segment.end_time,
-            text=segment.content,
+            text=visible_text(segment.content, segment.redacted_spans),
+            redacted=bool(segment.redacted_spans),
         )

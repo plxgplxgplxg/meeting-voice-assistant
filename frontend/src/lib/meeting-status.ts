@@ -1,5 +1,6 @@
 export type MeetingStatus =
   | "draft"
+  | "recording"
   | "uploaded"
   | "transcribing"
   | "summarizing"
@@ -18,6 +19,7 @@ const PROCESSING_STATUSES: ReadonlySet<MeetingStatus> = new Set<MeetingStatus>([
 
 const STATUS_LABELS: Record<MeetingStatus, string> = {
   draft: "Nháp",
+  recording: "Đang Ghi Âm",
   uploaded: "Đang Chờ Xử Lý",
   transcribing: "Đang Phiên Âm",
   summarizing: "Đang Tóm Tắt",
@@ -28,6 +30,7 @@ const STATUS_LABELS: Record<MeetingStatus, string> = {
 
 const STATUS_TONES: Record<MeetingStatus, StatusTone> = {
   draft: "neutral",
+  recording: "danger",
   uploaded: "warning",
   transcribing: "warning",
   summarizing: "warning",

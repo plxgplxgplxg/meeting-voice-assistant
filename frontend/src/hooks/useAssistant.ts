@@ -8,7 +8,7 @@ import { streamAssistantTurn } from "@/lib/api/assistant";
 import { listChatMessages } from "@/lib/api/chat";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
-import type { AssistantEvent, ChatMessage } from "@/types/api";
+import type { AssistantEvent, AssistantUiContext, ChatMessage } from "@/types/api";
 
 const EMPTY_MESSAGES: ChatMessage[] = [];
 const ASK_FAILED_MESSAGE = "Không thể liên hệ trợ lý lúc này. Vui lòng thử lại sau.";
@@ -21,7 +21,8 @@ const ASK_FAILED_MESSAGE = "Không thể liên hệ trợ lý lúc này. Vui lò
  * read through ``useAgentActions``, which is refreshed whenever a proposal event arrives.
  *
  * @param meetingId - Meeting identifier.
- * @returns History, the live turn, and a function to send a message.
+ * @returns History, the live turn, a function to send a message with what the user was looking
+ *   at, and ``stop`` to end the running turn (the server keeps what was already received).
  */
 export function useAssistant(meetingId: string) {
   const queryClient = useQueryClient();
@@ -38,7 +39,7 @@ export function useAssistant(meetingId: string) {
   useEffect(() => () => controller.current?.abort(), []);
 
   const send = useCallback(
-    async (message: string): Promise<void> => {
+    async (message: string, uiContext?: AssistantUiContext): Promise<void> => {
       const abort = new AbortController();
       controller.current = abort;
       setLiveTurn(emptyTurn(message));
@@ -58,14 +59,19 @@ export function useAssistant(meetingId: string) {
       };
 
       try {
-        await streamAssistantTurn(meetingId, message, onEvent, abort.signal);
+        await streamAssistantTurn(meetingId, message, onEvent, abort.signal, uiContext);
       } catch (error) {
-        if (abort.signal.aborted) return;
-        const text = getErrorMessage(error, ASK_FAILED_MESSAGE);
-        setLiveTurn((turn) => (turn ? { ...turn, error: text } : turn));
+        if (!abort.signal.aborted) {
+          const text = getErrorMessage(error, ASK_FAILED_MESSAGE);
+          setLiveTurn((turn) => (turn ? { ...turn, error: text } : turn));
+        }
       }
 
-      if (abort.signal.aborted) return;
+      if (abort.signal.aborted) {
+        setLiveTurn(null);
+        await queryClient.invalidateQueries({ queryKey: chatKey });
+        return;
+      }
       await queryClient.invalidateQueries({ queryKey: chatKey });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.agentActions(meetingId, shareToken),
@@ -75,6 +81,8 @@ export function useAssistant(meetingId: string) {
     [chatKey, meetingId, queryClient, shareToken]
   );
 
+  const stop = useCallback((): void => controller.current?.abort(), []);
+
   return {
     messages: history.data ?? EMPTY_MESSAGES,
     isLoadingHistory: history.isLoading,
@@ -82,6 +90,7 @@ export function useAssistant(meetingId: string) {
     liveTurn,
     isStreaming: liveTurn !== null && liveTurn.error === null,
     send,
+    stop,
     dismissError: () => setLiveTurn(null),
   };
 }

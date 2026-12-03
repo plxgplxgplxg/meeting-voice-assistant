@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { Bot, Send, Sparkles } from "lucide-react";
+import { Bot, Send, Sparkles, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Spinner";
@@ -11,23 +12,27 @@ import { useAgentActions } from "@/hooks/useAgentActions";
 import { useAssistant } from "@/hooks/useAssistant";
 import { useChangeSets } from "@/hooks/useChangeSets";
 import { getErrorMessage } from "@/lib/api";
-import { Avatar, Bubble, CitationChips, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
+import type { AssistantUiContext, Citation } from "@/types/api";
+import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
+import { BatchProposalCard } from "./BatchProposalCard";
 import { ProposalCard } from "./ProposalCard";
 
 interface AssistantPaneProps {
   meetingId: string;
   canUseAgentTools: boolean;
-  onSeek: (seconds: number) => void;
+  onCitation: (citation: Citation) => void;
+  getUiContext?: () => AssistantUiContext;
+  contextLabel?: string | null;
 }
 
 interface AppliedChange {
-  changeSetId: string;
+  changeSetId: string | null;
 }
 
-const QUESTION_SUGGESTIONS = ["Tóm tắt các quyết định quan trọng nhất trong cuộc họp?"];
+const QUESTION_SUGGESTIONS = ["Tóm tắt những nội dung chính trong bản ghi?"];
 const TOOL_SUGGESTIONS = [
   "Đổi tên Speaker 1 thành Linh",
-  "Tạo biên bản cuộc họp dạng docx",
+  "Xuất nội dung bản ghi dạng DOCX",
 ];
 
 /**
@@ -37,10 +42,11 @@ const TOOL_SUGGESTIONS = [
  * approving one applies it and shows an undo toast.
  *
  * @param props - Meeting identifier, whether the caller's plan includes the assistant's
- *   tools, and the callback that seeks the audio.
+ *   tools, the callback that seeks the audio, and a function returning what the user is looking
+ *   at (the playing segment) so "this part" in a message can be resolved.
  * @returns The assistant pane.
  */
-export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: AssistantPaneProps) {
+export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiContext, contextLabel = null }: AssistantPaneProps) {
   const assistant = useAssistant(meetingId);
   const actions = useAgentActions(meetingId, canUseAgentTools);
   const suggestions = canUseAgentTools
@@ -51,6 +57,8 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
   const [applied, setApplied] = useState<AppliedChange | null>(null);
   const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [dismissedContext, setDismissedContext] = useState<string | null>(null);
+  const attachedContext = contextLabel !== null && contextLabel !== dismissedContext ? contextLabel : null;
 
   const dismissToast = useCallback(() => setApplied(null), []);
 
@@ -58,7 +66,12 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
     const trimmed = text.trim();
     if (!trimmed || assistant.isStreaming) return;
     setQuestion("");
-    void assistant.send(trimmed);
+    const context = getUiContext?.();
+    const sent =
+      context && attachedContext === null
+        ? { ...context, playing_segment_id: null, playing_time: null, selected_segment_ids: [] }
+        : context;
+    void assistant.send(trimmed, sent);
   };
 
   const approve = (actionId: string, edits?: Parameters<typeof actions.approve.mutate>[0]["edits"]): void => {
@@ -68,7 +81,7 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
       { actionId, edits },
       {
         onSuccess: (action) => {
-          if (action.change_set_id) setApplied({ changeSetId: action.change_set_id });
+          setApplied({ changeSetId: action.change_set_id });
         },
         onError: (error) =>
           setCardError({ id: actionId, message: getErrorMessage(error, "Không thể áp dụng đề xuất.") }),
@@ -87,19 +100,19 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
   };
 
   const undo = (): void => {
-    if (!applied) return;
+    if (!applied?.changeSetId) return;
     history.revert.mutate(applied.changeSetId, { onSettled: () => setApplied(null) });
   };
 
   const { messages, liveTurn, isLoadingHistory, historyError } = assistant;
   const isEmpty = !isLoadingHistory && messages.length === 0 && !liveTurn;
-  const placeholder = canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp";
+  const placeholder = canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về bản ghi";
 
   return (
     <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
         <Bot aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <h3 className="text-sm font-medium text-ink">Trợ Lý Cuộc Họp</h3>
+        <h3 className="text-sm font-medium text-ink">Trợ Lý Bản Ghi</h3>
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
@@ -122,7 +135,7 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
                 <Sparkles aria-hidden="true" className="h-5 w-5" />
               </span>
               <p className="text-sm font-medium text-ink">
-                {canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về cuộc họp"}
+                {canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về bản ghi"}
               </p>
             </div>
             <div className="space-y-2 pt-2">
@@ -148,9 +161,12 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
               <div key={message.id} className={role === "user" ? "flex justify-end gap-2.5" : "flex gap-2.5"}>
                 {role === "assistant" && <Avatar role="assistant" />}
                 <Bubble role={role} isError={message.status === "error"}>
-                  <div className="whitespace-pre-wrap">{message.content}</div>
-                  <CitationChips citations={message.citations} onSeek={onSeek} />
-                  {role === "assistant" && message.status !== "error" && (
+                  <CitationText text={message.content} citations={message.citations} onCitation={onCitation} />
+                  <CitationChips citations={message.citations} onCitation={onCitation} />
+                  {message.status === "cancelled" && (
+                    <p className="mt-1.5 text-xs text-ink-muted">Bạn đã dừng câu trả lời này.</p>
+                  )}
+                  {role === "assistant" && message.status === "ok" && (
                     <UngroundedNotice grounded={message.grounded} />
                   )}
                 </Bubble>
@@ -159,26 +175,58 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
             );
           })}
 
-        {liveTurn && <LiveTurnView turn={liveTurn} onSeek={onSeek} onDismissError={assistant.dismissError} />}
+        {liveTurn && <LiveTurnView turn={liveTurn} onCitation={onCitation} onDismissError={assistant.dismissError} />}
+
+        {cardError && !actions.proposals.some((proposal) => proposal.id === cardError.id) && (
+          <Alert action={<Button size="sm" onClick={() => setCardError(null)}>Đóng</Button>}>
+            {cardError.message}
+          </Alert>
+        )}
 
         {actions.proposals.length > 0 && (
           <section className="space-y-2.5 pt-1">
             <h4 className="text-[13px] font-medium text-ink-soft">
               Đề xuất chờ duyệt ({actions.proposals.length})
             </h4>
-            {actions.proposals.map((proposal) => (
-              <ProposalCard
-                key={proposal.id}
-                proposal={proposal}
-                busy={activeAction === proposal.id}
-                error={cardError?.id === proposal.id ? cardError.message : null}
-                onApprove={approve}
-                onReject={reject}
-              />
-            ))}
+            {actions.proposals.map((proposal) =>
+              proposal.kind === "transcript_ops_batch" ? (
+                <BatchProposalCard
+                  key={proposal.id}
+                  meetingId={meetingId}
+                  proposal={proposal}
+                  busy={activeAction === proposal.id}
+                  error={cardError?.id === proposal.id ? cardError.message : null}
+                  onApprove={approve}
+                  onReject={reject}
+                />
+              ) : (
+                <ProposalCard
+                  key={proposal.id}
+                  proposal={proposal}
+                  busy={activeAction === proposal.id}
+                  error={cardError?.id === proposal.id ? cardError.message : null}
+                  onApprove={approve}
+                  onReject={reject}
+                />
+              )
+            )}
           </section>
         )}
       </div>
+
+      {attachedContext && (
+        <div className="flex items-center justify-between gap-2 border-t border-line bg-surface px-4 py-1.5 text-xs text-ink-soft">
+          <span className="truncate">Đang chọn: {attachedContext}</span>
+          <button
+            type="button"
+            aria-label="Bỏ ngữ cảnh đang chọn"
+            onClick={() => setDismissedContext(attachedContext)}
+            className="shrink-0 rounded-full p-0.5 hover:bg-white"
+          >
+            <X aria-hidden="true" className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={(event) => {
@@ -194,22 +242,22 @@ export function AssistantPane({ meetingId, canUseAgentTools, onSeek }: Assistant
           placeholder={placeholder}
           className="flex-1 rounded-full bg-surface px-4"
         />
-        <Button
-          type="submit"
-          variant="primary"
-          size="icon"
-          aria-label="Gửi"
-          disabled={!question.trim() || assistant.isStreaming}
-        >
-          <Send aria-hidden="true" className="h-4 w-4" />
-        </Button>
+        {assistant.isStreaming ? (
+          <Button type="button" variant="danger" size="icon" aria-label="Dừng" onClick={assistant.stop}>
+            <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
+          </Button>
+        ) : (
+          <Button type="submit" variant="primary" size="icon" aria-label="Gửi" disabled={!question.trim()}>
+            <Send aria-hidden="true" className="h-4 w-4" />
+          </Button>
+        )}
       </form>
 
       {applied && (
         <UndoToast
           message="Đã áp dụng thay đổi"
           isUndoing={history.revert.isPending}
-          onUndo={undo}
+          onUndo={applied.changeSetId ? undo : undefined}
           onDismiss={dismissToast}
         />
       )}

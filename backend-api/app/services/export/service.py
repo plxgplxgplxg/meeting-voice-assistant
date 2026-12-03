@@ -65,6 +65,18 @@ class ExportService:
         """Return the read model of a meeting, for callers that render it themselves."""
         return await self.loader.load(meeting)
 
+    async def available_formats(self, meeting: MeetingModel) -> list[str]:
+        """Return export formats granted by the meeting owner's current plan.
+
+        Args:
+            meeting: Meeting already authorized for viewing.
+
+        Returns:
+            Format identifiers granted by the owner's plan.
+        """
+        formats = (await self._owner_plan(meeting)).features.get("export_formats", [])
+        return [item for item in formats if isinstance(item, str)] if isinstance(formats, list) else []
+
     async def _owner_plan(self, meeting: MeetingModel) -> PlanConfigModel:
         if meeting.created_by is not None:
             return (await self.subscription_service.get_current(meeting.created_by)).plan

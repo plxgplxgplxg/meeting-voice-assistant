@@ -1,6 +1,7 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from app.api.deps import CurrentUser, DbSession
+from app.api.rate_limit import limit_login, limit_refresh, limit_registration
 from app.schemas.auth import (
     RefreshTokenRequest,
     TokenResponse,
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     "/register",
     response_model=dict,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_registration)],
 )
 async def register_user(
     payload: UserRegisterRequest, db: DbSession
@@ -31,7 +33,7 @@ async def register_user(
     }
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(limit_login)])
 async def login_user(
     payload: UserLoginRequest, db: DbSession
 ) -> TokenResponse:
@@ -41,7 +43,7 @@ async def login_user(
     return tokens
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post("/refresh", response_model=TokenResponse, dependencies=[Depends(limit_refresh)])
 async def refresh_token(
     payload: RefreshTokenRequest, db: DbSession
 ) -> TokenResponse:

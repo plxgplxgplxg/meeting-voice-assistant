@@ -1,4 +1,4 @@
-import { localizeApiError } from "../error-messages";
+import { localizeApiError } from "../error-messages.ts";
 
 const backendOrigin = (process.env.NEXT_PUBLIC_BACKEND_API_URL || "").replace(
   /\/$/,
@@ -72,7 +72,7 @@ const MEETING_SCOPED_PATH =
 /**
  * Remember the share-link token of the meeting being viewed.
  *
- * The token is appended to every meeting-scoped request so guests can read
+ * The token is sent in a header on meeting-scoped requests so guests can read
  * sub-resources (transcript, summary, chat, exports).
  *
  * @param token - Share token from the URL, or null to clear it.
@@ -103,6 +103,15 @@ export function storeTokens(tokens: TokenPair): void {
 }
 
 /**
+ * The stored access token, for connections that cannot use the Authorization header (WebSocket).
+ *
+ * @returns The token, or null when signed out or on the server.
+ */
+export function getAccessToken(): string | null {
+  return typeof window === "undefined" ? null : localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+/**
  * Tell whether this browser holds an access token from a previous sign-in.
  *
  * @returns True when a token is stored; it may still be expired or revoked.
@@ -115,14 +124,6 @@ export function hasStoredSession(): boolean {
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
-}
-
-function withShareToken(path: string): string {
-  if (!shareToken || !MEETING_SCOPED_PATH.test(path) || /[?&]share=/.test(path)) {
-    return path;
-  }
-  const separator = path.includes("?") ? "&" : "?";
-  return `${path}${separator}share=${encodeURIComponent(shareToken)}`;
 }
 
 /**
@@ -189,10 +190,14 @@ async function authorizedFetch(
   path: string,
   options: RequestInit = {}
 ): Promise<Response> {
-  const url = `${API_BASE_URL}${withShareToken(path.startsWith("/") ? path : `/${path}`)}`;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${API_BASE_URL}${normalizedPath}`;
 
   const send = (): Promise<Response> => {
     const headers = new Headers(options.headers || {});
+    if (shareToken && MEETING_SCOPED_PATH.test(normalizedPath) && !headers.has("X-Meeting-Share")) {
+      headers.set("X-Meeting-Share", shareToken);
+    }
     if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
       headers.set("Content-Type", "application/json");
     }
@@ -209,8 +214,8 @@ async function authorizedFetch(
   };
 
   const response = await send();
-  const isAuthRoute = path.startsWith("/auth/");
-  if (response.status !== 401 || isAuthRoute || typeof window === "undefined") {
+  const isCredentialRoute = ["/auth/login", "/auth/register", "/auth/refresh"].includes(path.split("?")[0]);
+  if (response.status !== 401 || isCredentialRoute || typeof window === "undefined") {
     return response;
   }
   if (!localStorage.getItem(ACCESS_TOKEN_KEY)) {

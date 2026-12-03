@@ -1,7 +1,8 @@
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utc_now
@@ -49,8 +50,9 @@ class AuthService:
         Raises:
             ConflictError: If the email address is already registered.
         """
+        email = payload.email.lower()
         existing = await self.session.execute(
-            select(UserModel).where(UserModel.email == payload.email)
+            select(UserModel).where(func.lower(UserModel.email) == email)
         )
         if existing.scalar_one_or_none():
             raise ConflictError(
@@ -58,14 +60,22 @@ class AuthService:
             )
 
         user = UserModel(
-            email=payload.email,
+            email=email,
             full_name=payload.full_name,
             password_hash=hash_password(payload.password),
             role="user",
             is_active=True,
         )
-        self.session.add(user)
-        await self.session.flush()
+        try:
+            async with self.session.begin_nested():
+                self.session.add(user)
+                await self.session.flush()
+        except IntegrityError as exc:
+            if "uq_users_email_lower" not in str(exc) and "users.email" not in str(exc):
+                raise
+            raise ConflictError(
+                f"Email '{payload.email}' is already registered.", code="EMAIL_ALREADY_REGISTERED"
+            ) from exc
         await self.subscriptions.create_free_subscription(user.id)
 
         return user, await self.issue_tokens(user)
@@ -84,7 +94,7 @@ class AuthService:
             PermissionDeniedError: If the account is deactivated.
         """
         result = await self.session.execute(
-            select(UserModel).where(UserModel.email == payload.email)
+            select(UserModel).where(func.lower(UserModel.email) == payload.email.lower())
         )
         user = result.scalar_one_or_none()
 

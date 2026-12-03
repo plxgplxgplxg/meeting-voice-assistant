@@ -36,6 +36,7 @@ ROUTES = [
     Route("POST", "/api/v1/meetings/{m}/chat", Permission.VIEW, {"query": "What was decided?"}),
     Route("POST", "/api/v1/chat/{m}", Permission.VIEW, {"query": "What was decided?"}),
     Route("GET", "/api/v1/meetings/{m}/exports/txt", Permission.VIEW),
+    Route("GET", "/api/v1/meetings/{m}/export-formats", Permission.VIEW),
     Route("GET", "/api/v1/exports/{m}/txt", Permission.VIEW),
     Route("GET", "/api/v1/meetings/{m}/audio/playback", Permission.VIEW),
     Route("GET", "/api/v1/audio/{m}/playback", Permission.VIEW),

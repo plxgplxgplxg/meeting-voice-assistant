@@ -1,4 +1,7 @@
+import asyncio
+import time
 import uuid
+from datetime import datetime
 from typing import Any
 
 import structlog
@@ -8,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients.ai_service_client import AIServiceClient
 from app.core.database import release_connection
 from app.core.errors import AIUnavailableError, ConflictError
-from app.domain.enums import IndexStatus
+from app.domain.enums import IndexStatus, MeetingStatus
 from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.models.meeting import MeetingModel
+from app.models.transcript_revision import TranscriptChangeSetModel, TranscriptSegmentChangeModel
 from app.services.billing.quota_service import QuotaService
 from app.services.retrieval_service import RetrievedChunk, TranscriptRetriever
 
@@ -20,6 +24,8 @@ AI_ERROR_MESSAGE = "Trợ lý AI tạm thời không khả dụng. Vui lòng th�
 HISTORY_LIMIT = 6
 RETRIEVAL_TOP_K = 5
 ANSWERABLE_INDEX_STATES = frozenset({IndexStatus.READY, IndexStatus.STALE})
+REINDEX_WAIT_SECONDS = 20.0
+REINDEX_POLL_SECONDS = 1.0
 
 
 class ChatService:
@@ -83,6 +89,26 @@ class ChatService:
         )
         return list(result.scalars().all())
 
+    async def redaction_cutoff(self, meeting_id: uuid.UUID) -> datetime | None:
+        """Find the latest edit that could have hidden transcript content.
+
+        Args:
+            meeting_id: Recording whose history is being read.
+
+        Returns:
+            Timestamp after which new chat history can be safely reused, or None if never redacted.
+        """
+        rows = await self.session.execute(
+            select(TranscriptChangeSetModel.created_at, TranscriptChangeSetModel.operations,
+                   TranscriptSegmentChangeModel.after)
+            .outerjoin(TranscriptSegmentChangeModel)
+            .where(TranscriptChangeSetModel.meeting_id == meeting_id)
+        )
+        timestamps = [created for created, operations, after in rows
+                      if any(op.get("op") == "redact" for op in (operations or []))
+                      or (after or {}).get("redacted_spans")]
+        return max(timestamps, default=None)
+
     async def check_can_ask(self, meeting: MeetingModel, user_id: uuid.UUID | None) -> None:
         """Verify a question can be answered now, before anything is persisted.
 
@@ -94,6 +120,8 @@ class ChatService:
             ConflictError: With code ``INDEX_NOT_READY`` if the transcript is not indexed yet.
             QuotaExceededError: With code ``RAG_QUESTION_LIMIT`` past the monthly limit.
         """
+        if meeting.status == MeetingStatus.READY and meeting.index_status == IndexStatus.PENDING:
+            await self._wait_for_reindex(meeting)
         if meeting.index_status not in ANSWERABLE_INDEX_STATES:
             raise ConflictError(
                 "The meeting is not indexed yet. Please try again once processing finishes.",
@@ -101,6 +129,21 @@ class ChatService:
             )
         if user_id is not None:
             await self.quota.assert_question_allowed(user_id)
+
+    async def _wait_for_reindex(self, meeting: MeetingModel) -> None:
+        """Give a finished meeting's index a short time to be rebuilt after a transcript edit.
+
+        Approving an edit marks the index pending until the worker has rebuilt it. A user who
+        asks right after approving would otherwise get a conflict for a few seconds, and answering
+        from the old index could quote text that was just hidden, so the call waits instead.
+
+        Args:
+            meeting: A ready meeting whose index is pending.
+        """
+        deadline = time.monotonic() + REINDEX_WAIT_SECONDS
+        while meeting.index_status == IndexStatus.PENDING and time.monotonic() < deadline:
+            await asyncio.sleep(REINDEX_POLL_SECONDS)
+            await self.session.refresh(meeting, attribute_names=["index_status"])
 
     async def ask_question(
         self, meeting: MeetingModel, user_id: uuid.UUID | None, query: str
@@ -131,7 +174,8 @@ class ChatService:
             AgentMessageModel(conversation_id=chat_session.id, role="user", content=query, citations=[])
         )
         await self.session.flush()
-        history = await self._fetch_recent_history(chat_session.id)
+        cutoff = await self.redaction_cutoff(meeting.id)
+        history = await self._fetch_recent_history(chat_session.id, cutoff)
         await release_connection(self.session)
 
         try:
@@ -178,13 +222,18 @@ class ChatService:
             )
         )
 
-    async def _fetch_recent_history(self, conversation_id: uuid.UUID) -> list[dict[str, str]]:
-        result = await self.session.execute(
+    async def _fetch_recent_history(
+        self, conversation_id: uuid.UUID, cutoff: datetime | None = None
+    ) -> list[dict[str, str]]:
+        query = (
             select(AgentMessageModel)
             .where(AgentMessageModel.conversation_id == conversation_id, AgentMessageModel.status == "ok")
             .order_by(AgentMessageModel.created_at.desc())
             .limit(HISTORY_LIMIT)
         )
+        if cutoff is not None:
+            query = query.where(AgentMessageModel.created_at > cutoff)
+        result = await self.session.execute(query)
         messages = list(reversed(result.scalars().all()))
         return [{"role": m.role, "content": m.content} for m in messages]
 

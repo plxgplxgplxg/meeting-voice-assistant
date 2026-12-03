@@ -21,7 +21,7 @@ const FALLBACK_PLANS: Plan[] = [
     id: "1",
     slug: "free",
     name: "Gói Miễn Phí",
-    description: "Trải nghiệm trợ lý cuộc họp với thời lượng cơ bản.",
+    description: "Trải nghiệm trợ lý bản ghi với thời lượng cơ bản.",
     price_amount: 0,
     currency: "VND",
     billing_interval: "monthly",

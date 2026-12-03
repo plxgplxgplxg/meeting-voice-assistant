@@ -10,7 +10,9 @@ from app.core.errors import AIUnavailableError
 
 logger = structlog.get_logger(__name__)
 
-SUBMIT_TIMEOUT_SECONDS = 120.0
+# Submission downloads the object and makes two provider requests, each of which
+# can take up to 120 seconds. Keep the outer timeout below the worker step limit.
+SUBMIT_TIMEOUT_SECONDS = 270.0
 POLL_TIMEOUT_SECONDS = 30.0
 # A summary may take two model calls (one corrective retry) or several parts plus a merge, so this
 # stays below JOB_STEP_TIMEOUT_SECONDS but well above the model's own per-call timeout.
@@ -18,6 +20,7 @@ SUMMARY_TIMEOUT_SECONDS = 270.0
 EMBED_TIMEOUT_SECONDS = 60.0
 ANSWER_TIMEOUT_SECONDS = 90.0
 AGENT_TURN_TIMEOUT_SECONDS = 180.0
+DRAFT_STREAM_TIMEOUT_SECONDS = 600.0
 NON_RETRYABLE_CODES = frozenset({"PROVIDER_NOT_CONFIGURED", "INVALID_STORAGE_KEY", "AUDIO_NOT_FOUND"})
 
 TranscriptionState = Literal["processing", "done", "error"]
@@ -312,4 +315,52 @@ class HttpAgentStreamClient:
                         event_type = "message"
         except httpx.HTTPError as exc:
             logger.warning("agent_stream_failed", error=str(exc))
+            raise AIUnavailableError("AI service is unreachable.", retryable=True) from exc
+
+
+class HttpDraftTranscriptionClient:
+    """Streams draft transcripts of stored recordings from the AI service as NDJSON."""
+
+    def __init__(self, base_url: str, service_token: str, http_client: httpx.AsyncClient) -> None:
+        """Initialize the adapter.
+
+        Args:
+            base_url: AI service origin.
+            service_token: Shared secret sent as ``X-Service-Token``.
+            http_client: Shared client owned by the worker or application lifespan.
+        """
+        self.base_url = base_url.rstrip("/")
+        self.service_token = service_token
+        self.http = http_client
+
+    async def stream_draft(self, storage_key: str) -> AsyncIterator[dict[str, Any]]:
+        """Yield one dict per closed sentence (``type`` is ``final``), then ``done``.
+
+        Args:
+            storage_key: Recording key in object storage.
+
+        Yields:
+            ``{"type": "final", "text", "start", "end"}`` entries and a closing ``{"type": "done"}``.
+
+        Raises:
+            AIUnavailableError: If the AI service is unreachable, has no local ASR, or is at capacity.
+        """
+        try:
+            async with self.http.stream(
+                "POST",
+                f"{self.base_url}/audio/draft-transcribe",
+                json={"storage_key": storage_key},
+                headers={"X-Service-Token": self.service_token},
+                timeout=httpx.Timeout(DRAFT_STREAM_TIMEOUT_SECONDS, connect=10.0),
+            ) as response:
+                if response.status_code != 200:
+                    raise AIUnavailableError(
+                        f"AI service returned status {response.status_code}.",
+                        retryable=response.status_code >= 500,
+                    )
+                async for line in response.aiter_lines():
+                    if line.strip():
+                        yield json.loads(line)
+        except httpx.HTTPError as exc:
+            logger.warning("draft_stream_failed", error=str(exc))
             raise AIUnavailableError("AI service is unreachable.", retryable=True) from exc

@@ -10,6 +10,7 @@ class ChatQueryRequest(BaseModel):
 
 
 class Citation(BaseModel):
+    label: str | None = None
     segment_id: str
     speaker_label: str
     start_time: float

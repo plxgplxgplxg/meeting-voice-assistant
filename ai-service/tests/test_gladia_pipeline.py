@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from app.core.errors import ProviderNotConfiguredError
+from app.core.errors import ProviderError, ProviderNotConfiguredError
 from app.pipelines.gladia import GladiaAudioPipeline
 
 
@@ -72,6 +72,20 @@ async def test_submit_without_api_key_raises_instead_of_inventing_a_transcript()
     assert exc.value.message == "ASR provider not configured"
     with pytest.raises(ProviderNotConfiguredError):
         await pipeline.get_result("job-1")
+
+
+@pytest.mark.asyncio
+async def test_submit_reports_the_timeout_type_when_http_error_has_no_message(tmp_path) -> None:
+    audio = tmp_path / "a.wav"
+    audio.write_bytes(b"RIFF....WAVE")
+
+    def timeout(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("", request=request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(timeout)) as client:
+        pipeline = GladiaAudioPipeline(api_key="test_key", client=client)
+        with pytest.raises(ProviderError, match="ReadTimeout"):
+            await pipeline.submit(str(audio))
 
 
 @pytest.mark.asyncio

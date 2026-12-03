@@ -1,0 +1,108 @@
+{
+  "meeting_id": "89c19301-d70a-4c21-91ee-b8073da1f516",
+  "email": "e2e.3adfb4ed3c@e2e-mail.com",
+  "results": [
+    {
+      "step": "health ready",
+      "ok": true,
+      "detail": "{\"database\": {\"status\": \"ok\", \"latency_ms\": 3}, \"redis\": {\"status\": \"ok\", \"latency_ms\": 3}, \"ai_service\": {\"status\": \"ok\", \"latency_ms\": 2}}",
+      "seconds": 0.01
+    },
+    {
+      "step": "unauthenticated request rejected",
+      "ok": true,
+      "detail": "anonymous list -> 401",
+      "seconds": 0.01
+    },
+    {
+      "step": "register + login + me",
+      "ok": true,
+      "detail": "user e2e.3adfb4ed3c@e2e-mail.com",
+      "seconds": 0.67
+    },
+    {
+      "step": "free plan 60 minute limit",
+      "ok": true,
+      "detail": "plan=free limit=60m",
+      "seconds": 0.34
+    },
+    {
+      "step": "upload audio",
+      "ok": true,
+      "detail": "meeting=89c19301-d70a-4c21-91ee-b8073da1f516 status=uploaded",
+      "seconds": 0.38
+    },
+    {
+      "step": "pipeline reaches ready",
+      "ok": true,
+      "detail": "uploaded > transcribing > summarizing > ready duration=530.012494s revision=1",
+      "seconds": 513.27
+    },
+    {
+      "step": "transcript content",
+      "ok": true,
+      "detail": "195 segments, 7292 chars, speakers=['SPEAKER_00', 'SPEAKER_01']",
+      "seconds": 0.01
+    },
+    {
+      "step": "summary",
+      "ok": true,
+      "detail": "535 chars, 6 key points",
+      "seconds": 0.0
+    },
+    {
+      "step": "action items",
+      "ok": true,
+      "detail": "no action items in recording",
+      "seconds": 0.0
+    },
+    {
+      "step": "quota usage recorded",
+      "ok": true,
+      "detail": "used=8.8m remaining=51.2m",
+      "seconds": 0.0
+    },
+    {
+      "step": "assistant grounded Q&A (SSE)",
+      "ok": false,
+      "detail": "AssertionError: 429: {\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Please try again later.\",\"path\":\"/api/v1/meetings/89c19301-d70a-4c21-91ee-b8073da1f516/assistant/turns\",\"request_id\":\"af41969d-4b20-48e2-af1c-2a6a4152c034\"}}",
+      "seconds": 0.0
+    },
+    {
+      "step": "assistant has no write tools on Free",
+      "ok": false,
+      "detail": "AssertionError: 429: {\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Please try again later.\",\"path\":\"/api/v1/meetings/89c19301-d70a-4c21-91ee-b8073da1f516/assistant/turns\",\"request_id\":\"efc54701-e77c-4416-b581-b7ba94eef3cc\"}}",
+      "seconds": 0.0
+    },
+    {
+      "step": "export txt/json",
+      "ok": true,
+      "detail": "txt=15152B, json=44189B",
+      "seconds": 0.01
+    },
+    {
+      "step": "export docx/srt gated on Free",
+      "ok": true,
+      "detail": "gated formats -> {'docx': 402, 'srt': 402}",
+      "seconds": 0.01
+    },
+    {
+      "step": "artifact creation gated on Free",
+      "ok": true,
+      "detail": "artifact on Free -> 402 {'error': {'code': 'PLAN_FEATURE_REQUIRED', 'message': 'Assistant edits and generated documents are not included in the Gói Miễn Phí plan. Please upgrade to use them.', 'path': '/api/v1/meetings/89c19301-d70a-4c21-91ee-b8073da1f516/artifacts', 'request_id': '4dd8687d-e066-489f-ab0d-2457536c223b'}}",
+      "seconds": 0.0
+    },
+    {
+      "step": "audio playback signed URL + range",
+      "ok": true,
+      "detail": "signed stream -> 206, 1024B",
+      "seconds": 0.03
+    },
+    {
+      "step": "cross-user isolation",
+      "ok": false,
+      "detail": "AssertionError: expected 201, got 429: {\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Please try again later.\",\"path\":\"/api/v1/auth/register\",\"request_id\":\"eac2f367-3d67-490a-9421-e1ea4ad9ecbd\"}}",
+      "seconds": 0.0
+    }
+  ]
+}

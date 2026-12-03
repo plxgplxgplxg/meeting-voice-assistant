@@ -1,0 +1,360 @@
+id,status,actual
+LGN-01,PASS,
+LGN-02,PASS,
+LGN-03,PASS,
+LGN-04,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+LGN-05,PASS,
+LGN-06,PASS,
+LGN-07,PASS,
+LGN-08,PASS,
+LGN-09,PASS,
+LGN-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+LGN-11,PASS,
+LGN-12,PASS,
+REG-01,PASS,
+REG-02,PASS,
+REG-03,PASS,
+REG-04,PASS,
+REG-05,PASS,
+REG-06,PASS,
+REG-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+REG-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+REG-09,PASS,
+REG-10,PASS,
+REG-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+REG-12,PASS,
+REG-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+REG-14,PASS,
+REG-15,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+SHL-01,PASS,
+SHL-02,NOT_RUN,Multi-step after clause is not implemented.
+SHL-03,PASS,
+SHL-04,PASS,
+SHL-05,PASS,
+SHL-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHL-07,NOT_RUN,Variable substitution is not implemented.
+SHL-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHL-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHL-10,PASS,
+SHL-11,PASS,
+SHL-12,PASS,
+SHL-13,PASS,
+SHL-14,PASS,
+PRF-01,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-02,NOT_RUN,Multi-step after clause is not implemented.
+PRF-03,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-04,NOT_RUN,Multi-step after clause is not implemented.
+PRF-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-08,NOT_RUN,Multi-step after clause is not implemented.
+PRF-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-12,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRF-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+X-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+X-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+DSH-01,PASS,
+DSH-02,PASS,
+DSH-03,NOT_RUN,Click is outside the explicitly read-only navigation set.
+DSH-04,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+DSH-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+DSH-06,PASS,
+DSH-07,PASS,
+DSH-08,PASS,
+DSH-09,PASS,
+DSH-10,PASS,
+DSH-11,PASS,
+DSH-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+DSH-13,NOT_RUN,Multi-step after clause is not implemented.
+PRJ-01,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-03,NOT_RUN,Multi-step after clause is not implemented.
+PRJ-04,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-05,NOT_RUN,Multi-step after clause is not implemented.
+PRJ-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-08,NOT_RUN,Multi-step after clause is not implemented.
+PRJ-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PRJ-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+UPL-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-13,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+UPL-14,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+MTG-01,PASS,
+MTG-02,PASS,
+MTG-03,NOT_RUN,Multi-step after clause is not implemented.
+MTG-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+MTG-05,PASS,
+MTG-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+MTG-07,NOT_RUN,Click is outside the explicitly read-only navigation set.
+MTG-08,PASS,
+MTG-09,NOT_RUN,Multi-step after clause is not implemented.
+MTG-10,PASS,
+MTG-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+MTG-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-13,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-14,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-15,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-16,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-17,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-18,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-19,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-20,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-21,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-22,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+LIV-23,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PRG-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+RED-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+PLY-01,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+PLY-02,NOT_RUN,Multi-step after clause is not implemented.
+PLY-03,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-04,NOT_RUN,Expectation variable substitution is not implemented.
+PLY-05,NOT_RUN,Expectation variable substitution is not implemented.
+PLY-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-10,NOT_RUN,Expectation variable substitution is not implemented.
+PLY-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-12,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+PLY-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-01,NOT_RUN,Expectation variable substitution is not implemented.
+TRS-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-03,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+TRS-04,PASS,
+TRS-05,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+TRS-06,NOT_RUN,Multi-step after clause is not implemented.
+TRS-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-09,NOT_RUN,Multi-step after clause is not implemented.
+TRS-10,NOT_RUN,Multi-step after clause is not implemented.
+TRS-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-12,NOT_RUN,Multi-step after clause is not implemented.
+TRS-13,NOT_RUN,Multi-step after clause is not implemented.
+TRS-14,BLOCKED,Prerequisite TRS-10 did not pass in this run.
+TRS-15,BLOCKED,Prerequisite TRS-01 did not pass in this run.
+TRS-16,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-17,NOT_RUN,Multi-step after clause is not implemented.
+TRS-18,NOT_RUN,Multi-step after clause is not implemented.
+TRS-19,PASS,
+TRS-20,NOT_RUN,Multi-step after clause is not implemented.
+TRS-21,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+TRS-22,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+TRS-23,NOT_RUN,Multi-step after clause is not implemented.
+TRS-24,NOT_RUN,Multi-step after clause is not implemented.
+SUM-01,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SUM-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+SUM-03,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SUM-04,BLOCKED,Prerequisite SUM-03 did not pass in this run.
+SUM-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SUM-06,PASS,
+SUM-07,PASS,
+SUM-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+SUM-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SUM-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SUM-11,NOT_RUN,Multi-step after clause is not implemented.
+SUM-12,PASS,
+HST-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-06,BLOCKED,Prerequisite HST-04 did not pass in this run.
+HST-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-09,BLOCKED,Prerequisite AST-12 did not pass in this run.
+HST-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+HST-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+EXP-01,NOT_RUN,Click is outside the explicitly read-only navigation set.
+EXP-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-03,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-04,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-09,NOT_RUN,Multi-step after clause is not implemented.
+EXP-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-12,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+EXP-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+ART-01,PASS,
+ART-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+ART-03,BLOCKED,Prerequisite ART-02 did not pass in this run.
+ART-04,BLOCKED,Prerequisite ART-03 did not pass in this run.
+ART-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+ART-06,BLOCKED,Prerequisite ART-05 did not pass in this run.
+ART-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+ART-08,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-01,PASS,
+AST-02,BLOCKED,Authentication rate limit prevented fixture setup (HTTP 429).
+AST-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-05,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-08,NOT_RUN,Input is outside the authentication and read-only search suite.
+AST-09,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-11,BLOCKED,Prerequisite AST-10 did not pass in this run.
+AST-12,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-14,NOT_RUN,Multi-step after clause is not implemented.
+AST-15,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-16,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-17,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-18,BLOCKED,Prerequisite AST-17 did not pass in this run.
+AST-19,NOT_RUN,Multi-step after clause is not implemented.
+AST-20,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-21,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-22,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-23,NOT_RUN,Multi-step after clause is not implemented.
+AST-24,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-25,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-26,NOT_RUN,Multi-step after clause is not implemented.
+AST-27,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-28,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-29,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-30,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-31,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-32,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-33,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-34,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+AST-35,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-36,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-37,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-38,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-39,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-40,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-41,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-42,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+AST-43,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+SHR-01,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+SHR-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-03,NOT_RUN,Click is outside the explicitly read-only navigation set.
+SHR-04,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-05,NOT_RUN,Variable substitution is not implemented.
+SHR-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-07,NOT_RUN,Variable substitution is not implemented.
+SHR-08,NOT_RUN,Variable substitution is not implemented.
+SHR-09,NOT_RUN,Variable substitution is not implemented.
+SHR-10,NOT_RUN,Multi-step after clause is not implemented.
+SHR-11,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-12,NOT_RUN,Variable substitution is not implemented.
+SHR-13,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-14,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+SHR-15,PASS,
+BIL-01,NOT_RUN,Multi-step after clause is not implemented.
+BIL-02,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-03,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-04,NOT_RUN,Click is outside the explicitly read-only navigation set.
+BIL-05,NOT_RUN,Multi-step after clause is not implemented.
+BIL-06,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-07,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+BIL-09,NOT_RUN,Multi-step after clause is not implemented.
+BIL-10,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-11,NOT_RUN,Multi-step after clause is not implemented.
+BIL-12,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-13,NOT_RUN,Multi-step after clause is not implemented.
+BIL-14,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-15,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-16,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+BIL-17,NOT_RUN,JavaScript assertion is not in the read-only allowlist.
+BIL-18,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+BIL-19,NOT_RUN,DSL step/assertion is not implemented by the read-only runner.
+API-01,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-02,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-03,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-04,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-05,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-06,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-07,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-08,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-09,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-10,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-11,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-12,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-13,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-14,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-15,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-16,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-17,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-18,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-19,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-20,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-21,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-22,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-23,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-24,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-25,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-26,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-27,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-28,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-29,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-30,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-31,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-32,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-33,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-34,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-35,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-36,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-37,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-38,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-39,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-40,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."
+API-41,NOT_RUN,"Requires a different environment, mutable fixture, or an LLM/browser-runner feature."

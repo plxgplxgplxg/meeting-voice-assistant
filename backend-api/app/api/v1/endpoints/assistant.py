@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
@@ -15,6 +15,7 @@ from app.api.deps import (
     OptionalUser,
     QuotaServiceDep,
 )
+from app.api.rate_limit import limit_assistant
 from app.schemas.agent import (
     AgentActionResponse,
     ApproveRequest,
@@ -41,7 +42,7 @@ def attachment_header(display_name: str, extension: str) -> str:
     return f"attachment; filename=\"artifact.{extension}\"; filename*=UTF-8''{quote(display_name)}"
 
 
-@router.post("/meetings/{meeting_id}/assistant/turns")
+@router.post("/meetings/{meeting_id}/assistant/turns", dependencies=[Depends(limit_assistant)])
 async def start_turn(
     payload: TurnRequest,
     meeting: MeetingForView,
@@ -54,12 +55,24 @@ async def start_turn(
     user approves). Free plans and share-link guests get cited Q&A. Events: ``token``,
     ``tool_start``, ``tool_end``, ``proposal``, ``citation``, ``done``, ``error``.
     """
-    prepared = await service.prepare_turn(user, meeting, payload.message)
+    prepared = await service.prepare_turn(user, meeting, payload.message, payload.ui_context)
     return StreamingResponse(
         service.run_turn(prepared, meeting, user),
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
+
+
+@router.get("/meetings/{meeting_id}/agent-actions/{action_id}/preview")
+async def preview_agent_action(
+    action_id: uuid.UUID,
+    user: CurrentUser,
+    meeting: MeetingForView,
+    actions: AgentActionServiceDep,
+    page: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    """One page (50 changes) of the diff of a transcript proposal."""
+    return await actions.preview_page(user, meeting.id, action_id, page)
 
 
 @router.get("/meetings/{meeting_id}/agent-actions", response_model=list[AgentActionResponse])
@@ -71,7 +84,7 @@ async def list_agent_actions(
 ) -> list[AgentActionResponse]:
     """List the caller's own assistant proposals for a meeting."""
     items = await actions.list_for_user(user, meeting.id, status_filter)
-    return [AgentActionResponse.model_validate(a) for a in items]
+    return [await actions.response_for_user(user, meeting, action) for action in items]
 
 
 @router.post(
@@ -90,7 +103,7 @@ async def approve_agent_action(
     Fails with 409 when the proposal expired or the transcript changed since it was made.
     """
     action = await actions.approve(user, meeting.id, action_id, payload)
-    return AgentActionResponse.model_validate(action)
+    return await actions.response_for_user(user, meeting, action)
 
 
 @router.post(
@@ -102,7 +115,7 @@ async def reject_agent_action(
 ) -> AgentActionResponse:
     """Discard a proposal."""
     action = await actions.reject(user, meeting.id, action_id)
-    return AgentActionResponse.model_validate(action)
+    return await actions.response_for_user(user, meeting, action)
 
 
 @router.get("/meetings/{meeting_id}/artifacts", response_model=list[ArtifactResponse])
@@ -139,6 +152,7 @@ async def download_artifact(
 ) -> Response:
     """Download a generated document."""
     artifact = await artifacts.get(meeting.id, artifact_id)
+    await artifacts.assert_download_safe(meeting, artifact)
     data = await artifacts.storage.read_bytes(artifact.storage_key)
     extension = artifact.storage_key.rsplit(".", 1)[-1]
     display_name = f"{artifact.title[:60].replace('/', '_')}.{extension}"

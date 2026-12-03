@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.clock import utc_now
@@ -29,6 +29,9 @@ class TranscriptSegmentModel(Base):
     end_time: Mapped[float] = mapped_column(Float, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     sequence_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    redacted_spans: Mapped[list[list[int]]] = mapped_column(
+        JSONB, default=list, server_default="[]", nullable=False
+    )
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
