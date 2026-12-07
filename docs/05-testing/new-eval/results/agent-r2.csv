@@ -1,0 +1,7 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+GQA-01,P0,PASS,1/1,,MCK chọn **trà đá đường**. [S7]
+GUN-01,P0,PASS,1/1,,"Tôi không tìm thấy thông tin MCK kiếm được bao nhiêu tiền mỗi tháng trong bản phiên âm. Có nhắc đến “đếm tiền”, nhưng không nêu mức thu nhập cụ thể. [S11] [S12]"
+GMT-01,P0,PASS,1/1,,"MCK sang Nhật học, không sang Đức. Ban đầu MCK học lớp tiếng Đức để sang Đức, nhưng sau đó sang Nhật. [S4]"
+GAC-01,P0,PASS,1/1,,Đã tạo đề xuất đổi tên người nói thứ 2 (SPEAKER_01) thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+GSM-01,P0,PASS,1/1,,"- Thùy Minh phỏng vấn MCK trong chương trình *Have A Sip 117* sau album *99%*. - MCK kể mình thích đồ ngọt từ nhỏ, một thói quen bắt nguồn từ mẹ. - Anh từng địn"
+GSC-01,P0,PASS,1/1,,"Thùy Minh đọc bình luận về album 99%, có hơn 3.000 bình luận. Một bình luận được nhận diện là spam lừa đảo; bình luận được yêu thích nhất có 800 lượt thích và k"

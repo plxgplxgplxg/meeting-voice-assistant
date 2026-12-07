@@ -16,3 +16,10 @@ test("an unknown or missing code keeps the backend message", () => {
   assert.equal(localizeApiError("VALIDATION_FAILED", "email: value is not valid"), "email: value is not valid");
   assert.equal(localizeApiError(undefined, "Lỗi yêu cầu: Bad Gateway"), "Lỗi yêu cầu: Bad Gateway");
 });
+
+test("getErrorMessage hides unmapped server error text but keeps client error text", async () => {
+  const { getErrorMessage } = await import("../src/lib/api/client.ts");
+  assert.match(getErrorMessage({ message: "Traceback boom", status: 500 }, ""), /Máy chủ/);
+  assert.equal(getErrorMessage({ message: "Tiêu đề quá dài", status: 422 }, ""), "Tiêu đề quá dài");
+  assert.match(getErrorMessage({ message: "x", status: 503, code: "AI_UNAVAILABLE" }, ""), /AI/);
+});

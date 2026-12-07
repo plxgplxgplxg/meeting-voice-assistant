@@ -11,7 +11,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import RetryPolicy
 from pydantic import ValidationError
 
-from app.agent.context import format_ui_context, prepare_history
+from app.agent.context import format_current_date, format_ui_context, prepare_history
 from app.agent.prompts import SYSTEM_PROMPT
 from app.agent.state import AgentState
 from app.agent.tools import CONNECTION_ERRORS
@@ -43,7 +43,7 @@ def build_graph(
     model = llm.bind_tools(list(tools))
 
     async def agent(state: AgentState, config: RunnableConfig) -> dict[str, list]:
-        system = SystemMessage(SYSTEM_PROMPT + format_ui_context(state.get("ui_context")))
+        system = SystemMessage(SYSTEM_PROMPT + format_current_date() + format_ui_context(state.get("ui_context")))
         reply = await model.ainvoke([system, *prepare_history(state["messages"])], config)
         return {"messages": [reply]}
 

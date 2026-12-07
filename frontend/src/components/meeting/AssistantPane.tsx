@@ -175,7 +175,15 @@ export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiCo
             );
           })}
 
-        {liveTurn && <LiveTurnView turn={liveTurn} onCitation={onCitation} onDismissError={assistant.dismissError} />}
+        {liveTurn && <LiveTurnView
+            turn={liveTurn}
+            onCitation={onCitation}
+            onDismissError={assistant.dismissError}
+            onRetry={() => {
+              assistant.dismissError();
+              send(liveTurn.question);
+            }}
+          />}
 
         {cardError && !actions.proposals.some((proposal) => proposal.id === cardError.id) && (
           <Alert action={<Button size="sm" onClick={() => setCardError(null)}>Đóng</Button>}>

@@ -31,6 +31,7 @@ class ActionItemView:
     description: str
     assignee: str
     status: str
+    due_date: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +115,6 @@ class MeetingDocumentLoader:
             executive_summary=summary.executive_summary if summary else None,
             key_points=list(summary.key_points) if summary else [],
             action_items=[
-                ActionItemView(a.id, a.description, a.assignee, a.status) for a in items
+                ActionItemView(a.id, a.description, a.assignee, a.status, a.due_date) for a in items
             ],
         )

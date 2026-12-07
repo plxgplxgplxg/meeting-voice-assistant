@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/Card";
 import { Alert } from "@/components/ui/Alert";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useStableCallback } from "@/hooks/useStableCallback";
+import { displaySpeaker } from "@/lib/speaker-label";
 import { cn, formatDuration } from "@/lib/utils";
 import type { TranscriptSegment } from "@/types/api";
 
@@ -96,7 +97,7 @@ const SpeakerTracks = memo(function SpeakerTracks({
                   MIN_SEGMENT_WIDTH_PCT
                 )}%`,
               }}
-              title={`${segment.speaker_label}: ${segment.content}`}
+              title={`${displaySpeaker(segment.speaker_label)} (${formatDuration(segment.start_time)} - ${formatDuration(segment.end_time)}): ${segment.content}`}
               className={cn(
                 "absolute bottom-1 top-1 flex cursor-pointer items-center truncate rounded-lg px-2 text-xs font-medium transition-[filter] hover:brightness-95",
                 SPEAKER_TONES[index % SPEAKER_TONES.length].block
@@ -286,7 +287,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
                 value={zoom}
                 aria-label="Thu phóng dòng thời gian"
                 onChange={(event) => setZoom(parseFloat(event.target.value))}
-                className="h-1 w-20 cursor-pointer accent-ink"
+                className="h-6 w-20 cursor-pointer accent-ink"
               />
               <ZoomIn aria-hidden="true" className="h-3.5 w-3.5" />
             </div>
@@ -333,7 +334,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
                 SPEAKER_TONES[index % SPEAKER_TONES.length].chip
               )}
             >
-              {speaker}
+              {displaySpeaker(speaker)}
             </span>
           ))}
         </div>

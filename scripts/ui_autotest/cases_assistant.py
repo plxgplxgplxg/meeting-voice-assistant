@@ -16,7 +16,7 @@ from .dsl import (
 )
 
 ASSISTANT_TAB = tab("Trợ Lý")
-ANSWER_DONE = 'wait ~"Câu trả lời không có trích dẫn|SPEAKER_\\d+ • \\d{2}:\\d{2}|Tôi không tìm thấy" 90'
+ANSWER_DONE = 'wait ~"Câu trả lời không có trích dẫn|(?:SPEAKER_\\d+|Người nói \\d+) • \\d{2}:\\d{2}|Tôi không tìm thấy" 90'
 PENDING_CARD = 'wait "Đề xuất chờ duyệt" 120'
 LABEL0 = 'rec L0 "label of the first speaker button in the transcript"'
 WEBHOOK = (
@@ -43,18 +43,18 @@ ASSISTANT: list[Case] = [
        "H", "DT"),
     tc("AST-03", "FR-RAG-03;FR-UI-AST-03;FR-UI-AST-04;FR-AGENT-07", "Hỏi đáp có câu trả lời và chip trích dẫn", "PRO,M_VIEW",
        f'{pro_chat("M_VIEW")}; {ask("Ai chịu trách nhiệm hoàn thành xuất tệp PDF?")}',
-       'see "Ai chịu trách nhiệm hoàn thành xuất tệp PDF?"; wait ~"(?i)nam" 90; see ~"SPEAKER_\\d+ • \\d{2}:\\d{2}"; val "Hỏi hoặc nhờ chỉnh sửa"=',
+       'see "Ai chịu trách nhiệm hoàn thành xuất tệp PDF?"; wait ~"(?i)nam" 90; see ~"(?:SPEAKER_\\d+|Người nói \\d+) • \\d{2}:\\d{2}"; val "Hỏi hoặc nhờ chỉnh sửa"=',
        "H", "SC", "real", "LLM"),
     tc("AST-04", "FR-RAG-03;FR-UI-AST-03", "Hỏi đáp trên dữ liệu mẫu", "PRO,M_VIEW",
        f'{pro_chat("M_VIEW")}; {ask("Hạn chót nộp báo cáo tiến độ cho giảng viên là khi nào?")}',
-       'wait ~"(?i)thứ Sáu|sáu" 90; see ~"SPEAKER_\\d+ • \\d{2}:\\d{2}"',
+       'wait ~"(?i)thứ Sáu|sáu" 90; see ~"(?:SPEAKER_\\d+|Người nói \\d+) • \\d{2}:\\d{2}"',
        "M", "SC", "mock", "LLM"),
     tc("AST-05", "FR-RAG-01;FR-UI-AST-03", "Lịch sử hội thoại còn sau khi tải lại", "PRO,M_VIEW",
        f'{pro_chat("M_VIEW")}; {ask("UAT lịch sử hỏi đáp $RUN")}; {ANSWER_DONE}; reload; wait "Xuất Bản Ghi"; {ASSISTANT_TAB}',
        'see "UAT lịch sử hỏi đáp $RUN"',
        "H", "ST", note="LLM"),
     tc("AST-06", "FR-RAG-04;FR-UI-AST-04;FR-UI-PLY-04", "Nhấn chip trích dẫn tua audio và tô sáng đoạn", "PRO,M_VIEW",
-       f'{pro_chat("M_VIEW")}; {ask("Cuộc họp này bàn về chủ đề gì?")}; wait ~"SPEAKER_\\d+ • \\d{{2}}:\\d{{2}}" 90; rec C0 "text of the first citation chip"; click "Xem đoạn phiên âm được trích dẫn"@1',
+       f'{pro_chat("M_VIEW")}; {ask("Cuộc họp này bàn về chủ đề gì?")}; wait ~"(?:SPEAKER_\\d+|Người nói \\d+) • \\d{{2}}:\\d{{2}}" 90; rec C0 "text of the first citation chip"; click "Xem đoạn phiên âm được trích dẫn"@1',
        f'js !{AUDIO}.paused; judge "audio time equals the mm:ss on chip C0 within 1 second and the matching transcript segment is highlighted"',
        "H", "SC", "any", "LLM"),
     tc("AST-07", "FR-RAG-07;FR-UI-AST-05;FR-UI-AST-06", "Câu hỏi ngoài cuộc họp được từ chối đúng và không có chip", "PRO,M_VIEW",

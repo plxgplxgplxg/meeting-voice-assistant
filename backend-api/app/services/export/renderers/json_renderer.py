@@ -25,6 +25,7 @@ class JsonRenderer:
                     "description": a.description,
                     "assignee": a.assignee,
                     "status": a.status,
+                    "due_date": a.due_date.isoformat() if a.due_date else None,
                 }
                 for a in doc.action_items
             ],

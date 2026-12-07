@@ -17,7 +17,7 @@ import asyncio
 import json
 import sys
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -35,6 +35,13 @@ from app.models.transcript import TranscriptSegmentModel
 from app.models.user import UserModel
 from app.services.billing.subscription_service import SubscriptionService
 from app.services.retrieval_service import RetrievalService
+
+
+def _parse_due(value: str | None) -> datetime | None:
+    """Parse an ISO date such as ``2026-12-10`` into a UTC datetime, or None."""
+    if not value:
+        return None
+    return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
 
 
 async def upgrade(command: dict[str, Any]) -> dict[str, Any]:
@@ -80,7 +87,7 @@ async def seed(command: dict[str, Any], http: httpx.AsyncClient) -> dict[str, An
         for item in command.get("action_items", []):
             session.add(ActionItemModel(
                 meeting_id=meeting.id, description=item["description"], assignee=item["assignee"],
-                status=item["status"], source=item["source"],
+                status=item["status"], source=item["source"], due_date=_parse_due(item.get("due")),
             ))
         await session.flush()
         if indexed:

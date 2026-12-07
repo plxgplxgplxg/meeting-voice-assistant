@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { cn, formatDuration } from "@/lib/utils";
 import { useStableCallback } from "@/hooks/useStableCallback";
+import { useAssistantPanelLayout } from "@/hooks/useAssistantPanelLayout";
 import { useAudioStreamUrl } from "@/hooks/useAudioStreamUrl";
 import type { MeetingEventsState } from "@/hooks/useMeetingEvents";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
@@ -17,7 +18,9 @@ import { useAuth } from "@/lib/auth-context";
 import type { AssistantUiContext, Citation, Meeting } from "@/types/api";
 import { ArtifactsPanel } from "./ArtifactsPanel";
 import { AssistantPane } from "./AssistantPane";
+import { displaySpeaker } from "@/lib/speaker-label";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
+import { PanelResizer } from "./PanelResizer";
 import { SpeakerTimeline, SpeakerTimelineHandle, type TimelineSegment } from "./SpeakerTimeline";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptFeed } from "./TranscriptFeed";
@@ -63,7 +66,8 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   const [currentTime, setCurrentTime] = useState(0);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("summary");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  const { isOpen: isPanelOpen, width: panelWidth, toggle: togglePanel, setWidth: setPanelWidth } =
+    useAssistantPanelLayout();
   const [citationTarget, setCitationTarget] = useState<{ citation: Citation; request: number } | null>(null);
 
   const transcript = useTranscript(meeting.id);
@@ -115,7 +119,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
       ? segments.find((segment) => currentTime >= segment.start_time && currentTime < segment.end_time)
       : undefined;
   const contextLabel = playingSegment
-    ? `${playingSegment.speaker_label || "Đoạn"} ${formatDuration(playingSegment.start_time)}`
+    ? `${(playingSegment.speaker_label && displaySpeaker(playingSegment.speaker_label)) || "Đoạn"} ${formatDuration(playingSegment.start_time)}`
     : null;
 
   const getUiContext = useStableCallback((): AssistantUiContext => {
@@ -145,14 +149,13 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   };
 
   const handleDeleteSegment = async (segmentId: string): Promise<void> => {
-    if (!confirm("Xóa đoạn này?")) return;
     await deleteSegments.mutateAsync([segmentId]);
   };
 
   const panelToggle = (
     <Button
       size="icon-sm"
-      onClick={() => setIsPanelOpen((open) => !open)}
+      onClick={togglePanel}
       aria-expanded={isPanelOpen}
       aria-label={isPanelOpen ? "Ẩn bảng trợ lý" : "Hiện bảng trợ lý"}
       title={isPanelOpen ? "Ẩn bảng trợ lý" : "Hiện bảng trợ lý"}
@@ -198,10 +201,13 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
           )}
         </div>
 
+        {isPanelOpen && <PanelResizer width={panelWidth} onWidthChange={setPanelWidth} />}
+
         {/* Hidden rather than unmounted: a streaming answer keeps running while collapsed. */}
         <div
+          style={{ "--panel-w": `${panelWidth}px` } as React.CSSProperties}
           className={cn(
-            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px] lg:w-[480px]",
+            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px] lg:w-[var(--panel-w)]",
             isPanelOpen ? "flex" : "hidden"
           )}
         >

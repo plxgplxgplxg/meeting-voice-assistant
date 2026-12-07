@@ -9,6 +9,8 @@ export const API_BASE_URL = `${backendOrigin}/api/v1`;
 
 export const AUTH_EXPIRED_EVENT = "auth:expired";
 
+const SERVER_ERROR_MESSAGE = "Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.";
+
 const ACCESS_TOKEN_KEY = "access_token";
 const REFRESH_TOKEN_KEY = "refresh_token";
 
@@ -41,7 +43,11 @@ export function isApiError(value: unknown): value is ApiError {
  *   the message of other errors, or the fallback.
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
-  if (isApiError(error) && error.message) return localizeApiError(error.code, error.message);
+  if (isApiError(error) && error.message) {
+    const localized = localizeApiError(error.code, error.message);
+    // Unmapped 5xx text is a server log line (exception, stack), not something to show a user.
+    return error.status >= 500 && localized === error.message ? SERVER_ERROR_MESSAGE : localized;
+  }
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }

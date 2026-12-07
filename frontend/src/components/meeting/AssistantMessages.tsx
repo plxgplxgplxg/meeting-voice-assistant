@@ -1,6 +1,8 @@
 import React from "react";
 import { Bot, Check, Clock, User } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
+import { parseAnswerBlocks } from "@/lib/answer-blocks";
+import { displaySpeaker } from "@/lib/speaker-label";
 import { cn, formatDuration } from "@/lib/utils";
 import type { LiveTurn } from "@/lib/assistant-events";
 import type { Citation } from "@/types/api";
@@ -28,7 +30,7 @@ export function CitationChips({
           <Clock aria-hidden="true" className="h-3 w-3" />
           <span>
             {citation.label ? `[${citation.label}] ` : ""}
-            {citation.speaker_label ? `${citation.speaker_label} • ` : ""}
+            {citation.speaker_label ? `${displaySpeaker(citation.speaker_label)} • ` : ""}
             {formatDuration(citation.start_time)}
           </span>
         </button>
@@ -54,22 +56,58 @@ export function CitationText({
     const label = citation.label ?? (labels.length === citations.length ? labels[index] : undefined);
     if (label) lookup.set(normalize(label), citation);
   });
+  const renderInline = (value: string, keyPrefix: string): React.ReactNode =>
+    value.split(/(\[S\d+\])/g).map((part, index) => {
+      const source = /^\[S\d+\]$/.test(part) ? lookup.get(normalize(part)) : undefined;
+      return source ? (
+        <button
+          key={`${keyPrefix}-${index}-${part}`}
+          type="button"
+          onClick={() => onCitation(source)}
+          aria-label={`Xem đoạn phiên âm được trích dẫn ${part}`}
+          className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
+        >
+          {part}
+        </button>
+      ) : (
+        part
+      );
+    });
+
   return (
-    <div className="whitespace-pre-wrap">
-      {text.split(/(\[S\d+\])/g).map((part, index) => {
-        const source = /^\[S\d+\]$/.test(part) ? lookup.get(normalize(part)) : undefined;
-        return source ? (
-          <button
-            key={`${index}-${part}`}
-            type="button"
-            onClick={() => onCitation(source)}
-            aria-label={`Xem đoạn phiên âm được trích dẫn ${part}`}
-            className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
-          >
-            {part}
-          </button>
-        ) : part;
-      })}
+    <div className="space-y-2">
+      {parseAnswerBlocks(text).map((block, blockIndex) =>
+        block.kind === "text" ? (
+          <div key={blockIndex} className="whitespace-pre-wrap">
+            {renderInline(block.text, String(blockIndex))}
+          </div>
+        ) : (
+          <div key={blockIndex} className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead>
+                <tr>
+                  {block.header.map((cell, column) => (
+                    <th key={column} className="border-b border-line-strong px-2 py-1.5 font-medium text-ink">
+                      {renderInline(cell, `${blockIndex}-h${column}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex} className="border-b border-line last:border-0">
+                    {row.map((cell, column) => (
+                      <td key={column} className="px-2 py-1.5 align-top">
+                        {renderInline(cell, `${blockIndex}-${rowIndex}-${column}`)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
     </div>
   );
 }
@@ -122,10 +160,11 @@ interface LiveTurnViewProps {
   turn: LiveTurn;
   onCitation: (citation: Citation) => void;
   onDismissError: () => void;
+  onRetry: () => void;
 }
 
 /** The question being answered right now: tool activity, streamed text, citations or error. */
-export function LiveTurnView({ turn, onCitation, onDismissError }: LiveTurnViewProps) {
+export function LiveTurnView({ turn, onCitation, onDismissError, onRetry }: LiveTurnViewProps) {
   const isWaiting = !turn.text && !turn.error && turn.tools.length === 0;
   return (
     <>
@@ -164,13 +203,22 @@ export function LiveTurnView({ turn, onCitation, onDismissError }: LiveTurnViewP
               {!turn.error && <CitationChips citations={turn.citations} onCitation={onCitation} />}
               {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
               {turn.error && (
-                <button
-                  type="button"
-                  onClick={onDismissError}
-                  className="mt-2 text-xs font-medium underline underline-offset-2"
-                >
-                  Đóng
-                </button>
+                <div className="mt-2 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="min-h-6 text-xs font-medium underline underline-offset-2"
+                  >
+                    Thử lại
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDismissError}
+                    className="min-h-6 text-xs font-medium underline underline-offset-2"
+                  >
+                    Đóng
+                  </button>
+                </div>
               )}
             </div>
           )}

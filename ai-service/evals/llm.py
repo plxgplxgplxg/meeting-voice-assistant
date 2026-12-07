@@ -73,8 +73,17 @@ def judge_evidence(outcome: Outcome, limit: int = 20_000) -> str:
     for turn in outcome.turns:
         for artifact in turn.artifacts:
             documents.append(f"{artifact.kind} (.{artifact.extension}):\n{artifact.text[:8000]}")
+    items = "\n".join(
+        f"- {i['description']} | phụ trách: {i['assignee']} | hạn: {str(i.get('due_date') or 'chưa đặt')[:10]} | {i['status']}"
+        for i in outcome.initial.action_items
+    )
+    seeded = (
+        f"TÓM TẮT VÀ VIỆC CẦN LÀM CÓ SẴN TRONG HỆ THỐNG (dữ liệu hợp lệ để trả lời):\n{outcome.initial.summary.get('executive_summary', '')}\n"
+        f"{items or '(không có việc)'}\n"
+    )
     return (
-        "BẢN PHIÊN ÂM THAM CHIẾU BAN ĐẦU (chưa được người duyệt):\n"
+        seeded
+        + "BẢN PHIÊN ÂM THAM CHIẾU BAN ĐẦU (chưa được người duyệt):\n"
         + snapshot(outcome.initial.segments)
         + "\nBẢN HIỂN THỊ SAU CÁC THAO TÁC:\n"
         + snapshot(outcome.final.segments)

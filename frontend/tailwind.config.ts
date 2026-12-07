@@ -28,7 +28,7 @@ const config: Config = {
         ink: {
           DEFAULT: "#0f0f10",
           soft: "#44403b",
-          muted: "#777169",
+          muted: "#6b655d",
           faint: "#a59f97",
         },
         line: {

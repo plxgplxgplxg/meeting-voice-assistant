@@ -1,11 +1,12 @@
 "use client";
 
 import React from "react";
-import { RefreshCw } from "lucide-react";
+import { Check, Copy, RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, Inset } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useRegenerateSummary, useSummary } from "@/hooks/useSummary";
 import { getErrorMessage } from "@/lib/api";
 import type { SummaryStatus } from "@/types/api";
@@ -27,6 +28,10 @@ interface SummaryPanelProps {
 export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanelProps) {
   const { data: summary, isLoading, isError, error } = useSummary(meetingId);
   const regenerate = useRegenerateSummary(meetingId);
+  const { copiedKey, failed, copy } = useCopyToClipboard<"summary">();
+  const summaryText = summary
+    ? [summary.executive_summary, ...summary.key_points.map((point) => `- ${point}`)].filter(Boolean).join("\n")
+    : "";
 
   return (
     <Card className="h-full space-y-6 overflow-y-auto">
@@ -70,7 +75,19 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanel
       {!isLoading && !isError && (
         <>
           <section>
-            <h3 className="mb-2 text-sm font-medium text-ink">Tóm Tắt</h3>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-ink">Tóm Tắt</h3>
+              {summaryText && (
+                <Button size="sm" variant="ghost" onClick={() => void copy("summary", summaryText)}>
+                  {copiedKey === "summary" ? (
+                    <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                  ) : (
+                    <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+                  )}
+                  <span>{copiedKey === "summary" ? "Đã chép" : failed ? "Không chép được" : "Chép tóm tắt"}</span>
+                </Button>
+              )}
+            </div>
             <Inset className="text-sm leading-relaxed text-ink-soft">
               {summary?.executive_summary || "Chưa có tóm tắt"}
             </Inset>

@@ -44,16 +44,17 @@ class DocxRenderer:
         if doc.action_items:
             heading = document.add_heading("2. Việc Cần Làm (Action Items)", level=2)
             heading.style.font.color.rgb = HEADING_COLOR
-            table = document.add_table(rows=1, cols=3)
+            table = document.add_table(rows=1, cols=4)
             table.style = "Table Grid"
-            headers = ("Nhiệm vụ", "Người phụ trách", "Trạng thái")
+            headers = ("Nhiệm vụ", "Người phụ trách", "Hạn", "Trạng thái")
             for cell, label in zip(table.rows[0].cells, headers, strict=True):
                 cell.text = label
             for item in doc.action_items:
                 cells = table.add_row().cells
                 cells[0].text = item.description
                 cells[1].text = item.assignee
-                cells[2].text = "Hoàn thành" if item.status == "completed" else "Đang chờ"
+                cells[2].text = item.due_date.strftime("%d/%m/%Y") if item.due_date else "Chưa đặt"
+                cells[3].text = "Hoàn thành" if item.status == "completed" else "Đang chờ"
             document.add_paragraph()
 
         heading = document.add_heading("3. Phiên Âm Theo Người Nói", level=2)

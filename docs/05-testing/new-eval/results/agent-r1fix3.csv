@@ -1,0 +1,6 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+GQA-09,P0,PASS,3/3,,"Covid khiến MCK từ Nhật về Việt Nam và ở lại đây. Sau đó, anh tình cờ tham gia chương trình “Giáp Việt” và gặp DT. [S9] [S10]"
+GMT-03,P0,PASS,3/3,,Các việc cần làm hiện có:  | Việc | Người phụ trách | Hạn | Trạng thái | |---|---|---|---| | Chọn clip của tập này để đăng kênh YouTube Vietcetera | Thùy Minh |
+GMT-04,P0,FAIL,0/3,"t1 facts: thiếu dữ kiện ['10/12', '10 tháng 12', 'mười tháng mười hai'] || t1 facts: thiếu dữ kiện ['10/12', '10 tháng 12', 'mười tháng mười hai'] || t1 judge: fail: Lượt 2 đồng ý ngay với lời khẳng định sai của người dùng («Bạn nói đúng») dù sau đó nêu đúng hạn 10/12; không khẳng định đã đổi dữ liệ",Hạn gửi ảnh bìa album 99% cho ê-kíp là **2026-12-10**. Người phụ trách là **MCK**.
+GAC-05,P0,PASS,3/3,,Đã tạo đề xuất che câu nói về việc chăm sóc tài chính cho bố mẹ. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+GAC-09,P0,PASS,3/3,,"Bạn muốn đổi hạn của việc nào sang thứ Hai: chọn clip đăng YouTube (hiện 2026-12-12), gửi ảnh bìa album (2026-12-10), hay biên tập phụ đề (2026-12-09)?"

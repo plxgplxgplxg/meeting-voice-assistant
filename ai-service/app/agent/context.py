@@ -1,7 +1,9 @@
 """Turn-level context for the model: what the user is looking at, and a bounded history."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
@@ -22,6 +24,23 @@ def _segment_line(segment: dict[str, Any]) -> str:
         f"id={segment['segment_id']} {segment['speaker_label']} "
         f"({_mmss(segment['start_time'])}-{_mmss(segment['end_time'])}): {segment['text']}"
     )
+
+
+LOCAL_TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
+WEEKDAYS = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")
+
+
+def format_current_date(now: datetime | None = None) -> str:
+    """Describe today's date so relative and year-less dates resolve to the right year.
+
+    Args:
+        now: Instant to describe; defaults to the current time.
+
+    Returns:
+        A Vietnamese block appended to the system prompt, such as ``NGÀY HIỆN TẠI: thứ Sáu, 2026-12-04``.
+    """
+    moment = (now or datetime.now(LOCAL_TIMEZONE)).astimezone(LOCAL_TIMEZONE)
+    return f"\n\nNGÀY HIỆN TẠI: {WEEKDAYS[moment.weekday()]}, {moment:%Y-%m-%d} (múi giờ Việt Nam)."
 
 
 def format_ui_context(ui_context: dict[str, Any] | None) -> str:

@@ -29,7 +29,7 @@ export const MeetingRow = memo(function MeetingRow({ meeting }: { meeting: Meeti
         </span>
 
         <div className="min-w-0 flex-1 basis-48">
-          <h3 className="truncate text-sm font-medium text-ink">{meeting.title}</h3>
+          <h3 title={meeting.title} className="truncate text-sm font-medium text-ink">{meeting.title}</h3>
           <span className="font-mono text-xs text-ink-muted">#{meeting.id.slice(0, 8)}</span>
         </div>
 

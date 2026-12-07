@@ -278,6 +278,14 @@ async def find_text(pattern: str, config: RunnableConfig, case_sensitive: bool =
     return wrap_transcript(ctx.base_revision, cited_segment_lines(ctx, matches))
 
 
+def _due_label(due: str | None) -> str:
+    """Show an ISO due date as ``dd/mm/yyyy`` (how Vietnamese users read dates), or a marker when none is set."""
+    if not due:
+        return "chưa đặt"
+    year, month, day = due[:10].split("-")
+    return f"{day}/{month}/{year}"
+
+
 @tool
 async def get_summary(config: RunnableConfig) -> str:
     """Get the generated summary, key points and action items (with their ids)."""
@@ -287,7 +295,7 @@ async def get_summary(config: RunnableConfig) -> str:
     except BackendToolError as exc:
         return tool_error(exc)
     items = "\n".join(
-        f"id={i['id']} [{i['status']}] {i['description']} (phụ trách: {i['assignee']})"
+        f"id={i['id']} [{i['status']}] {i['description']} (phụ trách: {i['assignee']}; hạn: {_due_label(i.get('due_date'))})"
         for i in data["action_items"]
     )
     points = "\n".join(f"- {p}" for p in data["key_points"])

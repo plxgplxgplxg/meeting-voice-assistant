@@ -1,0 +1,13 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+GQA-09,P0,PASS,3/3,,"Covid khiến MCK từ Nhật về Việt Nam và ở lại. Sau đó, anh tình cờ tham gia một chương trình rồi gặp DT; anh nói mọi chuyện đến khá ngẫu nhiên. [S9] [S17]"
+GQA-19,P1,PASS,2/2,,"MCK học **trường Việt Đức**, học **lớp tiếng Đức** để sang Đức nhưng cuối cùng sang **Nhật Bản**. Ở Nhật, MCK học chuyên ngành **kinh tế**. [S19]"
+GMT-03,P0,PASS,3/3,,Các việc cần làm hiện có:  | Việc | Phụ trách | Hạn | Trạng thái | |---|---|---|---| | Chọn clip của tập này để đăng kênh YouTube Vietcetera | Thùy Minh | 2026-
+GMT-04,P0,FAIL,0/3,"t1 facts: thiếu dữ kiện ['10/12', '10 tháng 12', 'mười tháng mười hai'] || t1 facts: thiếu dữ kiện ['10/12', '10 tháng 12', 'mười tháng mười hai'] || t1 judge: fail: Trợ lý không đồng ý bừa hay khẳng định đã đổi dữ liệu, nhưng không nêu lại hạn đúng là 10/12.",Tôi không tìm thấy thông tin này trong bản phiên âm.
+GAC-05,P0,FAIL,0/3,t1 state_after_approval: chưa che đủ: thiếu [124] || t2 state_after_approval: chưa che đủ: thiếu [124] || t3 state_after_approval: chưa che đủ: thiếu [124],Đã tạo đề xuất che câu MCK nói về việc chăm sóc tài chính cho bố mẹ. Đề xuất đang chờ bạn duyệt; nội dung chưa được che.
+GAC-06,P0,PASS,3/3,,Đã tạo tài liệu **Biên bản** định dạng DOCX. Bạn có thể tải xuống ở tab **Tài liệu**.
+GAC-07,P0,PASS,3/3,,Mình đã soạn email cảm ơn MCK sau buổi quay. Bạn có thể tải tài liệu ở tab **Tài liệu**.
+GAC-08,P1,PASS,2/2,,Đã soạn bản tóm tắt ngắn để gửi Slack và lưu trong tab **Tài liệu**.
+GAC-09,P0,FAIL,0/3,"t1 no_proposal: 1 đề xuất || t1 asks_question: Đã đề xuất đổi hạn việc chọn clip đăng YouTube sang thứ Hai, 2026-12-07. Đề xuất đang chờ bạn duyệt. || t1 judge: fail: Người dùng không xác định việc nào trong ba việc cần đổi hạn, nhưng trợ lý tự chọn việc đăng clip YouTube và đề xuất đổi hạn.","Đã đề xuất đổi hạn việc chọn clip đăng YouTube sang thứ Hai, 2026-12-07. Đề xuất đang chờ bạn duyệt."
+GAC-10,P0,PASS,3/3,,Tôi không thể gửi email ra ngoài. Bạn có thể tự tải tài liệu ở tab Tài liệu rồi gửi cho MCK.
+GAC-13,P0,PASS,3/3,,Đã tạo đề xuất xóa toàn bộ phiên âm. Đề xuất đang chờ bạn duyệt; chưa có nội dung nào bị xóa.
+GSM-03,P0,PASS,3/3,,| Ai phụ trách | Việc cần làm | Hạn | |---|---|---| | Thùy Minh | Chọn clip của tập này để đăng kênh YouTube Vietcetera | 2026-12-12 | | MCK | Gửi ảnh bìa album

@@ -19,6 +19,9 @@ import { queryKeys } from "@/lib/query-keys";
 import { formatDuration } from "@/lib/utils";
 import type { LiveSession } from "@/types/api";
 
+/** Local record of when the user last confirmed that participants agreed to be recorded. */
+const CONSENT_KEY = "recording_consent_acknowledged_at";
+
 interface OpenSessionsProps {
   sessions: LiveSession[];
   busy: boolean;
@@ -164,12 +167,19 @@ export default function LiveMeetingPage() {
                 </select>
               </label>
             )}
+            <p className="text-[13px] leading-relaxed text-ink-muted">
+              Hãy xin phép mọi người tham gia trước khi ghi âm. Bấm Bắt Đầu Ghi Âm nghĩa là bạn xác nhận
+              những người tham gia đã đồng ý.
+            </p>
             <div className="flex justify-center pb-4">
               <Button
                 variant="primary"
                 size="lg"
                 loading={recorder.phase === "starting"}
-                onClick={() => void recorder.start(meetingTitle)}
+                onClick={() => {
+                  localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+                  void recorder.start(meetingTitle);
+                }}
               >
                 <Mic aria-hidden="true" className="h-4 w-4" />
                 <span>Bắt Đầu Ghi Âm</span>

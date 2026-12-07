@@ -57,6 +57,7 @@ export default function RegisterPage() {
         <TextField
           label="Họ Và Tên"
           type="text"
+          autoComplete="name"
           required
           leadingIcon={UserIcon}
           value={fullName}
@@ -66,6 +67,7 @@ export default function RegisterPage() {
         <TextField
           label="Địa Chỉ Email"
           type="email"
+          autoComplete="email"
           required
           leadingIcon={Mail}
           value={email}
@@ -75,6 +77,7 @@ export default function RegisterPage() {
         <TextField
           label="Mật Khẩu (Tối thiểu 6 ký tự)"
           type="password"
+          autoComplete="new-password"
           required
           minLength={6}
           leadingIcon={Lock}

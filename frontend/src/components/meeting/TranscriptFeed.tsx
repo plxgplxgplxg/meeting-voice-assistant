@@ -5,10 +5,13 @@ import { ArrowDownCircle, Check, Edit2, Play, Search, Trash2, User, X } from "lu
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, TextArea } from "@/components/ui/Field";
 import { Modal, ModalActions } from "@/components/ui/Modal";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { getErrorMessage } from "@/lib/api";
+import { displaySpeaker } from "@/lib/speaker-label";
+import { findMatches, foldText } from "@/lib/text-fold";
 import { groupTranscriptSegments, type TranscriptGroup } from "@/lib/transcript-groups";
 import { cn, formatDuration } from "@/lib/utils";
 import type { Citation } from "@/types/api";
@@ -25,12 +28,37 @@ interface TranscriptFeedProps {
   readOnly?: boolean;
 }
 
+/**
+ * Text with every occurrence of the search query wrapped in ``<mark>``.
+ *
+ * @param props - The text and the raw query; a blank query renders the text unchanged.
+ * @returns The text with highlighted fragments.
+ */
+function Highlighted({ text, query }: { text: string; query: string }) {
+  const ranges = findMatches(text, query);
+  if (ranges.length === 0) return <>{text}</>;
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  ranges.forEach((range, index) => {
+    if (range.start > cursor) parts.push(text.slice(cursor, range.start));
+    parts.push(
+      <mark key={index} className="rounded-sm bg-warning-soft px-0.5 text-ink">
+        {text.slice(range.start, range.end)}
+      </mark>
+    );
+    cursor = range.end;
+  });
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
+}
+
 interface SegmentRowProps {
   segment: TimelineSegment;
   isActive: boolean;
   readOnly: boolean;
   canDelete: boolean;
   isCited: boolean;
+  highlight: string;
   onSeek: (segment: TimelineSegment) => void;
   onRename: (speaker: string) => void;
   onSave: (segmentId: string, content: string) => Promise<boolean>;
@@ -49,6 +77,7 @@ const SegmentRow = memo(function SegmentRow({
   readOnly,
   canDelete,
   isCited,
+  highlight,
   onSeek,
   onRename,
   onSave,
@@ -84,17 +113,17 @@ const SegmentRow = memo(function SegmentRow({
             type="button"
             onClick={() => !readOnly && onRename(segment.speaker_label)}
             title="Bấm để đổi tên người nói"
-            className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline transition-shadow hover:shadow-hairline-hover"
+            className="flex min-h-6 items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline transition-shadow hover:shadow-hairline-hover"
           >
             <User aria-hidden="true" className="h-3 w-3 text-ink-muted" />
-            <span>{segment.speaker_label}</span>
+            <span><Highlighted text={displaySpeaker(segment.speaker_label)} query={highlight} /></span>
           </button>
 
           <button
             type="button"
             onClick={() => onSeek(segment)}
-            aria-label={`Phát đoạn từ ${formatDuration(segment.start_time)} đến ${formatDuration(segment.end_time)}`}
-            className="flex items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted transition-colors hover:text-ink"
+            aria-label={`Phát đoạn từ ${formatDuration(segment.start_time)} - ${formatDuration(segment.end_time)}`}
+            className="flex min-h-6 items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted transition-colors hover:text-ink"
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
             <span>
@@ -141,14 +170,15 @@ const SegmentRow = memo(function SegmentRow({
           onDoubleClick={startEdit}
           className="cursor-pointer select-text text-sm leading-relaxed text-ink-soft"
         >
-          {segment.content}
+          <Highlighted text={segment.content} query={highlight} />
         </p>
       )}
     </div>
   );
 });
 
-interface GroupRowProps extends Omit<SegmentRowProps, "segment" | "isActive" | "isCited"> {
+interface GroupRowProps extends Omit<SegmentRowProps, "segment" | "isActive" | "isCited" | "highlight"> {
+  highlight: string;
   group: TranscriptGroup<TimelineSegment>;
   activeId: string | null;
   citedId?: string;
@@ -156,7 +186,7 @@ interface GroupRowProps extends Omit<SegmentRowProps, "segment" | "isActive" | "
 
 /** Show adjacent fragments as one turn while retaining fragment-level actions and IDs. */
 const GroupRow = memo(function GroupRow({
-  group, activeId, citedId, readOnly, canDelete, onSeek, onRename, onSave, onDelete,
+  group, activeId, citedId, highlight, readOnly, canDelete, onSeek, onRename, onSave, onDelete,
 }: GroupRowProps) {
   const [showSegments, setShowSegments] = useState(false);
   return (
@@ -166,17 +196,17 @@ const GroupRow = memo(function GroupRow({
           <button
             type="button"
             onClick={() => !readOnly && onRename(group.speaker)}
-            className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline"
-            title={readOnly ? group.speaker : "Bấm để đổi tên người nói"}
+            className="flex min-h-6 items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline"
+            title={readOnly ? displaySpeaker(group.speaker) : "Bấm để đổi tên người nói"}
           >
             <User aria-hidden="true" className="h-3 w-3 text-ink-muted" />
-            <span>{group.speaker}</span>
+            <span><Highlighted text={displaySpeaker(group.speaker)} query={highlight} /></span>
           </button>
           <button
             type="button"
             onClick={() => onSeek(group.segments[0])}
-            aria-label={`Phát từ ${formatDuration(group.start)}`}
-            className="flex items-center gap-1 font-mono text-xs tabular-nums text-ink-muted hover:text-ink"
+            aria-label={`Phát từ ${formatDuration(group.start)} - ${formatDuration(group.end)}`}
+            className="flex min-h-6 items-center gap-1 font-mono text-xs tabular-nums text-ink-muted hover:text-ink"
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
             {formatDuration(group.start)} - {formatDuration(group.end)}
@@ -187,7 +217,7 @@ const GroupRow = memo(function GroupRow({
             type="button"
             onClick={() => setShowSegments((value) => !value)}
             aria-expanded={showSegments}
-            className="text-xs font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+            className="inline-flex min-h-6 items-center text-xs font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
           >
             {showSegments ? "Đóng chỉnh sửa" : "Sửa từng đoạn"}
           </button>
@@ -210,7 +240,7 @@ const GroupRow = memo(function GroupRow({
                   segment.id === activeId ? "bg-surface-hover" : ""
               )}
             >
-              {segment.content}
+              <Highlighted text={segment.content} query={highlight} />
             </span>
           </React.Fragment>
         ))}
@@ -223,6 +253,7 @@ const GroupRow = memo(function GroupRow({
               segment={segment}
               isActive={segment.id === activeId}
               isCited={segment.id === citedId}
+              highlight={highlight}
               readOnly={readOnly}
               canDelete={canDelete}
               onSeek={onSeek}
@@ -245,12 +276,12 @@ interface RenameSpeakerModalProps {
 }
 
 function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeakerModalProps) {
-  const [name, setName] = useState(speaker);
+  const [name, setName] = useState(displaySpeaker(speaker));
 
   return (
     <Modal
       title="Đổi Tên Người Nói"
-      subtitle={<strong className="text-ink">{speaker}</strong>}
+      subtitle={<strong className="text-ink">{displaySpeaker(speaker)}</strong>}
       size="sm"
       showCloseButton={false}
       onClose={onClose}
@@ -309,16 +340,38 @@ export function TranscriptFeed({
   const [actionError, setActionError] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TimelineSegment | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const searchQuery = citationTarget && search.citationRequest !== citationTarget.request ? "" : search.value;
-  const query = searchQuery.trim().toLowerCase();
+  const query = foldText(searchQuery.trim());
   const groups = useMemo(() => groupTranscriptSegments(segments), [segments]);
   const filteredGroups = useMemo(
-    () => query ? groups.filter((group) => group.speaker.toLowerCase().includes(query)
-      || group.segments.map((segment) => segment.content).join(" ").toLowerCase().includes(query)) : groups,
+    () => query ? groups.filter((group) => foldText(displaySpeaker(group.speaker)).includes(query)
+      || foldText(group.speaker).includes(query)
+      || foldText(group.segments.map((segment) => segment.content).join(" ")).includes(query)) : groups,
     [groups, query]
   );
+  const matchIds = useMemo(
+    () => query
+      ? filteredGroups.flatMap((group) => group.segments)
+        .filter((segment) => foldText(segment.content).includes(query) || foldText(displaySpeaker(segment.speaker_label)).includes(query))
+        .map((segment) => segment.id)
+      : [],
+    [filteredGroups, query]
+  );
+  const [matchCursor, setMatchCursor] = useState(0);
+  const activeMatch = matchIds.length === 0 ? 0 : Math.min(matchCursor, matchIds.length - 1);
+
+  const jumpToMatch = (step: 1 | -1): void => {
+    if (matchIds.length === 0) return;
+    const next = (activeMatch + step + matchIds.length) % matchIds.length;
+    setMatchCursor(next);
+    listRef.current
+      ?.querySelector(`[data-segment-id="${CSS.escape(matchIds[next])}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const firstActiveId =
     segments.find((segment) => currentTime >= segment.start_time && currentTime <= segment.end_time)?.id ??
@@ -358,15 +411,23 @@ export function TranscriptFeed({
     }
   });
 
-  const handleDelete = useStableCallback(async (segmentId: string): Promise<void> => {
-    if (!onDeleteSegment) return;
+  const handleDelete = useStableCallback((segmentId: string): void => {
+    setDeleteTarget(segments.find((segment) => segment.id === segmentId) ?? null);
+  });
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!onDeleteSegment || !deleteTarget) return;
     setActionError(null);
+    setIsDeleting(true);
     try {
-      await onDeleteSegment(segmentId);
+      await onDeleteSegment(deleteTarget.id);
     } catch (error: unknown) {
       setActionError(getErrorMessage(error, "Không thể xóa đoạn phiên âm."));
+    } finally {
+      setIsDeleting(false);
+      setDeleteTarget(null);
     }
-  });
+  };
 
   const handleOpenRename = useStableCallback((speaker: string): void => {
     setRenameError(null);
@@ -394,11 +455,25 @@ export function TranscriptFeed({
             type="text"
             leadingIcon={Search}
             value={searchQuery}
-            onChange={(e) => setSearch({ value: e.target.value, citationRequest: citationTarget?.request ?? 0 })}
+            onChange={(e) => {
+              setMatchCursor(0);
+              setSearch({ value: e.target.value, citationRequest: citationTarget?.request ?? 0 });
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              jumpToMatch(e.shiftKey ? -1 : 1);
+            }}
+            aria-label="Tìm trong phiên âm"
             placeholder="Tìm kiếm nội dung hoặc người nói..."
             className="h-9"
           />
         </div>
+        {query && (
+          <span aria-live="polite" className="whitespace-nowrap text-[13px] tabular-nums text-ink-muted">
+            {matchIds.length === 0 ? "0/0" : `${activeMatch + 1}/${matchIds.length}`}
+          </span>
+        )}
 
         <Button
           variant={autoScroll ? "primary" : "secondary"}
@@ -436,16 +511,36 @@ export function TranscriptFeed({
           filteredGroups.map((group) => group.segments.length === 1 ? (
             <SegmentRow key={group.segments[0].id} segment={group.segments[0]}
               isActive={currentTime >= group.start && currentTime <= group.end}
-              isCited={group.segments[0].id === citedSegment?.id} readOnly={readOnly}
+              isCited={group.segments[0].id === citedSegment?.id} highlight={searchQuery} readOnly={readOnly}
               canDelete={onDeleteSegment !== undefined} onSeek={handleSeek}
               onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
           ) : (
             <GroupRow key={group.segments[0].id} group={group} activeId={firstActiveId}
-              citedId={citedSegment?.id} readOnly={readOnly} canDelete={onDeleteSegment !== undefined}
+              citedId={citedSegment?.id} highlight={searchQuery} readOnly={readOnly} canDelete={onDeleteSegment !== undefined}
               onSeek={handleSeek} onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
           ))
         )}
       </div>
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Xóa đoạn phiên âm"
+          description={
+            <>
+              <p>
+                Đoạn của <strong className="text-ink">{displaySpeaker(deleteTarget.speaker_label)}</strong> lúc{" "}
+                {formatDuration(deleteTarget.start_time)} sẽ bị xóa khỏi phiên âm:
+              </p>
+              <blockquote className="mt-2 line-clamp-3 border-l-2 border-line pl-3 italic">{deleteTarget.content}</blockquote>
+              <p className="mt-2">Thao tác này xóa đoạn khỏi phiên âm và không thể hoàn tác.</p>
+            </>
+          }
+          confirmLabel="Xóa đoạn"
+          isBusy={isDeleting}
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
 
       {renameTarget && (
         <RenameSpeakerModal

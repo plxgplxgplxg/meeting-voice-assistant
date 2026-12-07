@@ -23,7 +23,8 @@ class TxtRenderer:
             lines.extend(["DANH SÁCH VIỆC CẦN LÀM (ACTION ITEMS):", "-" * 40])
             for index, item in enumerate(doc.action_items, 1):
                 mark = "[x]" if item.status == "completed" else "[ ]"
-                lines.append(f"{index}. {mark} {item.description} (Phụ trách: {item.assignee})")
+                due = f", hạn: {item.due_date:%d/%m/%Y}" if item.due_date else ""
+                lines.append(f"{index}. {mark} {item.description} (Phụ trách: {item.assignee}{due})")
             lines.append("")
         lines.extend(["NỘI DUNG PHIÊN ÂM CHI TIẾT:", "-" * 40])
         for segment in doc.segments:

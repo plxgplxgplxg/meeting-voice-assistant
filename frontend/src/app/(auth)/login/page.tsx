@@ -56,6 +56,7 @@ export default function LoginPage() {
         <TextField
           label="Địa Chỉ Email"
           type="email"
+          autoComplete="email"
           required
           leadingIcon={Mail}
           value={email}
@@ -65,6 +66,7 @@ export default function LoginPage() {
         <TextField
           label="Mật Khẩu"
           type="password"
+          autoComplete="current-password"
           required
           leadingIcon={Lock}
           value={password}

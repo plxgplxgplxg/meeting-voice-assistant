@@ -1,0 +1,134 @@
+﻿id,group,priority,status,actual,code
+N-LND-01,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-02,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-03,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-04,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-05,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-06,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-07,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-08,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-09,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-10,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-11,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-12,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-13,Landing page,P0,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-14,Landing page,P0,NOT_BUILT,Không có landing page để đo,4357fef +working tree
+N-LND-15,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-16,Landing page,P1,FAIL,"{""/"": [{""id"": ""color-contrast"", ""impact"": ""serious"", ""nodes"": 2}], ""/meetings/5ee276f2-cb6a-4112-8b74-2bff589a5ea8"": [{""id"": ""color-contrast"", ""impact"": ""serious"", ""nodes"": 6}, {""id"": ""label-content-name-mismatch"", ""impact"": ""serious"", ""nodes"": 4}]}",4357fef +working tree
+N-LND-17,Landing page,P1,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-18,Landing page,P2,NOT_BUILT,Khách mở / bị chuyển tới /login?next=%2F; không có landing page,4357fef +working tree
+N-LND-19,Landing page,P1,FAIL,"status=404, liên kết về trang chủ=0",4357fef +working tree
+N-PAG-01,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-02,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-03,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-04,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-05,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-06,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-07,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-08,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-09,Phân trang danh sách bản ghi,P0,NOT_BUILT,"Danh sách bản ghi không có menu thao tác trên từng hàng (đổi tên, xóa)",4357fef +working tree
+N-PAG-10,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Danh sách tải toàn bộ rồi cắt trang ở client, không có API phân trang theo con trỏ nên không có ngữ nghĩa cursor để kiểm",4357fef +working tree
+N-PAG-11,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-12,Phân trang danh sách bản ghi,P1,FAIL,"phần tử skeleton=0, trạng thái rỗng hiện=0",4357fef +working tree
+N-PAG-13,Phân trang danh sách bản ghi,P0,FAIL,"nút Thử Lại=False, tải lại thành công=False",4357fef +working tree
+N-PAG-14,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-15,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Dashboard của người dùng có 57 bản ghi hiện 57 hàng trong một danh sách, không có điều khiển phân trang",4357fef +working tree
+N-PAG-16,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Transcript render đủ mọi đoạn, không có cuộn ảo (không thấy thư viện hay mã virtualization trong nguồn)",4357fef +working tree
+N-PAG-17,Phân trang danh sách bản ghi,P1,NOT_BUILT,"Lịch sử, tài liệu, hội thoại tải toàn bộ một lần, không có tải thêm hay phân trang",4357fef +working tree
+N-LST-01,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P0,NOT_BUILT,Dashboard không có bộ lọc theo khoảng ngày,4357fef +working tree
+N-LST-02,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,"Danh sách không có bộ lọc theo nguồn (tải lên, ghi trực tiếp) hay thời lượng",4357fef +working tree
+N-LST-03,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,Dashboard không tách Của tôi và Được chia sẻ,4357fef +working tree
+N-LST-04,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P0,FAIL,"nút xóa tất cả=0, bộ lọc trên URL=False",4357fef +working tree
+N-LST-05,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,Dashboard không có điều khiển sắp xếp,4357fef +working tree
+N-LST-06,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P0,FAIL,'KE HOACH' ra 0 hàng (có tiêu đề 'Kế hoạch quý ...'),4357fef +working tree
+N-LST-07,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,PASS,0 request API khi gõ 10 ký tự,4357fef +working tree
+N-LST-08,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,Danh sách không có ô chọn nhiều hàng hay thao tác hàng loạt,4357fef +working tree
+N-LST-09,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,Danh sách không có ô chọn nhiều hàng hay thao tác hàng loạt,4357fef +working tree
+N-LST-10,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P1,NOT_BUILT,Danh sách không có ô chọn nhiều hàng hay thao tác hàng loạt,4357fef +working tree
+N-LST-11,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P0,NOT_BUILT,"Danh sách bản ghi không có menu thao tác trên từng hàng (đổi tên, xóa)",4357fef +working tree
+N-LST-12,"Thư viện: lọc, sắp xếp, thao tác hàng loạt",P2,NOT_BUILT,Không có thùng rác; xóa là xóa hẳn (không thấy chức năng khôi phục bản ghi),4357fef +working tree
+N-GSR-01,Tìm kiếm toàn cục,P0,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-02,Tìm kiếm toàn cục,P0,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-03,Tìm kiếm toàn cục,P0,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-04,Tìm kiếm toàn cục,P0,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-05,Tìm kiếm toàn cục,P0,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-06,Tìm kiếm toàn cục,P1,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-07,Tìm kiếm toàn cục,P1,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-GSR-08,Tìm kiếm toàn cục,P1,NOT_BUILT,Ctrl+K không mở bảng tìm kiếm; không có API tìm trên nội dung nhiều bản ghi,4357fef +working tree
+N-NTP-01,Trang chi tiết bản ghi (notepad),P0,PASS,"tab=[1, 1, 1], ô tìm transcript=1, tràn ngang=False, trình phát hiện=True",4357fef +working tree
+N-NTP-02,Trang chi tiết bản ghi (notepad),P1,FAIL,"nhớ trạng thái thu gọn sau tải lại=False, vách kéo có role separator=0",4357fef +working tree
+N-NTP-03,Trang chi tiết bản ghi (notepad),P0,FAIL,"bộ đếm k/n=3, từ khóa được tô=0",4357fef +working tree
+N-NTP-04,Trang chi tiết bản ghi (notepad),P1,NOT_BUILT,Không có tìm và thay thế trong trang transcript,4357fef +working tree
+N-NTP-05,Trang chi tiết bản ghi (notepad),P1,NOT_BUILT,Không có phím tắt Ctrl+Z / Ctrl+Shift+Z khi sửa (chỉ có Hoàn tác sau xóa và lịch sử thay đổi),4357fef +working tree
+N-NTP-06,Trang chi tiết bản ghi (notepad),P0,NOT_RUN,"nguồn có mẫu 'Đang lưu', cần ca thật",4357fef +working tree
+N-NTP-07,Trang chi tiết bản ghi (notepad),P0,NOT_RUN,Cần xác nhận tô sáng đoạn đang phát bằng phát âm thanh thật; bản ghi seed trực tiếp vào DB không có file âm thanh,4357fef +working tree
+N-NTP-08,Trang chi tiết bản ghi (notepad),P0,NOT_BUILT,Không có nút Về đoạn đang phát khi cuộn tay và không có phím tắt Space/J/K/L cho trình phát,4357fef +working tree
+N-NTP-09,Trang chi tiết bản ghi (notepad),P0,NOT_BUILT,Không có nút Về đoạn đang phát khi cuộn tay và không có phím tắt Space/J/K/L cho trình phát,4357fef +working tree
+N-NTP-10,Trang chi tiết bản ghi (notepad),P1,FAIL,"tooltip của đoạn timeline: 'SPEAKER_00: Xin chào mừng mọi người đến với Have A Sip,' (có mốc thời gian=False)",4357fef +working tree
+N-NTP-11,Trang chi tiết bản ghi (notepad),P0,FAIL,nhãn SPEAKER_xx xuất hiện 42 lần trên trang meeting,4357fef +working tree
+N-NTP-12,Trang chi tiết bản ghi (notepad),P1,NOT_RUN,"nguồn có mẫu 'reassign|Gộp người nói', cần ca thật",4357fef +working tree
+N-NTP-13,Trang chi tiết bản ghi (notepad),P1,NOT_BUILT,Không có chép liên kết đoạn hay chép đoạn/toàn bộ transcript,4357fef +working tree
+N-NTP-14,Trang chi tiết bản ghi (notepad),P1,NOT_BUILT,Không có chép liên kết đoạn hay chép đoạn/toàn bộ transcript,4357fef +working tree
+N-NTP-15,Trang chi tiết bản ghi (notepad),P0,NOT_BUILT,Transcript không mang điểm tin cậy nên không có cảnh báo đoạn tin cậy thấp,4357fef +working tree
+N-SUM2-01,Tóm tắt và việc cần làm,P0,FAIL,thiếu mục: ['câu hỏi còn mở'],4357fef +working tree
+N-SUM2-02,Tóm tắt và việc cần làm,P0,NOT_BUILT,Ý trong tóm tắt không có mốc thời gian bấm được để tới đoạn nguồn,4357fef +working tree
+N-SUM2-03,Tóm tắt và việc cần làm,P0,FAIL,"đủ 3 việc=True, hiển thị hạn 12/12, 10/12, 9/12 đúng=False",4357fef +working tree
+N-SUM2-04,Tóm tắt và việc cần làm,P0,NOT_BUILT,"Panel việc cần làm chỉ đánh dấu xong/chưa; không có thêm, sửa, xóa thủ công trên giao diện",4357fef +working tree
+N-SUM2-05,Tóm tắt và việc cần làm,P1,NOT_BUILT,"Không có mẫu tóm tắt, mẫu tùy chỉnh hay chọn ngôn ngữ đầu ra",4357fef +working tree
+N-SUM2-06,Tóm tắt và việc cần làm,P2,NOT_BUILT,"Không có mẫu tóm tắt, mẫu tùy chỉnh hay chọn ngôn ngữ đầu ra",4357fef +working tree
+N-SUM2-07,Tóm tắt và việc cần làm,P0,FAIL,Xuất Bản Ghi có (1) nhưng không có nút Chép tóm tắt (0),4357fef +working tree
+N-SUM2-08,Tóm tắt và việc cần làm,P1,NOT_BUILT,"Không có mẫu tóm tắt, mẫu tùy chỉnh hay chọn ngôn ngữ đầu ra",4357fef +working tree
+N-CLB-01,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,Không có tạo hay chia sẻ đoạn trích (soundbite),4357fef +working tree
+N-CLB-02,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,Không có tạo hay chia sẻ đoạn trích (soundbite),4357fef +working tree
+N-CLB-03,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,Không có tạo hay chia sẻ đoạn trích (soundbite),4357fef +working tree
+N-CLB-04,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,Không có tạo hay chia sẻ đoạn trích (soundbite),4357fef +working tree
+N-CLB-05,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,"Không có bình luận, nhắc tên, đánh dấu hay phản ứng",4357fef +working tree
+N-CLB-06,"Đoạn trích, bình luận, đánh dấu, phản ứng",P2,NOT_BUILT,"Không có bình luận, nhắc tên, đánh dấu hay phản ứng",4357fef +working tree
+N-CLB-07,"Đoạn trích, bình luận, đánh dấu, phản ứng",P2,NOT_BUILT,"Không có bình luận, nhắc tên, đánh dấu hay phản ứng",4357fef +working tree
+N-CLB-08,"Đoạn trích, bình luận, đánh dấu, phản ứng",P1,NOT_BUILT,"Không có bình luận, nhắc tên, đánh dấu hay phản ứng",4357fef +working tree
+N-ANL-01,Lọc thông minh và phân tích hội thoại,P1,NOT_BUILT,"Không có bộ lọc thông minh, phân tích thời lượng nói, chủ đề theo dõi hay cảm xúc",4357fef +working tree
+N-ANL-02,Lọc thông minh và phân tích hội thoại,P1,NOT_BUILT,"Không có bộ lọc thông minh, phân tích thời lượng nói, chủ đề theo dõi hay cảm xúc",4357fef +working tree
+N-ANL-03,Lọc thông minh và phân tích hội thoại,P1,NOT_BUILT,"Không có bộ lọc thông minh, phân tích thời lượng nói, chủ đề theo dõi hay cảm xúc",4357fef +working tree
+N-ANL-04,Lọc thông minh và phân tích hội thoại,P2,NOT_BUILT,"Không có bộ lọc thông minh, phân tích thời lượng nói, chủ đề theo dõi hay cảm xúc",4357fef +working tree
+N-ANL-05,Lọc thông minh và phân tích hội thoại,P2,NOT_BUILT,"Không có bộ lọc thông minh, phân tích thời lượng nói, chủ đề theo dõi hay cảm xúc",4357fef +working tree
+N-UXS-01,Trạng thái giao diện chuẩn,P0,FAIL,"phần tử skeleton=0, trạng thái rỗng hiện=0",4357fef +working tree
+N-UXS-02,Trạng thái giao diện chuẩn,P0,FAIL,"giải thích=1, hành động chính=2, bản ghi mẫu=0",4357fef +working tree
+N-UXS-03,Trạng thái giao diện chuẩn,P0,FAIL,"Thử Lại=0, lộ stack=False, văn bản: ý",4357fef +working tree
+N-UXS-04,Trạng thái giao diện chuẩn,P0,NOT_RUN,"Cần kịch bản thủ công (hết phiên khi đang gõ, đo phản hồi 100 ms và bấm đúp, đọc toast bằng trình đọc màn hình)",4357fef +working tree
+N-UXS-05,Trạng thái giao diện chuẩn,P0,NOT_RUN,"Cần kịch bản thủ công (hết phiên khi đang gõ, đo phản hồi 100 ms và bấm đúp, đọc toast bằng trình đọc màn hình)",4357fef +working tree
+N-UXS-06,Trạng thái giao diện chuẩn,P0,FAIL,"hộp xác nhận=0, focus ở Hủy=False (xóa đoạn chạy ngay và dùng thông báo Hoàn tác)",4357fef +working tree
+N-UXS-07,Trạng thái giao diện chuẩn,P1,NOT_RUN,"Cần kịch bản thủ công (hết phiên khi đang gõ, đo phản hồi 100 ms và bấm đúp, đọc toast bằng trình đọc màn hình)",4357fef +working tree
+N-UXS-08,Trạng thái giao diện chuẩn,P1,FAIL,"tràn ngang=False, cắt gọn=True, tooltip tiêu đề đầy đủ=False",4357fef +working tree
+N-UXS-09,Trạng thái giao diện chuẩn,P1,PASS,"8 ngày dạng d/m/yyyy, 0 ngày dạng ISO",4357fef +working tree
+N-UXS-10,Trạng thái giao diện chuẩn,P1,NOT_BUILT,Không có chế độ tối hay bộ chuyển giao diện (không có lớp dark: hay data-theme trong nguồn),4357fef +working tree
+N-UXS-11,Trạng thái giao diện chuẩn,P1,NOT_RUN,Cần người duyệt thiết kế,4357fef +working tree
+N-UXS-12,Trạng thái giao diện chuẩn,P1,PASS,6 trang không có chuỗi tiếng Anh lẫn vào,4357fef +working tree
+N-A11-01,Accessibility WCAG 2.2 AA,P0,FAIL,"{""/"": [{""id"": ""color-contrast"", ""impact"": ""serious"", ""nodes"": 2}], ""/meetings/5ee276f2-cb6a-4112-8b74-2bff589a5ea8"": [{""id"": ""color-contrast"", ""impact"": ""serious"", ""nodes"": 6}, {""id"": ""label-content-name-mismatch"", ""impact"": ""serious"", ""nodes"": 4}]}",4357fef +working tree
+N-A11-02,Accessibility WCAG 2.2 AA,P0,NOT_RUN,"Cần kiểm thử thủ công (chỉ dùng bàn phím, focus bị che, thay thế kéo thả, NVDA)",4357fef +working tree
+N-A11-03,Accessibility WCAG 2.2 AA,P0,FAIL,"focus vào hộp thoại=False, giữ trong hộp sau 12 Tab=False, trả focus về nút mở=False",4357fef +working tree
+N-A11-04,Accessibility WCAG 2.2 AA,P0,NOT_RUN,"Cần kiểm thử thủ công (chỉ dùng bàn phím, focus bị che, thay thế kéo thả, NVDA)",4357fef +working tree
+N-A11-05,Accessibility WCAG 2.2 AA,P0,FAIL,điều khiển nhỏ hơn 24x24: {'meetings': 141},4357fef +working tree
+N-A11-06,Accessibility WCAG 2.2 AA,P0,FAIL,"phần tử thiếu tương phản: {'dashboard': 2, 'meetings': 6}",4357fef +working tree
+N-A11-07,Accessibility WCAG 2.2 AA,P1,NOT_RUN,"Cần kiểm thử thủ công (chỉ dùng bàn phím, focus bị che, thay thế kéo thả, NVDA)",4357fef +working tree
+N-A11-08,Accessibility WCAG 2.2 AA,P1,NOT_RUN,"Cần kiểm thử thủ công (chỉ dùng bàn phím, focus bị che, thay thế kéo thả, NVDA)",4357fef +working tree
+N-A11-09,Accessibility WCAG 2.2 AA,P1,PASS,không cuộn ngang ở 6 cỡ x 2 trang,4357fef +working tree
+N-A11-10,Accessibility WCAG 2.2 AA,P1,FAIL,"chặn dán=False, autocomplete=''",4357fef +working tree
+N-RSP-01,"Responsive, trình duyệt, hiệu năng",P0,PASS,không cuộn ngang ở 6 cỡ x 2 trang,4357fef +working tree
+N-RSP-02,"Responsive, trình duyệt, hiệu năng",P0,BLOCKED,"Chỉ có Chrome trên máy này; thiếu Edge, Firefox, Safari iOS",4357fef +working tree
+N-RSP-03,"Responsive, trình duyệt, hiệu năng",P1,FAIL,"tab Tóm Tắt/Trợ Lý=[1, 1], tab Phiên Âm riêng=0 (transcript nằm chung trang, không là tab)",4357fef +working tree
+N-RSP-04,"Responsive, trình duyệt, hiệu năng",P0,NOT_RUN,Cần Lighthouse/RUM trên bản build production; dev server không đại diện,4357fef +working tree
+N-RSP-05,"Responsive, trình duyệt, hiệu năng",P0,BLOCKED,Cần meeting 3 giờ; không có dữ liệu và không đủ dung lượng đĩa an toàn để seed,4357fef +working tree
+N-RSP-06,"Responsive, trình duyệt, hiệu năng",P1,BLOCKED,Cần tệp 500 MB và ngắt mạng giữa chừng; không chạy trên máy này,4357fef +working tree
+N-ACC-01,"Tài khoản, onboarding, cài đặt, thông báo",P0,NOT_BUILT,"Không có quên mật khẩu, xác minh email hay đăng nhập Google",4357fef +working tree
+N-ACC-02,"Tài khoản, onboarding, cài đặt, thông báo",P1,NOT_BUILT,"Không có quên mật khẩu, xác minh email hay đăng nhập Google",4357fef +working tree
+N-ACC-03,"Tài khoản, onboarding, cài đặt, thông báo",P1,NOT_BUILT,"Không có quên mật khẩu, xác minh email hay đăng nhập Google",4357fef +working tree
+N-ACC-04,"Tài khoản, onboarding, cài đặt, thông báo",P1,NOT_BUILT,Không có onboarding lần đầu đăng nhập,4357fef +working tree
+N-ACC-05,"Tài khoản, onboarding, cài đặt, thông báo",P0,NOT_BUILT,Cài đặt tài khoản không có xóa tài khoản hay xuất dữ liệu,4357fef +working tree
+N-ACC-06,"Tài khoản, onboarding, cài đặt, thông báo",P0,FAIL,Trang Thu Âm Trực Tiếp không nhắc xin phép người tham gia trước khi ghi,4357fef +working tree
+N-ACC-07,"Tài khoản, onboarding, cài đặt, thông báo",P1,NOT_BUILT,Không có thông báo xử lý xong (app/email) và không có từ vựng riêng,4357fef +working tree
+N-ACC-08,"Tài khoản, onboarding, cài đặt, thông báo",P1,NOT_BUILT,Không có thông báo xử lý xong (app/email) và không có từ vựng riêng,4357fef +working tree
+N-INT-01,Thu nhận tự động và tích hợp (giai đoạn sau),P2,NOT_BUILT,"Không có tích hợp lịch, bot vào họp, gửi recap hay đẩy việc sang Jira/Slack",4357fef +working tree
+N-INT-02,Thu nhận tự động và tích hợp (giai đoạn sau),P2,NOT_BUILT,"Không có tích hợp lịch, bot vào họp, gửi recap hay đẩy việc sang Jira/Slack",4357fef +working tree
+N-INT-03,Thu nhận tự động và tích hợp (giai đoạn sau),P2,NOT_BUILT,"Không có tích hợp lịch, bot vào họp, gửi recap hay đẩy việc sang Jira/Slack",4357fef +working tree
+N-INT-04,Thu nhận tự động và tích hợp (giai đoạn sau),P2,NOT_BUILT,"Không có tích hợp lịch, bot vào họp, gửi recap hay đẩy việc sang Jira/Slack",4357fef +working tree
+N-INT-05,Thu nhận tự động và tích hợp (giai đoạn sau),P2,NOT_BUILT,"Không có tích hợp lịch, bot vào họp, gửi recap hay đẩy việc sang Jira/Slack",4357fef +working tree

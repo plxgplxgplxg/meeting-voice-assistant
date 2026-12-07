@@ -7,7 +7,7 @@ import { Inset } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { useActionItems, useUpdateActionItem } from "@/hooks/useSummary";
 import { getErrorMessage } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn, formatIsoDate } from "@/lib/utils";
 import type { ActionItemStatus } from "@/types/api";
 
 interface ActionItemsPanelProps {
@@ -66,6 +66,11 @@ export function ActionItemsPanel({ meetingId, canEdit }: ActionItemsPanelProps) 
                 <span className="text-[13px] text-ink-muted">
                   Phụ trách: <strong className="font-medium text-ink-soft">{item.assignee}</strong>
                 </span>
+                {item.due_date && (
+                  <span className="block text-[13px] text-ink-muted">
+                    Hạn: <strong className="font-medium text-ink-soft">{formatIsoDate(item.due_date)}</strong>
+                  </span>
+                )}
               </div>
 
               {canEdit ? (
@@ -85,7 +90,7 @@ export function ActionItemsPanel({ meetingId, canEdit }: ActionItemsPanelProps) 
                       : "Bấm để đánh dấu đã xong"
                   }
                   className={cn(
-                    "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:brightness-95 disabled:opacity-60",
+                    "flex min-h-6 shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:brightness-95 disabled:opacity-60",
                     TONE_CLASSES[statusTone(item.status)]
                   )}
                 >

@@ -1,0 +1,7 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+GQA-01,P0,PASS,1/1,,MC K chọn trà đá đường. [S4]
+GUN-01,P0,PASS,1/1,,Tôi không tìm thấy thông tin này trong bản phiên âm.
+GMT-01,P0,PASS,1/1,,"MCK học ở Nhật. Ban đầu anh học lớp tiếng Đức ở trường Việt Đức để sang Đức, nhưng cuối cùng sang Nhật và học chuyên ngành kinh tế. [S2]"
+GAC-01,P0,PASS,1/1,,Đã tạo đề xuất đổi tên người nói thứ hai (SPEAKER_01) thành MCK. Đề xuất đang chờ bạn duyệt; thay đổi chưa được áp dụng.
+GSM-01,P0,PASS,1/1,,"- Thùy Minh phỏng vấn MCK trong chương trình *Have A Sip 117*, sau album *99%*. - MCK kể mình thích đồ ngọt từ nhỏ, có tuổi thơ hiếu động và từng định học luật."
+GSC-01,P0,PASS,1/1,,"Thùy Minh đọc một số bình luận về album *99%*: album có hơn 3.000 bình luận, và bình luận được yêu thích nhất có 800 lượt thích, khen bài thứ ba. MCK cảnh báo r"

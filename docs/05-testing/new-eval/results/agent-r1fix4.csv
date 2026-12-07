@@ -1,0 +1,6 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+GMT-03,P0,PASS,3/3,,Các việc cần làm hiện có:  | Việc | Người phụ trách | Hạn | Trạng thái | |---|---|---|---| | Chọn clip của tập này để đăng kênh YouTube Vietcetera | Thùy Minh |
+GMT-04,P0,PASS,3/3,,Hạn gửi ảnh bìa album 99% cho ê-kíp là **10/12/2026**. Người phụ trách: **MCK**.
+GAC-03,P0,PASS,3/3,,"Đã tạo đề xuất thêm việc **Thùy Minh gửi link album cho team**, hạn **15/12/2026**. Đề xuất đang chờ bạn duyệt."
+GAC-04,P0,PASS,3/3,,Đã tạo đề xuất đánh dấu việc gửi ảnh bìa album 99% cho ê-kíp là xong. Đề xuất đang chờ bạn duyệt; thay đổi chưa được áp dụng.
+GSM-03,P0,PASS,3/3,,| Ai phụ trách | Việc cần làm | Hạn | |---|---|---| | Thùy Minh | Chọn clip của tập này để đăng kênh YouTube Vietcetera | 12/12/2026 | | MCK | Gửi ảnh bìa album
