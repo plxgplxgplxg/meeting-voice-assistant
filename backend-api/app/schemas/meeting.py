@@ -39,6 +39,16 @@ class MeetingResponse(MeetingBase):
     updated_at: datetime
 
 
+class ProcessingProgressResponse(BaseModel):
+    """Estimated progress of a meeting that is being processed.
+
+    The speech provider reports no percentage, so ``percent`` is an estimate that never reaches 100
+    before the meeting is ready (see ``app.services.processing.progress``).
+    """
+    percent: int = Field(ge=0, le=100)
+    stage: Literal["queued", "transcribing", "finalizing"]
+
+
 class MeetingDetailResponse(MeetingResponse):
     """Meeting plus what the requesting actor may do with it.
 
@@ -47,6 +57,7 @@ class MeetingDetailResponse(MeetingResponse):
     """
     my_permission: Literal["view", "edit", "manage"]
     can_use_agent_tools: bool
+    progress: ProcessingProgressResponse | None = None
 
 
 class MeetingShareLinkResponse(BaseModel):

@@ -3,6 +3,7 @@
 import React, {
   forwardRef,
   memo,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -15,6 +16,7 @@ import { Alert } from "@/components/ui/Alert";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { FALLBACK_TONE, type SpeakerTone } from "@/lib/speaker-colors";
 import { cn, formatDuration } from "@/lib/utils";
 import type { TranscriptSegment } from "@/types/api";
 
@@ -34,22 +36,16 @@ interface SpeakerTimelineProps {
   durationSec: number;
   segments: TimelineSegment[];
   currentTime: number;
+  /** Colour of each speaker label, shared with the transcript list. */
+  speakerTones: ReadonlyMap<string, SpeakerTone>;
   onTimeUpdate: (seconds: number) => void;
+  /** Called whenever audio starts or stops playing. */
+  onPlayingChange?: (playing: boolean) => void;
   onSegmentClick?: (segment: TimelineSegment) => void;
   onAudioError?: () => Promise<unknown> | void;
   audioLoading?: boolean;
   audioUnavailable?: boolean;
 }
-
-/** One entry per speaker slot: ``block`` colours a segment on the track, ``chip`` the legend. */
-const SPEAKER_TONES: readonly { block: string; chip: string }[] = [
-  { block: "bg-info-soft text-info-ink ring-1 ring-inset ring-info-line", chip: "bg-info-soft text-info-ink" },
-  { block: "bg-success-soft text-success-ink ring-1 ring-inset ring-success-line", chip: "bg-success-soft text-success-ink" },
-  { block: "bg-warning-soft text-warning-ink ring-1 ring-inset ring-warning-line", chip: "bg-warning-soft text-warning-ink" },
-  { block: "bg-violet-100 text-violet-900 ring-1 ring-inset ring-violet-200", chip: "bg-violet-100 text-violet-900" },
-  { block: "bg-danger-soft text-danger-ink ring-1 ring-inset ring-danger-line", chip: "bg-danger-soft text-danger-ink" },
-  { block: "bg-surface-hover text-ink ring-1 ring-inset ring-line-strong", chip: "bg-surface-hover text-ink" },
-];
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 type Speed = `${(typeof SPEEDS)[number]}`;
@@ -63,6 +59,7 @@ const MIN_SEGMENT_WIDTH_PCT = 0.5;
 interface SpeakerTracksProps {
   speakers: string[];
   segmentsBySpeaker: Map<string, TimelineSegment[]>;
+  speakerTones: ReadonlyMap<string, SpeakerTone>;
   duration: number;
   onSegmentSelect: (segment: TimelineSegment) => void;
 }
@@ -76,12 +73,13 @@ interface SpeakerTracksProps {
 const SpeakerTracks = memo(function SpeakerTracks({
   speakers,
   segmentsBySpeaker,
+  speakerTones,
   duration,
   onSegmentSelect,
 }: SpeakerTracksProps) {
   return (
     <>
-      {speakers.map((speaker, index) => (
+      {speakers.map((speaker) => (
         <div key={speaker} className="relative h-9 overflow-hidden rounded-xl bg-surface">
           {(segmentsBySpeaker.get(speaker) ?? []).map((segment) => (
             <div
@@ -99,8 +97,8 @@ const SpeakerTracks = memo(function SpeakerTracks({
               }}
               title={`${displaySpeaker(segment.speaker_label)} (${formatDuration(segment.start_time)} - ${formatDuration(segment.end_time)}): ${segment.content}`}
               className={cn(
-                "absolute bottom-1 top-1 flex cursor-pointer items-center truncate rounded-lg px-2 text-xs font-medium transition-[filter] hover:brightness-95",
-                SPEAKER_TONES[index % SPEAKER_TONES.length].block
+                "absolute bottom-1 top-1 flex cursor-pointer items-center truncate rounded-md px-2 text-xs font-medium transition-[filter] hover:brightness-95",
+                (speakerTones.get(speaker) ?? FALLBACK_TONE).solid
               )}
             >
               <span className="truncate">{segment.content}</span>
@@ -124,8 +122,8 @@ const SpeakerTracks = memo(function SpeakerTracks({
  */
 export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
   function SpeakerTimeline(
-    { audioUrl, durationSec, segments, currentTime, onTimeUpdate, onSegmentClick, onAudioError,
-      audioLoading = false, audioUnavailable = false },
+    { audioUrl, durationSec, segments, currentTime, speakerTones, onTimeUpdate, onPlayingChange, onSegmentClick,
+      onAudioError, audioLoading = false, audioUnavailable = false },
     ref
   ) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -136,6 +134,10 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
     const [playbackRate, setPlaybackRate] = useState<number>(1);
     const [zoom, setZoom] = useState<number>(1);
     const [showTracks, setShowTracks] = useState(true);
+
+    useEffect(() => {
+      onPlayingChange?.(isPlaying);
+    }, [isPlaying, onPlayingChange]);
 
     const { speakers, segmentsBySpeaker, effectiveDuration } = useMemo(() => {
       const grouped = new Map<string, TimelineSegment[]>();
@@ -326,14 +328,15 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
         {/* Legend outside the track: a label inside it would cover the first segments */}
         {showTracks && (
         <div className="flex flex-wrap gap-1.5" aria-label="Người nói">
-          {speakers.map((speaker, index) => (
+          {speakers.map((speaker) => (
             <span
               key={speaker}
               className={cn(
-                "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                SPEAKER_TONES[index % SPEAKER_TONES.length].chip
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                (speakerTones.get(speaker) ?? FALLBACK_TONE).chip
               )}
             >
+              <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", (speakerTones.get(speaker) ?? FALLBACK_TONE).dot)} />
               {displaySpeaker(speaker)}
             </span>
           ))}
@@ -361,6 +364,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
                 <SpeakerTracks
                   speakers={speakers}
                   segmentsBySpeaker={segmentsBySpeaker}
+                  speakerTones={speakerTones}
                   duration={effectiveDuration}
                   onSegmentSelect={handleSegmentSelect}
                 />

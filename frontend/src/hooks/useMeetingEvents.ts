@@ -2,18 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchStream, isApiError } from "@/lib/api/client";
+import { followEventStream } from "@/lib/event-stream";
 import {
-  backoffDelay,
   mergeSegments,
-  parseEventFrames,
   type EventFrame,
   type SegmentBatchItem,
   type StreamSegment,
 } from "@/lib/meeting-events";
+import { isProcessingStatus } from "@/lib/meeting-status";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
-import type { Meeting } from "@/types/api";
+import type { Meeting, ProcessingProgress } from "@/types/api";
 
 export interface MeetingEventsState {
   connected: boolean;
@@ -29,6 +28,11 @@ interface StatusPayload {
   failure_reason: string | null;
 }
 
+interface ProgressPayload {
+  percent: number;
+  stage: ProcessingProgress["stage"];
+}
+
 interface SegmentPayload {
   kind: "draft" | "final";
   revision: number;
@@ -36,18 +40,6 @@ interface SegmentPayload {
 }
 
 const EMPTY_STATE: MeetingEventsState = { connected: false, draft: [], final: [] };
-const RETRYABLE_CLIENT_ERRORS = new Set([408, 425, 429]);
-
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
-  });
-}
-
 /**
  * Follow a meeting through Server-Sent Events while it is being recorded or processed.
  *
@@ -82,8 +74,15 @@ export function useMeetingEvents(meetingId: string, enabled: boolean): MeetingEv
               index_status: payload.index_status,
               transcript_revision: payload.transcript_revision,
               failure_reason: payload.failure_reason,
+              progress: isProcessingStatus(payload.status) ? current.progress ?? null : null,
             }
           : current
+      );
+    };
+
+    const applyProgress = (payload: ProgressPayload): void => {
+      queryClient.setQueryData<Meeting>(meetingKey, (current) =>
+        current ? { ...current, progress: { percent: payload.percent, stage: payload.stage } } : current
       );
     };
 
@@ -105,6 +104,9 @@ export function useMeetingEvents(meetingId: string, enabled: boolean): MeetingEv
         case "status":
           applyStatus(frame.data as StatusPayload);
           break;
+        case "progress":
+          applyProgress(frame.data as ProgressPayload);
+          break;
         case "segment":
           applySegments(frame.data as SegmentPayload);
           break;
@@ -122,48 +124,13 @@ export function useMeetingEvents(meetingId: string, enabled: boolean): MeetingEv
       return false;
     };
 
-    const consume = async (response: Response): Promise<boolean> => {
-      if (!response.body) return false;
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) return false;
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-        const parsed = parseEventFrames(buffer);
-        buffer = parsed.rest;
-        for (const frame of parsed.frames) {
-          if (handleFrame(frame)) return true;
-        }
-      }
-    };
-
-    const run = async (): Promise<void> => {
-      let failures = 0;
-      while (!signal.aborted) {
-        try {
-          const headers: Record<string, string> = { Accept: "text/event-stream" };
-          if (lastEventId.current) headers["Last-Event-ID"] = lastEventId.current;
-          const response = await fetchStream(`/meetings/${meetingId}/events`, { signal, headers });
-          failures = 0;
-          setState((current) => ({ ...current, connected: true }));
-          if (await consume(response)) return;
-        } catch (error: unknown) {
-          if (signal.aborted) return;
-          const permanent =
-            isApiError(error) && error.status >= 400 && error.status < 500 && !RETRYABLE_CLIENT_ERRORS.has(error.status);
-          if (permanent) break;
-          failures += 1;
-        }
-        setState((current) => ({ ...current, connected: false }));
-        if (failures === 0) failures = 1;
-        await wait(backoffDelay(failures), signal);
-      }
-      setState((current) => ({ ...current, connected: false }));
-    };
-
-    void run();
+    void followEventStream({
+      path: `/meetings/${meetingId}/events`,
+      signal,
+      onFrame: handleFrame,
+      getLastEventId: () => lastEventId.current,
+      onConnectionChange: (connected) => setState((current) => ({ ...current, connected })),
+    });
     return () => {
       controller.abort();
       setState((current) => ({ ...current, connected: false }));

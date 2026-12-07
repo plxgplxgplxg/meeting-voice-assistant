@@ -6,10 +6,12 @@ import { Mic, RotateCcw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { StatusDot } from "@/components/ui/Badge";
 import { Button, buttonStyles } from "@/components/ui/Button";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Spinner } from "@/components/ui/Spinner";
 import { useReprocessMeeting } from "@/hooks/useMeeting";
 import { getErrorMessage } from "@/lib/api";
 import { isProcessingStatus, statusLabel } from "@/lib/meeting-status";
+import { displayPercent, stageLabel } from "@/lib/processing-progress";
 import type { Meeting } from "@/types/api";
 
 interface MeetingStatusBannerProps {
@@ -56,9 +58,22 @@ export function MeetingStatusBanner({ meeting }: MeetingStatusBannerProps) {
       <Alert tone="warning" action={<Spinner />}>
         <div className="flex items-center gap-3">
           <StatusDot tone="warning" live />
-          <div>
-            <h4 className="text-sm font-medium">{statusLabel(meeting.status)}</h4>
-            <p className="mt-0.5 text-[13px]">Bạn có thể rời trang, hệ thống vẫn tiếp tục xử lý.</p>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <h4 className="text-sm font-medium">{meeting.progress ? stageLabel(meeting.progress) : statusLabel(meeting.status)}</h4>
+              {meeting.progress && (
+                <span data-testid="progress-percent" className="text-sm font-semibold tabular-nums">
+                  {displayPercent(meeting.progress)}%
+                </span>
+              )}
+            </div>
+            {meeting.progress && (
+              <ProgressBar percent={meeting.progress.percent} label="Tiến độ xử lý" className="mt-1.5" />
+            )}
+            <p className="mt-1 text-[13px]">
+              Bạn có thể rời trang, hệ thống vẫn tiếp tục xử lý.
+              {meeting.progress && <span className="opacity-70"> Tiến độ là ước tính.</span>}
+            </p>
           </div>
         </div>
       </Alert>

@@ -19,9 +19,11 @@ from app.models.transcript import TranscriptSegmentModel
 from app.schemas.transcript import TranscriptSegmentResponse
 from app.services.draft_service import DraftSegmentService
 from app.services.meeting_events import MeetingWakeups
+from app.services.processing.progress import ProcessingProgress, ProgressSubject, load_progress
 from app.services.sse import format_event
 
 BATCH_SIZE = 50
+PROGRESS_TICK_SECONDS = 1.0
 
 
 @dataclass
@@ -180,6 +182,19 @@ async def collect_frames(
     return frames, current, position
 
 
+async def read_progress(meeting_id: uuid.UUID, state: MeetingState) -> ProcessingProgress | None:
+    """Estimated processing progress of the meeting, or None when it is not being processed."""
+    subject = ProgressSubject(meeting_id, state.status, state.summary_status, state.index_status)
+    async with async_session_factory() as db:
+        found = await load_progress(db, [subject])
+    return found.get(meeting_id)
+
+
+def progress_frame(progress: ProcessingProgress) -> str:
+    """The ``progress`` event for an estimate."""
+    return format_event("progress", {"percent": progress.percent, "stage": progress.stage})
+
+
 async def stream_meeting_events(
     meeting_id: uuid.UUID, last_event_id: str | None = None, poll_seconds: float | None = None
 ) -> AsyncIterator[str]:
@@ -195,6 +210,7 @@ async def stream_meeting_events(
     """
     interval = poll_seconds or settings.events_poll_seconds
     state: MeetingState | None = None
+    last_progress: ProcessingProgress | None = None
     position = StreamPosition.parse(last_event_id)
     async with MeetingWakeups(meeting_id) as wakeups:
         while True:
@@ -203,4 +219,8 @@ async def stream_meeting_events(
                 yield frame
             if state is None:
                 return
-            await wakeups.wait(interval)
+            progress = await read_progress(meeting_id, state)
+            if progress is not None and progress != last_progress:
+                yield progress_frame(progress)
+            last_progress = progress
+            await wakeups.wait(interval if progress is None else min(interval, PROGRESS_TICK_SECONDS))

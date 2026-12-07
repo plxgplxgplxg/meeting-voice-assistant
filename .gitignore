@@ -72,3 +72,6 @@ Thumbs.db
 
 # Eval fixtures derived from a copyrighted recording
 data/fixtures/
+
+# scripts/run-local.sh state (logs, pids, temp files, ASR model)
+.local-run/

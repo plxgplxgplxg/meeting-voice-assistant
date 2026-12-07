@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Calendar, Clock, FileAudio } from "lucide-react";
 import { MeetingStatusBadge } from "@/components/meeting/MeetingStatusBadge";
 import { Badge } from "@/components/ui/Badge";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { displayPercent, stageLabel } from "@/lib/processing-progress";
 import { formatDuration } from "@/lib/utils";
 import type { Meeting } from "@/types/api";
 
@@ -30,7 +32,16 @@ export const MeetingRow = memo(function MeetingRow({ meeting }: { meeting: Meeti
 
         <div className="min-w-0 flex-1 basis-48">
           <h3 title={meeting.title} className="truncate text-sm font-medium text-ink">{meeting.title}</h3>
-          <span className="font-mono text-xs text-ink-muted">#{meeting.id.slice(0, 8)}</span>
+          {meeting.progress ? (
+            <div className="mt-1.5 flex items-center gap-2" data-testid="row-progress">
+              <ProgressBar percent={meeting.progress.percent} label={`Tiến độ ${meeting.title}`} className="max-w-56 flex-1" />
+              <span className="whitespace-nowrap text-xs tabular-nums text-ink-muted">
+                {stageLabel(meeting.progress)} · {displayPercent(meeting.progress)}%
+              </span>
+            </div>
+          ) : (
+            <span className="font-mono text-xs text-ink-muted">#{meeting.id.slice(0, 8)}</span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useMeetingListParams } from "@/hooks/useMeetingListParams";
+import { useMeetingProgressStream } from "@/hooks/useMeetingProgressStream";
 import { useMeetings } from "@/hooks/useMeetings";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -79,6 +80,7 @@ function MeetingsDashboard() {
     () => meetings.find((meeting) => isProcessingStatus(meeting.status)),
     [meetings]
   );
+  useMeetingProgressStream(activeProcessingMeeting !== undefined);
   const isFiltering = params.query !== "" || params.status !== "all";
 
   const openUpload = (): void => setIsUploadOpen(true);

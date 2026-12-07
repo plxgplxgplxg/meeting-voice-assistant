@@ -551,8 +551,9 @@ async def propose_proofread(
     from_time: float | None = None,
     to_time: float | None = None,
     speaker: str | None = None,
+    fix_punctuation_and_case: bool = False,
 ) -> str:
-    """Check the spelling of transcript segments and propose corrections (spelling only, never meaning).
+    """Fix spelling, and optionally punctuation and capitalisation, of transcript segments (never meaning).
 
     Reads the segments in scope, has them corrected in blocks, and stores ONE proposal with the
     segments that changed. Large scopes become a batch proposal the user reviews page by page.
@@ -566,6 +567,8 @@ async def propose_proofread(
         from_time: Start of the window in seconds (scope range).
         to_time: End of the window in seconds (scope range).
         speaker: Exact speaker label (scope range).
+        fix_punctuation_and_case: True when the user also asks for punctuation (dấu câu), capital
+            letters (viết hoa) or general text normalisation (chuẩn hóa); False for spelling only.
     """
     ctx = turn_context(config)
     if ctx.proofreader is None:
@@ -600,17 +603,20 @@ async def propose_proofread(
             abs(float(segment["start_time"]) - float(target["start_time"])) for target in segments
         ))
         context_segments = sorted(segments + neighbours[:40 - len(segments)], key=lambda segment: segment["start_time"])
-    result = await plan_proofread(ctx.proofreader, context_segments, target_ids=target_ids)
+    result = await plan_proofread(
+        ctx.proofreader, context_segments, target_ids=target_ids, normalize_format=fix_punctuation_and_case
+    )
     if result.blocks and result.failed_blocks == result.blocks:
         return "Error: không soát được chính tả lúc này, hãy thử lại sau."
     report = (
         f"Đã soát {result.checked} đoạn"
+        + (" (chính tả, dấu câu, chữ hoa)" if fix_punctuation_and_case else "")
         + (f", bỏ qua {result.skipped_hidden} đoạn có phần đã ẩn" if result.skipped_hidden else "")
         + (f"; {result.failed_blocks} nhóm đoạn chưa soát được" if result.failed_blocks else "")
         + "."
     )
     if not result.edits:
-        return f"{report} Không có lỗi chính tả cần sửa nên không tạo đề xuất."
+        return f"{report} Không có lỗi cần sửa nên không tạo đề xuất."
     if len(result.edits) > MAX_BATCH_OPERATIONS:
         return f"Error: {len(result.edits)} chỗ cần sửa vượt quá {MAX_BATCH_OPERATIONS}; hãy thu hẹp phạm vi."
     kind = "transcript_ops_batch" if len(segments) > BATCH_THRESHOLD else "transcript_ops"

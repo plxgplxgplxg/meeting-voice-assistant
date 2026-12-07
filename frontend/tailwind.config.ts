@@ -12,6 +12,8 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/hooks/**/*.{js,ts,jsx,tsx}",
+    "./src/lib/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
@@ -21,6 +23,11 @@ const config: Config = {
       },
       colors: {
         canvas: "#fdfcfc",
+        brand: {
+          DEFAULT: "#0069a8",
+          light: "#e3f2fe",
+          hover: "#d5edff",
+        },
         surface: {
           DEFAULT: "#f5f3f1",
           hover: "#ebe8e4",

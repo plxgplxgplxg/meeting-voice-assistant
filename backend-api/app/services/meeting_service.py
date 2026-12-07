@@ -12,9 +12,11 @@ from app.schemas.meeting import (
     MeetingDetailResponse,
     MeetingResponse,
     MeetingUpdate,
+    ProcessingProgressResponse,
 )
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.billing.quota_service import QuotaService
+from app.services.processing.progress import ProgressSubject, load_progress
 
 
 class MeetingService:
@@ -57,11 +59,18 @@ class MeetingService:
         """
         permissions = await self.access_policy.granted_permissions(actor, meetings)
         can_use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
+        progress = await load_progress(
+            self.session,
+            [ProgressSubject(m.id, m.status, m.summary_status, m.index_status) for m in meetings],
+        )
         return [
             MeetingDetailResponse(
                 **MeetingResponse.model_validate(meeting).model_dump(),
                 my_permission=(permissions[meeting.id] or Permission.VIEW).value,
                 can_use_agent_tools=can_use_agent,
+                progress=ProcessingProgressResponse.model_validate(progress[meeting.id], from_attributes=True)
+                if meeting.id in progress
+                else None,
             )
             for meeting in meetings
         ]

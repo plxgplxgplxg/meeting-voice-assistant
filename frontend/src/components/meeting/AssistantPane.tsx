@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { Bot, Send, Sparkles, Square, X } from "lucide-react";
+import { Bot, Plus, Send, Sparkles, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -22,8 +22,22 @@ interface AssistantPaneProps {
   canUseAgentTools: boolean;
   onCitation: (citation: Citation) => void;
   getUiContext?: () => AssistantUiContext;
-  contextLabel?: string | null;
+  /** Transcript segments the user added to the question's context. */
+  selection?: AssistantContextItem[];
+  /** The segment being played, offered as one-click context; never attached on its own. */
+  suggestion?: AssistantContextItem | null;
+  onAddContext?: (id: string) => void;
+  onRemoveContext?: (id: string) => void;
+  onClearContext?: () => void;
 }
+
+/** A transcript segment shown as context: its id and a short label such as "Người nói 1 01:09". */
+export interface AssistantContextItem {
+  id: string;
+  label: string;
+}
+
+const NO_CONTEXT: AssistantContextItem[] = [];
 
 interface AppliedChange {
   changeSetId: string | null;
@@ -41,12 +55,26 @@ const TOOL_SUGGESTIONS = [
  * The assistant never edits on its own. Proposals appear as cards under the conversation;
  * approving one applies it and shows an undo toast.
  *
+ * Nothing is attached to a question unless the user chose it: the segment being played is only
+ * suggested above the input with a plus button, and segments picked in the transcript appear as
+ * removable chips.
+ *
  * @param props - Meeting identifier, whether the caller's plan includes the assistant's
- *   tools, the callback that seeks the audio, and a function returning what the user is looking
- *   at (the playing segment) so "this part" in a message can be resolved.
+ *   tools, the callback that seeks the audio, a function returning the UI context to send (the
+ *   selected segments), the selection and the playing-segment suggestion with their callbacks.
  * @returns The assistant pane.
  */
-export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiContext, contextLabel = null }: AssistantPaneProps) {
+export function AssistantPane({
+  meetingId,
+  canUseAgentTools,
+  onCitation,
+  getUiContext,
+  selection = NO_CONTEXT,
+  suggestion = null,
+  onAddContext,
+  onRemoveContext,
+  onClearContext,
+}: AssistantPaneProps) {
   const assistant = useAssistant(meetingId);
   const actions = useAgentActions(meetingId, canUseAgentTools);
   const suggestions = canUseAgentTools
@@ -57,8 +85,6 @@ export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiCo
   const [applied, setApplied] = useState<AppliedChange | null>(null);
   const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
-  const [dismissedContext, setDismissedContext] = useState<string | null>(null);
-  const attachedContext = contextLabel !== null && contextLabel !== dismissedContext ? contextLabel : null;
 
   const dismissToast = useCallback(() => setApplied(null), []);
 
@@ -66,12 +92,7 @@ export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiCo
     const trimmed = text.trim();
     if (!trimmed || assistant.isStreaming) return;
     setQuestion("");
-    const context = getUiContext?.();
-    const sent =
-      context && attachedContext === null
-        ? { ...context, playing_segment_id: null, playing_time: null, selected_segment_ids: [] }
-        : context;
-    void assistant.send(trimmed, sent);
+    void assistant.send(trimmed, getUiContext?.());
   };
 
   const approve = (actionId: string, edits?: Parameters<typeof actions.approve.mutate>[0]["edits"]): void => {
@@ -222,16 +243,56 @@ export function AssistantPane({ meetingId, canUseAgentTools, onCitation, getUiCo
         )}
       </div>
 
-      {attachedContext && (
-        <div className="flex items-center justify-between gap-2 border-t border-line bg-surface px-4 py-1.5 text-xs text-ink-soft">
-          <span className="truncate">Đang chọn: {attachedContext}</span>
+      {selection.length > 0 && (
+        <div
+          data-testid="assistant-selection"
+          className="flex items-start justify-between gap-2 border-t border-line bg-surface px-4 py-1.5 text-xs text-ink-soft"
+        >
+          <div className="flex max-h-16 min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-y-auto">
+            <span className="shrink-0">Đang chọn:</span>
+            {selection.length === 1 ? (
+              <span className="truncate">{selection[0].label}</span>
+            ) : (
+              selection.map((item) => (
+                <span key={item.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pl-2 pr-1">
+                  <span className="truncate">{item.label}</span>
+                  <button
+                    type="button"
+                    aria-label={`Bỏ ${item.label}`}
+                    onClick={() => onRemoveContext?.(item.id)}
+                    className="rounded-full p-0.5 hover:bg-surface"
+                  >
+                    <X aria-hidden="true" className="h-3 w-3" />
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
           <button
             type="button"
-            aria-label="Bỏ ngữ cảnh đang chọn"
-            onClick={() => setDismissedContext(attachedContext)}
+            aria-label={selection.length === 1 ? "Bỏ ngữ cảnh đang chọn" : "Bỏ tất cả ngữ cảnh đang chọn"}
+            onClick={onClearContext}
             className="shrink-0 rounded-full p-0.5 hover:bg-white"
           >
             <X aria-hidden="true" className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
+      {suggestion && onAddContext && (
+        <div
+          data-testid="assistant-suggestion"
+          className="flex items-center justify-between gap-2 border-t border-line bg-surface px-4 py-1.5 text-xs text-ink-soft"
+        >
+          <span className="truncate">Gợi ý: {suggestion.label}</span>
+          <button
+            type="button"
+            aria-label={`Thêm ${suggestion.label} vào ngữ cảnh`}
+            title="Thêm vào ngữ cảnh câu hỏi"
+            onClick={() => onAddContext(suggestion.id)}
+            className="shrink-0 rounded-full border border-line-strong bg-white p-0.5 text-ink-muted hover:border-brand hover:bg-brand-light hover:text-brand"
+          >
+            <Plus aria-hidden="true" className="h-3 w-3" />
           </button>
         </div>
       )}

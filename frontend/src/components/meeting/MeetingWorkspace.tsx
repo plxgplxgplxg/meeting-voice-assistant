@@ -1,11 +1,13 @@
 "use client";
 
-import React, { memo, useMemo, useRef, useState } from "react";
-import { FileText, History, MessageSquare, PanelRightClose, PanelRightOpen, RefreshCw, Sparkles } from "lucide-react";
+import React, { memo, useCallback, useMemo, useRef, useState } from "react";
+import { History, PanelRightClose, PanelRightOpen, RefreshCw } from "lucide-react";
 import { LiveTranscriptPanel } from "@/components/live/LiveTranscriptPanel";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
+import { Card } from "@/components/ui/Card";
+import type { Segment } from "@/components/ui/SegmentedControl";
+import { TabBar } from "@/components/ui/TabBar";
 import { cn, formatDuration } from "@/lib/utils";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { useAssistantPanelLayout } from "@/hooks/useAssistantPanelLayout";
@@ -17,15 +19,19 @@ import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { AssistantUiContext, Citation, Meeting } from "@/types/api";
 import { ArtifactsPanel } from "./ArtifactsPanel";
-import { AssistantPane } from "./AssistantPane";
+import { AssistantPane, type AssistantContextItem } from "./AssistantPane";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { buildSpeakerTones } from "@/lib/speaker-colors";
+import { pruneSelection, selectSegments, toggleSegments } from "@/lib/segment-selection";
+import { findPlayingSegment } from "@/lib/transcript-playback";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
+import { MeetingDetailsPanel } from "./MeetingDetailsPanel";
 import { PanelResizer } from "./PanelResizer";
 import { SpeakerTimeline, SpeakerTimelineHandle, type TimelineSegment } from "./SpeakerTimeline";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptFeed } from "./TranscriptFeed";
 
-type WorkspaceTab = "summary" | "chat" | "docs";
+type WorkspaceTab = "details" | "summary" | "chat" | "docs";
 
 interface MeetingWorkspaceProps {
   meeting: Meeting;
@@ -35,9 +41,10 @@ interface MeetingWorkspaceProps {
 const NO_STREAMED: MeetingEventsState = { connected: false, draft: [], final: [] };
 
 const TABS: readonly Segment<WorkspaceTab>[] = [
-  { key: "summary", label: "Tóm Tắt & Việc Cần Làm", icon: Sparkles },
-  { key: "chat", label: "Trợ Lý", icon: MessageSquare },
-  { key: "docs", label: "Tài Liệu", icon: FileText },
+  { key: "details", label: "Chi Tiết" },
+  { key: "summary", label: "Tóm Tắt & Việc Cần Làm" },
+  { key: "chat", label: "Trợ Lý" },
+  { key: "docs", label: "Tài Liệu" },
 ];
 
 /**
@@ -47,6 +54,11 @@ const TABS: readonly Segment<WorkspaceTab>[] = [
 const MemoSummaryPanel = memo(SummaryPanel);
 const MemoAssistantPane = memo(AssistantPane);
 const MemoArtifactsPanel = memo(ArtifactsPanel);
+
+/** Short label of a segment for the assistant's context chips, e.g. "Người nói 1 01:09". */
+function segmentContextLabel(segment: TimelineSegment): string {
+  return `${(segment.speaker_label && displaySpeaker(segment.speaker_label)) || "Đoạn"} ${formatDuration(segment.start_time)}`;
+}
 
 /**
  * Playback timeline, transcript editor and the summary or chat side panel.
@@ -64,10 +76,12 @@ const MemoArtifactsPanel = memo(ArtifactsPanel);
 export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWorkspaceProps) {
   const timelineRef = useRef<SpeakerTimelineHandle | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("summary");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("details");
+  const [isPlaying, setIsPlaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const { isOpen: isPanelOpen, width: panelWidth, toggle: togglePanel, setWidth: setPanelWidth } =
     useAssistantPanelLayout();
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [citationTarget, setCitationTarget] = useState<{ citation: Citation; request: number } | null>(null);
 
   const transcript = useTranscript(meeting.id);
@@ -88,6 +102,8 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   );
   const useStreamedFinal = loadedSegments.length === 0 && streamedFinal.length > 0;
   const segments: TimelineSegment[] = useStreamedFinal ? streamedFinal : loadedSegments;
+  const speakerTones = useMemo(() => buildSpeakerTones(segments), [segments]);
+  const handlePlayingChange = useCallback((playing: boolean): void => setIsPlaying(playing), []);
   const draftLines = useMemo(
     () => streamed.draft.map((segment) => ({ start: segment.start, end: segment.end, text: segment.text })),
     [streamed.draft]
@@ -114,25 +130,45 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
     setCitationTarget((previous) => ({ citation, request: (previous?.request ?? 0) + 1 }));
   });
 
-  const playingSegment =
-    currentTime > 0
-      ? segments.find((segment) => currentTime >= segment.start_time && currentTime < segment.end_time)
-      : undefined;
-  const contextLabel = playingSegment
-    ? `${(playingSegment.speaker_label && displaySpeaker(playingSegment.speaker_label)) || "Đoạn"} ${formatDuration(playingSegment.start_time)}`
-    : null;
+  const existingIds = useMemo(() => new Set(segments.map((segment) => segment.id)), [segments]);
+  const selectedList = useMemo(() => pruneSelection(selectedIds, existingIds), [selectedIds, existingIds]);
+  const selectedSet = useMemo(() => new Set(selectedList), [selectedList]);
+  const selection = useMemo<AssistantContextItem[]>(() => {
+    const byId = new Map(segments.map((segment) => [segment.id, segment]));
+    return selectedList.flatMap((id) => {
+      const segment = byId.get(id);
+      return segment ? [{ id, label: segmentContextLabel(segment) }] : [];
+    });
+  }, [segments, selectedList]);
 
-  const getUiContext = useStableCallback((): AssistantUiContext => {
-    const playing = currentTime > 0
-      ? segments.find((segment) => currentTime >= segment.start_time && currentTime < segment.end_time)
-      : undefined;
-    return {
-      playing_segment_id: playing?.id ?? null,
-      playing_time: currentTime > 0 ? currentTime : null,
-      selected_segment_ids: [],
-      active_tab: "chat",
-    };
-  });
+  const playingSegment = findPlayingSegment(segments, currentTime) ?? undefined;
+  const playingId = playingSegment?.id ?? null;
+  const suggestion = useMemo<AssistantContextItem | null>(
+    () => (playingSegment && !selectedSet.has(playingSegment.id)
+      ? { id: playingSegment.id, label: segmentContextLabel(playingSegment) }
+      : null),
+    // The suggestion changes with the playing segment, not with every playback tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [playingId, selectedSet]
+  );
+
+  const handleToggleSelect = useStableCallback((ids: string[]): void =>
+    setSelectedIds((current) => toggleSegments(current, ids)));
+  const handleSelectAll = useStableCallback((ids: string[]): void =>
+    setSelectedIds((current) => selectSegments(current, ids)));
+  const handleClearSelection = useStableCallback((): void => setSelectedIds([]));
+  const handleAddContext = useStableCallback((id: string): void =>
+    setSelectedIds((current) => selectSegments(current, [id])));
+  const handleRemoveContext = useStableCallback((id: string): void =>
+    setSelectedIds((current) => current.filter((value) => value !== id)));
+
+  // The assistant only sees what the user chose; the playing segment is a suggestion, not context.
+  const getUiContext = useStableCallback((): AssistantUiContext => ({
+    playing_segment_id: null,
+    playing_time: null,
+    selected_segment_ids: [...selectedList],
+    active_tab: "chat",
+  }));
 
   const handleUpdateSegment = async (
     segmentId: string,
@@ -173,7 +209,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
       {!isPanelOpen && <div className="flex justify-end">{panelToggle}</div>}
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px]">
+        <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-[min(640px,calc(100dvh-26rem))] lg:min-h-[380px]">
           {transcript.isError ? (
             <Alert
               action={
@@ -191,7 +227,13 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
             <TranscriptFeed
               segments={segments}
               currentTime={currentTime}
+              speakerTones={speakerTones}
+              isPlaying={isPlaying}
               citationTarget={citationTarget}
+              selectedIds={selectedSet}
+              onToggleSelect={handleToggleSelect}
+              onSelectAll={handleSelectAll}
+              onClearSelection={handleClearSelection}
               onSegmentClick={(segment) => handleSeek(segment.start_time)}
               onUpdateContent={handleUpdateSegment}
               onRenameSpeaker={handleRenameSpeaker}
@@ -207,53 +249,69 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
         <div
           style={{ "--panel-w": `${panelWidth}px` } as React.CSSProperties}
           className={cn(
-            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-22rem))] lg:min-h-[380px] lg:w-[var(--panel-w)]",
+            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-26rem))] lg:min-h-[380px] lg:w-[var(--panel-w)]",
             isPanelOpen ? "flex" : "hidden"
           )}
         >
-            <div className="mb-3 flex items-center gap-2">
-              <SegmentedControl
-                semantics="tabs"
-                items={TABS}
-                value={activeTab}
-                onChange={setActiveTab}
-                fullWidth
-                className="min-w-0 flex-1"
-              />
-              {canSeeHistory && (
-                <Button
-                  size="icon-sm"
-                  onClick={() => setHistoryOpen(true)}
-                  aria-label="Lịch sử thay đổi"
-                  title="Lịch sử thay đổi"
-                >
-                  <History aria-hidden="true" className="h-4 w-4" />
-                </Button>
-              )}
-              {panelToggle}
-            </div>
+            <Card padded={false} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+              <div className="flex shrink-0 items-center gap-2 border-b border-line px-4">
+                <TabBar
+                  label="Bảng thông tin bản ghi"
+                  items={TABS}
+                  value={activeTab}
+                  onChange={setActiveTab}
+                  className="flex-1"
+                />
+                {canSeeHistory && (
+                  <Button
+                    size="icon-sm"
+                    onClick={() => setHistoryOpen(true)}
+                    aria-label="Lịch sử thay đổi"
+                    title="Lịch sử thay đổi"
+                  >
+                    <History aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                )}
+                {panelToggle}
+              </div>
 
-            <div className="flex-1 overflow-hidden">
-              {activeTab === "summary" && (
-                <MemoSummaryPanel
-                  meetingId={meeting.id}
-                  summaryStatus={meeting.summary_status}
-                  canEdit={canEdit}
-                />
-              )}
-              {activeTab === "chat" && (
-                <MemoAssistantPane
-                  meetingId={meeting.id}
-                  canUseAgentTools={meeting.can_use_agent_tools}
-                  onCitation={handleCitation}
-                  getUiContext={getUiContext}
-                  contextLabel={contextLabel}
-                />
-              )}
-              {activeTab === "docs" && (
-                <MemoArtifactsPanel meetingId={meeting.id} canDelete={canManage} />
-              )}
-            </div>
+              <div className="min-h-0 flex-1 overflow-hidden">
+                {activeTab === "details" && (
+                  <MeetingDetailsPanel
+                    meeting={meeting}
+                    segments={segments}
+                    speakerTones={speakerTones}
+                    currentUserId={user?.id ?? null}
+                    currentUserName={user?.full_name ?? null}
+                    canEdit={canEdit && !useStreamedFinal}
+                    onRenameSpeaker={handleRenameSpeaker}
+                  />
+                )}
+                {activeTab === "summary" && (
+                  <MemoSummaryPanel
+                    meetingId={meeting.id}
+                    summaryStatus={meeting.summary_status}
+                    canEdit={canEdit}
+                  />
+                )}
+                {activeTab === "chat" && (
+                  <MemoAssistantPane
+                    meetingId={meeting.id}
+                    canUseAgentTools={meeting.can_use_agent_tools}
+                    onCitation={handleCitation}
+                    getUiContext={getUiContext}
+                    selection={selection}
+                    suggestion={suggestion}
+                    onAddContext={handleAddContext}
+                    onRemoveContext={handleRemoveContext}
+                    onClearContext={handleClearSelection}
+                  />
+                )}
+                {activeTab === "docs" && (
+                  <MemoArtifactsPanel meetingId={meeting.id} canDelete={canManage} />
+                )}
+              </div>
+            </Card>
         </div>
       </div>
 
@@ -267,7 +325,9 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
           durationSec={meeting.duration_seconds}
           segments={segments}
           currentTime={currentTime}
+          speakerTones={speakerTones}
           onTimeUpdate={setCurrentTime}
+          onPlayingChange={handlePlayingChange}
           onSegmentClick={(segment) => handleSeek(segment.start_time)}
         />
       </div>

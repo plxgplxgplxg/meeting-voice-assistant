@@ -35,6 +35,14 @@ export interface ChangePasswordResult {
   tokens: TokenPair;
 }
 
+export type ProgressStage = "queued" | "transcribing" | "finalizing";
+
+/** Estimated progress of a meeting being processed; the speech provider reports no real percentage. */
+export interface ProcessingProgress {
+  percent: number;
+  stage: ProgressStage;
+}
+
 export interface Meeting {
   id: string;
   title: string;
@@ -43,6 +51,7 @@ export interface Meeting {
   created_by: string | null;
   my_permission: MeetingPermission;
   can_use_agent_tools: boolean;
+  progress?: ProcessingProgress | null;
   is_deleted: boolean;
   summary_status: SummaryStatus;
   index_status: IndexStatus;

@@ -351,3 +351,48 @@ async def test_large_scope_uses_batch_even_when_only_one_segment_needs_correctio
     (call,) = [item for item in backend.calls if item[0] == "propose"]
     assert call[1][1]["kind"] == "transcript_ops_batch"
     assert len(call[1][1]["operations"]) == 1
+
+
+class PunctuationProofreader:
+    """Fixes only when asked for the format mode, like the real prompt selection does."""
+
+    def __init__(self) -> None:
+        self.modes: list[bool] = []
+
+    async def correct_block(self, lines: Sequence[ProofreadLine], *, normalize_format: bool = False) -> dict[int, str]:
+        self.modes.append(normalize_format)
+        if not normalize_format:
+            return {}
+        return {line.index: "Xin chào, tôi là Linh. Hôm nay họp về dự án." for line in lines}
+
+
+def test_accept_edit_allows_punctuation_and_capital_fixes_but_not_rewrites() -> None:
+    assert accept_edit("xin chào tôi là linh", "Xin chào, tôi là Linh.") == "Xin chào, tôi là Linh."
+    assert accept_edit("xin chào tôi là linh", "Tôi sẽ cắt giảm toàn bộ ngân sách dự án.") is None
+
+
+@pytest.mark.asyncio
+async def test_llm_proofreader_uses_the_format_prompt_only_when_asked() -> None:
+    model = ScriptedChatModel(replies=[AIMessage(content='{"edits":[]}')], seen=[])
+    await LlmProofreader(model).correct_block([ProofreadLine(0, "A", "xin chào")], normalize_format=True)
+    await LlmProofreader(model).correct_block([ProofreadLine(0, "A", "xin chào")])
+    assert "dấu câu" in str(model.seen[0][0].content) and "KHÔNG thêm, bớt hay đổi dấu câu" not in str(model.seen[0][0].content)
+    assert "KHÔNG thêm, bớt hay đổi dấu câu" in str(model.seen[1][0].content)
+
+
+@pytest.mark.asyncio
+async def test_proofread_tool_proposes_punctuation_and_case_fixes_when_the_flag_is_set() -> None:
+    backend = PagedBackend([])
+    backend.rows = [segment(0, "xin chào tôi là linh hôm nay họp về dự án")]
+    proofreader = PunctuationProofreader()
+    ctx = ctx_for(backend, proofreader)
+
+    plain = await propose_proofread.ainvoke({"scope": "all", "explanation": "Soát"}, cfg(ctx))
+    assert "Không có lỗi" in plain and not [c for c in backend.calls if c[0] == "propose"]
+
+    text = await propose_proofread.ainvoke(
+        {"scope": "all", "explanation": "Chuẩn hóa", "fix_punctuation_and_case": True}, cfg(ctx)
+    )
+    (call,) = [c for c in backend.calls if c[0] == "propose"]
+    assert call[1][1]["operations"][0]["new_text"] == "Xin chào, tôi là Linh. Hôm nay họp về dự án."
+    assert "chính tả, dấu câu, chữ hoa" in text and proofreader.modes == [False, True]

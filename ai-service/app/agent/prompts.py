@@ -95,10 +95,13 @@ QUY TẮC LÀM VIỆC:
   thẻ đề xuất; KHÔNG tạo đề xuất mới.
 - Nếu công cụ báo lỗi quyền hoặc gói dịch vụ, hãy giải thích cho người dùng thay vì thử lại.
 
-SỬA CHÍNH TẢ:
+SỬA CHÍNH TẢ, DẤU CÂU, CHỮ HOA:
+- Người dùng nhờ "chuẩn hóa", "sửa dấu câu", "viết hoa", "soát lỗi văn bản" hoặc nói chung là làm cho bản ghi đúng và đọc được:
+  gọi propose_proofread với fix_punctuation_and_case=true. Chỉ nhờ sửa chính tả thì để false. Kết quả luôn là một đề xuất
+  để người dùng duyệt; không tự áp dụng.
 - Dùng propose_proofread đúng phạm vi: current (đoạn đang phát), selection (đoạn đang chọn), range (khoảng thời gian
   hoặc một người nói), all (toàn bộ transcript). Không tự sửa từng đoạn bằng update_text cho phạm vi lớn.
-- Chỉ đổi chính tả, không đổi nghĩa, không đụng đoạn ngoài phạm vi. Nếu công cụ báo không có lỗi, nói thẳng như vậy.
+- Chỉ đổi chính tả, dấu câu và chữ hoa, không đổi nghĩa hay từ ngữ, không đụng đoạn ngoài phạm vi. Nếu công cụ báo không có lỗi, nói thẳng như vậy.
 
 CHE NỘI DUNG:
 - Khi người nói yêu cầu không đưa vào biên bản (ví dụ "đừng ghi vào biên bản", "off the record", "tắt ghi đoạn này")

@@ -1,26 +1,48 @@
 "use client";
 
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownCircle, Check, Edit2, Play, Search, Trash2, User, X } from "lucide-react";
+import { ArrowDownCircle, Check, ChevronLeft, ChevronRight, Edit2, LocateFixed, Play, Search, Trash2, X } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, TextArea } from "@/components/ui/Field";
 import { Modal, ModalActions } from "@/components/ui/Modal";
+import { useFollowScroll } from "@/hooks/useFollowScroll";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { getErrorMessage } from "@/lib/api";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { FALLBACK_TONE, type SpeakerTone } from "@/lib/speaker-colors";
 import { findMatches, foldText } from "@/lib/text-fold";
 import { groupTranscriptSegments, type TranscriptGroup } from "@/lib/transcript-groups";
+import {
+  activeSentenceIndex,
+  findPlayingSegment,
+  segmentProgress,
+  splitSentences,
+} from "@/lib/transcript-playback";
+import { MAX_SELECTED_SEGMENTS, selectionState } from "@/lib/segment-selection";
+import { clampPage, pageCountFor, pageOfIndex, pageSlice, TRANSCRIPT_PAGE_SIZE } from "@/lib/transcript-pages";
 import { cn, formatDuration } from "@/lib/utils";
 import type { Citation } from "@/types/api";
+import { SegmentSelectToggle } from "./SegmentSelectToggle";
 import type { TimelineSegment } from "./SpeakerTimeline";
 
 interface TranscriptFeedProps {
   segments: TimelineSegment[];
   currentTime: number;
+  /** Colour of each speaker label; a missing label falls back to the first colour. */
+  speakerTones: ReadonlyMap<string, SpeakerTone>;
+  /** Whether audio is playing; starting playback makes the list follow it again. */
+  isPlaying?: boolean;
   citationTarget?: { citation: Citation; request: number } | null;
+  /** Segments added to the assistant's context. */
+  selectedIds?: ReadonlySet<string>;
+  /** Toggle a group of segments (one row, or every fragment of a merged turn) in the selection. */
+  onToggleSelect?: (ids: string[]) => void;
+  /** Add all the listed segments to the selection. */
+  onSelectAll?: (ids: string[]) => void;
+  onClearSelection?: () => void;
   onSegmentClick: (segment: TimelineSegment) => void;
   onUpdateContent?: (segmentId: string, newContent: string) => Promise<void>;
   onRenameSpeaker?: (oldSpeaker: string, newSpeaker: string) => Promise<void>;
@@ -52,13 +74,57 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   return <>{parts}</>;
 }
 
+/**
+ * Text of the fragment being played: spoken sentences turn dark, the one being said is marked.
+ *
+ * @param props - The fragment text, the playback position inside it (0 to 1) and the search query.
+ * @returns The text split into sentences.
+ */
+function PlayingText({ text, progress, query }: { text: string; progress: number; query: string }) {
+  const sentences = useMemo(() => splitSentences(text), [text]);
+  const current = activeSentenceIndex(sentences, progress);
+  return (
+    <>
+      {sentences.map((sentence, index) => (
+        <span
+          key={index}
+          data-playing-sentence={index === current || undefined}
+          className={cn(
+            "rounded-sm transition-colors duration-150",
+            index === current ? "bg-brand-light text-ink" : index < current ? "text-ink" : "text-ink-soft"
+          )}
+        >
+          <Highlighted text={sentence} query={query} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Round colour marker and speaker name, the same pair that heads every entry. */
+function SpeakerName({ label, tone, query }: { label: string; tone: SpeakerTone; query: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-full", tone.dot)} />
+      <span className="truncate text-[13px] font-semibold text-ink">
+        <Highlighted text={displaySpeaker(label)} query={query} />
+      </span>
+    </>
+  );
+}
+
 interface SegmentRowProps {
   segment: TimelineSegment;
+  tone: SpeakerTone;
   isActive: boolean;
+  /** Playback position while this fragment is the current one, otherwise ``null``. */
+  playhead: number | null;
   readOnly: boolean;
   canDelete: boolean;
   isCited: boolean;
+  selected: boolean;
   highlight: string;
+  onToggleSelect?: (ids: string[]) => void;
   onSeek: (segment: TimelineSegment) => void;
   onRename: (speaker: string) => void;
   onSave: (segmentId: string, content: string) => Promise<boolean>;
@@ -73,11 +139,15 @@ interface SegmentRowProps {
  */
 const SegmentRow = memo(function SegmentRow({
   segment,
+  tone,
   isActive,
+  playhead,
   readOnly,
   canDelete,
   isCited,
+  selected,
   highlight,
+  onToggleSelect,
   onSeek,
   onRename,
   onSave,
@@ -101,29 +171,43 @@ const SegmentRow = memo(function SegmentRow({
       data-active={isActive}
       data-segment-id={segment.id}
       data-citation-target={isCited || undefined}
+      data-selected={selected || undefined}
       tabIndex={-1}
       className={cn(
-        "row-auto group rounded-xl p-3 transition-colors",
-        isCited ? "bg-surface ring-2 ring-ink/30" : isActive ? "bg-surface" : "hover:bg-surface/60"
+        "row-auto group rounded-md border-l-2 px-3 py-2 transition-colors",
+        isCited
+          ? "border-transparent bg-brand-light ring-2 ring-brand/30"
+          : isActive
+            ? "border-brand bg-brand-light/50"
+            : "border-transparent hover:bg-[#f4f8fc]",
+        selected && !isCited && "ring-1 ring-brand/40"
       )}
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
+      <div className="mb-1 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
+          {onToggleSelect && (
+            <SegmentSelectToggle
+              selected={selected}
+              label={`đoạn lúc ${formatDuration(segment.start_time)}`}
+              onToggle={() => onToggleSelect([segment.id])}
+            />
+          )}
           <button
             type="button"
             onClick={() => !readOnly && onRename(segment.speaker_label)}
             title="Bấm để đổi tên người nói"
-            className="flex min-h-6 items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline transition-shadow hover:shadow-hairline-hover"
+            className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-md text-left transition-colors hover:text-brand"
           >
-            <User aria-hidden="true" className="h-3 w-3 text-ink-muted" />
-            <span><Highlighted text={displaySpeaker(segment.speaker_label)} query={highlight} /></span>
+            <SpeakerName label={segment.speaker_label} tone={tone} query={highlight} />
           </button>
+
+          <span aria-hidden="true" className="h-3 w-px shrink-0 bg-line-strong" />
 
           <button
             type="button"
             onClick={() => onSeek(segment)}
             aria-label={`Phát đoạn từ ${formatDuration(segment.start_time)} - ${formatDuration(segment.end_time)}`}
-            className="flex min-h-6 items-center gap-1 whitespace-nowrap font-mono text-xs tabular-nums text-ink-muted transition-colors hover:text-ink"
+            className="flex min-h-6 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium tabular-nums text-ink-muted transition-colors hover:text-brand"
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
             <span>
@@ -170,43 +254,69 @@ const SegmentRow = memo(function SegmentRow({
           onDoubleClick={startEdit}
           className="cursor-pointer select-text text-sm leading-relaxed text-ink-soft"
         >
-          <Highlighted text={segment.content} query={highlight} />
+          {playhead !== null ? (
+            <PlayingText text={segment.content} progress={segmentProgress(segment, playhead)} query={highlight} />
+          ) : (
+            <Highlighted text={segment.content} query={highlight} />
+          )}
         </p>
       )}
     </div>
   );
 });
 
-interface GroupRowProps extends Omit<SegmentRowProps, "segment" | "isActive" | "isCited" | "highlight"> {
+interface GroupRowProps
+  extends Omit<SegmentRowProps, "segment" | "isActive" | "isCited" | "highlight" | "playhead" | "selected"> {
   highlight: string;
+  selectedIds: ReadonlySet<string>;
   group: TranscriptGroup<TimelineSegment>;
+  /** Id of the fragment being played when it belongs to this turn, otherwise ``null``. */
   activeId: string | null;
+  playhead: number | null;
   citedId?: string;
 }
 
 /** Show adjacent fragments as one turn while retaining fragment-level actions and IDs. */
 const GroupRow = memo(function GroupRow({
-  group, activeId, citedId, highlight, readOnly, canDelete, onSeek, onRename, onSave, onDelete,
+  group, tone, activeId, playhead, citedId, highlight, selectedIds, readOnly, canDelete, onToggleSelect, onSeek, onRename, onSave, onDelete,
 }: GroupRowProps) {
   const [showSegments, setShowSegments] = useState(false);
+  const isTurnActive = activeId !== null;
+  const turnIds = group.segments.map((segment) => segment.id);
+  const turnSelected = turnIds.every((id) => selectedIds.has(id));
   return (
-    <div className="rounded-xl p-3 hover:bg-surface/60" data-transcript-group>
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div
+      className={cn(
+        "group rounded-md border-l-2 px-3 py-2 transition-colors",
+        isTurnActive ? "border-brand bg-brand-light/50" : "border-transparent hover:bg-[#f4f8fc]",
+        turnSelected && "ring-1 ring-brand/40"
+      )}
+      data-transcript-group
+      data-selected={turnSelected || undefined}
+    >
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {onToggleSelect && (
+            <SegmentSelectToggle
+              selected={turnSelected}
+              label={`lượt nói lúc ${formatDuration(group.start)}`}
+              onToggle={() => onToggleSelect(turnIds)}
+            />
+          )}
           <button
             type="button"
             onClick={() => !readOnly && onRename(group.speaker)}
-            className="flex min-h-6 items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-ink shadow-hairline"
+            className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-md text-left transition-colors hover:text-brand"
             title={readOnly ? displaySpeaker(group.speaker) : "Bấm để đổi tên người nói"}
           >
-            <User aria-hidden="true" className="h-3 w-3 text-ink-muted" />
-            <span><Highlighted text={displaySpeaker(group.speaker)} query={highlight} /></span>
+            <SpeakerName label={group.speaker} tone={tone} query={highlight} />
           </button>
+          <span aria-hidden="true" className="h-3 w-px shrink-0 bg-line-strong" />
           <button
             type="button"
             onClick={() => onSeek(group.segments[0])}
             aria-label={`Phát từ ${formatDuration(group.start)} - ${formatDuration(group.end)}`}
-            className="flex min-h-6 items-center gap-1 font-mono text-xs tabular-nums text-ink-muted hover:text-ink"
+            className="flex min-h-6 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium tabular-nums text-ink-muted transition-colors hover:text-brand"
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
             {formatDuration(group.start)} - {formatDuration(group.end)}
@@ -224,26 +334,32 @@ const GroupRow = memo(function GroupRow({
         )}
       </div>
       <p className="text-sm leading-relaxed text-ink-soft">
-        {group.segments.map((segment, index) => (
-          <React.Fragment key={segment.id}>
-            {index > 0 && " "}
-            <span
-              data-segment-id={segment.id}
-              data-active={segment.id === activeId}
-              data-citation-target={segment.id === citedId || undefined}
-              tabIndex={-1}
-              onDoubleClick={() => onSeek(segment)}
-              title={`Nhấp đúp để phát từ ${formatDuration(segment.start_time)}`}
-              className={cn(
-                "rounded-sm transition-colors",
-                segment.id === citedId ? "bg-info-soft ring-2 ring-info-line" :
-                  segment.id === activeId ? "bg-surface-hover" : ""
-              )}
-            >
-              <Highlighted text={segment.content} query={highlight} />
-            </span>
-          </React.Fragment>
-        ))}
+        {group.segments.map((segment, index) => {
+          const isPlaying = segment.id === activeId;
+          return (
+            <React.Fragment key={segment.id}>
+              {index > 0 && " "}
+              <span
+                data-segment-id={segment.id}
+                data-active={isPlaying}
+                data-citation-target={segment.id === citedId || undefined}
+                tabIndex={-1}
+                onDoubleClick={() => onSeek(segment)}
+                title={`Nhấp đúp để phát từ ${formatDuration(segment.start_time)}`}
+                className={cn(
+                  "rounded-sm transition-colors",
+                  segment.id === citedId && "bg-brand-light ring-2 ring-brand/30"
+                )}
+              >
+                {isPlaying && playhead !== null ? (
+                  <PlayingText text={segment.content} progress={segmentProgress(segment, playhead)} query={highlight} />
+                ) : (
+                  <Highlighted text={segment.content} query={highlight} />
+                )}
+              </span>
+            </React.Fragment>
+          );
+        })}
       </p>
       {showSegments && (
         <div className="mt-2 border-l border-line pl-2">
@@ -251,11 +367,15 @@ const GroupRow = memo(function GroupRow({
             <SegmentRow
               key={segment.id}
               segment={segment}
+              tone={tone}
               isActive={segment.id === activeId}
+              playhead={segment.id === activeId ? playhead : null}
               isCited={segment.id === citedId}
+              selected={selectedIds.has(segment.id)}
               highlight={highlight}
               readOnly={readOnly}
               canDelete={canDelete}
+              onToggleSelect={onToggleSelect}
               onSeek={onSeek}
               onRename={onRename}
               onSave={onSave}
@@ -267,6 +387,41 @@ const GroupRow = memo(function GroupRow({
     </div>
   );
 });
+
+const NO_SELECTION: ReadonlySet<string> = new Set();
+
+interface TranscriptPagerProps {
+  page: number;
+  pageCount: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}
+
+/** Previous / next pager under the transcript with the range of turns on screen. */
+function TranscriptPager({ page, pageCount, total, onPageChange }: TranscriptPagerProps) {
+  const first = (page - 1) * TRANSCRIPT_PAGE_SIZE + 1;
+  const last = Math.min(page * TRANSCRIPT_PAGE_SIZE, total);
+  return (
+    <nav aria-label="Phân trang phiên âm" className="flex items-center justify-between gap-3 border-t border-line px-4 py-2 text-xs text-ink-soft">
+      <span className="tabular-nums text-ink-muted">
+        Lượt nói {first}-{last} / {total}
+      </span>
+      <div className="flex items-center gap-1.5">
+        <Button size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Trang trước">
+          <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Trước</span>
+        </Button>
+        <span aria-live="polite" aria-current="page" data-testid="transcript-page" className="min-w-16 text-center font-medium tabular-nums text-ink">
+          Trang {page}/{pageCount}
+        </span>
+        <Button size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label="Trang sau">
+          <span className="hidden sm:inline">Sau</span>
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    </nav>
+  );
+}
 
 interface RenameSpeakerModalProps {
   speaker: string;
@@ -319,8 +474,59 @@ function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeaker
   );
 }
 
+interface SelectionBarProps {
+  ids: string[];
+  selectedIds: ReadonlySet<string>;
+  searching: boolean;
+  onSelectAll: (ids: string[]) => void;
+  onClear: () => void;
+}
+
+/** Select-all checkbox and the selection count shown above the transcript. */
+function SelectionBar({ ids, selectedIds, searching, onSelectAll, onClear }: SelectionBarProps) {
+  const state = selectionState(selectedIds, ids);
+  const checkboxRef = useRef<HTMLInputElement>(null);
+  const capped = ids.length > MAX_SELECTED_SEGMENTS;
+
+  useEffect(() => {
+    if (checkboxRef.current) checkboxRef.current.indeterminate = state === "some";
+  }, [state]);
+
+  return (
+    <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line bg-surface/60 px-4 py-1.5 text-xs text-ink-soft">
+      <label className="flex cursor-pointer items-center gap-2">
+        <input
+          ref={checkboxRef}
+          type="checkbox"
+          data-testid="select-all"
+          checked={state === "all"}
+          disabled={ids.length === 0}
+          onChange={() => (state === "all" ? onClear() : onSelectAll(ids))}
+          className="h-3.5 w-3.5 cursor-pointer accent-[#0069a8]"
+        />
+        <span>{searching ? "Chọn tất cả kết quả" : "Chọn tất cả"}</span>
+        {capped && <span className="text-ink-muted">(tối đa {MAX_SELECTED_SEGMENTS} đoạn)</span>}
+      </label>
+      {selectedIds.size > 0 ? (
+        <span className="flex items-center gap-2" aria-live="polite">
+          <span data-testid="selected-count">Đã chọn {selectedIds.size} đoạn</span>
+          <button type="button" onClick={onClear} className="font-medium text-brand underline underline-offset-2 hover:text-ink">
+            Bỏ chọn
+          </button>
+        </span>
+      ) : (
+        <span className="text-ink-muted">Rê chuột vào đoạn và bấm + để hỏi trợ lý về đoạn đó</span>
+      )}
+    </div>
+  );
+}
+
 /**
  * Searchable, editable transcript that follows the audio playback.
+ *
+ * While audio plays the fragment being spoken is marked (down to the sentence) and kept in view.
+ * The list stops following the moment the reader scrolls by hand, and offers a one-click way back;
+ * pressing play, clicking a timestamp or the auto-scroll button makes it follow again.
  *
  * @param props - Segments, playback position and the edit callbacks; ``readOnly`` hides edits.
  * @returns The transcript card.
@@ -328,7 +534,13 @@ function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeaker
 export function TranscriptFeed({
   segments,
   currentTime,
+  speakerTones,
+  isPlaying = false,
   citationTarget = null,
+  selectedIds = NO_SELECTION,
+  onToggleSelect,
+  onSelectAll,
+  onClearSelection,
   onSegmentClick,
   onUpdateContent,
   onRenameSpeaker,
@@ -336,13 +548,23 @@ export function TranscriptFeed({
   readOnly = false,
 }: TranscriptFeedProps) {
   const [search, setSearch] = useState({ value: "", citationRequest: 0 });
-  const [autoScroll, setAutoScroll] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TimelineSegment | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const listRef = useRef<HTMLDivElement | null>(null);
+  const [wasPlaying, setWasPlaying] = useState(isPlaying);
+  const [page, setPage] = useState(1);
+  const [jumpTick, setJumpTick] = useState(0);
+  const pendingScrollId = useRef<string | null>(null);
+  const handledCitation = useRef(0);
+  const { containerRef: listRef, follow, setFollow, userScrollProps, keepInView } = useFollowScroll();
+
+  // Pressing play means "show me what is being said now", even after the reader scrolled away.
+  if (wasPlaying !== isPlaying) {
+    setWasPlaying(isPlaying);
+    if (isPlaying) setFollow(true);
+  }
 
   const searchQuery = citationTarget && search.citationRequest !== citationTarget.request ? "" : search.value;
   const query = foldText(searchQuery.trim());
@@ -364,18 +586,34 @@ export function TranscriptFeed({
   const [matchCursor, setMatchCursor] = useState(0);
   const activeMatch = matchIds.length === 0 ? 0 : Math.min(matchCursor, matchIds.length - 1);
 
+  const pageCount = pageCountFor(filteredGroups.length);
+  const currentPage = clampPage(page, pageCount);
+  const pagedGroups = useMemo(() => pageSlice(filteredGroups, currentPage), [filteredGroups, currentPage]);
+  const groupIndexBySegment = useMemo(() => {
+    const index = new Map<string, number>();
+    filteredGroups.forEach((group, position) => group.segments.forEach((segment) => index.set(segment.id, position)));
+    return index;
+  }, [filteredGroups]);
+
+  const goToPage = (target: number): void => {
+    setPage(clampPage(target, pageCount));
+    setFollow(false);
+    listRef.current?.scrollTo({ top: 0 });
+  };
+
   const jumpToMatch = (step: 1 | -1): void => {
     if (matchIds.length === 0) return;
     const next = (activeMatch + step + matchIds.length) % matchIds.length;
+    const position = groupIndexBySegment.get(matchIds[next]);
     setMatchCursor(next);
-    listRef.current
-      ?.querySelector(`[data-segment-id="${CSS.escape(matchIds[next])}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFollow(false);
+    if (position !== undefined) setPage(pageOfIndex(position));
+    pendingScrollId.current = matchIds[next];
+    setJumpTick((tick) => tick + 1);
   };
 
-  const firstActiveId =
-    segments.find((segment) => currentTime >= segment.start_time && currentTime <= segment.end_time)?.id ??
-    null;
+  const playing = useMemo(() => findPlayingSegment(segments, currentTime), [segments, currentTime]);
+  const playingId = playing?.id ?? null;
   const citedSegment = citationTarget
     ? (citationTarget.citation.segment_id
       ? segments.find((segment) => segment.id === citationTarget.citation.segment_id)
@@ -383,21 +621,56 @@ export function TranscriptFeed({
         && citationTarget.citation.start_time < segment.end_time))
     : undefined;
 
-  // Scroll only when the active segment changes, not on every playback tick.
-  useEffect(() => {
-    if (!autoScroll || !firstActiveId) return;
-    listRef.current
-      ?.querySelector('[data-active="true"]')
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [firstActiveId, autoScroll]);
+  // While following, show the page that holds the fragment being spoken. Adjusting state during
+  // render (rather than in an effect) avoids painting the wrong page for one frame.
+  const followedId = follow ? playingId : null;
+  const [syncedFollowId, setSyncedFollowId] = useState<string | null>(null);
+  if (followedId !== syncedFollowId) {
+    setSyncedFollowId(followedId);
+    const position = followedId === null ? undefined : groupIndexBySegment.get(followedId);
+    if (position !== undefined) setPage(pageOfIndex(position));
+  }
 
+  // A citation moves the transcript to the page of the cited fragment.
+  const [syncedCitation, setSyncedCitation] = useState(0);
+  if (citationTarget && citedSegment && syncedCitation !== citationTarget.request) {
+    setSyncedCitation(citationTarget.request);
+    const position = groupIndexBySegment.get(citedSegment.id);
+    if (position !== undefined) setPage(pageOfIndex(position));
+  }
+
+  const scrollToPlaying = (): void => {
+    const target = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    if (target) keepInView(target);
+  };
+
+  // Follow only when the current fragment (or the page it is on) changes, not on every playback tick.
   useEffect(() => {
-    if (!citationTarget || !citedSegment) return;
+    if (!follow || !playingId) return;
+    const target = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    if (target) keepInView(target);
+  }, [follow, playingId, currentPage, keepInView, listRef]);
+
+  // A search jump may have changed the page first; scroll once the target row exists.
+  useEffect(() => {
+    const id = pendingScrollId.current;
+    if (!id) return;
+    const target = listRef.current?.querySelector(`[data-segment-id="${CSS.escape(id)}"]`);
+    if (!target) return;
+    pendingScrollId.current = null;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [jumpTick, currentPage, listRef]);
+
+  // Scroll to the cited row once per citation, after its page is on screen.
+  useEffect(() => {
+    if (!citationTarget || !citedSegment || handledCitation.current === citationTarget.request) return;
     const target = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-segment-id]") ?? [])
       .find((row) => row.dataset.segmentId === citedSegment.id);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    target?.focus({ preventScroll: true });
-  }, [citationTarget, citedSegment, query]);
+    if (!target) return;
+    handledCitation.current = citationTarget.request;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.focus({ preventScroll: true });
+  }, [citationTarget, citedSegment, query, currentPage, listRef]);
 
   const handleSave = useStableCallback(async (segmentId: string, content: string): Promise<boolean> => {
     if (!onUpdateContent) return false;
@@ -434,7 +707,16 @@ export function TranscriptFeed({
     setRenameTarget(speaker);
   });
 
-  const handleSeek = useStableCallback((segment: TimelineSegment): void => onSegmentClick(segment));
+  const handleSeek = useStableCallback((segment: TimelineSegment): void => {
+    setFollow(true);
+    onSegmentClick(segment);
+  });
+
+  const handleFollowToggle = (): void => {
+    const next = !follow;
+    setFollow(next);
+    if (next) scrollToPlaying();
+  };
 
   const handleConfirmRename = async (newName: string): Promise<void> => {
     if (!onRenameSpeaker || !renameTarget) return;
@@ -447,8 +729,15 @@ export function TranscriptFeed({
     }
   };
 
+  const visibleIds = useMemo(
+    () => filteredGroups.flatMap((group) => group.segments.map((segment) => segment.id)),
+    [filteredGroups]
+  );
+  const toneOf = (label: string): SpeakerTone => speakerTones.get(label) ?? FALLBACK_TONE;
+  const showBackToPlaying = !follow && playingId !== null;
+
   return (
-    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden">
+    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden rounded-xl">
       <div className="flex items-center justify-between gap-3 border-b border-line p-4">
         <div className="max-w-sm flex-1">
           <Input
@@ -457,6 +746,7 @@ export function TranscriptFeed({
             value={searchQuery}
             onChange={(e) => {
               setMatchCursor(0);
+              setPage(1);
               setSearch({ value: e.target.value, citationRequest: citationTarget?.request ?? 0 });
             }}
             onKeyDown={(e) => {
@@ -476,10 +766,10 @@ export function TranscriptFeed({
         )}
 
         <Button
-          variant={autoScroll ? "primary" : "secondary"}
+          variant={follow ? "primary" : "secondary"}
           size="sm"
-          aria-pressed={autoScroll}
-          onClick={() => setAutoScroll((value) => !value)}
+          aria-pressed={follow}
+          onClick={handleFollowToggle}
           title="Tự động cuộn theo tiến trình phát"
         >
           <ArrowDownCircle aria-hidden="true" className="h-3.5 w-3.5" />
@@ -504,23 +794,69 @@ export function TranscriptFeed({
         <Alert className="mx-4 mt-3">Không tìm thấy đoạn trích dẫn trong phiên âm hiện tại.</Alert>
       )}
 
-      <div ref={listRef} className="flex-1 space-y-1 overflow-y-auto p-3">
-        {filteredGroups.length === 0 ? (
-          <div className="py-12 text-center text-sm text-ink-muted">Không có đoạn phù hợp</div>
-        ) : (
-          filteredGroups.map((group) => group.segments.length === 1 ? (
-            <SegmentRow key={group.segments[0].id} segment={group.segments[0]}
-              isActive={currentTime >= group.start && currentTime <= group.end}
-              isCited={group.segments[0].id === citedSegment?.id} highlight={searchQuery} readOnly={readOnly}
-              canDelete={onDeleteSegment !== undefined} onSeek={handleSeek}
-              onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
+      {onToggleSelect && onSelectAll && onClearSelection && (
+        <SelectionBar
+          ids={visibleIds}
+          selectedIds={selectedIds}
+          searching={query !== ""}
+          onSelectAll={onSelectAll}
+          onClear={onClearSelection}
+        />
+      )}
+
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={listRef}
+          data-testid="transcript-list"
+          {...userScrollProps}
+          className="h-full space-y-0.5 overflow-y-auto p-3"
+        >
+          {filteredGroups.length === 0 ? (
+            <div className="py-12 text-center text-sm text-ink-muted">Không có đoạn phù hợp</div>
           ) : (
-            <GroupRow key={group.segments[0].id} group={group} activeId={firstActiveId}
-              citedId={citedSegment?.id} highlight={searchQuery} readOnly={readOnly} canDelete={onDeleteSegment !== undefined}
-              onSeek={handleSeek} onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
-          ))
+            pagedGroups.map((group) => {
+              const turnActiveId = group.segments.some((segment) => segment.id === playingId) ? playingId : null;
+              const playhead = turnActiveId !== null ? currentTime : null;
+              return group.segments.length === 1 ? (
+                <SegmentRow key={group.segments[0].id} segment={group.segments[0]}
+                  tone={toneOf(group.speaker)}
+                  isActive={turnActiveId !== null} playhead={playhead}
+                  isCited={group.segments[0].id === citedSegment?.id} highlight={searchQuery} readOnly={readOnly}
+                  selected={selectedIds.has(group.segments[0].id)} onToggleSelect={onToggleSelect}
+                  canDelete={onDeleteSegment !== undefined} onSeek={handleSeek}
+                  onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
+              ) : (
+                <GroupRow key={group.segments[0].id} group={group} tone={toneOf(group.speaker)}
+                  activeId={turnActiveId} playhead={playhead}
+                  citedId={citedSegment?.id} highlight={searchQuery} readOnly={readOnly} canDelete={onDeleteSegment !== undefined}
+                  selectedIds={selectedIds} onToggleSelect={onToggleSelect}
+                  onSeek={handleSeek} onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
+              );
+            })
+          )}
+        </div>
+
+        {showBackToPlaying && (
+          <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
+            <Button
+              size="sm"
+              className="pointer-events-auto shadow-float"
+              data-testid="follow-playback"
+              onClick={() => {
+                setFollow(true);
+                scrollToPlaying();
+              }}
+            >
+              <LocateFixed aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>Về đoạn đang phát</span>
+            </Button>
+          </div>
         )}
       </div>
+
+      {pageCount > 1 && (
+        <TranscriptPager page={currentPage} pageCount={pageCount} total={filteredGroups.length} onPageChange={goToPage} />
+      )}
 
       {deleteTarget && (
         <ConfirmDialog

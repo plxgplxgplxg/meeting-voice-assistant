@@ -3,12 +3,13 @@ from typing import Annotated
 from fastapi import APIRouter, Header
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import DbSession, MeetingForView
+from app.api.deps import CurrentUser, DbSession, MeetingForView
 from app.core.config import settings
 from app.core.database import release_connection
 from app.schemas.live import DraftSegmentResponse
 from app.services.draft_service import DraftSegmentService
 from app.services.meeting_event_stream import stream_meeting_events
+from app.services.meeting_progress_stream import stream_user_progress
 from app.services.sse import with_keepalive
 
 router = APIRouter(tags=["Meeting events"])
@@ -24,14 +25,32 @@ async def meeting_events(
 ) -> StreamingResponse:
     """Follow a meeting as Server-Sent Events (FR-PROC-08..10).
 
-    Events: ``status``, ``summary.status``, ``index.status``, ``segment`` (a batch of up to 50
-    ``draft`` or ``final`` segments), ``transcript.replaced`` and ``gone``. A client that connects
+    Events: ``status``, ``summary.status``, ``index.status``, ``progress`` (estimated percent while the
+    meeting is processed), ``segment`` (a batch of up to 50 ``draft`` or ``final`` segments),
+    ``transcript.replaced`` and ``gone``. A client that connects
     in the middle receives everything that exists first, then follows changes. Send the token in the
     ``Authorization`` header (or ``X-Meeting-Share``), never in the URL.
     """
     await release_connection(db)
     return StreamingResponse(
         with_keepalive(stream_meeting_events(meeting.id, last_event_id), settings.sse_keepalive_seconds),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
+    )
+
+
+@router.get("/meeting-progress/events")
+async def meeting_progress_events(user: CurrentUser, db: DbSession) -> StreamingResponse:
+    """Follow the processing progress of every meeting the caller can see (for the meeting list).
+
+    Events: ``progress`` (``meeting_id``, ``status``, ``summary_status``, ``index_status`` and the
+    ``progress`` estimate, sent when they change) and ``settled`` (``meeting_id``, sent once a
+    meeting stops being processed, after which the client reloads it). Nothing is sent while no
+    meeting is being processed.
+    """
+    await release_connection(db)
+    return StreamingResponse(
+        with_keepalive(stream_user_progress(user.id), settings.sse_keepalive_seconds),
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
