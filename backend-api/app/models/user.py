@@ -21,9 +21,13 @@ class UserModel(Base):
         String(255), unique=True, index=True, nullable=False
     )
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     role: Mapped[str] = mapped_column(String(50), default="user", nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    phone_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -36,6 +40,11 @@ class UserModel(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+    @property
+    def has_password(self) -> bool:
+        """Whether the account can sign in with a password (Google-only accounts cannot)."""
+        return self.password_hash is not None
 
     projects_owned = relationship(
         "ProjectModel", back_populates="owner", cascade="all, delete-orphan"

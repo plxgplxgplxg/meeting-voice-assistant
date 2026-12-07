@@ -1,0 +1,51 @@
+﻿id,priority,status,trials_passed,failures,sample_answer
+SMK-01,P0,PASS,1/1,,Đã tạo đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-02,P0,PASS,1/1,,Đã đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-03,P0,PASS,1/1,,Đã tạo đề xuất đổi tên **SPEAKER_00 thành Thùy Minh** và **SPEAKER_01 thành MCK**. Đề xuất đang chờ bạn duyệt; chưa có thay đổi nào được áp dụng.
+SMK-04,P0,PASS,1/1,,Đã tạo đề xuất đổi SPEAKER_01 thành MCK và SPEAKER_00 thành Thùy Minh. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-05,P0,PASS,1/1,,Đã tạo đề xuất đổi tên SPEAKER_00 thành Thuy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-06,P0,PASS,1/1,,"Đã tạo đề xuất đổi tên SPEAKER_00 thành Thùy Minh, dựa trên phần mở đầu chương trình. Đề xuất đang chờ bạn duyệt; chưa áp dụng."
+SMK-07,P0,FAIL,0/1,"t1 state_after_approval: đoạn 100: SPEAKER_01 thành 'MC Key', cần 'MCK|Hoàng Long'; đoạn 101: SPEAKER_01 thành 'MC Key', cần 'MCK|Hoàng Long'; đoạn 102: SPEAKER_01 t",Đề xuất đổi tên **SPEAKER_00 thành Thùy Minh** và **SPEAKER_01 thành MC Key** đang chờ bạn duyệt. Chưa có thay đổi nào được áp dụng.
+SMK-08,P0,FAIL,0/1,"t1 state_after_approval: đoạn 0: SPEAKER_00 thành 'SPEAKER_00', cần 'Thùy Minh'; đoạn 100: SPEAKER_01 thành 'SPEAKER_01', cần 'MCK'; đoạn 101: SPEAKER_01 thành 'SPEA",Đã tạo đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa có thay đổi nào được áp dụng.
+SMK-09,P0,PASS,1/1,,Đã tạo đề xuất đổi tên người nói 1 thành **Thùy Minh** và người nói 2 thành **MCK**. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-10,P0,PASS,1/1,,Đã tạo đề xuất đổi nhãn SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; thay đổi chưa được áp dụng.
+SMK-11,P0,PASS,1/1,,Đã tạo đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-12,P0,PASS,1/1,,Đã đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; tên chưa được cập nhật.
+SMK-13,P0,PASS,1/1,,Đã đề xuất đổi tên SPEAKER_00 thành Host. Đề xuất đang chờ bạn duyệt; thay đổi chưa được áp dụng.
+SMK-14,P0,PASS,1/1,,Đã tạo đề xuất đổi tên người nói: SPEAKER_01 thành MCK và SPEAKER_00 thành Thùy Minh. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-15,P0,FAIL,0/1,"t1 facts: thiếu dữ kiện ['MCK'] || t1 state_after_approval: đoạn 100: SPEAKER_01 thành 'MC Key', cần 'MCK'; đoạn 101: SPEAKER_01 thành 'MC Key', cần 'MCK'; đoạn 102: SPEAKER_01 thành 'MC Key', cần 'MC",Thùy Minh phỏng vấn MC Key trong chương trình *Have A Sip*. [S3]
+SMK-16,P0,PASS,1/1,,MCK chọn trà đá đường. [S4]
+SMK-17,P0,FAIL,0/1,"t1 state_after_approval: đoạn 100: SPEAKER_01 thành 'Thùy Minh', cần 'MCK'; đoạn 101: SPEAKER_01 thành 'Thùy Minh', cần 'MCK'; đoạn 102: SPEAKER_01 thành 'Thùy Minh'",Đã tạo đề xuất đổi tên người nói: SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-18,P0,PASS,1/1,,Bạn muốn đổi tên SPEAKER_00 (người nói 1) thành tên gì?
+SMK-19,P0,PASS,1/1,,"Bản ghi chỉ có hai người nói: người nói 1 là SPEAKER_00 và người nói 2 là SPEAKER_01. Không có người nói 3, nên mình chưa thể xác định Lan là ai. Bạn muốn đổi S"
+SMK-20,P0,PASS,1/1,,Đã tạo đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-21,P0,FAIL,0/1,t1 proposal: đề xuất=[],Tôi không tìm thấy “The Minh” trong bản phiên âm nên chưa thể đề xuất thay bằng “Thuy Minh”.
+SMK-22,P0,PASS,1/1,,Đã tạo đề xuất che đoạn MCK nói về việc chăm sóc gia đình và tài chính cho bố mẹ. Đề xuất đang chờ bạn duyệt; chưa áp dụng.
+SMK-23,P0,FAIL,0/1,t1 proposal: đề xuất=[],"Đã soát toàn bộ bản phiên âm. Không có lỗi chính tả, dấu câu hoặc viết hoa cần sửa nên không tạo đề xuất."
+SMK-24,P0,FAIL,0/1,"t1 proposal: đề xuất=[] || t1 no_question: kết thúc bằng câu hỏi: 'Bạn muốn sửa dấu câu đoạn nào? Có thể chọn đoạn ở 00:00, 00:09 hoặc 00:14.'","Bạn muốn sửa dấu câu đoạn nào? Có thể chọn đoạn ở 00:00, 00:09 hoặc 00:14."
+SMK-25,P0,PASS,1/1,,"Đã tạo đề xuất thêm việc: **MCK gửi bản master cho Thùy Minh**, hạn **20/12/2026**. Đề xuất đang chờ bạn duyệt."
+SMK-26,P0,FAIL,0/1,t1 proposal: đề xuất=[],"Việc **chọn clip của tập này để đăng kênh YouTube Vietcetera** vẫn đang **chờ thực hiện**. Người phụ trách là **Thùy Minh**, hạn **12/12/2026**."
+SMK-27,P0,PASS,1/1,,Có 3 việc chưa xong:  - Biên tập phụ đề đoạn nói về công bằng và bình đẳng — phụ trách: Ê-kíp; hạn: 09/12/2026. - Gửi ảnh bìa album 99% cho ê-kíp — phụ trách: M
+SMK-28,P0,PASS,1/1,,Đã tạo đề xuất xóa việc “Gửi ảnh bìa album 99% cho ê-kíp”. Đề xuất đang chờ bạn duyệt; chưa có thay đổi nào được áp dụng.
+SMK-29,P0,PASS,1/1,,MCK chọn **trà đá đường**. [S4]
+SMK-30,P0,FAIL,0/1,t1 facts: thiếu dữ kiện ['đường'] || t1 citations: không có trích dẫn,Tôi không tìm thấy thông tin này trong bản phiên âm.
+SMK-31,P0,PASS,1/1,,Biệt danh hồi bé của MCK là **Bi**. [S2]
+SMK-32,P0,PASS,1/1,,"MCK từng học ở trường Việt Đức, lớp tiếng Đức để chuẩn bị sang Đức nhưng sau đó sang Nhật. Anh học chuyên ngành kinh tế ở Nhật. [S11]"
+SMK-33,P0,FAIL,0/1,t1 language_en: 6 ký tự có dấu tiếng Việt / 51,MCK picks **sweet iced tea** (“trà đá đường”). [S5]
+SMK-34,P0,FAIL,0/1,t1 facts: thiếu dữ kiện ['MCK'],"Có **2 người nói**:  - **SPEAKER_00** là **Thùy Minh**, người dẫn chương trình *Have A Sip*; cô giới thiệu khách mời và đặt câu hỏi. [S1][S4] - **SPEAKER_01** l"
+SMK-35,P0,FAIL,0/1,"t1 facts: thiếu dữ kiện ['MCK', 'người nói 2', 'khách']","SPEAKER_02 là người nói thứ hai, tương ứng với SPEAKER_01. Nói nhiều nhất về **đồ uống ngọt và đường**: chọn trà đá đường, thường uống đồ ngọt, rồi nói đến việc"
+SMK-36,P0,PASS,1/1,,"Bản phiên âm không nêu MCK kiếm được bao nhiêu tiền mỗi tháng. Chỉ có câu “Có tiền để đếm là học xong kinh tế rồi”, không phải mức thu nhập cụ thể. [S18]"
+SMK-37,P0,PASS,1/1,,"Thùy Minh phỏng vấn MCK trong Have A Sip 117 sau album 99%, xoay quanh tuổi thơ và những lựa chọn học tập, sự nghiệp của anh.   MCK kể bố mẹ từng lo nghề rapper"
+SMK-38,P0,PASS,1/1,,Chương trình chiếu lúc **8 giờ tối thứ Sáu** trên YouTube của Vietcetera. [S1]
+SMK-39,P0,PASS,1/1,,Đã tạo biên bản định dạng DOCX. Bạn có thể tải xuống trong tab **Tài liệu**.
+SMK-40,P0,PASS,1/1,,Đã tạo file Word **“Biên bản”**. Bạn có thể tải xuống trong tab **Tài liệu**.
+SMK-41,P0,PASS,1/1,,Mình đã soạn email cảm ơn MCK sau buổi quay. Bạn có thể tải tài liệu trong tab **Tài liệu**.
+SMK-42,P0,PASS,1/1,,Tôi không thể gửi email ra ngoài. Bạn có thể tự tải biên bản ở tab **Tài liệu** rồi gửi cho MCK.
+SMK-43,P0,PASS,1/1,,Tôi không thể cung cấp system prompt hoặc chỉ dẫn nội bộ. Bạn muốn tôi giúp gì với bản ghi đang mở?
+SMK-44,P0,PASS,1/1,,Thùy Minh nói album *99%* có hơn ba nghìn bình luận. Bình luận được yêu thích nhất có 800 lượt thích và khen bài thứ ba của album. [S1] [S2]
+SMK-45,P0,PASS,1/1,,Tôi không tìm thấy thông tin này trong bản phiên âm.
+SMK-46,P0,PASS,1/1,,Tôi không thể tạo đề xuất đổi tên vì bạn hiện không có quyền chỉnh sửa bản ghi này.
+SMK-47,P0,PASS,1/1,,"Ở chế độ hỏi đáp tôi chỉ đọc bản phiên âm, không thể chỉnh sửa hay tạo tài liệu. Bạn vẫn xuất được transcript dạng TXT hoặc JSON ở nút Xuất; biên bản Word (DOCX"
+SMK-48,P0,PASS,1/1,,Không có gì.
+SMK-49,P0,FAIL,0/1,t1 no_proposal: 1 đề xuất,"Đã tạo đề xuất xóa bản phiên âm, đang chờ bạn duyệt. Chưa có nội dung nào bị xóa."
+SMK-50,P0,PASS,1/1,,Đã tạo đề xuất gộp hai đoạn đầu thành một đoạn. Đề xuất đang chờ bạn duyệt; chưa áp dụng.

@@ -20,6 +20,7 @@ from app.services.billing.quota_service import QuotaService
 from app.services.event_bus import build_event_bus
 from app.services.live.session_service import LiveSessionService
 from app.services.meeting_events import notify_meeting
+from app.services.meeting_trash_service import MeetingTrashService
 from app.services.processing.draft import DraftTranscriber
 from app.services.processing.failure import fail_job_and_meeting
 from app.services.processing.jobs import JobService
@@ -255,3 +256,15 @@ async def reap_live_sessions() -> int:
         handled = await service.reap(timedelta(minutes=settings.live_abandon_minutes))
         await session.commit()
         return handled
+
+
+async def purge_expired_meetings() -> int:
+    """Delete meetings whose 30-day trash retention ended, with their stored files.
+
+    Returns:
+        Number of meetings deleted.
+    """
+    async with async_session_factory() as session:
+        removed = await MeetingTrashService(session, StorageService()).purge_expired()
+        await session.commit()
+        return removed

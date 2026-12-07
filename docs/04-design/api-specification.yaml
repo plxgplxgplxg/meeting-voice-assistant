@@ -354,6 +354,16 @@ components:
       - status
       title: AudioUploadResponse
       type: object
+    AuthProvidersResponse:
+      description: Sign-in methods the deployment offers.
+      properties:
+        google:
+          title: Google
+          type: boolean
+      required:
+      - google
+      title: AuthProvidersResponse
+      type: object
     Body_upload_audio_file_api_v1_audio_upload_post:
       properties:
         file:
@@ -434,6 +444,14 @@ components:
           minLength: 1
           title: Old Speaker Label
           type: string
+        speaker_id:
+          anyOf:
+          - maxLength: 100
+            minLength: 1
+            type: string
+          - type: 'null'
+          description: Rename only this speaker; omitted, every speaker named old_speaker_label is renamed.
+          title: Speaker Id
       required:
       - old_speaker_label
       - new_speaker_label
@@ -740,6 +758,45 @@ components:
       - description
       title: CreateActionItem
       type: object
+    DeleteAccountPreview:
+      description: What closing the account affects.
+      properties:
+        can_delete:
+          title: Can Delete
+          type: boolean
+        has_password:
+          title: Has Password
+          type: boolean
+        owned_projects:
+          title: Owned Projects
+          type: integer
+        owned_projects_with_members:
+          title: Owned Projects With Members
+          type: integer
+      required:
+      - owned_projects
+      - owned_projects_with_members
+      - has_password
+      - can_delete
+      title: DeleteAccountPreview
+      type: object
+    DeleteAccountRequest:
+      description: 'Confirmation for closing the account: the password, or the email for Google-only accounts.'
+      properties:
+        confirm_email:
+          anyOf:
+          - format: email
+            type: string
+          - type: 'null'
+          title: Confirm Email
+        password:
+          anyOf:
+          - maxLength: 128
+            type: string
+          - type: 'null'
+          title: Password
+      title: DeleteAccountRequest
+      type: object
     DeleteActionItem:
       description: Remove an action item.
       properties:
@@ -811,6 +868,69 @@ components:
       - transcript_revision
       title: DeleteSegmentsResponse
       type: object
+    DeletedMeetingResponse:
+      description: A meeting in the trash, restorable until ``purge_at``.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        deleted_at:
+          format: date-time
+          title: Deleted At
+          type: string
+        duration_seconds:
+          title: Duration Seconds
+          type: number
+        id:
+          format: uuid
+          title: Id
+          type: string
+        purge_at:
+          format: date-time
+          title: Purge At
+          type: string
+        status:
+          title: Status
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - id
+      - title
+      - status
+      - duration_seconds
+      - created_at
+      - deleted_at
+      - purge_at
+      title: DeletedMeetingResponse
+      type: object
+    DeletedProjectResponse:
+      description: A project in the trash, restorable until the retention period ends.
+      properties:
+        deleted_at:
+          format: date-time
+          title: Deleted At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+        purge_at:
+          format: date-time
+          title: Purge At
+          type: string
+      required:
+      - id
+      - name
+      - deleted_at
+      - purge_at
+      title: DeletedProjectResponse
+      type: object
     DependencyStatus:
       description: State of one dependency.
       properties:
@@ -851,6 +971,39 @@ components:
       - content
       title: DraftSegmentResponse
       type: object
+    ForgotPasswordRequest:
+      description: Start a password reset.
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+      required:
+      - email
+      title: ForgotPasswordRequest
+      type: object
+    GoogleAuthorizeResponse:
+      description: Where to send the browser to start Google sign-in.
+      properties:
+        url:
+          title: Url
+          type: string
+      required:
+      - url
+      title: GoogleAuthorizeResponse
+      type: object
+    GoogleExchangeRequest:
+      description: One-time code handed to the frontend after Google sign-in.
+      properties:
+        code:
+          maxLength: 128
+          minLength: 16
+          title: Code
+          type: string
+      required:
+      - code
+      title: GoogleExchangeRequest
+      type: object
     HTTPValidationError:
       properties:
         detail:
@@ -859,6 +1012,37 @@ components:
           title: Detail
           type: array
       title: HTTPValidationError
+      type: object
+    JoinProjectRequest:
+      description: Token from an invitation email or a join link.
+      properties:
+        token:
+          maxLength: 128
+          minLength: 16
+          title: Token
+          type: string
+      required:
+      - token
+      title: JoinProjectRequest
+      type: object
+    JoinedProjectResponse:
+      description: The project a person has just joined.
+      properties:
+        name:
+          title: Name
+          type: string
+        project_id:
+          format: uuid
+          title: Project Id
+          type: string
+        role:
+          title: Role
+          type: string
+      required:
+      - project_id
+      - name
+      - role
+      title: JoinedProjectResponse
       type: object
     LiveFinalizeResponse:
       description: Result of finishing a live recording.
@@ -951,6 +1135,70 @@ components:
       - status
       - service
       title: LivenessResponse
+      type: object
+    LoginHistoryResponse:
+      description: One sign-in attempt.
+      properties:
+        browser:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Browser
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        device_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Name
+        failure_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failure Reason
+        id:
+          format: uuid
+          title: Id
+          type: string
+        ip_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ip Address
+        method:
+          title: Method
+          type: string
+        os:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Os
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - status
+      - failure_reason
+      - method
+      - device_name
+      - browser
+      - os
+      - ip_address
+      - created_at
+      title: LoginHistoryResponse
+      type: object
+    MeetingBatchResult:
+      description: How many meetings of a batch were changed; ones the caller does not own are skipped.
+      properties:
+        affected:
+          title: Affected
+          type: integer
+      required:
+      - affected
+      title: MeetingBatchResult
       type: object
     MeetingCreate:
       description: Schema for initializing a new meeting.
@@ -1055,6 +1303,21 @@ components:
       - my_permission
       - can_use_agent_tools
       title: MeetingDetailResponse
+      type: object
+    MeetingIdsRequest:
+      description: A batch of meetings to move to the trash, restore or delete for good.
+      properties:
+        meeting_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 200
+          minItems: 1
+          title: Meeting Ids
+          type: array
+      required:
+      - meeting_ids
+      title: MeetingIdsRequest
       type: object
     MeetingShareLinkResponse:
       description: 'Schema returning a freshly created share link.
@@ -1303,6 +1566,44 @@ components:
       - stage
       title: ProcessingProgressResponse
       type: object
+    ProjectActivityResponse:
+      description: One entry of the project activity feed.
+      properties:
+        action:
+          title: Action
+          type: string
+        actor_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Actor Id
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+      required:
+      - id
+      - action
+      - actor_id
+      - actor_name
+      - payload
+      - created_at
+      title: ProjectActivityResponse
+      type: object
     ProjectCreateRequest:
       description: Schema for creating a new workspace project.
       properties:
@@ -1319,6 +1620,109 @@ components:
       required:
       - name
       title: ProjectCreateRequest
+      type: object
+    ProjectInvitationResponse:
+      description: A pending email invitation.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        email:
+          format: email
+          title: Email
+          type: string
+        expires_at:
+          format: date-time
+          title: Expires At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        role:
+          title: Role
+          type: string
+        status:
+          title: Status
+          type: string
+      required:
+      - id
+      - email
+      - role
+      - status
+      - expires_at
+      - created_at
+      title: ProjectInvitationResponse
+      type: object
+    ProjectInviteByEmailRequest:
+      description: Invite a person to a project by email, whether or not they have an account yet.
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        role:
+          default: viewer
+          pattern: ^(editor|viewer)$
+          title: Role
+          type: string
+      required:
+      - email
+      title: ProjectInviteByEmailRequest
+      type: object
+    ProjectInviteLinkResponse:
+      description: The shareable join link of a project.
+      properties:
+        enabled:
+          title: Enabled
+          type: boolean
+        role:
+          title: Role
+          type: string
+        token:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Token
+      required:
+      - enabled
+      - role
+      title: ProjectInviteLinkResponse
+      type: object
+    ProjectInviteLinkUpdate:
+      description: 'Change the join link: switch it on or off, set the role it grants, or issue a new
+        token.'
+      properties:
+        enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled
+        regenerate:
+          default: false
+          title: Regenerate
+          type: boolean
+        role:
+          anyOf:
+          - pattern: ^(editor|viewer)$
+            type: string
+          - type: 'null'
+          title: Role
+      title: ProjectInviteLinkUpdate
+      type: object
+    ProjectInviteOutcome:
+      description: 'Result of inviting by email: the person was added at once, or an invitation was emailed.'
+      properties:
+        added_member:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectMemberResponse'
+          - type: 'null'
+        invitation:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectInvitationResponse'
+          - type: 'null'
+      title: ProjectInviteOutcome
       type: object
     ProjectMemberResponse:
       description: Schema representing a project member and their role.
@@ -1435,13 +1839,27 @@ components:
       title: ReadinessResponse
       type: object
     ReassignSpeaker:
-      description: Attribute specific segments to another speaker.
+      description: 'Attribute specific segments to another speaker.
+
+
+        ``new_speaker_id`` names an existing speaker exactly. Otherwise ``new_label`` picks the
+
+        speaker with that name, or starts a new speaker when nobody has it.'
       properties:
         new_label:
-          maxLength: 100
-          minLength: 1
+          anyOf:
+          - maxLength: 100
+            minLength: 1
+            type: string
+          - type: 'null'
           title: New Label
-          type: string
+        new_speaker_id:
+          anyOf:
+          - maxLength: 100
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: New Speaker Id
         op:
           const: reassign_speaker
           default: reassign_speaker
@@ -1456,7 +1874,6 @@ components:
           type: array
       required:
       - segment_ids
-      - new_label
       title: ReassignSpeaker
       type: object
     Redact:
@@ -1542,7 +1959,12 @@ components:
       title: RefreshTokenRequest
       type: object
     RenameSpeaker:
-      description: Rename a speaker label in every segment that uses it.
+      description: 'Rename a speaker; only the display name changes, so two speakers may share a name.
+
+
+        With ``speaker_id`` just that speaker is renamed, otherwise every speaker whose name is
+
+        ``old_label`` is.'
       properties:
         new_label:
           maxLength: 100
@@ -1559,6 +1981,13 @@ components:
           default: rename_speaker
           title: Op
           type: string
+        speaker_id:
+          anyOf:
+          - maxLength: 100
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Speaker Id
       required:
       - old_label
       - new_label
@@ -1628,6 +2057,40 @@ components:
       - replace
       title: ReplaceText
       type: object
+    ResetPasswordRequest:
+      description: Finish a password reset with the code sent by email.
+      properties:
+        code:
+          maxLength: 6
+          minLength: 6
+          pattern: ^\d{6}$
+          title: Code
+          type: string
+        email:
+          format: email
+          title: Email
+          type: string
+        new_password:
+          maxLength: 128
+          minLength: 6
+          title: New Password
+          type: string
+      required:
+      - email
+      - code
+      - new_password
+      title: ResetPasswordRequest
+      type: object
+    RevokeResult:
+      description: How many sessions a bulk sign-out ended.
+      properties:
+        revoked:
+          title: Revoked
+          type: integer
+      required:
+      - revoked
+      title: RevokeResult
+      type: object
     SegmentDiffResponse:
       description: Before and after state of one segment in a change set or preview.
       properties:
@@ -1662,6 +2125,71 @@ components:
       - op
       - segment_id
       title: SegmentDiffResponse
+      type: object
+    SessionResponse:
+      description: A signed-in device of the current user.
+      properties:
+        browser:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Browser
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        device_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Name
+        id:
+          format: uuid
+          title: Id
+          type: string
+        ip_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ip Address
+        is_current:
+          default: false
+          title: Is Current
+          type: boolean
+        last_active_at:
+          format: date-time
+          title: Last Active At
+          type: string
+        login_method:
+          title: Login Method
+          type: string
+        os:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Os
+      required:
+      - id
+      - device_name
+      - browser
+      - os
+      - ip_address
+      - login_method
+      - created_at
+      - last_active_at
+      title: SessionResponse
+      type: object
+    SetPasswordRequest:
+      description: Create a password for an account that signed up through Google.
+      properties:
+        new_password:
+          maxLength: 128
+          minLength: 6
+          title: New Password
+          type: string
+      required:
+      - new_password
+      title: SetPasswordRequest
       type: object
     ShareLinkInfo:
       description: Schema describing an issued share link without its secret.
@@ -1861,6 +2389,9 @@ components:
         sequence_order:
           title: Sequence Order
           type: integer
+        speaker_id:
+          title: Speaker Id
+          type: string
         speaker_label:
           title: Speaker Label
           type: string
@@ -1875,6 +2406,7 @@ components:
       - id
       - meeting_id
       - speaker_label
+      - speaker_id
       - start_time
       - end_time
       - content
@@ -1899,6 +2431,14 @@ components:
           description: Transcript revision the edit is based on. A stale value is rejected with 409 TRANSCRIPT_REVISION_CONFLICT;
             omit it to edit regardless of concurrent changes.
           title: Expected Revision
+        speaker_id:
+          anyOf:
+          - maxLength: 100
+            minLength: 1
+            type: string
+          - type: 'null'
+          description: Move the segment to this existing speaker; speaker_label is then ignored.
+          title: Speaker Id
         speaker_label:
           anyOf:
           - maxLength: 100
@@ -1936,6 +2476,9 @@ components:
         sequence_order:
           title: Sequence Order
           type: integer
+        speaker_id:
+          title: Speaker Id
+          type: string
         speaker_label:
           title: Speaker Label
           type: string
@@ -1953,6 +2496,7 @@ components:
       - id
       - meeting_id
       - speaker_label
+      - speaker_id
       - start_time
       - end_time
       - content
@@ -1960,6 +2504,17 @@ components:
       - created_at
       - transcript_revision
       title: TranscriptSegmentUpdateResponse
+      type: object
+    TransferOwnershipRequest:
+      description: Give the project to another member.
+      properties:
+        user_id:
+          format: uuid
+          title: User Id
+          type: string
+      required:
+      - user_id
+      title: TransferOwnershipRequest
       type: object
     TurnRequest:
       description: A message to the meeting assistant.
@@ -2165,6 +2720,11 @@ components:
           - type: string
           - type: 'null'
           title: Avatar Url
+        bio:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bio
         created_at:
           format: date-time
           title: Created At
@@ -2176,6 +2736,10 @@ components:
         full_name:
           title: Full Name
           type: string
+        has_password:
+          default: true
+          title: Has Password
+          type: boolean
         id:
           format: uuid
           title: Id
@@ -2183,6 +2747,11 @@ components:
         is_active:
           title: Is Active
           type: boolean
+        phone_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phone Number
         role:
           title: Role
           type: string
@@ -2204,6 +2773,12 @@ components:
             type: string
           - type: 'null'
           title: Avatar Url
+        bio:
+          anyOf:
+          - maxLength: 500
+            type: string
+          - type: 'null'
+          title: Bio
         full_name:
           anyOf:
           - maxLength: 255
@@ -2211,6 +2786,13 @@ components:
             type: string
           - type: 'null'
           title: Full Name
+        phone_number:
+          anyOf:
+          - maxLength: 20
+            pattern: ^\+?[0-9 ()-]{6,20}$
+            type: string
+          - type: 'null'
+          title: Phone Number
       title: UserUpdateRequest
       type: object
     ValidationError:
@@ -2458,6 +3040,46 @@ paths:
       summary: Stream Meeting Audio
       tags:
       - Audio (deprecated paths)
+  /api/v1/auth/google:
+    get:
+      description: Create the Google consent URL; the frontend sends the browser there.
+      operationId: google_authorize_api_v1_auth_google_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleAuthorizeResponse'
+          description: Successful Response
+      summary: Google Authorize
+      tags:
+      - Authentication
+  /api/v1/auth/google/exchange:
+    post:
+      description: Trade the one-time code from the redirect for tokens; it works once within a minute.
+      operationId: google_exchange_api_v1_auth_google_exchange_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleExchangeRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Google Exchange
+      tags:
+      - Authentication
   /api/v1/auth/login:
     post:
       description: Authenticate credentials and obtain JWT tokens.
@@ -2484,6 +3106,37 @@ paths:
       summary: Login User
       tags:
       - Authentication
+  /api/v1/auth/login-history:
+    get:
+      description: The latest sign-in attempts of the account, successful and failed.
+      operationId: my_login_history_api_v1_auth_login_history_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/LoginHistoryResponse'
+                title: Response My Login History Api V1 Auth Login History Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: My Login History
+      tags:
+      - Authentication
+  /api/v1/auth/logout:
+    post:
+      description: 'Sign the current device out: its refresh token and access token stop working at once.'
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Logout
+      tags:
+      - Authentication
   /api/v1/auth/me:
     get:
       description: Retrieve profile of currently authenticated user.
@@ -2498,6 +3151,78 @@ paths:
       security:
       - HTTPBearer: []
       summary: Get Current Authenticated User
+      tags:
+      - Authentication
+  /api/v1/auth/password/forgot:
+    post:
+      description: Email a reset code. The answer is the same whether or not the address has an account.
+      operationId: forgot_password_api_v1_auth_password_forgot_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+        required: true
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                title: Response Forgot Password Api V1 Auth Password Forgot Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Forgot Password
+      tags:
+      - Authentication
+  /api/v1/auth/password/reset:
+    post:
+      description: Set a new password with the emailed code; every device is signed out.
+      operationId: reset_password_api_v1_auth_password_reset_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                title: Response Reset Password Api V1 Auth Password Reset Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Reset Password
+      tags:
+      - Authentication
+  /api/v1/auth/providers:
+    get:
+      description: Which third-party sign-in methods this deployment offers.
+      operationId: auth_providers_api_v1_auth_providers_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthProvidersResponse'
+          description: Successful Response
+      summary: Auth Providers
       tags:
       - Authentication
   /api/v1/auth/refresh:
@@ -2552,6 +3277,66 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
       summary: Register User
+      tags:
+      - Authentication
+  /api/v1/auth/sessions:
+    delete:
+      description: Sign every device out except the current one.
+      operationId: revoke_other_sessions_api_v1_auth_sessions_delete
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokeResult'
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Revoke Other Sessions
+      tags:
+      - Authentication
+    get:
+      description: List the devices signed in to the account, flagging the current one.
+      operationId: list_my_sessions_api_v1_auth_sessions_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SessionResponse'
+                title: Response List My Sessions Api V1 Auth Sessions Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List My Sessions
+      tags:
+      - Authentication
+  /api/v1/auth/sessions/{session_id}:
+    delete:
+      description: Sign one device out.
+      operationId: revoke_my_session_api_v1_auth_sessions__session_id__delete
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          format: uuid
+          title: Session Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Revoke My Session
       tags:
       - Authentication
   /api/v1/chat/{meeting_id}:
@@ -2882,9 +3667,112 @@ paths:
       summary: Create Meeting
       tags:
       - Meetings
+  /api/v1/meetings/deleted:
+    get:
+      description: List the caller's meetings in the trash; they are deleted for good after 30 days.
+      operationId: list_deleted_meetings_api_v1_meetings_deleted_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DeletedMeetingResponse'
+                title: Response List Deleted Meetings Api V1 Meetings Deleted Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List Deleted Meetings
+      tags:
+      - Meetings
+  /api/v1/meetings/purge:
+    post:
+      description: Delete meetings in the trash for good, with their recordings and generated files.
+      operationId: purge_meetings_api_v1_meetings_purge_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingIdsRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingBatchResult'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Purge Meetings
+      tags:
+      - Meetings
+  /api/v1/meetings/restore:
+    post:
+      description: Bring meetings back from the trash.
+      operationId: restore_meetings_api_v1_meetings_restore_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingIdsRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingBatchResult'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Restore Meetings
+      tags:
+      - Meetings
+  /api/v1/meetings/trash:
+    post:
+      description: Move several of the caller's meetings to the trash at once.
+      operationId: trash_meetings_api_v1_meetings_trash_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingIdsRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingBatchResult'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Trash Meetings
+      tags:
+      - Meetings
   /api/v1/meetings/{meeting_id}:
     delete:
-      description: Soft delete a meeting (creator only).
+      description: Move a meeting to the trash (creator only); it can be restored for 30 days.
       operationId: delete_meeting_api_v1_meetings__meeting_id__delete
       parameters:
       - in: path
@@ -5199,9 +6087,85 @@ paths:
       summary: Create New Project
       tags:
       - Projects
+  /api/v1/projects/deleted:
+    get:
+      description: Projects in the trash that the user owns and can still restore.
+      operationId: list_deleted_projects_api_v1_projects_deleted_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DeletedProjectResponse'
+                title: Response List Deleted Projects Api V1 Projects Deleted Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List Deleted Projects
+      tags:
+      - Projects
+  /api/v1/projects/join:
+    post:
+      description: Join a project with the token from an invitation email (only for the invited address).
+      operationId: accept_project_invitation_api_v1_projects_join_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinProjectRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinedProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Accept Project Invitation
+      tags:
+      - Projects
+  /api/v1/projects/join-by-link:
+    post:
+      description: Join a project with its shareable link; the role is the one the owner chose for the
+        link.
+      operationId: join_project_by_link_api_v1_projects_join_by_link_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinProjectRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinedProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Join Project By Link
+      tags:
+      - Projects
   /api/v1/projects/{project_id}:
     delete:
-      description: Delete a workspace project (Owner only).
+      description: Move a workspace project to the trash (Owner only); it can be restored for 30 days.
       operationId: delete_project_workspace_api_v1_projects__project_id__delete
       parameters:
       - in: path
@@ -5291,7 +6255,346 @@ paths:
       summary: Update Project Info
       tags:
       - Projects
+  /api/v1/projects/{project_id}/action-items:
+    get:
+      description: Action items of every meeting in the project (any member).
+      operationId: list_project_action_items_api_v1_projects__project_id__action_items_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ActionItemResponse'
+                title: Response List Project Action Items Api V1 Projects  Project Id  Action Items Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Project Action Items
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/activities:
+    get:
+      description: The project's activity feed, newest first (any member).
+      operationId: list_project_activities_api_v1_projects__project_id__activities_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 30
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: before
+        required: false
+        schema:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Before
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ProjectActivityResponse'
+                title: Response List Project Activities Api V1 Projects  Project Id  Activities Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Project Activities
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/duplicate:
+    post:
+      description: Copy a project with the meetings the caller can edit; members are not copied.
+      operationId: duplicate_project_workspace_api_v1_projects__project_id__duplicate_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Duplicate Project Workspace
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/invitations:
+    get:
+      description: Pending email invitations (Owner or Editor).
+      operationId: list_invitations_api_v1_projects__project_id__invitations_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ProjectInvitationResponse'
+                title: Response List Invitations Api V1 Projects  Project Id  Invitations Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Invitations
+      tags:
+      - Projects
+    post:
+      description: 'Invite by email: people with an account are added at once, others get an invitation
+        email.'
+      operationId: invite_by_email_api_v1_projects__project_id__invitations_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInviteByEmailRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInviteOutcome'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Invite By Email
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/invitations/{invitation_id}:
+    delete:
+      description: Cancel a pending invitation (Owner or Editor).
+      operationId: revoke_invitation_api_v1_projects__project_id__invitations__invitation_id__delete
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      - in: path
+        name: invitation_id
+        required: true
+        schema:
+          format: uuid
+          title: Invitation Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Revoke Invitation
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/invite-link:
+    get:
+      description: Read the shareable join link settings (Owner only).
+      operationId: get_invite_link_api_v1_projects__project_id__invite_link_get
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInviteLinkResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Get Invite Link
+      tags:
+      - Projects
+    patch:
+      description: Turn the join link on or off, set its role, or issue a new link (Owner only).
+      operationId: update_invite_link_api_v1_projects__project_id__invite_link_patch
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInviteLinkUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInviteLinkResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Update Invite Link
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/leave:
+    post:
+      description: Leave a project as a member; the owner must transfer ownership first.
+      operationId: leave_project_workspace_api_v1_projects__project_id__leave_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Leave Project Workspace
+      tags:
+      - Projects
   /api/v1/projects/{project_id}/meetings/{meeting_id}:
+    delete:
+      description: Remove a meeting from this project; the meeting itself is kept.
+      operationId: unlink_meeting_from_project_api_v1_projects__project_id__meetings__meeting_id__delete
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Unlink Meeting From Project
+      tags:
+      - Projects
     post:
       description: Associate a meeting with this project workspace.
       operationId: link_meeting_to_project_api_v1_projects__project_id__meetings__meeting_id__post
@@ -5444,6 +6747,94 @@ paths:
       security:
       - HTTPBearer: []
       summary: Update Member Role
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/permanent:
+    delete:
+      description: Delete a trashed project for good (Owner only).
+      operationId: purge_project_workspace_api_v1_projects__project_id__permanent_delete
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Purge Project Workspace
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/restore:
+    post:
+      description: Bring a trashed project back (Owner only).
+      operationId: restore_project_workspace_api_v1_projects__project_id__restore_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Restore Project Workspace
+      tags:
+      - Projects
+  /api/v1/projects/{project_id}/transfer:
+    post:
+      description: Give the project to another member (Owner only); the previous owner becomes an editor.
+      operationId: transfer_project_ownership_api_v1_projects__project_id__transfer_post
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        schema:
+          format: uuid
+          title: Project Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Transfer Project Ownership
       tags:
       - Projects
   /api/v1/summaries/action-items/{action_item_id}:
@@ -5809,6 +7200,29 @@ paths:
       tags:
       - Transcripts (deprecated paths)
   /api/v1/users/me:
+    delete:
+      description: Close the account after confirming the password (or the email for Google-only accounts).
+      operationId: delete_my_account_api_v1_users_me_delete
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Delete My Account
+      tags:
+      - Users
     patch:
       description: Update profile attributes for currently authenticated user.
       operationId: update_my_profile_api_v1_users_me_patch
@@ -5838,7 +7252,8 @@ paths:
       - Users
   /api/v1/users/me/change-password:
     post:
-      description: Change the password, invalidate old tokens, and return a fresh token pair.
+      description: Change the password, sign every device out, and return a fresh token pair for this
+        one.
       operationId: change_my_password_api_v1_users_me_change_password_post
       requestBody:
         content:
@@ -5867,6 +7282,56 @@ paths:
       security:
       - HTTPBearer: []
       summary: Change My Password
+      tags:
+      - Users
+  /api/v1/users/me/delete-preview:
+    get:
+      description: Explain what closing the account affects and whether it is allowed now.
+      operationId: preview_account_deletion_api_v1_users_me_delete_preview_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteAccountPreview'
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Preview Account Deletion
+      tags:
+      - Users
+  /api/v1/users/me/set-password:
+    post:
+      description: Create a password for an account that signed up with Google, then sign in again on
+        this device.
+      operationId: set_my_password_api_v1_users_me_set_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  anyOf:
+                  - type: string
+                  - $ref: '#/components/schemas/TokenResponse'
+                title: Response Set My Password Api V1 Users Me Set Password Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Set My Password
       tags:
       - Users
   /health:

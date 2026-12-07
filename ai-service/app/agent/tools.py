@@ -19,6 +19,7 @@ from app.agent.schemas import (
     RenameSpeaker,
     TranscriptOperation,
 )
+from app.agent.speakers import order_speaker_renames
 from app.agent.state import TurnContext
 
 MAX_TOOL_OUTPUT_CHARS = 12_000
@@ -274,7 +275,10 @@ async def find_text(pattern: str, config: RunnableConfig, case_sensitive: bool =
     except BackendToolError as exc:
         return tool_error(exc)
     if not matches:
-        return f"Không đoạn nào chứa '{pattern}'."
+        return (
+            f"Không đoạn nào chứa '{pattern}'. find_text khớp đúng từng ký tự: nếu người dùng gõ không dấu, "
+            "thử dạng có dấu hoặc dùng search_transcript để xem bản ghi viết thế nào."
+        )
     return wrap_transcript(ctx.base_revision, cited_segment_lines(ctx, matches))
 
 
@@ -364,7 +368,10 @@ async def propose_transcript_edits(
         config,
         {
             "kind": "transcript_ops",
-            "operations": [op.model_dump(mode="json", exclude_none=True, exclude={"basis"}) for op in operations],
+            "operations": [
+                op.model_dump(mode="json", exclude_none=True, exclude={"basis"})
+                for op in order_speaker_renames(operations)
+            ],
         },
         explanation,
     )

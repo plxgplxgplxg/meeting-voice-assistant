@@ -1,6 +1,6 @@
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
@@ -19,7 +19,7 @@ from app.services.processing.progress import (
     load_progress,
 )
 
-NOW = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 MEETING_ID = uuid.uuid4()
 
 
@@ -116,7 +116,7 @@ async def seed_processing_meeting(factory, status: str, user: UserModel | None =
             ProcessingJobModel(
                 meeting_id=meeting.id, audio_file_id=audio.id, kind=JobKind.TRANSCRIBE,
                 status=JobStatus.RUNNING, idempotency_key=f"t:{meeting.id}",
-                started_at=datetime.now(timezone.utc) - timedelta(seconds=30),
+                started_at=datetime.now(UTC) - timedelta(seconds=30),
             )
         )
         await db.commit()

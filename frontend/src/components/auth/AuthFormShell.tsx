@@ -1,6 +1,5 @@
 import React, { type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
 
 interface AuthFormShellProps {
   title: string;
@@ -11,24 +10,26 @@ interface AuthFormShellProps {
 }
 
 /**
- * Centered card shared by the login and register pages.
+ * Heading, error banner, form and switch-page link shared by the login and register pages.
+ *
+ * The surrounding frame (brand panel, top bar) comes from the ``(auth)`` layout.
  *
  * @param props - Heading, supporting line, the current error, the footer link and the form.
- * @returns The page body.
+ * @returns The form column.
  */
 export function AuthFormShell({ title, subtitle, error, footer, children }: AuthFormShellProps) {
   return (
-    <div className="mx-auto mt-8 w-full max-w-md">
-      <Card className="p-8">
-        <h1 className="text-3xl font-light tracking-tight text-ink">{title}</h1>
-        <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>
+    <div className="w-full">
+      <h1 className="text-[26px] font-normal leading-tight tracking-tight text-ink sm:text-[32px] sm:font-light">
+        {title}
+      </h1>
+      <p className="mt-1.5 text-[13px] text-ink-muted sm:text-sm">{subtitle}</p>
 
-        {error && <Alert className="mt-6">{error}</Alert>}
+      {error && <Alert className="mt-6">{error}</Alert>}
 
-        <div className="mt-6">{children}</div>
+      <div className="mt-6 sm:mt-8">{children}</div>
 
-        <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">{footer}</div>
-      </Card>
+      <p className="mt-6 text-center text-[13px] text-ink-muted sm:mt-8 sm:text-sm">{footer}</p>
     </div>
   );
 }

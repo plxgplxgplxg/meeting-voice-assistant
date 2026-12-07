@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
 import { AuthFormShell } from "@/components/auth/AuthFormShell";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { getErrorMessage } from "@/lib/api";
@@ -38,7 +39,7 @@ export default function LoginPage() {
   return (
     <AuthFormShell
       title="Đăng Nhập"
-      subtitle="Trợ lý phiên âm và hỏi đáp thông minh"
+      subtitle="Đăng nhập để tiếp tục với các bản ghi của bạn"
       error={error}
       footer={
         <>
@@ -73,10 +74,16 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
         />
+        <div className="-mt-1 text-right">
+          <Link href="/forgot-password" className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink">
+            Quên mật khẩu?
+          </Link>
+        </div>
         <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="mt-2 w-full">
           {isSubmitting ? "Đang xác thực..." : "Đăng Nhập"}
         </Button>
       </form>
+      <GoogleSignInButton next={next} onError={setError} />
     </AuthFormShell>
   );
 }

@@ -1,23 +1,26 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
-import { FileAudio, Search, UploadCloud, X } from "lucide-react";
+import React, { Suspense, useCallback, useMemo, useState } from "react";
+import { FileAudio, Search, Trash2, UploadCloud, X } from "lucide-react";
 import { MeetingListSkeleton } from "@/components/dashboard/MeetingListSkeleton";
 import { MeetingRow } from "@/components/dashboard/MeetingRow";
 import { Pagination } from "@/components/dashboard/Pagination";
 import { ProcessingBanner } from "@/components/dashboard/ProcessingBanner";
 import { UploadMeetingModal } from "@/components/dashboard/UploadMeetingModal";
 import { ProjectSelector } from "@/components/project/ProjectSelector";
+import { LibraryTabs } from "@/components/trash/LibraryTabs";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { UndoToast } from "@/components/ui/UndoToast";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useMeetingListParams } from "@/hooks/useMeetingListParams";
 import { useMeetingProgressStream } from "@/hooks/useMeetingProgressStream";
 import { useMeetings } from "@/hooks/useMeetings";
+import { useTrashMeetings } from "@/hooks/useMeetingTrash";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -27,7 +30,7 @@ import {
   type StatusFilter,
 } from "@/lib/meeting-list";
 import { isProcessingStatus } from "@/lib/meeting-status";
-import type { Project } from "@/types/api";
+import type { Meeting, Project } from "@/types/api";
 
 const STATUS_FILTERS: readonly Segment<StatusFilter>[] = [
   { key: "all", label: "Tất Cả" },
@@ -71,6 +74,10 @@ function MeetingsDashboard() {
   const meetingsQuery = useMeetings(selectedProjectId);
   const { params, update } = useMeetingListParams();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [trashed, setTrashed] = useState<{ ids: string[]; message: string } | null>(null);
+  const [trashError, setTrashError] = useState<string | null>(null);
+  const { trash, restore } = useTrashMeetings();
 
   const meetings = useMemo(() => meetingsQuery.data ?? [], [meetingsQuery.data]);
   const isLoading = isAuthLoading || meetingsQuery.isLoading;
@@ -82,6 +89,47 @@ function MeetingsDashboard() {
   );
   useMeetingProgressStream(activeProcessingMeeting !== undefined);
   const isFiltering = params.query !== "" || params.status !== "all";
+
+  const selectedIds = useMemo(
+    () => meetings.filter((meeting) => selected.has(meeting.id)).map((meeting) => meeting.id),
+    [meetings, selected]
+  );
+
+  const toggleSelect = useCallback((meetingId: string): void => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(meetingId)) next.add(meetingId);
+      return next;
+    });
+  }, []);
+
+  const moveToTrash = useCallback(
+    (ids: string[]): void => {
+      setTrashError(null);
+      trash.mutate(ids, {
+        onSuccess: (result) => {
+          setSelected(new Set());
+          setTrashed({ ids, message: `Đã chuyển ${result.affected} bản ghi vào thùng rác` });
+        },
+        onError: (cause: unknown) => setTrashError(getErrorMessage(cause, "Không thể chuyển vào thùng rác.")),
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trash.mutate]
+  );
+  const trashOne = useCallback((meeting: Meeting): void => moveToTrash([meeting.id]), [moveToTrash]);
+
+  const pageSelectable = listPage.items.filter((meeting) => meeting.my_permission === "manage");
+  const pageFullySelected = pageSelectable.length > 0 && pageSelectable.every((meeting) => selected.has(meeting.id));
+  const togglePage = (): void =>
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const meeting of pageSelectable) {
+        if (pageFullySelected) next.delete(meeting.id);
+        else next.add(meeting.id);
+      }
+      return next;
+    });
 
   const openUpload = (): void => setIsUploadOpen(true);
   const clearFilters = (): void => update({ query: "", status: "all" });
@@ -130,9 +178,45 @@ function MeetingsDashboard() {
           <Alert tone="info">Số trang không hợp lệ, đã chuyển tới trang hợp lệ gần nhất.</Alert>
         )}
         <Card padded={false} className="overflow-hidden">
+          {pageSelectable.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface/60 py-2.5 pl-[18px] pr-4">
+              <label className="flex cursor-pointer items-center gap-3 text-[13px] text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={pageFullySelected}
+                  onChange={togglePage}
+                  aria-label="Chọn tất cả bản ghi trên trang"
+                  className="h-4 w-4 cursor-pointer rounded border-line-strong accent-brand"
+                />
+                {selectedIds.length > 0 ? `Đã chọn ${selectedIds.length}` : "Chọn tất cả"}
+              </label>
+              {selectedIds.length > 0 && (
+                <div className="ml-auto flex items-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                    Bỏ chọn
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger-outline"
+                    loading={trash.isPending}
+                    onClick={() => moveToTrash(selectedIds)}
+                  >
+                    <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    Chuyển vào thùng rác
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           <ul className="divide-y divide-line">
             {listPage.items.map((meeting) => (
-              <MeetingRow key={meeting.id} meeting={meeting} />
+              <MeetingRow
+                key={meeting.id}
+                meeting={meeting}
+                selected={selected.has(meeting.id)}
+                onToggleSelect={toggleSelect}
+                onTrash={trashOne}
+              />
             ))}
           </ul>
         </Card>
@@ -170,6 +254,9 @@ function MeetingsDashboard() {
         actions={uploadButton}
       />
 
+      <LibraryTabs active="meetings" />
+
+      {trashError && <Alert>{trashError}</Alert>}
       {activeProcessingMeeting && <ProcessingBanner meeting={activeProcessingMeeting} />}
 
       <div className="space-y-3">
@@ -234,6 +321,23 @@ function MeetingsDashboard() {
       </div>
 
       {renderMeetings()}
+
+      {trashed && (
+        <UndoToast
+          message={trashed.message}
+          isUndoing={restore.isPending}
+          onUndo={() =>
+            restore.mutate(trashed.ids, {
+              onSuccess: () => setTrashed(null),
+              onError: (cause: unknown) => {
+                setTrashed(null);
+                setTrashError(getErrorMessage(cause, "Không thể hoàn tác."));
+              },
+            })
+          }
+          onDismiss={() => setTrashed(null)}
+        />
+      )}
 
       {isUploadOpen && (
         <UploadMeetingModal projectId={selectedProjectId} onClose={() => setIsUploadOpen(false)} />

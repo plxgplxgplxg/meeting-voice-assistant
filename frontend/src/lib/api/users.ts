@@ -1,16 +1,18 @@
-import type { ChangePasswordResult, User } from "@/types/api";
+import type { ChangePasswordResult, ProfileUpdate, User } from "@/types/api";
 import { fetchApi } from "./client";
 
 /**
- * Update the display name of the signed-in user.
+ * Update the profile of the signed-in user.
  *
- * @param fullName - New display name.
+ * Only the fields present change; ``phone_number`` and ``bio`` accept null to clear them.
+ *
+ * @param changes - Fields to change.
  * @returns The updated user.
  */
-export function updateProfile(fullName: string): Promise<User> {
+export function updateProfile(changes: ProfileUpdate): Promise<User> {
   return fetchApi<User>("/users/me", {
     method: "PATCH",
-    body: JSON.stringify({ full_name: fullName }),
+    body: JSON.stringify(changes),
   });
 }
 
@@ -19,7 +21,7 @@ export function updateProfile(fullName: string): Promise<User> {
  *
  * @param oldPassword - Current password.
  * @param newPassword - New password.
- * @returns New tokens; the previous ones stop working.
+ * @returns New tokens; every other device is signed out.
  */
 export function changePassword(
   oldPassword: string,

@@ -29,6 +29,7 @@ celery_app.conf.update(
             "task": "reap_live_sessions",
             "schedule": settings.live_reaper_interval_seconds,
         },
+        "purge-expired-meetings": {"task": "purge_expired_meetings", "schedule": 3600.0},
         "reap-stale-jobs": {
             "task": "reap_stale_jobs",
             "schedule": settings.job_reaper_interval_seconds,

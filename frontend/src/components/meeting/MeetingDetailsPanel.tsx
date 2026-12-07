@@ -5,6 +5,7 @@ import { Check, Pencil, X } from "lucide-react";
 import { MeetingStatusBadge } from "@/components/meeting/MeetingStatusBadge";
 import { getErrorMessage } from "@/lib/api";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { speakerKey, type SpeakerRef } from "@/lib/speaker-key";
 import { FALLBACK_TONE, type SpeakerTone } from "@/lib/speaker-colors";
 import { cn, formatDuration } from "@/lib/utils";
 import type { Meeting, MeetingPermission } from "@/types/api";
@@ -18,10 +19,11 @@ interface MeetingDetailsPanelProps {
   currentUserId: string | null;
   currentUserName: string | null;
   canEdit: boolean;
-  onRenameSpeaker: (oldLabel: string, newLabel: string) => Promise<void>;
+  onRenameSpeaker: (speaker: SpeakerRef, newLabel: string) => Promise<void>;
 }
 
 interface SpeakerSummary {
+  key: string;
   label: string;
   turns: number;
   spokenSeconds: number;
@@ -42,10 +44,11 @@ const PERMISSION_LABELS: Record<MeetingPermission, string> = {
 function summarizeSpeakers(segments: readonly TimelineSegment[]): SpeakerSummary[] {
   const summaries = new Map<string, SpeakerSummary>();
   for (const segment of segments) {
-    const summary = summaries.get(segment.speaker_label) ?? { label: segment.speaker_label, turns: 0, spokenSeconds: 0 };
+    const key = speakerKey(segment);
+    const summary = summaries.get(key) ?? { key, label: segment.speaker_label, turns: 0, spokenSeconds: 0 };
     summary.turns += 1;
     summary.spokenSeconds += Math.max(segment.end_time - segment.start_time, 0);
-    summaries.set(segment.speaker_label, summary);
+    summaries.set(key, summary);
   }
   return Array.from(summaries.values());
 }
@@ -56,7 +59,7 @@ interface SpeakerRowProps {
   tone: SpeakerTone;
   share: number;
   canEdit: boolean;
-  onRename: (oldLabel: string, newLabel: string) => Promise<void>;
+  onRename: (speaker: SpeakerRef, newLabel: string) => Promise<void>;
 }
 
 /** One speaker: numbered avatar, name with inline rename, and how much they spoke. */
@@ -85,7 +88,7 @@ function SpeakerRow({ index, summary, tone, share, canEdit, onRename }: SpeakerR
     }
     setIsSaving(true);
     try {
-      await onRename(summary.label, next);
+      await onRename({ key: summary.key, label: summary.label }, next);
       setIsEditing(false);
     } catch (caught: unknown) {
       setError(getErrorMessage(caught, "Không thể đổi tên người nói."));
@@ -220,10 +223,10 @@ export function MeetingDetailsPanel({
           <ul className="space-y-3">
             {speakers.map((summary, index) => (
               <SpeakerRow
-                key={summary.label}
+                key={summary.key}
                 index={index}
                 summary={summary}
-                tone={speakerTones.get(summary.label) ?? FALLBACK_TONE}
+                tone={speakerTones.get(summary.key) ?? FALLBACK_TONE}
                 share={totalSpoken > 0 ? Math.round((summary.spokenSeconds / totalSpoken) * 100) : 0}
                 canEdit={canEdit}
                 onRename={onRenameSpeaker}

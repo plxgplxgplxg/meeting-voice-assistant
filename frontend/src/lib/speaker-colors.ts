@@ -1,3 +1,5 @@
+import { speakerKey } from "./speaker-key.ts";
+
 /** Tailwind classes of one speaker colour; every class is written out so the compiler keeps it. */
 export interface SpeakerTone {
   /** Small round marker next to a name. */
@@ -20,16 +22,19 @@ const TONES: readonly SpeakerTone[] = [
 /**
  * Give every speaker a colour that stays the same in the transcript, the timeline and the details tab.
  *
- * Colours follow the order in which speakers first speak, so renaming a speaker never changes it
- * as long as the order of turns is the same.
+ * Colours follow the order in which speakers first speak and belong to the speaker identity, so
+ * renaming never changes one and two speakers sharing a name keep different colours.
  *
  * @param segments - Transcript fragments in chronological order.
- * @returns The colour of each speaker label.
+ * @returns The colour of each speaker, keyed by ``speakerKey``.
  */
-export function buildSpeakerTones(segments: readonly { speaker_label: string }[]): Map<string, SpeakerTone> {
+export function buildSpeakerTones(
+  segments: readonly { speaker_label: string; speaker_id?: string }[]
+): Map<string, SpeakerTone> {
   const tones = new Map<string, SpeakerTone>();
-  for (const { speaker_label: label } of segments) {
-    if (!tones.has(label)) tones.set(label, TONES[tones.size % TONES.length]);
+  for (const segment of segments) {
+    const key = speakerKey(segment);
+    if (!tones.has(key)) tones.set(key, TONES[tones.size % TONES.length]);
   }
   return tones;
 }

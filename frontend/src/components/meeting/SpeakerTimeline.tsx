@@ -16,13 +16,14 @@ import { Alert } from "@/components/ui/Alert";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { speakerKey } from "@/lib/speaker-key";
 import { FALLBACK_TONE, type SpeakerTone } from "@/lib/speaker-colors";
 import { cn, formatDuration } from "@/lib/utils";
 import type { TranscriptSegment } from "@/types/api";
 
 export type TimelineSegment = Pick<
   TranscriptSegment,
-  "id" | "speaker_label" | "start_time" | "end_time" | "content"
+  "id" | "speaker_label" | "speaker_id" | "start_time" | "end_time" | "content"
 >;
 
 export interface SpeakerTimelineHandle {
@@ -36,7 +37,7 @@ interface SpeakerTimelineProps {
   durationSec: number;
   segments: TimelineSegment[];
   currentTime: number;
-  /** Colour of each speaker label, shared with the transcript list. */
+  /** Colour of each speaker identity (``speakerKey``), shared with the transcript list. */
   speakerTones: ReadonlyMap<string, SpeakerTone>;
   onTimeUpdate: (seconds: number) => void;
   /** Called whenever audio starts or stops playing. */
@@ -139,17 +140,23 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
       onPlayingChange?.(isPlaying);
     }, [isPlaying, onPlayingChange]);
 
-    const { speakers, segmentsBySpeaker, effectiveDuration } = useMemo(() => {
+    const { speakers, speakerLabels, segmentsBySpeaker, effectiveDuration } = useMemo(() => {
       const grouped = new Map<string, TimelineSegment[]>();
+      const labels = new Map<string, string>();
       let lastEnd = 0;
       for (const segment of segments) {
-        const list = grouped.get(segment.speaker_label);
+        const key = speakerKey(segment);
+        const list = grouped.get(key);
         if (list) list.push(segment);
-        else grouped.set(segment.speaker_label, [segment]);
+        else {
+          grouped.set(key, [segment]);
+          labels.set(key, segment.speaker_label);
+        }
         lastEnd = Math.max(lastEnd, segment.end_time);
       }
       return {
         speakers: Array.from(grouped.keys()),
+        speakerLabels: labels,
         segmentsBySpeaker: grouped,
         effectiveDuration: Math.max(durationSec, lastEnd, 1),
       };
@@ -337,7 +344,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
               )}
             >
               <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", (speakerTones.get(speaker) ?? FALLBACK_TONE).dot)} />
-              {displaySpeaker(speaker)}
+              {displaySpeaker(speakerLabels.get(speaker) ?? speaker)}
             </span>
           ))}
         </div>

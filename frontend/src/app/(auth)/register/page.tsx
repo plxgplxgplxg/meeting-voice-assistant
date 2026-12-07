@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail, User as UserIcon } from "lucide-react";
 import { AuthFormShell } from "@/components/auth/AuthFormShell";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { getErrorMessage } from "@/lib/api";
@@ -39,7 +40,7 @@ export default function RegisterPage() {
   return (
     <AuthFormShell
       title="Đăng Ký Tài Khoản"
-      subtitle="Khởi tạo không gian làm việc với gói Miễn Phí"
+      subtitle="Bắt đầu với gói miễn phí, không cần thẻ thanh toán"
       error={error}
       footer={
         <>
@@ -89,6 +90,7 @@ export default function RegisterPage() {
           {isSubmitting ? "Đang khởi tạo..." : "Tạo Tài Khoản"}
         </Button>
       </form>
+      <GoogleSignInButton next={next} onError={setError} />
     </AuthFormShell>
   );
 }

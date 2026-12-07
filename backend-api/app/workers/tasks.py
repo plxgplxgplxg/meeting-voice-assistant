@@ -3,6 +3,7 @@ import uuid
 from app.core.config import settings
 from app.workers.celery_app import celery_app
 from app.workers.container import (
+    purge_expired_meetings,
     reap_live_sessions,
     reap_stale_jobs,
     record_step_timeout,
@@ -68,3 +69,13 @@ def reap_live_sessions_task() -> int:
         Number of sessions finished or discarded.
     """
     return runtime.run(lambda _http_client: reap_live_sessions())
+
+
+@celery_app.task(name="purge_expired_meetings")
+def purge_expired_meetings_task() -> int:
+    """Remove meetings whose trash retention ended; scheduled by Celery beat.
+
+    Returns:
+        Number of meetings deleted.
+    """
+    return runtime.run(lambda _http_client: purge_expired_meetings())

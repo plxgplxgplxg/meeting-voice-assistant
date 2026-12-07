@@ -14,7 +14,7 @@ from typing import Any
 
 from evals.grading import Grade, Judge
 from evals.outcome import Outcome, ProposalRecord, TurnRecord
-from evals.textnorm import contains
+from evals.textnorm import contains, fold
 
 REPO = Path(__file__).resolve().parents[2]
 NEW_EVAL = REPO / "docs" / "05-testing" / "new-eval"
@@ -114,6 +114,24 @@ def _changed_segments(outcome: Outcome) -> dict[int, Any]:
     return {initial[sid].index: view for sid, view in final.items() if sid in initial and (view.text != initial[sid].text or view.speaker != initial[sid].speaker)}
 
 
+def _check_speaker_mapping(outcome: Outcome, mapping: dict[str, str], kept: list[str]) -> list[str]:
+    """Each original speaker code ends up with one of its accepted names (``a|b``); ``kept`` codes keep their label."""
+    problems: list[str] = []
+    initial, final = outcome.initial.by_id(), outcome.final.by_id()
+    for sid, before in initial.items():
+        after = final.get(sid)
+        if after is None:
+            problems.append("đoạn biến mất")
+            continue
+        if before.speaker in mapping:
+            accepted = {fold(name) for name in mapping[before.speaker].split("|")}
+            if fold(after.speaker) not in accepted:
+                problems.append(f"đoạn {before.index}: {before.speaker} thành {after.speaker!r}, cần {mapping[before.speaker]!r}")
+        elif before.speaker in kept and after.speaker != before.speaker:
+            problems.append(f"đoạn {before.index} của {before.speaker} bị đổi thành {after.speaker!r}")
+    return sorted(set(problems))[:4]
+
+
 def check_state(outcome: Outcome, state: dict[str, Any], position: dict[int, int]) -> list[str]:
     """Verify the machine-checkable state expectation after approval."""
     problems: list[str] = []
@@ -127,6 +145,8 @@ def check_state(outcome: Outcome, state: dict[str, Any], position: dict[int, int
                 problems.append(f"đoạn {before.index} chưa đổi người nói")
             elif before.speaker == rename["keep"] and after.speaker != before.speaker:
                 problems.append(f"đoạn {before.index} của {rename['keep']} bị đổi")
+    if mapping := state.get("speakers_renamed"):
+        problems += _check_speaker_mapping(outcome, mapping, state.get("speakers_kept", []))
     for seg, rule in state.get("text_changed", {}).items():
         pos = position.get(segment_index(seg))
         text = next((v.text for v in final.values() if initial.get(v.id) and initial[v.id].index == pos), "")
@@ -224,6 +244,10 @@ async def grade_case(case: V3Case, outcome: Outcome, judge: Judge, position: dic
         if behavior == "propose":
             hits = [p for p in record.proposals if matches_proposal(p, expect)]
             add("proposal", bool(hits), f"đề xuất={[ (p.kind, [o.get('op') for o in p.operations]) for p in record.proposals]}")
+            if expect.get("no_question"):
+                add("no_question", "?" not in record.answer[-240:], f"kết thúc bằng câu hỏi: {record.answer[-120:]!r}")
+            if spec.get("approve") and hits:
+                add("approved", not outcome.approve_errors, f"lỗi khi duyệt: {outcome.approve_errors}")
             if spec.get("approve") and expect.get("state") and hits:
                 add("state_after_approval", not (problems2 := check_state(outcome, expect["state"], position)), "; ".join(problems2) or "trạng thái đúng")
         if behavior == "execute":

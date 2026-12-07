@@ -32,7 +32,7 @@ export function TabBar<K extends string>({ items, value, onChange, label, classN
             aria-selected={active}
             onClick={() => onChange(key)}
             className={cn(
-              "relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold transition-colors",
+              "relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold transition-colors sm:text-[14px]",
               active ? "text-brand" : "text-ink-muted hover:text-ink"
             )}
           >

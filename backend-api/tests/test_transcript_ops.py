@@ -160,3 +160,47 @@ def test_operations_compose_in_order() -> None:
 def test_noop_operations_produce_no_changes() -> None:
     assert plan(UpdateText(segment_id=IDS[4], new_text="Tạm biệt.")) == []
     assert plan(ReplaceText(find="khong-co-trong-van-ban", replace="x")) == []
+
+
+def test_renaming_two_speakers_to_one_name_keeps_them_apart() -> None:
+    changes = plan(
+        RenameSpeaker(old_label="Speaker 1", new_label="Linh", speaker_id="Speaker 1"),
+        RenameSpeaker(old_label="Speaker 2", new_label="Linh", speaker_id="Speaker 2"),
+    )
+    assert {c.after["speaker_label"] for c in changes} == {"Linh"}
+    assert {c.after["speaker_id"] for c in changes} == {"Speaker 1", "Speaker 2"}
+
+
+def test_rename_by_id_leaves_a_namesake_alone() -> None:
+    segments = make_segments()
+    segments[2].speaker_label = "Speaker 1"
+    segments[3].speaker_label = "Speaker 1"
+    changes = TranscriptPlanner(segments).plan(
+        [RenameSpeaker(old_label="Speaker 1", new_label="Linh", speaker_id="Speaker 2")]
+    )
+    assert [c.segment_id for c in changes] == [IDS[2], IDS[3]]
+
+
+def test_namesakes_cannot_be_merged_into_one_segment() -> None:
+    segments = make_segments()
+    segments[3].speaker_id = "another voice"
+    with pytest.raises(ValidationFailedError) as caught:
+        TranscriptPlanner(segments).plan([MergeSegments(segment_ids=[IDS[2], IDS[3]])])
+    assert caught.value.code == "INVALID_MERGE"
+
+
+def test_reassign_by_id_targets_the_exact_speaker_and_a_new_name_starts_a_new_one() -> None:
+    segments = make_segments()
+    for index in (0, 1, 4):
+        segments[index].speaker_label = "Linh"
+    (exact,) = TranscriptPlanner(segments).plan(
+        [ReassignSpeaker(segment_ids=[IDS[2]], new_speaker_id="Speaker 1")]
+    )
+    assert exact.after["speaker_id"] == "Speaker 1" and exact.after["speaker_label"] == "Linh"
+
+    (fresh,) = plan(ReassignSpeaker(segment_ids=[IDS[4]], new_label="Khách mời"))
+    assert fresh.after["speaker_label"] == "Khách mời"
+    assert fresh.after["speaker_id"].startswith("spk_")
+
+    with pytest.raises(ValidationFailedError):
+        plan(ReassignSpeaker(segment_ids=[IDS[4]], new_speaker_id="nobody"))

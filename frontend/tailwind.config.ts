@@ -85,11 +85,31 @@ const config: Config = {
           from: { transform: "translateX(24px)", opacity: "0" },
           to: { transform: "translateX(0)", opacity: "1" },
         },
+        wave: {
+          "0%, 100%": { transform: "scaleY(0.35)" },
+          "50%": { transform: "scaleY(1)" },
+        },
+        "fade-up": {
+          from: { opacity: "0", transform: "translateY(14px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        drift: {
+          "0%, 100%": { transform: "translate3d(0, 0, 0)" },
+          "50%": { transform: "translate3d(0, -18px, 0)" },
+        },
+        caret: {
+          "0%, 49%": { opacity: "1" },
+          "50%, 100%": { opacity: "0" },
+        },
       },
       animation: {
         "fade-in": "fade-in 140ms ease-out both",
         "pop-in": "pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both",
         "slide-in-right": "slide-in-right 200ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        wave: "wave 1.2s ease-in-out infinite",
+        "fade-up": "fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        drift: "drift 9s ease-in-out infinite",
+        caret: "caret 1s steps(1) infinite",
       },
     },
   },

@@ -47,19 +47,22 @@ export function updateTranscriptSegment(
  * @param oldLabel - Current speaker label.
  * @param newLabel - New speaker label.
  * @param expectedRevision - Transcript revision the edit is based on; a stale value is rejected with 409.
+ * @param speakerId - Identity of the one speaker to rename; omitted, every speaker named ``oldLabel`` is renamed.
  * @returns Number of affected segments, the stored label and the new revision.
  */
 export function renameSpeaker(
   meetingId: string,
   oldLabel: string,
   newLabel: string,
-  expectedRevision?: number
+  expectedRevision?: number,
+  speakerId?: string
 ): Promise<RenameSpeakerResult> {
   return fetchApi<RenameSpeakerResult>(`/meetings/${meetingId}/transcript/rename-speaker`, {
     method: "POST",
     body: JSON.stringify({
       old_speaker_label: oldLabel,
       new_speaker_label: newLabel,
+      speaker_id: speakerId,
       expected_revision: expectedRevision,
     }),
   });

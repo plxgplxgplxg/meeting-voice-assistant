@@ -17,7 +17,7 @@ import asyncio
 import json
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -41,7 +41,7 @@ def _parse_due(value: str | None) -> datetime | None:
     """Parse an ISO date such as ``2026-12-10`` into a UTC datetime, or None."""
     if not value:
         return None
-    return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(value).replace(tzinfo=UTC)
 
 
 async def upgrade(command: dict[str, Any]) -> dict[str, Any]:

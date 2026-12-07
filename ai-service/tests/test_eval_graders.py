@@ -319,3 +319,19 @@ async def test_citation_covers_segments_inside_its_time_range() -> None:
     o = outcome([turn(citations=[chunk])])
     assert await passes(cites(3), o) and await passes(cites(4), o)
     assert not await passes(cites(0), o) and not await passes(cites(5), o)
+
+
+def test_speaker_mapping_check_accepts_alternatives_and_flags_wrong_or_missing_renames() -> None:
+    from evals.v3 import _check_speaker_mapping
+
+    def seen(speakers: dict[int, str]) -> Outcome:
+        return outcome(final=snapshot(speakers=speakers))
+
+    initial = {s["index"]: s["speaker"] for s in SEGMENTS}
+    first, second = sorted(set(initial.values()))[:2]
+    done = {i: ("Thùy Minh" if sp == first else "MC Key") for i, sp in initial.items()}
+    mapping = {first: "thuy minh", second: "MCK|MC Key"}
+
+    assert _check_speaker_mapping(seen(done), mapping, []) == []
+    assert _check_speaker_mapping(seen({}), mapping, []) != []
+    assert _check_speaker_mapping(seen({**done, **{i: "Lan" for i, sp in initial.items() if sp == second}}), {first: "Thùy Minh"}, [second]) != []

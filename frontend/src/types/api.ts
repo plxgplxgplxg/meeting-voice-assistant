@@ -15,6 +15,9 @@ export interface User {
   full_name: string;
   role: string;
   avatar_url: string | null;
+  phone_number: string | null;
+  bio: string | null;
+  has_password: boolean;
   is_active: boolean;
   created_at: string;
 }
@@ -63,6 +66,21 @@ export interface Meeting {
   updated_at: string;
 }
 
+/** A meeting in the trash, restorable until ``purge_at``. */
+export interface DeletedMeeting {
+  id: string;
+  title: string;
+  status: MeetingStatus;
+  duration_seconds: number;
+  created_at: string;
+  deleted_at: string;
+  purge_at: string;
+}
+
+export interface MeetingBatchResult {
+  affected: number;
+}
+
 export interface TranscriptSegmentUpdateResult extends TranscriptSegment {
   transcript_revision: number;
 }
@@ -104,6 +122,8 @@ export interface TranscriptSegment {
   id: string;
   meeting_id: string;
   speaker_label: string;
+  /** Stable identity of the voice; several speakers may share a ``speaker_label``. */
+  speaker_id?: string;
   start_time: number;
   end_time: number;
   content: string;
@@ -155,6 +175,9 @@ export interface ChatMessage {
   grounded?: boolean | null;
   created_at: string;
 }
+
+export type ProjectRole = "owner" | "editor" | "viewer";
+export type InviteRole = "editor" | "viewer";
 
 export interface Project {
   id: string;
@@ -394,4 +417,94 @@ export interface DraftSegment {
   start_time: number;
   end_time: number;
   content: string;
+}
+
+export interface AuthSession {
+  id: string;
+  device_name: string | null;
+  browser: string | null;
+  os: string | null;
+  ip_address: string | null;
+  login_method: string;
+  created_at: string;
+  last_active_at: string;
+  is_current: boolean;
+}
+
+export interface LoginHistoryEntry {
+  id: string;
+  status: "success" | "failed";
+  failure_reason: string | null;
+  method: string;
+  device_name: string | null;
+  browser: string | null;
+  os: string | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface DeleteAccountPreview {
+  owned_projects: number;
+  owned_projects_with_members: number;
+  has_password: boolean;
+  can_delete: boolean;
+}
+
+export interface ProfileUpdate {
+  full_name?: string;
+  phone_number?: string | null;
+  bio?: string | null;
+}
+
+export interface ProjectInvitation {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface ProjectInviteOutcome {
+  added_member: ProjectMember | null;
+  invitation: ProjectInvitation | null;
+}
+
+export interface ProjectInviteLink {
+  enabled: boolean;
+  role: InviteRole;
+  token: string | null;
+}
+
+export interface JoinedProject {
+  project_id: string;
+  name: string;
+  role: string;
+}
+
+export interface ProjectActivity {
+  id: string;
+  action: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface DeletedProject {
+  id: string;
+  name: string;
+  deleted_at: string;
+  purge_at: string;
+}
+
+export interface ProjectActionItem {
+  id: string;
+  meeting_id: string;
+  description: string;
+  assignee: string;
+  status: string;
+  due_date: string | null;
+  source: string;
+  created_at: string;
 }

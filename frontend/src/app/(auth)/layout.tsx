@@ -1,17 +1,29 @@
 import React, { Suspense } from "react";
-import { BrandLink } from "@/components/layout/BrandLink";
+import { AuthRedirect } from "@/components/auth/AuthRedirect";
+import { AuthSidePanel } from "@/components/auth/AuthSidePanel";
+import { AuthTopBar } from "@/components/auth/AuthTopBar";
 
+/**
+ * Frame of the login and register pages: brand panel on the left, form column on the right.
+ *
+ * @param props - The page to frame.
+ * @returns The two-column auth shell.
+ */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <header className="border-b border-line bg-canvas">
-        <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6">
-          <BrandLink />
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
-        <Suspense fallback={null}>{children}</Suspense>
-      </main>
-    </>
+    <div className="min-h-screen lg:grid lg:grid-cols-[5fr_6fr]">
+      <AuthSidePanel />
+      <div className="flex min-h-screen flex-col bg-canvas lg:min-h-0">
+        <Suspense fallback={null}>
+          <AuthRedirect />
+        </Suspense>
+        <AuthTopBar />
+        <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8">
+          <div className="w-full max-w-sm">
+            <Suspense fallback={null}>{children}</Suspense>
+          </div>
+        </main>
+      </div>
+    </div>
   );
 }

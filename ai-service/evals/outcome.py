@@ -101,6 +101,7 @@ class TurnRecord:
         user: The message sent.
         answer: Concatenated ``token`` text.
         tool_calls: ``{"name", "args"}`` for each tool call.
+        tool_results: Start of each tool result, in call order, for diagnosing failed turns.
         citations: Citation dicts as streamed.
         proposals: Proposals created in this turn.
         artifacts: Documents created in this turn.
@@ -112,6 +113,7 @@ class TurnRecord:
     user: str
     answer: str = ""
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    tool_results: list[str] = field(default_factory=list)
     citations: list[dict[str, Any]] = field(default_factory=list)
     proposals: list[ProposalRecord] = field(default_factory=list)
     artifacts: list[ArtifactRecord] = field(default_factory=list)
@@ -144,6 +146,7 @@ class Outcome:
     before_approval: Snapshot = field(default_factory=Snapshot)
     final: Snapshot = field(default_factory=Snapshot)
     approve_errors: list[str] = field(default_factory=list)
+    approve_log: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     def selected(self, turn: int | None) -> list[TurnRecord]:

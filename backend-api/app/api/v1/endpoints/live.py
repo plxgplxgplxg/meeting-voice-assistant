@@ -130,7 +130,7 @@ async def authorize_socket(
         return None
     async with factory() as db:
         try:
-            user = await authenticate_access_token(token, db)
+            user = await authenticate_access_token(token, db, websocket.app.state.ephemeral_store)
             meeting = await MeetingAccessPolicy(db).require(
                 Actor(user_id=user.id), meeting_id, Permission.EDIT
             )

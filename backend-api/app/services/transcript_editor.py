@@ -426,6 +426,7 @@ class TranscriptEditor:
             SegmentState(
                 id=r.id,
                 speaker_label=r.speaker_label,
+                speaker_id=r.speaker_id,
                 start_time=r.start_time,
                 end_time=r.end_time,
                 content=r.content,
@@ -496,6 +497,7 @@ class TranscriptEditor:
             row = by_id[change.segment_id]
             after = change.after
             row.speaker_label = after["speaker_label"]
+            row.speaker_id = after.get("speaker_id", after["speaker_label"])
             row.start_time = after["start_time"]
             row.end_time = after["end_time"]
             row.content = after["content"]
@@ -513,6 +515,7 @@ class TranscriptEditor:
                         id=change.segment_id,
                         meeting_id=meeting_id,
                         speaker_label=after["speaker_label"],
+                        speaker_id=after.get("speaker_id", after["speaker_label"]),
                         start_time=after["start_time"],
                         end_time=after["end_time"],
                         content=after["content"],
@@ -527,7 +530,7 @@ class TranscriptEditor:
         return all(
             (getattr(row, field) or []) == (snapshot.get(field) or [])
             if field == "redacted_spans"
-            else getattr(row, field) == snapshot[field]
+            else getattr(row, field) == snapshot.get(field, getattr(row, field))
             for field in SNAPSHOT_FIELDS
         )
 

@@ -1,5 +1,9 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-context";
+import { HOME_PATH } from "@/lib/auth-redirect";
 import { cn } from "@/lib/utils";
 
 /** Two vertical bars, the product mark. */
@@ -20,14 +24,16 @@ interface BrandLinkProps {
 }
 
 /**
- * Product logo that links to the dashboard.
+ * Product logo; it opens the meeting list for a signed-in user and the landing page otherwise.
  *
  * @param props - ``iconOnly`` or ``compactOnMobile`` hide the wordmark.
  * @returns The brand link.
  */
 export function BrandLink({ iconOnly = false, compactOnMobile = false }: BrandLinkProps) {
+  const { user } = useAuth();
+
   return (
-    <Link href="/" aria-label="VoiceAssistant" className="flex items-center gap-2">
+    <Link href={user ? HOME_PATH : "/"} aria-label="VoiceAssistant" className="flex items-center gap-2">
       <BrandMark />
       {!iconOnly && (
         <span

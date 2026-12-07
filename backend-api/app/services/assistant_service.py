@@ -26,6 +26,11 @@ from app.services.redaction import visible_text
 from app.services.sse import with_keepalive
 
 logger = structlog.get_logger(__name__)
+# The AI service answers its propose call before the backend request commits, so the proposal can be
+# invisible for a few milliseconds when the stream relays it.
+PROPOSAL_LOOKUP_ATTEMPTS = 8
+PROPOSAL_LOOKUP_DELAY_SECONDS = 0.1
+
 ACTION_TOOLS = frozenset({
     "propose_transcript_edits",
     "propose_action_item_changes",
@@ -268,8 +273,14 @@ class AssistantService:
             action_id = uuid.UUID(str(data.get("action_id")))
         except ValueError:
             return None
-        action = await self.actions.get_in_conversation(action_id, conversation_id)
-        await release_connection(self.session)
+        action = None
+        for attempt in range(PROPOSAL_LOOKUP_ATTEMPTS):
+            action = await self.actions.get_in_conversation(action_id, conversation_id)
+            await release_connection(self.session)
+            if action is not None:
+                break
+            if attempt + 1 < PROPOSAL_LOOKUP_ATTEMPTS:
+                await asyncio.sleep(PROPOSAL_LOOKUP_DELAY_SECONDS)
         if action is None:
             return None
         return sse(

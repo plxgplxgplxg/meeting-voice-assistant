@@ -10,7 +10,7 @@ from app.core.security import hash_share_token
 from app.domain.actor import Actor
 from app.domain.enums import PERMISSION_RANK, Permission, ProjectRole, SharePermission
 from app.models.meeting import MeetingModel
-from app.models.project import ProjectMeetingModel, ProjectMemberModel
+from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
 from app.models.share_link import MeetingShareLinkModel
 
 
@@ -144,8 +144,10 @@ class MeetingAccessPolicy:
         Returns:
             Clause matching meetings the user created or reaches through a project.
         """
-        member_projects = select(ProjectMemberModel.project_id).where(
-            ProjectMemberModel.user_id == user_id
+        member_projects = (
+            select(ProjectMemberModel.project_id)
+            .join(ProjectModel, ProjectModel.id == ProjectMemberModel.project_id)
+            .where(ProjectMemberModel.user_id == user_id, ProjectModel.deleted_at.is_(None))
         )
         linked_meetings = select(ProjectMeetingModel.meeting_id).where(
             ProjectMeetingModel.project_id.in_(member_projects)
@@ -163,7 +165,9 @@ class MeetingAccessPolicy:
                 ProjectMemberModel,
                 ProjectMemberModel.project_id == ProjectMeetingModel.project_id,
             )
+            .join(ProjectModel, ProjectModel.id == ProjectMemberModel.project_id)
             .where(
+                ProjectModel.deleted_at.is_(None),
                 ProjectMemberModel.user_id == user_id,
                 ProjectMeetingModel.meeting_id.in_(meeting_ids),
             )

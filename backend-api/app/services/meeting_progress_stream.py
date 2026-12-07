@@ -77,10 +77,14 @@ def diff_frames(
         left processing.
     """
     frames = [
-        format_event("progress", payload) for meeting_id, payload in current.items() if sent.get(meeting_id) != payload
+        format_event("progress", payload)
+        for meeting_id, payload in current.items()
+        if sent.get(meeting_id) != payload
     ]
     frames.extend(
-        format_event("settled", {"meeting_id": str(meeting_id)}) for meeting_id in sent if meeting_id not in current
+        format_event("settled", {"meeting_id": str(meeting_id)})
+        for meeting_id in sent
+        if meeting_id not in current
     )
     return frames
 

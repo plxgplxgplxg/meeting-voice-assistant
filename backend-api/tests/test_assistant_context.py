@@ -142,3 +142,32 @@ async def test_stopping_a_turn_keeps_what_the_user_already_received_as_a_cancell
     assert saved[0].tool_calls[0]["name"] == "find_text"
     history = (await client.get(f"/api/v1/meetings/{meeting.id}/chat/messages", headers=owner.headers)).json()
     assert history[-1]["status"] == "cancelled"
+
+
+@pytest.mark.asyncio
+async def test_a_proposal_that_commits_a_moment_late_is_still_relayed_to_the_client(
+    db_session: AsyncSession, fake_agent: FakeAgentClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from app.services import assistant_service
+
+    monkeypatch.setattr(assistant_service, "PROPOSAL_LOOKUP_DELAY_SECONDS", 0)
+    action = SimpleNamespace(
+        id=uuid.uuid4(), conversation_id=uuid.uuid4(), meeting_id=uuid.uuid4(), kind="transcript_ops",
+        status="proposed", base_revision=0, payload={}, preview={}, result=None, change_set_id=None,
+        created_at=datetime.now(UTC), decided_at=None,
+    )
+    answers = [None, None, action]
+
+    class LateActions:
+        async def get_in_conversation(self, action_id: uuid.UUID, conversation_id: uuid.UUID) -> Any:
+            return answers.pop(0) if answers else None
+
+    service = AssistantService(db_session, MagicMock(), fake_agent, LateActions(), MagicMock())  # type: ignore[arg-type]
+
+    frame = await service._proposal_frame({"action_id": str(action.id)}, action.conversation_id)
+
+    assert frame is not None and frame.startswith("event: proposal")
+    assert answers == []

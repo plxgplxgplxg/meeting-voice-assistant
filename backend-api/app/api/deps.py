@@ -8,6 +8,7 @@ from fastapi import Depends, Header, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import HTTPConnection
 
 from app.clients.ai_service_client import (
     AgentStreamClient,
@@ -18,6 +19,7 @@ from app.clients.ai_service_client import (
 from app.clients.live_asr_client import LiveAsrConnector, WebsocketLiveAsrConnector
 from app.core.config import settings
 from app.core.database import async_session_factory, get_db_session
+from app.core.ephemeral_store import EphemeralStore
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.security import decode_jwt_token
 from app.domain.actor import Actor
@@ -30,34 +32,52 @@ from app.services.agent_tools import AgentToolService
 from app.services.artifact_service import ArtifactService
 from app.services.assistant_service import AssistantService
 from app.services.audio_service import AudioService
+from app.services.auth_service import AuthService
 from app.services.billing.plan_service import PlanService
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import ChatService
 from app.services.event_bus import EventBus, build_event_bus
 from app.services.export.service import ExportService
+from app.services.google_oauth_service import GoogleClient, HttpGoogleClient
 from app.services.live.session_service import LiveSessionService, PcmEncoder
+from app.services.mailer import Mailer, build_mailer
 from app.services.meeting_service import MeetingService
+from app.services.meeting_trash_service import MeetingTrashService
 from app.services.processing.commands import ProcessingCommands
 from app.services.processing.jobs import JobService
+from app.services.project_invite_service import ProjectInviteService
+from app.services.project_service import ProjectService
 from app.services.retrieval_service import RetrievalService, TranscriptRetriever
+from app.services.session_service import SessionService
 from app.services.share_link_service import ShareLinkService
 from app.services.storage_service import StorageService
 from app.services.summary_service import SummaryService
 from app.services.transcript_editor import TranscriptEditor
 from app.services.transcript_service import TranscriptService
+from app.services.user_service import UserService
 
 http_bearer = HTTPBearer(auto_error=False)
 
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
+
+
+def get_ephemeral_store(connection: HTTPConnection) -> EphemeralStore:
+    """Provide the shared short-lived key/value store created at startup."""
+    store: EphemeralStore = connection.app.state.ephemeral_store
+    return store
+
+
+Ephemeral = Annotated[EphemeralStore, Depends(get_ephemeral_store)]
 BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(http_bearer)]
 
 
-async def _load_user_from_token(token: str, db: AsyncSession) -> UserModel:
+async def _load_user_from_token(token: str, db: AsyncSession, store: EphemeralStore) -> UserModel:
     """Resolve and validate the user referenced by an access token.
 
     Args:
         token: Encoded JWT access token.
         db: Active database session.
+        store: Shared store holding revoked session ids.
 
     Returns:
         The active user the token belongs to.
@@ -75,23 +95,25 @@ async def _load_user_from_token(token: str, db: AsyncSession) -> UserModel:
     except ValueError as exc:
         raise AuthenticationError("Invalid or expired token.", code="INVALID_TOKEN") from exc
 
-    user = (
-        await db.execute(select(UserModel).where(UserModel.id == user_id))
-    ).scalar_one_or_none()
+    user = (await db.execute(select(UserModel).where(UserModel.id == user_id))).scalar_one_or_none()
     if user is None or payload.get("tv") != user.token_version:
         raise AuthenticationError("Invalid or expired token.", code="INVALID_TOKEN")
+    session_id = payload.get("sid")
+    if session_id and not await SessionService(db, store).is_active(str(session_id)):
+        raise AuthenticationError("Session was signed out.", code="SESSION_REVOKED")
     if not user.is_active:
         raise PermissionDeniedError("User account is deactivated.", code="ACCOUNT_DISABLED")
     structlog.contextvars.bind_contextvars(user_id=str(user.id))
     return user
 
 
-async def get_current_user(auth: BearerCredentials, db: DbSession) -> UserModel:
+async def get_current_user(auth: BearerCredentials, db: DbSession, store: Ephemeral) -> UserModel:
     """Require an authenticated user.
 
     Args:
         auth: Parsed Authorization header.
         db: Active database session.
+        store: Shared store holding revoked session ids.
 
     Returns:
         The authenticated user.
@@ -101,10 +123,12 @@ async def get_current_user(auth: BearerCredentials, db: DbSession) -> UserModel:
     """
     if not auth or not auth.credentials:
         raise AuthenticationError("Authentication required.")
-    return await _load_user_from_token(auth.credentials, db)
+    return await _load_user_from_token(auth.credentials, db, store)
 
 
-async def get_current_user_optional(auth: BearerCredentials, db: DbSession) -> UserModel | None:
+async def get_current_user_optional(
+    auth: BearerCredentials, db: DbSession, store: Ephemeral
+) -> UserModel | None:
     """Resolve the user when a valid token is presented, otherwise None.
 
     Args:
@@ -117,7 +141,7 @@ async def get_current_user_optional(auth: BearerCredentials, db: DbSession) -> U
     if not auth or not auth.credentials:
         return None
     try:
-        return await _load_user_from_token(auth.credentials, db)
+        return await _load_user_from_token(auth.credentials, db, store)
     except (AuthenticationError, PermissionDeniedError):
         return None
 
@@ -168,9 +192,7 @@ def meeting_for(permission: Permission) -> Callable[..., Awaitable[MeetingModel]
         FastAPI dependency resolving ``meeting_id`` from the path.
     """
 
-    async def dependency(
-        meeting_id: uuid.UUID, actor: ActorDep, policy: AccessPolicy
-    ) -> MeetingModel:
+    async def dependency(meeting_id: uuid.UUID, actor: ActorDep, policy: AccessPolicy) -> MeetingModel:
         return await policy.require(actor, meeting_id, permission)
 
     return dependency
@@ -183,9 +205,7 @@ MeetingForManage = Annotated[MeetingModel, Depends(meeting_for(Permission.MANAGE
 
 def get_ai_client(request: Request) -> AIServiceClient:
     """Provide the AI service client backed by the lifespan HTTP client."""
-    return HttpAIServiceClient(
-        settings.ai_service_url, settings.ai_service_token, request.state.http_client
-    )
+    return HttpAIServiceClient(settings.ai_service_url, settings.ai_service_token, request.state.http_client)
 
 
 def get_storage_service() -> StorageService:
@@ -200,6 +220,11 @@ Storage = Annotated[StorageService, Depends(get_storage_service)]
 def get_meeting_service(db: DbSession, policy: AccessPolicy) -> MeetingService:
     """Provide the meeting service."""
     return MeetingService(db, policy, QuotaService(db))
+
+
+def get_meeting_trash_service(db: DbSession, storage: Storage) -> MeetingTrashService:
+    """Provide the meeting trash service."""
+    return MeetingTrashService(db, storage)
 
 
 def get_share_link_service(db: DbSession) -> ShareLinkService:
@@ -268,6 +293,7 @@ def get_audio_service(
 
 
 MeetingServiceDep = Annotated[MeetingService, Depends(get_meeting_service)]
+MeetingTrashServiceDep = Annotated[MeetingTrashService, Depends(get_meeting_trash_service)]
 ShareLinkServiceDep = Annotated[ShareLinkService, Depends(get_share_link_service)]
 TranscriptServiceDep = Annotated[TranscriptService, Depends(get_transcript_service)]
 SummaryServiceDep = Annotated[SummaryService, Depends(get_summary_service)]
@@ -348,12 +374,13 @@ ArtifactServiceDep = Annotated[ArtifactService, Depends(get_artifact_service)]
 AssistantServiceDep = Annotated[AssistantService, Depends(get_assistant_service)]
 
 
-async def authenticate_access_token(token: str, db: AsyncSession) -> UserModel:
+async def authenticate_access_token(token: str, db: AsyncSession, store: EphemeralStore) -> UserModel:
     """Resolve the user of an access token sent outside the Authorization header (WebSocket).
 
     Args:
         token: Encoded JWT access token.
         db: Active database session.
+        store: Shared store holding revoked session ids.
 
     Returns:
         The active user the token belongs to.
@@ -362,7 +389,7 @@ async def authenticate_access_token(token: str, db: AsyncSession) -> UserModel:
         AuthenticationError: If the token is invalid or stale.
         PermissionDeniedError: If the account is deactivated.
     """
-    return await _load_user_from_token(token, db)
+    return await _load_user_from_token(token, db, store)
 
 
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
@@ -397,3 +424,64 @@ def get_live_session_service(
 LiveSessionServiceDep = Annotated[LiveSessionService, Depends(get_live_session_service)]
 
 SessionFactoryDep = Annotated[SessionFactory, Depends(get_session_factory)]
+
+
+async def get_session_id(auth: BearerCredentials) -> str | None:
+    """Session (token family) id carried by the caller's access token, if any."""
+    if not auth or not auth.credentials:
+        return None
+    sid = decode_jwt_token(auth.credentials).get("sid")
+    return str(sid) if sid else None
+
+
+CurrentSessionId = Annotated[str | None, Depends(get_session_id)]
+
+
+def get_session_service(db: DbSession, store: Ephemeral) -> SessionService:
+    """Provide the session service bound to the request."""
+    return SessionService(db, store)
+
+
+SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
+
+
+def get_auth_service(db: DbSession, sessions: SessionServiceDep) -> AuthService:
+    """Provide the authentication service."""
+    return AuthService(db, sessions)
+
+
+def get_user_service(db: DbSession, sessions: SessionServiceDep) -> UserService:
+    """Provide the user account service."""
+    return UserService(db, sessions)
+
+
+def get_google_client(request: Request) -> GoogleClient:
+    """Provide the Google client backed by the lifespan HTTP client."""
+    return HttpGoogleClient(request.state.http_client)
+
+
+def get_mailer() -> Mailer:
+    """Provide the outgoing mail sender."""
+    return build_mailer()
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+
+
+def get_project_service(db: DbSession) -> ProjectService:
+    """Provide the project service."""
+    return ProjectService(db)
+
+
+ProjectServiceDep = Annotated[ProjectService, Depends(get_project_service)]
+
+
+def get_project_invite_service(
+    db: DbSession, projects: ProjectServiceDep, mailer: Annotated[Mailer, Depends(get_mailer)]
+) -> ProjectInviteService:
+    """Provide the project invitation service."""
+    return ProjectInviteService(db, projects, projects.activities, mailer)
+
+
+ProjectInviteServiceDep = Annotated[ProjectInviteService, Depends(get_project_invite_service)]

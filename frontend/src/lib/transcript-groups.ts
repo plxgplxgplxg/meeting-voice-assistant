@@ -1,7 +1,10 @@
+import { speakerKey } from "./speaker-key.ts";
+
 /** The fields needed to group adjacent transcript fragments without changing them. */
 export interface GroupableSegment {
   id: string;
   speaker_label: string;
+  speaker_id?: string;
   start_time: number;
   end_time: number;
   content: string;
@@ -10,6 +13,9 @@ export interface GroupableSegment {
 /** A readable turn retaining its original, separately editable fragments. */
 export interface TranscriptGroup<T extends GroupableSegment> {
   segments: T[];
+  /** Speaker identity; adjacent turns are only joined when it matches. */
+  key: string;
+  /** Display name of the speaker. */
   speaker: string;
   start: number;
   end: number;
@@ -38,7 +44,8 @@ export function groupTranscriptSegments<T extends GroupableSegment>(
     const speaker = segment.speaker_label.trim();
     const identified = speaker !== "" && !/^(unknown|unknown speaker|người nói không xác định)$/i.test(speaker);
     const gap = current ? segment.start_time - current.end : Infinity;
-    const canJoin = current && identified && current.speaker === segment.speaker_label
+    const key = speakerKey(segment);
+    const canJoin = current && identified && current.key === key
       && gap >= -0.5 && gap <= maxGapSeconds
       && Math.max(current.end, segment.end_time) - current.start <= maxDurationSeconds
       && current.length + 1 + segment.content.length <= maxCharacters;
@@ -50,6 +57,7 @@ export function groupTranscriptSegments<T extends GroupableSegment>(
     } else {
       groups.push({
         segments: [segment],
+        key,
         speaker: segment.speaker_label,
         start: segment.start_time,
         end: segment.end_time,

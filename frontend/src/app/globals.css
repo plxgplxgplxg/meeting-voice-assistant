@@ -8,6 +8,22 @@
     text-size-adjust: 100%;
   }
 
+  /* Phones use a 14px root so rem-based text and spacing run denser, like other transcript sites. */
+  @media (max-width: 639px) {
+    html {
+      font-size: 14px;
+    }
+  }
+
+  /* iOS zooms the page when a focused field is under 16px, so touch devices keep that floor. */
+  @media (hover: none) and (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   body {
     @apply bg-canvas text-ink antialiased;
     font-feature-settings: "cv11", "ss03";

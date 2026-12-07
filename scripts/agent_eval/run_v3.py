@@ -95,6 +95,9 @@ class V3Runner(Runner):
                     record.artifacts = await self.new_artifacts(user, meeting_id, known, number)
                     known |= {a.id for a in record.artifacts}
                 outcome.turns.append(record)
+                if not record.proposals and any("Đã tạo đề xuất" in r for r in record.tool_results):
+                    listing = await self.api(user, "GET", f"/api/v1/meetings/{meeting_id}/agent-actions")
+                    outcome.approve_log.append(f"ORPHAN listing HTTP {listing.status_code}: {listing.text[:400]}")
                 if spec.get("approve"):
                     for prop in record.proposals:
                         await self._approve_into(outcome, user, meeting_id, prop)
@@ -117,12 +120,13 @@ class V3Runner(Runner):
         """Result record for the JSONL file."""
         turns = []
         for t in outcome.turns if outcome else []:
-            turns.append({"user": t.user, "answer": t.answer[:1800], "tools": [c["name"] for c in t.tool_calls],
+            turns.append({"user": t.user, "answer": t.answer[:1800], "tools": [c["name"] for c in t.tool_calls], "tool_results": t.tool_results,
                           "proposals": [(p.kind, [o.get("op") for o in p.operations]) for p in t.proposals],
                           "artifacts": [f"{a.kind}.{a.extension}" for a in t.artifacts], "citations": len(t.citations),
                           "http": t.http_status, "error": t.error})
         return {"case_id": case.id, "trial": trial, "priority": case["priority"], "passed": passed, "seconds": round(seconds, 1),
                 "error": error, "grades": [{"kind": g.kind, "passed": g.passed, "detail": g.detail, "turn": g.turn} for g in grades], "turns": turns,
+                "approvals": outcome.approve_log if outcome else [],
                 "status": "ERROR" if error else ("PASS" if passed else "FAIL")}
 
 
@@ -148,9 +152,9 @@ async def execute(args: argparse.Namespace, cases: list[V3Case], out: Path) -> N
     env = stack_env(args.env)
     worker_env = {k: v for k, v in env.items() if k != "PYTHONPATH"}
     worker_env["EVAL_SEED_STDERR"] = str(Path(tempfile.gettempdir()) / "mva-seed-worker.log")
-    workers = [SeedWorker(REPO / "backend-api", sys.executable, worker_env) for _ in range(args.workers)]
+    workers = [SeedWorker(args.backend_dir or REPO / "backend-api", sys.executable, worker_env) for _ in range(args.workers)]
     runner = V3Runner(args.base_url, workers, LlmJudge(), None)  # type: ignore[arg-type]
-    runner.fixtures_v3 = load_fixtures()
+    runner.fixtures_v3 = load_fixtures(args.fixtures)
     await runner.prepare()
     gate = asyncio.Semaphore(args.concurrency)
     jobs: list[tuple[V3Case, int]] = []
@@ -222,10 +226,15 @@ def main() -> int:
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--report-only", action="store_true")
+    parser.add_argument("--cases", type=Path, help="alternative cases JSONL (for example the smoke suite)")
+    parser.add_argument("--fixtures", type=Path, help="alternative fixtures JSON")
+    parser.add_argument("--backend-dir", type=Path, help="backend-api checkout whose models the seed worker uses (default: this repo)")
+    parser.add_argument("--results-dir", type=Path, help="where to write results (default: new-eval/results)")
     args = parser.parse_args()
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    out = RESULTS / f"agent-{args.round}.jsonl"
-    cases = select(load_cases(), args)
+    results = args.results_dir or RESULTS
+    results.mkdir(parents=True, exist_ok=True)
+    out = results / f"agent-{args.round}.jsonl"
+    cases = select(load_cases(args.cases), args)
     if not args.report_only:
         if out.exists():
             out.rename(out.with_suffix(f".{time.strftime('%H%M%S')}.bak"))

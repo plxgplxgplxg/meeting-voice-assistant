@@ -295,3 +295,22 @@ async def test_export_defaults_to_docx_and_pdf_creates_nothing(ctx, backend) -> 
     await export_minutes.ainvoke({}, config(ctx))
     created = [call for call in backend.calls if call[0] == "create_artifact"]
     assert created and created[0][1][1]["kind"] == "minutes_docx"
+
+
+@pytest.mark.asyncio
+async def test_swapping_two_speakers_is_sent_in_an_order_that_does_not_merge_them(ctx, backend) -> None:
+    await propose_transcript_edits.ainvoke(
+        {
+            "operations": [
+                {"op": "rename_speaker", "old_label": "MCK", "new_label": "Thùy Minh", "basis": "label_given"},
+                {"op": "rename_speaker", "old_label": "Thùy Minh", "new_label": "MCK", "basis": "label_given"},
+            ],
+            "explanation": "x",
+        },
+        config(ctx),
+    )
+
+    sent = backend.calls[0][1][1]["operations"]
+    assert len(sent) == 3 and sent[0]["new_label"].startswith("__tmp_speaker_")
+    assert sent[1] == {"op": "rename_speaker", "old_label": "Thùy Minh", "new_label": "MCK"}
+    assert sent[-1]["new_label"] == "Thùy Minh"

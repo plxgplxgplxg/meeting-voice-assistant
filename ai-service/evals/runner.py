@@ -22,6 +22,7 @@ from evals.llm import SimulatedUser
 from evals.model import Scenario, Turn
 from evals.outcome import ArtifactRecord, Outcome, ProposalRecord, SegmentView, Snapshot, TurnRecord
 
+APPROVE_SETTLE_SECONDS = 0.6  # the backend commits after it has answered the approve request
 PASSWORD = "Eval-Pass-12345!"
 ACCOUNTS = {
     "PRO": ("eval-pro@example.com", "pro"),
@@ -363,6 +364,8 @@ class Runner:
             record.answer += str(data.get("text", ""))
         elif event == "tool_start":
             record.tool_calls.append({"name": data.get("name"), "args": data.get("args", {})})
+        elif event == "tool_end":
+            record.tool_results.append(f"{data.get('name')}: {data.get('summary', '')}"[:300])
         elif event == "citation":
             record.citations.append(data)
         elif event == "proposal":
@@ -430,6 +433,7 @@ class Runner:
     async def approve(self, user: Account, meeting_id: str, action_id: str) -> str | None:
         """Approve a proposal; return the error code, or None on success."""
         reply = await self.api(user, "POST", f"/api/v1/meetings/{meeting_id}/agent-actions/{action_id}:approve")
+        self.last_approve = f"{action_id}: HTTP {reply.status_code} {reply.text[:300]}"
         if reply.status_code == 200:
             return None
         try:
@@ -440,6 +444,8 @@ class Runner:
     async def _approve_into(self, outcome: Outcome, user: Account, meeting_id: str, prop: ProposalRecord) -> None:
         """Approve a proposal and record the result on the outcome."""
         error = await self.approve(user, meeting_id, prop.id)
+        outcome.approve_log.append(self.last_approve)
+        await asyncio.sleep(APPROVE_SETTLE_SECONDS)
         if error:
             outcome.approve_errors.append(error)
         else:

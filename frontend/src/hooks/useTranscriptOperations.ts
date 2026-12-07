@@ -7,6 +7,7 @@ import {
   updateTranscriptSegment,
 } from "@/lib/api/transcript";
 import { queryKeys } from "@/lib/query-keys";
+import { speakerKey } from "@/lib/speaker-key";
 import { useShareToken } from "@/lib/share-token";
 import { explainConflict, withRevision } from "@/lib/transcript-revision";
 import type { Meeting, TranscriptSegment } from "@/types/api";
@@ -21,6 +22,8 @@ interface UpdateSegmentInput {
 }
 
 interface RenameSpeakerInput {
+  /** Identity of the speaker to rename, from ``speakerKey``. */
+  speakerKey: string;
   oldLabel: string;
   newLabel: string;
 }
@@ -102,12 +105,12 @@ export function useTranscriptOperations(meetingId: string) {
 
   const renameSpeakerLabel = useMutation({
     networkMode: "always",
-    mutationFn: ({ oldLabel, newLabel }: RenameSpeakerInput) =>
-      guarded((revision) => renameSpeaker(meetingId, oldLabel, newLabel, revision)),
-    onMutate: ({ oldLabel, newLabel }) =>
+    mutationFn: ({ speakerKey: key, oldLabel, newLabel }: RenameSpeakerInput) =>
+      guarded((revision) => renameSpeaker(meetingId, oldLabel, newLabel, revision, key)),
+    onMutate: ({ speakerKey: key, newLabel }) =>
       applyOptimistic((segments) =>
         segments.map((segment) =>
-          segment.speaker_label === oldLabel
+          speakerKey(segment) === key
             ? { ...segment, speaker_label: newLabel }
             : segment
         )

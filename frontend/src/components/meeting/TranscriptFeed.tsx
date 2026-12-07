@@ -12,6 +12,7 @@ import { useFollowScroll } from "@/hooks/useFollowScroll";
 import { useStableCallback } from "@/hooks/useStableCallback";
 import { getErrorMessage } from "@/lib/api";
 import { displaySpeaker } from "@/lib/speaker-label";
+import { speakerRef, type SpeakerRef } from "@/lib/speaker-key";
 import { FALLBACK_TONE, type SpeakerTone } from "@/lib/speaker-colors";
 import { findMatches, foldText } from "@/lib/text-fold";
 import { groupTranscriptSegments, type TranscriptGroup } from "@/lib/transcript-groups";
@@ -31,7 +32,7 @@ import type { TimelineSegment } from "./SpeakerTimeline";
 interface TranscriptFeedProps {
   segments: TimelineSegment[];
   currentTime: number;
-  /** Colour of each speaker label; a missing label falls back to the first colour. */
+  /** Colour of each speaker identity (``speakerKey``); a missing one falls back to the first colour. */
   speakerTones: ReadonlyMap<string, SpeakerTone>;
   /** Whether audio is playing; starting playback makes the list follow it again. */
   isPlaying?: boolean;
@@ -45,7 +46,7 @@ interface TranscriptFeedProps {
   onClearSelection?: () => void;
   onSegmentClick: (segment: TimelineSegment) => void;
   onUpdateContent?: (segmentId: string, newContent: string) => Promise<void>;
-  onRenameSpeaker?: (oldSpeaker: string, newSpeaker: string) => Promise<void>;
+  onRenameSpeaker?: (speaker: SpeakerRef, newLabel: string) => Promise<void>;
   onDeleteSegment?: (segmentId: string) => Promise<void>;
   readOnly?: boolean;
 }
@@ -126,7 +127,7 @@ interface SegmentRowProps {
   highlight: string;
   onToggleSelect?: (ids: string[]) => void;
   onSeek: (segment: TimelineSegment) => void;
-  onRename: (speaker: string) => void;
+  onRename: (speaker: SpeakerRef) => void;
   onSave: (segmentId: string, content: string) => Promise<boolean>;
   onDelete: (segmentId: string) => void;
 }
@@ -194,7 +195,7 @@ const SegmentRow = memo(function SegmentRow({
           )}
           <button
             type="button"
-            onClick={() => !readOnly && onRename(segment.speaker_label)}
+            onClick={() => !readOnly && onRename(speakerRef(segment))}
             title="Bấm để đổi tên người nói"
             className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-md text-left transition-colors hover:text-brand"
           >
@@ -305,7 +306,7 @@ const GroupRow = memo(function GroupRow({
           )}
           <button
             type="button"
-            onClick={() => !readOnly && onRename(group.speaker)}
+            onClick={() => !readOnly && onRename({ key: group.key, label: group.speaker })}
             className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-md text-left transition-colors hover:text-brand"
             title={readOnly ? displaySpeaker(group.speaker) : "Bấm để đổi tên người nói"}
           >
@@ -549,7 +550,7 @@ export function TranscriptFeed({
 }: TranscriptFeedProps) {
   const [search, setSearch] = useState({ value: "", citationRequest: 0 });
   const [actionError, setActionError] = useState<string | null>(null);
-  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<SpeakerRef | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TimelineSegment | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -702,7 +703,7 @@ export function TranscriptFeed({
     }
   };
 
-  const handleOpenRename = useStableCallback((speaker: string): void => {
+  const handleOpenRename = useStableCallback((speaker: SpeakerRef): void => {
     setRenameError(null);
     setRenameTarget(speaker);
   });
@@ -733,7 +734,7 @@ export function TranscriptFeed({
     () => filteredGroups.flatMap((group) => group.segments.map((segment) => segment.id)),
     [filteredGroups]
   );
-  const toneOf = (label: string): SpeakerTone => speakerTones.get(label) ?? FALLBACK_TONE;
+  const toneOf = (key: string): SpeakerTone => speakerTones.get(key) ?? FALLBACK_TONE;
   const showBackToPlaying = !follow && playingId !== null;
 
   return (
@@ -819,14 +820,14 @@ export function TranscriptFeed({
               const playhead = turnActiveId !== null ? currentTime : null;
               return group.segments.length === 1 ? (
                 <SegmentRow key={group.segments[0].id} segment={group.segments[0]}
-                  tone={toneOf(group.speaker)}
+                  tone={toneOf(group.key)}
                   isActive={turnActiveId !== null} playhead={playhead}
                   isCited={group.segments[0].id === citedSegment?.id} highlight={searchQuery} readOnly={readOnly}
                   selected={selectedIds.has(group.segments[0].id)} onToggleSelect={onToggleSelect}
                   canDelete={onDeleteSegment !== undefined} onSeek={handleSeek}
                   onRename={handleOpenRename} onSave={handleSave} onDelete={handleDelete} />
               ) : (
-                <GroupRow key={group.segments[0].id} group={group} tone={toneOf(group.speaker)}
+                <GroupRow key={group.segments[0].id} group={group} tone={toneOf(group.key)}
                   activeId={turnActiveId} playhead={playhead}
                   citedId={citedSegment?.id} highlight={searchQuery} readOnly={readOnly} canDelete={onDeleteSegment !== undefined}
                   selectedIds={selectedIds} onToggleSelect={onToggleSelect}
@@ -880,7 +881,7 @@ export function TranscriptFeed({
 
       {renameTarget && (
         <RenameSpeakerModal
-          speaker={renameTarget}
+          speaker={renameTarget.label}
           error={renameError}
           onSubmit={(name) => void handleConfirmRename(name)}
           onClose={() => setRenameTarget(null)}

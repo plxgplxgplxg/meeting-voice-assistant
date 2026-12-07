@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Float, ForeignKey, Integer, String, Text, UniqueConstraint, event, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -25,6 +25,7 @@ class TranscriptSegmentModel(Base):
         nullable=False,
     )
     speaker_label: Mapped[str] = mapped_column(String(100), default="Speaker 1", nullable=False)
+    speaker_id: Mapped[str] = mapped_column(String(100), nullable=False)
     start_time: Mapped[float] = mapped_column(Float, nullable=False)
     end_time: Mapped[float] = mapped_column(Float, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
@@ -38,3 +39,20 @@ class TranscriptSegmentModel(Base):
     )
 
     meeting = relationship("MeetingModel", back_populates="segments")
+
+
+@event.listens_for(TranscriptSegmentModel, "before_insert")
+def _default_speaker_id(_mapper: object, _connection: object, target: TranscriptSegmentModel) -> None:
+    """Give a new segment the speaker identity of its label when none was set.
+
+    ``speaker_id`` tells voices apart; ``speaker_label`` is only the display name and may be
+    shared by several speakers. Diarization and imports label speakers uniquely, so the label
+    is a valid first identity.
+
+    Args:
+        _mapper: SQLAlchemy mapper, unused.
+        _connection: Database connection, unused.
+        target: Segment about to be inserted.
+    """
+    if not target.speaker_id:
+        target.speaker_id = target.speaker_label or "Speaker 1"

@@ -41,7 +41,7 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
               <span>Thử Lại</span>
             </Button>
           )}
-          <Link href="/" className={buttonStyles({ variant: "primary" })}>
+          <Link href="/meetings" className={buttonStyles({ variant: "primary" })}>
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             <span>Trang Chủ</span>
           </Link>

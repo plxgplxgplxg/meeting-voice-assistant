@@ -62,8 +62,14 @@ async def update_one_segment(
     operations = []
     if payload.content is not None:
         operations.append(UpdateText(segment_id=segment_id, new_text=payload.content))
-    if payload.speaker_label is not None:
-        operations.append(ReassignSpeaker(segment_ids=[segment_id], new_label=payload.speaker_label))
+    if payload.speaker_label is not None or payload.speaker_id is not None:
+        operations.append(
+            ReassignSpeaker(
+                segment_ids=[segment_id],
+                new_label=payload.speaker_label,
+                new_speaker_id=payload.speaker_id,
+            )
+        )
     if operations:
         try:
             await editor.apply(
@@ -133,7 +139,11 @@ async def bulk_rename_speaker(
     editor: TranscriptEditorDep,
 ) -> RenameSpeakerResponse:
     """Rename a speaker across all segments in this meeting."""
-    operation = RenameSpeaker(old_label=payload.old_speaker_label, new_label=payload.new_speaker_label)
+    operation = RenameSpeaker(
+        old_label=payload.old_speaker_label,
+        new_label=payload.new_speaker_label,
+        speaker_id=payload.speaker_id,
+    )
     try:
         result = await editor.apply(
             actor, meeting.id, [operation], expected_revision=payload.expected_revision

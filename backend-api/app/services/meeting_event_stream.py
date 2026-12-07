@@ -110,9 +110,19 @@ async def final_batch(meeting_id: uuid.UUID, after_order: int) -> list[dict[str,
             )
         ).all()
     return [
-        TranscriptSegmentResponse.model_validate(row).model_dump(mode="json", include={
-            "id", "speaker_label", "start_time", "end_time", "content", "sequence_order", "redacted"
-        })
+        TranscriptSegmentResponse.model_validate(row).model_dump(
+            mode="json",
+            include={
+                "id",
+                "speaker_label",
+                "speaker_id",
+                "start_time",
+                "end_time",
+                "content",
+                "sequence_order",
+                "redacted",
+            },
+        )
         for row in rows
     ]
 

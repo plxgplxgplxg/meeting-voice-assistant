@@ -5,6 +5,7 @@ from app.models.agent import (
     MeetingArtifactModel,
 )
 from app.models.audio_file import AudioFileModel
+from app.models.auth_session import AuthSessionModel, LoginHistoryModel, OAuthAccountModel
 from app.models.billing import (
     MeetingQuotaUsageModel,
     PaymentOrderModel,
@@ -16,7 +17,13 @@ from app.models.live import DraftSegmentModel, LiveSessionModel
 from app.models.meeting import MeetingModel
 from app.models.outbox import OutboxEventModel
 from app.models.processing_job import ProcessingJobModel
-from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
+from app.models.project import (
+    ProjectActivityModel,
+    ProjectInvitationModel,
+    ProjectMeetingModel,
+    ProjectMemberModel,
+    ProjectModel,
+)
 from app.models.refresh_token import RefreshTokenModel
 from app.models.share_link import MeetingShareLinkModel
 from app.models.summary import ActionItemModel, SummaryModel
@@ -30,7 +37,12 @@ from app.models.user import UserModel
 
 __all__ = [
     "UserModel",
+    "AuthSessionModel",
+    "LoginHistoryModel",
+    "OAuthAccountModel",
     "ProjectModel",
+    "ProjectInvitationModel",
+    "ProjectActivityModel",
     "ProjectMemberModel",
     "ProjectMeetingModel",
     "AudioFileModel",

@@ -1,8 +1,10 @@
 import type {
   AudioStreamUrl,
   AudioUploadResult,
+  DeletedMeeting,
   ExportFormat,
   Meeting,
+  MeetingBatchResult,
   MeetingShareLink,
   SharePermission,
 } from "@/types/api";
@@ -144,4 +146,57 @@ export function downloadMeetingExport(
  */
 export function listMeetingExportFormats(meetingId: string): Promise<string[]> {
   return fetchApi<string[]>(`/meetings/${meetingId}/export-formats`);
+}
+
+/** The API accepts at most this many identifiers per request. */
+const MAX_IDS_PER_REQUEST = 200;
+
+async function postMeetingIds(
+  action: "trash" | "restore" | "purge",
+  meetingIds: readonly string[]
+): Promise<MeetingBatchResult> {
+  let affected = 0;
+  for (let start = 0; start < meetingIds.length; start += MAX_IDS_PER_REQUEST) {
+    const result = await fetchApi<MeetingBatchResult>(`/meetings/${action}`, {
+      method: "POST",
+      body: JSON.stringify({ meeting_ids: meetingIds.slice(start, start + MAX_IDS_PER_REQUEST) }),
+    });
+    affected += result.affected;
+  }
+  return { affected };
+}
+
+/**
+ * Move meetings to the trash; they can be restored for 30 days.
+ *
+ * @param meetingIds - Meetings to move (creator only; other ids are skipped).
+ * @returns How many meetings were moved.
+ */
+export function trashMeetings(meetingIds: readonly string[]): Promise<MeetingBatchResult> {
+  return postMeetingIds("trash", meetingIds);
+}
+
+/**
+ * Bring meetings back from the trash.
+ *
+ * @param meetingIds - Meetings to restore.
+ * @returns How many meetings were restored.
+ */
+export function restoreMeetings(meetingIds: readonly string[]): Promise<MeetingBatchResult> {
+  return postMeetingIds("restore", meetingIds);
+}
+
+/**
+ * Delete trashed meetings for good, with their recordings and generated files.
+ *
+ * @param meetingIds - Meetings to delete; they must already be in the trash.
+ * @returns How many meetings were deleted.
+ */
+export function purgeMeetings(meetingIds: readonly string[]): Promise<MeetingBatchResult> {
+  return postMeetingIds("purge", meetingIds);
+}
+
+/** @returns The user's meetings in the trash that can still be restored. */
+export function listDeletedMeetings(): Promise<DeletedMeeting[]> {
+  return fetchApi<DeletedMeeting[]>("/meetings/deleted");
 }

@@ -252,3 +252,23 @@ async def test_a_no_op_edit_still_reports_the_current_revision(
     assert unchanged.status_code == 200 and unchanged.json()["transcript_revision"] == 1
     assert renamed.status_code == 200
     assert renamed.json()["affected_segments"] == 0 and renamed.json()["transcript_revision"] == 1
+
+
+@pytest.mark.asyncio
+async def test_two_speakers_may_share_a_name_and_stay_distinct(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession
+) -> None:
+    owner = await register_user("owner@example.com")
+    meeting, _ = await seeded(db_session, make_meeting, owner.id)
+    base = f"/api/v1/meetings/{meeting.id}/transcript"
+
+    for old in ("Speaker 1", "Speaker 2"):
+        renamed = await client.post(
+            f"{base}/rename-speaker", headers=owner.headers,
+            json={"old_speaker_label": old, "new_speaker_label": "Linh", "speaker_id": old},
+        )
+        assert renamed.status_code == 200, renamed.text
+
+    current = (await client.get(base, headers=owner.headers)).json()
+    assert [s["speaker_label"] for s in current] == ["Linh", "Linh", "Linh"]
+    assert [s["speaker_id"] for s in current] == ["Speaker 1", "Speaker 2", "Speaker 1"]

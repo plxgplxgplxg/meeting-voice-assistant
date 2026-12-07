@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utc_now
 from app.domain.actor import Actor
 from app.domain.enums import MeetingStatus, Permission
 from app.models.meeting import MeetingModel
@@ -136,6 +137,7 @@ class MeetingService:
         return meeting
 
     async def soft_delete_meeting(self, meeting: MeetingModel) -> None:
-        """Soft delete a meeting already authorized for management."""
+        """Move a meeting already authorized for management to the trash."""
         meeting.is_deleted = True
+        meeting.deleted_at = utc_now()
         await self.session.flush()

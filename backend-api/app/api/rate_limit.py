@@ -61,3 +61,8 @@ async def limit_assistant(request: Request) -> None:
 async def limit_upload(request: Request) -> None:
     """Limit recording upload requests per client address to ten per minute."""
     await _limit(request, "upload", 10)
+
+
+async def limit_password_reset(request: Request) -> None:
+    """Limit password reset requests per client address to five per minute."""
+    await _limit(request, "password-reset", 5)

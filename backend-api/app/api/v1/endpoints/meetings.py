@@ -9,16 +9,21 @@ from app.api.deps import (
     MeetingForManage,
     MeetingForView,
     MeetingServiceDep,
+    MeetingTrashServiceDep,
     OptionalUser,
     ShareLinkServiceDep,
 )
 from app.schemas.meeting import (
+    DeletedMeetingResponse,
+    MeetingBatchResult,
     MeetingCreate,
     MeetingDetailResponse,
+    MeetingIdsRequest,
     MeetingShareLinkResponse,
     MeetingUpdate,
     ShareLinkInfo,
 )
+from app.services.meeting_trash_service import TRASH_RETENTION
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -50,6 +55,50 @@ async def create_meeting(
     return (await service.describe_for_actor([meeting], actor, current_user))[0]
 
 
+@router.get("/deleted", response_model=list[DeletedMeetingResponse])
+async def list_deleted_meetings(
+    current_user: CurrentUser, trash: MeetingTrashServiceDep
+) -> list[DeletedMeetingResponse]:
+    """List the caller's meetings in the trash; they are deleted for good after 30 days."""
+    meetings = await trash.list_deleted(current_user)
+    return [
+        DeletedMeetingResponse(
+            id=meeting.id,
+            title=meeting.title,
+            status=meeting.status,
+            duration_seconds=meeting.duration_seconds,
+            created_at=meeting.created_at,
+            deleted_at=meeting.deleted_at,
+            purge_at=meeting.deleted_at + TRASH_RETENTION,
+        )
+        for meeting in meetings
+    ]
+
+
+@router.post("/trash", response_model=MeetingBatchResult)
+async def trash_meetings(
+    payload: MeetingIdsRequest, current_user: CurrentUser, trash: MeetingTrashServiceDep
+) -> MeetingBatchResult:
+    """Move several of the caller's meetings to the trash at once."""
+    return MeetingBatchResult(affected=await trash.trash(current_user, payload.meeting_ids))
+
+
+@router.post("/restore", response_model=MeetingBatchResult)
+async def restore_meetings(
+    payload: MeetingIdsRequest, current_user: CurrentUser, trash: MeetingTrashServiceDep
+) -> MeetingBatchResult:
+    """Bring meetings back from the trash."""
+    return MeetingBatchResult(affected=await trash.restore(current_user, payload.meeting_ids))
+
+
+@router.post("/purge", response_model=MeetingBatchResult)
+async def purge_meetings(
+    payload: MeetingIdsRequest, current_user: CurrentUser, trash: MeetingTrashServiceDep
+) -> MeetingBatchResult:
+    """Delete meetings in the trash for good, with their recordings and generated files."""
+    return MeetingBatchResult(affected=await trash.purge(current_user, payload.meeting_ids))
+
+
 @router.get("/{meeting_id}", response_model=MeetingDetailResponse)
 async def get_meeting(
     meeting: MeetingForView,
@@ -76,7 +125,7 @@ async def update_meeting(
 
 @router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_meeting(meeting: MeetingForManage, service: MeetingServiceDep) -> None:
-    """Soft delete a meeting (creator only)."""
+    """Move a meeting to the trash (creator only); it can be restored for 30 days."""
     await service.soft_delete_meeting(meeting)
 
 

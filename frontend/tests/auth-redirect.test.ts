@@ -8,13 +8,13 @@ import {
 
 test("only same-site paths are accepted as the post-login destination", () => {
   assert.equal(safeNextPath("/meetings/abc?share=t"), "/meetings/abc?share=t");
-  assert.equal(safeNextPath("/"), "/");
-  assert.equal(safeNextPath(null), "/");
-  assert.equal(safeNextPath(""), "/");
-  assert.equal(safeNextPath("https://evil.example/phish"), "/");
-  assert.equal(safeNextPath("//evil.example"), "/");
-  assert.equal(safeNextPath("/\\evil.example"), "/");
-  assert.equal(safeNextPath("meetings/abc"), "/");
+  assert.equal(safeNextPath("/"), "/meetings");
+  assert.equal(safeNextPath(null), "/meetings");
+  assert.equal(safeNextPath(""), "/meetings");
+  assert.equal(safeNextPath("https://evil.example/phish"), "/meetings");
+  assert.equal(safeNextPath("//evil.example"), "/meetings");
+  assert.equal(safeNextPath("/\\evil.example"), "/meetings");
+  assert.equal(safeNextPath("meetings/abc"), "/meetings");
 });
 
 test("the login url carries the denied page, encoded", () => {

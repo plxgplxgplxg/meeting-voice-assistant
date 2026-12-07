@@ -21,7 +21,7 @@ from app.services.redaction import find_spans, normalize_spans
 
 ChangeKind = Literal["update", "delete", "insert"]
 SNAPSHOT_FIELDS = (
-    "speaker_label", "start_time", "end_time", "content", "sequence_order", "redacted_spans",
+    "speaker_label", "speaker_id", "start_time", "end_time", "content", "sequence_order", "redacted_spans",
 )
 
 
@@ -36,12 +36,18 @@ class SegmentState:
     content: str
     sequence_order: int
     redacted_spans: list[list[int]] = field(default_factory=list)
+    speaker_id: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.speaker_id:
+            self.speaker_id = self.speaker_label
 
     def snapshot(self) -> dict[str, Any]:
         """Return a JSON-friendly copy of the segment's editable state."""
         return {
             "id": str(self.id),
             "speaker_label": self.speaker_label,
+            "speaker_id": self.speaker_id,
             "start_time": self.start_time,
             "end_time": self.end_time,
             "content": self.content,
@@ -187,7 +193,10 @@ class TranscriptPlanner:
 
     def _rename_speaker(self, op: RenameSpeaker) -> None:
         old, new = op.old_label.strip(), op.new_label.strip()
-        matched = [s for s in self.working if s.speaker_label == old]
+        if op.speaker_id is not None:
+            matched = [s for s in self.working if s.speaker_id == op.speaker_id]
+        else:
+            matched = [s for s in self.working if s.speaker_label == old]
         if not matched:
             raise ValidationFailedError(
                 f"No segment is attributed to speaker '{old}'.", code="SPEAKER_NOT_FOUND"
@@ -196,8 +205,35 @@ class TranscriptPlanner:
             segment.speaker_label = new
 
     def _reassign_speaker(self, op: ReassignSpeaker) -> None:
+        speaker_id, label = self._resolve_target_speaker(op)
         for segment in self._find_all(op.segment_ids):
-            segment.speaker_label = op.new_label.strip()
+            segment.speaker_id = speaker_id
+            segment.speaker_label = label
+
+    def _resolve_target_speaker(self, op: ReassignSpeaker) -> tuple[str, str]:
+        """Work out the speaker (identity, name) the reassigned segments move to.
+
+        Args:
+            op: The reassignment.
+
+        Returns:
+            The identity and display name. A name nobody has yet starts a new identity.
+
+        Raises:
+            ValidationFailedError: If ``new_speaker_id`` matches no speaker.
+        """
+        if op.new_speaker_id is not None:
+            for segment in self.working:
+                if segment.speaker_id == op.new_speaker_id:
+                    return segment.speaker_id, segment.speaker_label
+            raise ValidationFailedError(
+                f"Unknown speaker '{op.new_speaker_id}'.", code="SPEAKER_NOT_FOUND"
+            )
+        label = (op.new_label or "").strip()
+        for segment in self.working:
+            if segment.speaker_label == label:
+                return segment.speaker_id, label
+        return f"spk_{self.new_id().hex[:8]}", label
 
     def _delete_segments(self, op: DeleteSegments) -> None:
         doomed = {s.id for s in self._find_all(op.segment_ids)}
@@ -219,6 +255,7 @@ class TranscriptPlanner:
         new_segment = SegmentState(
             id=self.new_id(),
             speaker_label=segment.speaker_label,
+            speaker_id=segment.speaker_id,
             start_time=op.split_time,
             end_time=segment.end_time,
             content=tail,
@@ -238,7 +275,7 @@ class TranscriptPlanner:
             self._require_visible(item)
         if len(selected) < 2:
             raise ValidationFailedError("Merging needs at least two segments.", code="INVALID_MERGE")
-        if len({s.speaker_label for s in selected}) > 1:
+        if len({s.speaker_id for s in selected}) > 1:
             raise ValidationFailedError(
                 "Only segments of the same speaker can be merged.", code="INVALID_MERGE"
             )

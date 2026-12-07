@@ -9,8 +9,9 @@ import React, {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { User } from "@/types/api";
+import type { TokenPair, User } from "@/types/api";
 import { AUTH_EXPIRED_EVENT, clearTokens, hasStoredSession, storeTokens } from "./api";
+import { logoutRequest } from "./api/account";
 import { getCurrentUser, loginRequest, registerRequest } from "./api/auth";
 
 export type { User };
@@ -20,6 +21,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, fullName: string, password: string) => Promise<void>;
+  signInWithTokens: (tokens: TokenPair) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -88,15 +90,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const signInWithTokens = useCallback(async (tokens: TokenPair) => {
+    storeTokens(tokens);
+    setUser(await getCurrentUser());
+  }, []);
+
   const logout = useCallback(() => {
+    // Sent before the tokens are dropped so the backend can end this device's session at once.
+    void logoutRequest();
     clearTokens();
     queryClient.clear();
     setUser(null);
   }, [queryClient]);
 
   const value = useMemo<AuthContextType>(
-    () => ({ user, isLoading, login, register, logout, refreshUser }),
-    [user, isLoading, login, register, logout, refreshUser]
+    () => ({ user, isLoading, login, register, signInWithTokens, logout, refreshUser }),
+    [user, isLoading, login, register, signInWithTokens, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -15,6 +15,12 @@ class TranscriptSegmentUpdate(BaseModel):
     """Schema for updating an individual transcript segment."""
     content: str | None = Field(default=None, min_length=1)
     speaker_label: str | None = Field(default=None, min_length=1, max_length=100)
+    speaker_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        description="Move the segment to this existing speaker; speaker_label is then ignored.",
+    )
     expected_revision: int | None = Field(
         default=None, ge=0, description=EXPECTED_REVISION_DESCRIPTION
     )
@@ -24,6 +30,12 @@ class BulkRenameSpeakerRequest(BaseModel):
     """Schema for updating a speaker's name across all segments in a meeting."""
     old_speaker_label: str = Field(min_length=1, max_length=100)
     new_speaker_label: str = Field(min_length=1, max_length=100)
+    speaker_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        description="Rename only this speaker; omitted, every speaker named old_speaker_label is renamed.",
+    )
     expected_revision: int | None = Field(
         default=None, ge=0, description=EXPECTED_REVISION_DESCRIPTION
     )
@@ -44,6 +56,7 @@ class TranscriptSegmentResponse(BaseModel):
     id: uuid.UUID
     meeting_id: uuid.UUID
     speaker_label: str
+    speaker_id: str
     start_time: float
     end_time: float
     content: str

@@ -1,7 +1,7 @@
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,10 @@ from app.models.refresh_token import RefreshTokenModel
 from app.models.user import UserModel
 from app.schemas.auth import TokenResponse, UserLoginRequest, UserRegisterRequest
 from app.services.billing.subscription_service import SubscriptionService
+from app.services.device_info import DeviceInfo, parse_user_agent
+from app.services.session_service import SessionService
+
+UNKNOWN_DEVICE = parse_user_agent(None)
 
 
 class AuthService:
@@ -27,22 +31,28 @@ class AuthService:
     def __init__(
         self,
         session: AsyncSession,
+        sessions: SessionService,
         subscriptions: SubscriptionService | None = None,
     ) -> None:
         """Initialize the service.
 
         Args:
             session: Active SQLAlchemy session.
+            sessions: Records the device of each sign-in and revokes sessions.
             subscriptions: Creates the Free subscription for new accounts.
         """
         self.session = session
+        self.sessions = sessions
         self.subscriptions = subscriptions or SubscriptionService(session)
 
-    async def register(self, payload: UserRegisterRequest) -> tuple[UserModel, TokenResponse]:
+    async def register(
+        self, payload: UserRegisterRequest, device: DeviceInfo = UNKNOWN_DEVICE
+    ) -> tuple[UserModel, TokenResponse]:
         """Register a new user account with a Free subscription.
 
         Args:
             payload: User registration details.
+            device: The client the account is created from.
 
         Returns:
             Tuple of the created user and a fresh token pair.
@@ -51,9 +61,7 @@ class AuthService:
             ConflictError: If the email address is already registered.
         """
         email = payload.email.lower()
-        existing = await self.session.execute(
-            select(UserModel).where(func.lower(UserModel.email) == email)
-        )
+        existing = await self.session.execute(select(UserModel).where(func.lower(UserModel.email) == email))
         if existing.scalar_one_or_none():
             raise ConflictError(
                 f"Email '{payload.email}' is already registered.", code="EMAIL_ALREADY_REGISTERED"
@@ -78,13 +86,16 @@ class AuthService:
             ) from exc
         await self.subscriptions.create_free_subscription(user.id)
 
-        return user, await self.issue_tokens(user)
+        return user, await self.issue_tokens(user, device=device)
 
-    async def login(self, payload: UserLoginRequest) -> tuple[UserModel, TokenResponse]:
+    async def login(
+        self, payload: UserLoginRequest, device: DeviceInfo = UNKNOWN_DEVICE
+    ) -> tuple[UserModel, TokenResponse]:
         """Authenticate credentials and issue a new token family.
 
         Args:
             payload: Login credentials.
+            device: The client signing in, shown later in the session list and login history.
 
         Returns:
             Tuple of the authenticated user and a fresh token pair.
@@ -98,12 +109,19 @@ class AuthService:
         )
         user = result.scalar_one_or_none()
 
-        if not user or not verify_password(payload.password, user.password_hash):
-            raise AuthenticationError("Incorrect email or password.", code="INVALID_CREDENTIALS")
+        if not user or not user.password_hash or not verify_password(payload.password, user.password_hash):
+            if user:
+                await self.sessions.record_login(
+                    user.email, user.id, device, "password", "invalid_credentials"
+                )
+            raise AuthenticationError(
+                "Incorrect email or password.", code="INVALID_CREDENTIALS", commit_changes=user is not None
+            )
         if not user.is_active:
-            raise PermissionDeniedError("Account is inactive.", code="ACCOUNT_DISABLED")
+            await self.sessions.record_login(user.email, user.id, device, "password", "account_disabled")
+            raise PermissionDeniedError("Account is inactive.", code="ACCOUNT_DISABLED", commit_changes=True)
 
-        return user, await self.issue_tokens(user)
+        return user, await self.issue_tokens(user, device=device)
 
     async def refresh_token(self, refresh_token: str) -> TokenResponse:
         """Rotate a refresh token and issue a new token pair.
@@ -127,9 +145,7 @@ class AuthService:
             raise invalid
 
         record = await self.session.scalar(
-            select(RefreshTokenModel)
-            .where(RefreshTokenModel.jti == payload["jti"])
-            .with_for_update()
+            select(RefreshTokenModel).where(RefreshTokenModel.jti == payload["jti"]).with_for_update()
         )
         if record is None:
             raise invalid
@@ -147,26 +163,44 @@ class AuthService:
             raise invalid
 
         record.revoked_at = utc_now()
+        await self.sessions.touch(record.family_id)
         return await self.issue_tokens(user, family_id=record.family_id)
 
-    async def issue_tokens(self, user: UserModel, family_id: str | None = None) -> TokenResponse:
+    async def logout(self, family_id: str | None) -> None:
+        """End the session the caller signed in with; a token without a session is ignored."""
+        if family_id:
+            await self.sessions.revoke_family(family_id)
+
+    async def issue_tokens(
+        self,
+        user: UserModel,
+        family_id: str | None = None,
+        device: DeviceInfo = UNKNOWN_DEVICE,
+        method: str = "password",
+    ) -> TokenResponse:
         """Create an access token and a persisted, rotatable refresh token.
+
+        A new family is a new signed-in device: it is recorded as a session and in the login history.
 
         Args:
             user: User the tokens are issued to.
             family_id: Existing token family when rotating, else a new family.
+            device: The client the tokens are issued to, used only for a new family.
+            method: ``password`` or ``google``, used only for a new family.
 
         Returns:
             Token pair response.
         """
         jti = uuid.uuid4().hex
         family = family_id or uuid.uuid4().hex
+        if family_id is None:
+            await self.sessions.start(user.id, family, device, method)
+            await self.sessions.record_login(user.email, user.id, device, method)
+            user.last_login_at = utc_now()
         lifetime = timedelta(days=settings.refresh_token_expire_days)
 
         self.session.add(
-            RefreshTokenModel(
-                jti=jti, family_id=family, user_id=user.id, expires_at=utc_now() + lifetime
-            )
+            RefreshTokenModel(jti=jti, family_id=family, user_id=user.id, expires_at=utc_now() + lifetime)
         )
         await self.session.flush()
 
@@ -177,6 +211,7 @@ class AuthService:
                 "role": user.role,
                 "name": user.full_name,
                 "tv": user.token_version,
+                "sid": family,
             }
         )
         refresh_token = create_refresh_token(
@@ -190,9 +225,5 @@ class AuthService:
         )
 
     async def _revoke_family(self, family_id: str) -> None:
-        await self.session.execute(
-            update(RefreshTokenModel)
-            .where(RefreshTokenModel.family_id == family_id, RefreshTokenModel.revoked_at.is_(None))
-            .values(revoked_at=utc_now())
-        )
+        await self.sessions.revoke_family(family_id)
         await self.session.flush()

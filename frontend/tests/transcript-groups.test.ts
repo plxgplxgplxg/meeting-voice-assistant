@@ -21,3 +21,18 @@ test("does not merge unknown speakers, large overlaps, or unbounded turns", () =
     part("d", "A", 3, 5), part("e", "A", 5, 50), part("f", "A", 50, 51, "x".repeat(651))];
   assert.deepEqual(groupTranscriptSegments(segments).map((group) => group.segments.length), [1, 1, 1, 1, 1, 1]);
 });
+
+test("two speakers sharing a name stay in separate turns and keep their own colour", async () => {
+  const { buildSpeakerTones } = await import("../src/lib/speaker-colors.ts");
+  const linhOne: GroupableSegment = { ...part("a", "Linh", 0, 1), speaker_id: "Speaker 1" };
+  const linhTwo: GroupableSegment = { ...part("b", "Linh", 1.2, 2), speaker_id: "Speaker 2" };
+  const groups = groupTranscriptSegments([linhOne, linhTwo]);
+  assert.deepEqual(groups.map((group) => [group.key, group.speaker]), [
+    ["Speaker 1", "Linh"],
+    ["Speaker 2", "Linh"],
+  ]);
+
+  const tones = buildSpeakerTones([linhOne, linhTwo]);
+  assert.equal(tones.size, 2);
+  assert.notEqual(tones.get("Speaker 1"), tones.get("Speaker 2"));
+});

@@ -24,20 +24,32 @@ import app.models  # noqa: F401
 from app.api.deps import (
     get_agent_stream_client,
     get_ai_client,
+    get_ephemeral_store,
+    get_google_client,
+    get_mailer,
     get_retriever,
     get_storage_service,
 )
-from app.api.rate_limit import limit_assistant, limit_login, limit_refresh, limit_registration, limit_upload
+from app.api.rate_limit import (
+    limit_assistant,
+    limit_login,
+    limit_password_reset,
+    limit_refresh,
+    limit_registration,
+    limit_upload,
+)
 from app.clients.ai_service_client import RagAnswer, TranscriptionStatus
 from app.core.config import settings
 from app.core.database import Base, get_db_session
-from app.core.errors import AIUnavailableError, ValidationFailedError
+from app.core.ephemeral_store import InMemoryEphemeralStore
+from app.core.errors import AIUnavailableError, AuthenticationError, ValidationFailedError
 from app.core.security import hash_share_token
 from app.main import app as fastapi_app
 from app.models.meeting import MeetingModel
 from app.models.share_link import MeetingShareLinkModel
 from app.services.audio_probe import AudioMetadata
 from app.services.billing.plan_service import PlanService
+from app.services.google_oauth_service import GoogleProfile
 from app.services.retrieval_service import RetrievedChunk
 from app.services.storage_service import StorageService
 
@@ -318,6 +330,50 @@ def sender() -> RecordingSender:
     return RecordingSender()
 
 
+@dataclass
+class RecordingMailer:
+    """Mailer that keeps what would have been sent."""
+
+    sent: list[tuple[str, str, str]] = field(default_factory=list)
+
+    async def send(self, to: str, subject: str, body: str) -> None:
+        """Remember the message."""
+        self.sent.append((to, subject, body))
+
+
+@dataclass
+class FakeGoogle:
+    """Google client returning a scripted profile."""
+
+    profile: GoogleProfile | None = None
+    seen: list[tuple[str, str]] = field(default_factory=list)
+
+    async def fetch_profile(self, code: str, code_verifier: str) -> GoogleProfile:
+        """Return the scripted profile or fail like Google rejecting the code."""
+        self.seen.append((code, code_verifier))
+        if self.profile is None:
+            raise AuthenticationError("Google sign-in failed.", code="GOOGLE_AUTH_FAILED")
+        return self.profile
+
+
+@pytest.fixture
+def ephemeral() -> InMemoryEphemeralStore:
+    """In-memory stand-in for the Redis backed store."""
+    return InMemoryEphemeralStore()
+
+
+@pytest.fixture
+def mailer() -> RecordingMailer:
+    """Recording outgoing mail."""
+    return RecordingMailer()
+
+
+@pytest.fixture
+def google() -> FakeGoogle:
+    """Scriptable Google client."""
+    return FakeGoogle()
+
+
 @pytest.fixture
 def storage(tmp_path: Path) -> StorageService:
     """Storage rooted in a temporary directory with a small upload limit."""
@@ -331,6 +387,9 @@ async def client(
     fake_retriever: FakeRetriever,
     fake_agent: FakeAgentClient,
     storage: StorageService,
+    ephemeral: InMemoryEphemeralStore,
+    mailer: RecordingMailer,
+    google: FakeGoogle,
 ) -> AsyncIterator[AsyncClient]:
     """Create an AsyncClient with the DB session, AI client, storage and dispatcher overridden."""
 
@@ -338,12 +397,23 @@ async def client(
         yield db_session
 
     fastapi_app.dependency_overrides[get_db_session] = override_get_db_session
-    for limiter in (limit_login, limit_registration, limit_refresh, limit_assistant, limit_upload):
+    for limiter in (
+        limit_login,
+        limit_registration,
+        limit_refresh,
+        limit_assistant,
+        limit_upload,
+        limit_password_reset,
+    ):
         fastapi_app.dependency_overrides[limiter] = lambda: None
     fastapi_app.dependency_overrides[get_ai_client] = lambda: fake_ai
     fastapi_app.dependency_overrides[get_storage_service] = lambda: storage
     fastapi_app.dependency_overrides[get_retriever] = lambda: fake_retriever
     fastapi_app.dependency_overrides[get_agent_stream_client] = lambda: fake_agent
+    fastapi_app.dependency_overrides[get_ephemeral_store] = lambda: ephemeral
+    fastapi_app.dependency_overrides[get_mailer] = lambda: mailer
+    fastapi_app.dependency_overrides[get_google_client] = lambda: google
+    fastapi_app.state.ephemeral_store = ephemeral
 
     async with AsyncClient(
         transport=ASGITransport(app=fastapi_app), base_url="http://test"

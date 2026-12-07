@@ -34,6 +34,7 @@ class MeetingModel(Base):
         nullable=True,
     )
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
     summary_status: Mapped[str] = mapped_column(String(20), default="none", nullable=False)
     index_status: Mapped[str] = mapped_column(String(20), default="none", nullable=False)
     transcript_revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

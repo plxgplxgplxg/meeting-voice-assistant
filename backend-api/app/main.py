@@ -18,6 +18,7 @@ from app.api.v1.endpoints import internal_agent
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.database import async_session_factory
+from app.core.ephemeral_store import RedisEphemeralStore
 from app.core.logging import configure_logging
 from app.services.billing.plan_service import PlanService
 
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
     app.state.rate_limit_redis = Redis.from_url(
         settings.redis_url, socket_connect_timeout=2, socket_timeout=2
     )
+    app.state.ephemeral_store = RedisEphemeralStore(app.state.rate_limit_redis)
     try:
         yield {"http_client": http_client}
     finally:

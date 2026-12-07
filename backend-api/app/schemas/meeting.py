@@ -82,3 +82,24 @@ class ShareLinkInfo(BaseModel):
     created_at: datetime
     expires_at: datetime | None = None
     revoked_at: datetime | None = None
+
+
+class MeetingIdsRequest(BaseModel):
+    """A batch of meetings to move to the trash, restore or delete for good."""
+    meeting_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+class MeetingBatchResult(BaseModel):
+    """How many meetings of a batch were changed; ones the caller does not own are skipped."""
+    affected: int
+
+
+class DeletedMeetingResponse(BaseModel):
+    """A meeting in the trash, restorable until ``purge_at``."""
+    id: uuid.UUID
+    title: str
+    status: str
+    duration_seconds: float
+    created_at: datetime
+    deleted_at: datetime
+    purge_at: datetime

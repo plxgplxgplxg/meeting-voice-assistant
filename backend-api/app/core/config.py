@@ -40,6 +40,20 @@ class Settings(BaseSettings):
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: str = ""
 
+    # Public address of the web app, used for redirects after Google sign-in and in emails.
+    frontend_url: str = "http://localhost:3000"
+    # Google sign-in (OAuth 2.0 authorization code flow with PKCE); disabled while the client id is empty.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
+    # Outgoing email for password reset codes; with no host the code is written to the log in development.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "no-reply@localhost"
+    smtp_starttls: bool = True
+
     # Storage
     storage_root: str = "/tmp/meeting_storage"
     max_upload_mb: int = 500

@@ -22,6 +22,7 @@ import { ArtifactsPanel } from "./ArtifactsPanel";
 import { AssistantPane, type AssistantContextItem } from "./AssistantPane";
 import { displaySpeaker } from "@/lib/speaker-label";
 import { buildSpeakerTones } from "@/lib/speaker-colors";
+import type { SpeakerRef } from "@/lib/speaker-key";
 import { pruneSelection, selectSegments, toggleSegments } from "@/lib/segment-selection";
 import { findPlayingSegment } from "@/lib/transcript-playback";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
@@ -178,10 +179,14 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   };
 
   const handleRenameSpeaker = async (
-    oldLabel: string,
+    speaker: SpeakerRef,
     newLabel: string
   ): Promise<void> => {
-    await renameSpeakerLabel.mutateAsync({ oldLabel, newLabel });
+    await renameSpeakerLabel.mutateAsync({
+      speakerKey: speaker.key,
+      oldLabel: speaker.label,
+      newLabel,
+    });
   };
 
   const handleDeleteSegment = async (segmentId: string): Promise<void> => {

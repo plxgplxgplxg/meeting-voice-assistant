@@ -31,19 +31,35 @@ class ReplaceText(BaseModel):
 
 
 class RenameSpeaker(BaseModel):
-    """Rename a speaker label in every segment that uses it."""
+    """Rename a speaker; only the display name changes, so two speakers may share a name.
+
+    With ``speaker_id`` just that speaker is renamed, otherwise every speaker whose name is
+    ``old_label`` is.
+    """
 
     op: Literal["rename_speaker"] = "rename_speaker"
     old_label: str = Field(min_length=1, max_length=100)
     new_label: str = Field(min_length=1, max_length=100)
+    speaker_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class ReassignSpeaker(BaseModel):
-    """Attribute specific segments to another speaker."""
+    """Attribute specific segments to another speaker.
+
+    ``new_speaker_id`` names an existing speaker exactly. Otherwise ``new_label`` picks the
+    speaker with that name, or starts a new speaker when nobody has it.
+    """
 
     op: Literal["reassign_speaker"] = "reassign_speaker"
     segment_ids: list[uuid.UUID] = Field(min_length=1)
-    new_label: str = Field(min_length=1, max_length=100)
+    new_label: str | None = Field(default=None, min_length=1, max_length=100)
+    new_speaker_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def _require_target(self) -> "ReassignSpeaker":
+        if self.new_label is None and self.new_speaker_id is None:
+            raise ValueError("Give new_label or new_speaker_id.")
+        return self
 
 
 class DeleteSegments(BaseModel):
