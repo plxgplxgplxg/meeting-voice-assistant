@@ -30,7 +30,7 @@ class AgentProfile:
 
 MEETING_PROFILE = AgentProfile(
     scope="meeting",
-    tools=(*ALL_TOOLS, *WORKSPACE_TOOLS),
+    tools=(*ALL_TOOLS, *(tool for tool in WORKSPACE_TOOLS if tool.name != "search_deleted_recordings")),
     system_prompt=SYSTEM_PROMPT + MEETING_LIBRARY_NOTE,
 )
 WORKSPACE_PROFILE = AgentProfile(

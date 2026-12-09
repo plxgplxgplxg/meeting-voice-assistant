@@ -7,7 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AIServiceClient
-from app.core.clock import agent_now
+from app.core.clock import agent_now, utc_now
 from app.core.errors import AIUnavailableError
 from app.domain.actor import Actor
 from app.domain.enums import MeetingStatus, Permission
@@ -25,6 +25,9 @@ from app.schemas.workspace_agent import (
     MeetingSearchRequest,
     MeetingSearchResponse,
     MeetingStatsResponse,
+    TrashMeetingHit,
+    TrashSearchRequest,
+    TrashSearchResponse,
     TranscriptHit,
     TranscriptSearchRequest,
     TranscriptSearchResponse,
@@ -33,6 +36,7 @@ from app.schemas.workspace_agent import (
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.agent_tools import AgentToolService
 from app.services.retrieval_service import TranscriptRetriever
+from app.services.meeting_trash_service import TRASH_RETENTION
 from app.services.workspace_search.digest_indexer import digest_text
 from app.services.workspace_search.period import resolve_period
 from app.services.workspace_search.ranking import (
@@ -152,6 +156,48 @@ class WorkspaceRetrievalService:
             period_start=window.first_day if window else None,
             period_end=window.last_day if window else None,
             as_of=now,
+        )
+
+    async def search_trash(self, actor: Actor, request: TrashSearchRequest) -> TrashSearchResponse:
+        """Search only the caller's recoverable trash, with periods applied to deletion time.
+
+        Args:
+            actor: Authenticated user on whose behalf the agent searches.
+            request: Topic, deletion period, and maximum result count.
+
+        Returns:
+            Recoverable recordings, newest deletion first. Permanently deleted items cannot be returned.
+        """
+        assert actor.user_id is not None
+        now = self.clock()
+        window = self._window(request.period, now)
+        statement = (
+            select(MeetingModel, MeetingDigestModel)
+            .outerjoin(MeetingDigestModel, MeetingDigestModel.meeting_id == MeetingModel.id)
+            .where(
+                MeetingModel.created_by == actor.user_id,
+                MeetingModel.is_deleted.is_(True),
+                MeetingModel.deleted_at > utc_now() - TRASH_RETENTION,
+            )
+            .order_by(MeetingModel.deleted_at.desc(), MeetingModel.id)
+            .limit(MAX_CANDIDATES)
+        )
+        if window:
+            statement = statement.where(MeetingModel.deleted_at >= window.start, MeetingModel.deleted_at < window.end)
+        candidates = [Candidate(meeting, digest) for meeting, digest in (await self.session.execute(statement)).all()]
+        ranked = await self._rank(candidates, request.query) if request.query.strip() else [(c, None) for c in candidates]
+        # Recent deletions remain first even when searching for a topic.
+        matches = {candidate.meeting.id for candidate, _ in ranked}
+        selected = [candidate for candidate in candidates if candidate.meeting.id in matches]
+        hits = [TrashMeetingHit(
+            meeting_id=c.meeting.id, title=c.meeting.title, meeting_date=c.meeting.created_at.date(),
+            deleted_at=c.meeting.deleted_at, purge_at=c.meeting.deleted_at + TRASH_RETENTION,
+            summary_snippet=(c.digest.executive_summary if c.digest else "")[:SNIPPET_CHARS],
+            category_label=CATEGORY_LABELS.get(c.category, c.category),
+        ) for c in selected[:request.limit]]
+        return TrashSearchResponse(
+            meetings=hits, total_matched=len(selected),
+            period_start=window.first_day if window else None, period_end=window.last_day if window else None, as_of=now,
         )
 
     async def search_transcripts(

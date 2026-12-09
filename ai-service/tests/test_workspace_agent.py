@@ -46,7 +46,7 @@ def of_type(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
 def test_workspace_profile_is_read_only() -> None:
     names = {tool.name for tool in WORKSPACE_PROFILE.tools}
     assert names == {"search_meetings", "search_transcripts", "list_action_items", "aggregate_meetings",
-                     "get_meeting_summary"}
+                     "get_meeting_summary", "search_deleted_recordings"}
     assert not any(name.startswith(("propose", "export", "create", "request")) for name in names)
 
 
@@ -140,3 +140,23 @@ async def test_workspace_turn_without_a_workspace_graph_fails_cleanly() -> None:
     events = await collect(runner, workspace_request("hi"), FakeWorkspaceBackend())
 
     assert events[0]["type"] == "error" and events[0]["data"]["code"] == "AGENT_SCOPE_UNAVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_deleted_recordings_emit_trash_card() -> None:
+    class TrashBackend(FakeWorkspaceBackend):
+        async def workspace_search_trash(self, body: dict[str, Any]) -> dict[str, Any]:
+            return {"meetings": [{"meeting_id": MEETING_A, "title": "Họp đã xóa",
+                    "meeting_date": "2026-12-01", "deleted_at": "2026-12-09T00:00:00Z",
+                    "purge_at": "2027-01-08T00:00:00Z", "summary_snippet": "Bàn về dự án",
+                    "category_label": "Dự án"}], "total_matched": 1, "period_start": None, "period_end": None}
+
+    runner, _ = make_runner([
+        tool_call_message(("search_deleted_recordings", {})),
+        AIMessage(content="Bản ghi trong thùng rác: Họp đã xóa [M1]."),
+    ])
+    events = await collect(runner, workspace_request("Tôi đã xóa bản ghi nào?"), TrashBackend())
+    card = of_type(events, "card")[0]
+    assert card["is_deleted"] is True and card["meeting_id"] == MEETING_A
+    assert card["deleted_at"] == "2026-12-09T00:00:00Z"
+    assert "search_deleted_recordings" not in {tool.name for tool in MEETING_PROFILE.tools}

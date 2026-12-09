@@ -71,6 +71,10 @@ class BackendToolClient(Protocol):
         """Rank the user's meetings by topic, or list recent ones."""
         ...
 
+    async def workspace_search_trash(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Find recoverable recordings in the user’s trash."""
+        ...
+
     async def workspace_search_transcripts(self, body: dict[str, Any]) -> dict[str, Any]:
         """Find transcript passages across meetings."""
         ...
@@ -158,6 +162,9 @@ class HttpBackendToolClient:
 
     async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", "meetings/search", body, base=self.workspace_base)
+
+    async def workspace_search_trash(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", "trash/search", body, base=self.workspace_base)
 
     async def workspace_search_transcripts(self, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", "transcripts/search", body, base=self.workspace_base)

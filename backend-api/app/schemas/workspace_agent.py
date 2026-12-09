@@ -160,3 +160,33 @@ class WorkspaceSummaryResponse(AgentSummaryResponse):
     meeting_date: date
     category: str
     topics: list[str] = Field(default_factory=list)
+
+
+class TrashSearchRequest(BaseModel):
+    """Search recoverable recordings by topic and deletion time."""
+
+    query: str = Field(default="", max_length=500)
+    period: Period | None = None
+    limit: int = Field(default=8, ge=1, le=20)
+
+
+class TrashMeetingHit(BaseModel):
+    """A recoverable recording owned by the requesting user."""
+
+    meeting_id: uuid.UUID
+    title: str
+    meeting_date: date
+    deleted_at: datetime
+    purge_at: datetime
+    summary_snippet: str
+    category_label: str
+
+
+class TrashSearchResponse(BaseModel):
+    """Matching recoverable recordings ordered by deletion time."""
+
+    meetings: list[TrashMeetingHit]
+    total_matched: int
+    period_start: date | None = None
+    period_end: date | None = None
+    as_of: datetime

@@ -34,6 +34,7 @@ import { pruneSelection, selectSegments, toggleSegments } from "@/lib/segment-se
 import { findPlayingSegment } from "@/lib/transcript-playback";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
 import { MeetingDetailsPanel } from "./MeetingDetailsPanel";
+import { MeetingHeader } from "./MeetingHeader";
 import { SpeakerTimeline, SpeakerTimelineHandle, type TimelineSegment } from "./SpeakerTimeline";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptFeed } from "./TranscriptFeed";
@@ -417,6 +418,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
         className={cn("min-h-0 lg:shrink-0", tracksOpen ? "lg:h-[var(--player-h)]" : "lg:mt-4")}
       >
         <SpeakerTimeline
+          actions={<MeetingHeader meeting={meeting} />}
           tracksOpen={tracksOpen}
           onTracksOpenChange={setTracksOpen}
           ref={timelineRef}

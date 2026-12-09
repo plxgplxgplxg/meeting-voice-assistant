@@ -413,6 +413,16 @@ components:
       - file
       title: Body_upload_audio_file_api_v1_audio_upload_post
       type: object
+    Body_upload_avatar_api_v1_users_me_avatar_post:
+      properties:
+        file:
+          contentMediaType: application/octet-stream
+          title: File
+          type: string
+      required:
+      - file
+      title: Body_upload_avatar_api_v1_users_me_avatar_post
+      type: object
     Body_upload_meeting_audio_file_api_v1_audio_meetings__meeting_id__upload_post:
       properties:
         file:
@@ -8019,6 +8029,63 @@ paths:
       security:
       - HTTPBearer: []
       summary: Update My Profile
+      tags:
+      - Users
+  /api/v1/users/me/avatar:
+    delete:
+      description: Remove the profile image and restore the initials fallback.
+      operationId: delete_avatar_api_v1_users_me_avatar_delete
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Delete Avatar
+      tags:
+      - Users
+    get:
+      description: Serve the signed-in user's private profile image.
+      operationId: get_avatar_api_v1_users_me_avatar_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Get Avatar
+      tags:
+      - Users
+    post:
+      description: Store the current user's validated profile image in private object storage.
+      operationId: upload_avatar_api_v1_users_me_avatar_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_avatar_api_v1_users_me_avatar_post'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Upload Avatar
       tags:
       - Users
   /api/v1/users/me/change-password:

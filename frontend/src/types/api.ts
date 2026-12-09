@@ -539,6 +539,8 @@ export interface MeetingCardData {
   summary_snippet?: string;
   project_names?: string[];
   processing?: boolean;
+  is_deleted?: boolean;
+  deleted_at?: string | null;
 }
 
 /** An action item the assistant pointed at, shown as a card that opens its recording. */

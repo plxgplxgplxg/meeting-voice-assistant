@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.deps import WorkspaceRetrievalServiceDep
 from app.api.internal_deps import AgentCtx
+from app.core.errors import PermissionDeniedError
 from app.schemas.workspace_agent import (
     ActionItemQuery,
     ActionItemsResponse,
@@ -11,6 +12,8 @@ from app.schemas.workspace_agent import (
     MeetingSearchRequest,
     MeetingSearchResponse,
     MeetingStatsResponse,
+    TrashSearchRequest,
+    TrashSearchResponse,
     TranscriptSearchRequest,
     TranscriptSearchResponse,
     WorkspaceSummaryResponse,
@@ -57,3 +60,13 @@ async def get_meeting_summary(
 ) -> WorkspaceSummaryResponse:
     """Summary and action items of one meeting the user can view."""
     return await service.get_summary(ctx.actor, meeting_id)
+
+
+@router.post("/trash/search", response_model=TrashSearchResponse)
+async def search_trash(
+    payload: TrashSearchRequest, ctx: AgentCtx, service: WorkspaceRetrievalServiceDep
+) -> TrashSearchResponse:
+    """Search the delegated user's recoverable trash from a workspace conversation."""
+    if ctx.meeting_id is not None:
+        raise PermissionDeniedError("Trash is available only in workspace conversations.", code="AGENT_SCOPE_MISMATCH")
+    return await service.search_trash(ctx.actor, payload)

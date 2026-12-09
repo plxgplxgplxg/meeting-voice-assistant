@@ -315,3 +315,45 @@ async def test_workspace_tools_need_both_credentials(client: AsyncClient, world:
     assert (await client.post(f"{BASE}/stats", json={})).status_code == 401
     owner = world["owner"]
     assert (await client.post(f"{BASE}/stats", json={}, headers=owner.headers)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_trash_search_only_returns_owner_recoverable_items_and_filters_deletion_date(
+    client: AsyncClient, db_session: AsyncSession, world: dict, make_meeting: MakeMeeting,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.clock import utc_now
+
+    owner, other, meetings = world["owner"], world["other"], world["meetings"]
+    now = utc_now()
+    meetings["trash"].deleted_at = now - timedelta(days=1)
+    meetings["foreign"].is_deleted = True
+    meetings["foreign"].deleted_at = now - timedelta(days=1)
+    expired = await seed(db_session, make_meeting, owner.id, "Hết hạn", now, deleted=True)
+    expired.deleted_at = now - timedelta(days=31)
+    await db_session.flush()
+
+    monkeypatch.setattr(settings, "agent_clock_override", now)
+    result = await call(client, db_session, owner, "/trash/search", {"period": "yesterday"})
+    assert [item["meeting_id"] for item in result["meetings"]] == [str(meetings["trash"].id)]
+    assert result["meetings"][0]["summary_snippet"] == "200 triệu"
+    ordinary = await call(client, db_session, owner, "/meetings/search", {"query": "200 triệu"})
+    assert str(meetings["trash"].id) not in [item["meeting_id"] for item in ordinary["meetings"]]
+    no_match = await call(client, db_session, owner, "/trash/search", {"query": "blockchain"})
+    assert no_match["meetings"] == []
+
+    await db_session.delete(meetings["trash"])
+    await db_session.flush()
+    assert (await call(client, db_session, owner, "/trash/search", {}))["meetings"] == []
+
+
+@pytest.mark.asyncio
+async def test_meeting_scoped_token_cannot_access_workspace_trash(
+    client: AsyncClient, db_session: AsyncSession, world: dict
+) -> None:
+    from tests.agent_helpers import delegated_headers
+
+    headers = await delegated_headers(db_session, world["owner"], world["meetings"]["leave"])
+    response = await client.post(f"{BASE}/trash/search", headers=headers, json={})
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "AGENT_SCOPE_MISMATCH"

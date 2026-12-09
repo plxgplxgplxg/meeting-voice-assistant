@@ -100,9 +100,9 @@ export default function LiveMeetingPage() {
   const sessions = openSessions.data ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
-        title="Thu Âm Trực Tiếp"
+        title="Thu âm trực tiếp"
         actions={
           isRecording && (
             <Badge tone={isPaused ? "warning" : "danger"} pulse={!isPaused} className="h-8 px-3 text-[13px]">
@@ -140,9 +140,10 @@ export default function LiveMeetingPage() {
         />
       )}
 
-      <Card className="p-8 text-center">
+      <Card padded={false} className="overflow-hidden border border-line bg-white text-left">
         {!isRecording ? (
-          <div className="mx-auto max-w-md space-y-8 text-left">
+          <div className="space-y-6 p-6 sm:p-8">
+            <div className="border-b border-line pb-5"><h2 className="text-lg font-semibold text-ink">Phiên ghi âm mới</h2><p className="mt-1 text-sm text-ink-muted">Thiết lập bản ghi và bắt đầu khi mọi người đã sẵn sàng.</p></div>
             <TextField
               label="Tiêu Đề"
               type="text"
@@ -171,7 +172,7 @@ export default function LiveMeetingPage() {
               Hãy xin phép mọi người tham gia trước khi ghi âm. Bấm Bắt Đầu Ghi Âm nghĩa là bạn xác nhận
               những người tham gia đã đồng ý.
             </p>
-            <div className="flex justify-center pb-4">
+            <div className="flex justify-end border-t border-line pt-5">
               <Button
                 variant="primary"
                 size="lg"
@@ -187,9 +188,9 @@ export default function LiveMeetingPage() {
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-surface py-8">
-              <div className="text-6xl font-light tabular-nums tracking-tight text-ink" data-testid="live-elapsed">
+          <div className="space-y-5 p-6 sm:p-8">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface py-8">
+              <div className="text-5xl font-medium tabular-nums tracking-tight text-ink" data-testid="live-elapsed">
                 {formatDuration(elapsedSeconds)}
               </div>
               <MicLevelMeter level={recorder.level} active={!isPaused && !isFinalizing} />

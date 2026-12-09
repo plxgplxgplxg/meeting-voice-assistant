@@ -37,7 +37,7 @@ export function meetingHref(meetingId: string, target: MeetingTarget = {}): stri
 export function cardHref(card: AssistantCard): string {
   return card.type === "task"
     ? meetingHref(card.meeting_id, { taskId: card.task_id })
-    : meetingHref(card.meeting_id);
+    : card.is_deleted ? "/trash" : meetingHref(card.meeting_id);
 }
 
 /**

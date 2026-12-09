@@ -16,6 +16,18 @@ export function updateProfile(changes: ProfileUpdate): Promise<User> {
   });
 }
 
+/** Upload a profile image to private storage. */
+export function uploadAvatar(file: File): Promise<User> {
+  const data = new FormData();
+  data.append("file", file);
+  return fetchApi<User>("/users/me/avatar", { method: "POST", body: data });
+}
+
+/** Remove the profile image. */
+export function deleteAvatar(): Promise<User> {
+  return fetchApi<User>("/users/me/avatar", { method: "DELETE" });
+}
+
 /**
  * Change the password and receive a fresh token pair.
  *

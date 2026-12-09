@@ -6,7 +6,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { PageSpinner } from "@/components/ui/Spinner";
-import { MeetingHeader } from "@/components/meeting/MeetingHeader";
 import { MeetingStatusBanner } from "@/components/meeting/MeetingStatusBanner";
 import { MeetingWorkspace } from "@/components/meeting/MeetingWorkspace";
 import { isMeetingActive, useMeeting } from "@/hooks/useMeeting";
@@ -52,7 +51,6 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
 
   return (
     <div className="space-y-6">
-      <MeetingHeader meeting={meeting} />
       <MeetingStatusBanner meeting={meeting} />
       <MeetingWorkspace meeting={meeting} streamed={events} />
     </div>

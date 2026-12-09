@@ -86,6 +86,8 @@ def register_meeting_card(ctx: TurnContext, meeting: dict[str, Any]) -> str | No
         "summary_snippet": meeting.get("summary_snippet", ""),
         "project_names": meeting.get("project_names", []),
         "processing": bool(meeting.get("processing")),
+        "is_deleted": bool(meeting.get("is_deleted")),
+        "deleted_at": meeting.get("deleted_at"),
     }
     return label
 
@@ -357,10 +359,51 @@ async def get_meeting_summary(meeting_id: str, config: RunnableConfig) -> str:
     )
 
 
+@tool
+async def search_deleted_recordings(
+    config: RunnableConfig, query: str = "", period: Period | None = None, limit: int = 8
+) -> str:
+    """Find recoverable recordings in the user's trash, only when they ask about deleted recordings.
+
+    Results are ordered by deletion date, and a period filters the deletion date. Each [M#] is
+    a card linking to the trash, where the user can restore a recording. Permanently deleted
+    recordings cannot be retrieved. Do not use this for ordinary questions about recordings.
+
+    Args:
+        query: Optional topic or title keywords, excluding words such as deleted or trash.
+        period: Optional calendar period of deletion.
+        limit: Maximum number of recordings, between 1 and 20.
+    """
+    ctx = turn_context(config)
+    if ctx.scope != "workspace":
+        return "Chỉ có thể tìm trong thùng rác từ trợ lý toàn bộ bản ghi."
+    body: dict[str, Any] = {"query": query, "limit": max(1, min(limit, 20))}
+    if period:
+        body["period"] = period
+    try:
+        data = await ctx.backend.workspace_search_trash(body)
+    except BackendToolError as exc:
+        return tool_error(exc)
+    lines = [_range_line(data, ctx)]
+    if not data["meetings"]:
+        return "\n".join([*lines, "Không tìm thấy bản ghi phù hợp trong thùng rác."])
+    lines.append(f"Có {data['total_matched']} bản ghi trong thùng rác; chỉ gồm bản ghi còn khôi phục được.")
+    for meeting in data["meetings"]:
+        card = {**meeting, "is_deleted": True}
+        label = register_meeting_card(ctx, card)
+        lines.append(
+            f"[{label}] {meeting['title']} | đã xóa {format_date(meeting['deleted_at'])} | "
+            f"xóa vĩnh viễn sau {format_date(meeting['purge_at'])} | "
+            f"{meeting['category_label']} | {meeting['summary_snippet'] or 'Chưa có tóm tắt.'}"
+        )
+    return wrap_transcript(None, lines)
+
+
 WORKSPACE_TOOLS: list[BaseTool] = [
     search_meetings,
     search_transcripts,
     list_action_items,
     aggregate_meetings,
     get_meeting_summary,
+    search_deleted_recordings,
 ]

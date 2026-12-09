@@ -1,7 +1,16 @@
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, File, Request, UploadFile, status
+from fastapi.responses import Response
 
-from app.api.deps import AccountSecurityServiceDep, AuthServiceDep, CurrentUser, UserServiceDep
+from app.api.deps import (
+    AccountSecurityServiceDep,
+    AuthServiceDep,
+    CurrentUser,
+    DbSession,
+    Storage,
+    UserServiceDep,
+)
 from app.api.rate_limit import limit_password_reset
+from app.core.errors import NotFoundError
 from app.schemas.account import (
     ChangeEmailRequest,
     DeleteAccountPreview,
@@ -13,10 +22,52 @@ from app.schemas.account import (
 )
 from app.schemas.auth import TokenResponse
 from app.schemas.user import ChangePasswordRequest, UserResponse, UserUpdateRequest
+from app.services.avatar_service import MAX_AVATAR_BYTES, avatar_key, save_avatar
 from app.services.device_info import device_from_request
 from app.services.otp.purposes import OtpPurpose
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+async def upload_avatar(
+    current_user: CurrentUser, db: DbSession, storage: Storage, file: UploadFile = File(...)
+) -> UserResponse:
+    """Store the current user's validated profile image in private object storage."""
+    old_key = avatar_key(current_user)
+    current_user.avatar_url = await save_avatar(current_user, storage, await file.read(MAX_AVATAR_BYTES + 1))
+    new_key = avatar_key(current_user)
+    try:
+        await db.commit()
+    except Exception:
+        if new_key:
+            await storage.delete(new_key)
+        raise
+    if old_key:
+        await storage.delete(old_key)
+    return UserResponse.model_validate(current_user)
+
+
+@router.get("/me/avatar")
+async def get_avatar(current_user: CurrentUser, storage: Storage) -> Response:
+    """Serve the signed-in user's private profile image."""
+    key = avatar_key(current_user)
+    if not key or not await storage.exists(key):
+        raise NotFoundError("Avatar not found.")
+    return Response(
+        await storage.read_bytes(key), media_type="image/png", headers={"Cache-Control": "private, no-store"}
+    )
+
+
+@router.delete("/me/avatar", response_model=UserResponse)
+async def delete_avatar(current_user: CurrentUser, db: DbSession, storage: Storage) -> UserResponse:
+    """Remove the profile image and restore the initials fallback."""
+    key = avatar_key(current_user)
+    current_user.avatar_url = None
+    await db.commit()
+    if key:
+        await storage.delete(key)
+    return UserResponse.model_validate(current_user)
 
 
 @router.patch("/me", response_model=UserResponse)
@@ -73,7 +124,9 @@ async def send_account_otp(
     return OtpSendResponse(expires_in=issued.expires_in, retry_after=issued.retry_after)
 
 
-@router.post("/me/email/change/send", response_model=OtpSendResponse, dependencies=[Depends(limit_password_reset)])
+@router.post(
+    "/me/email/change/send", response_model=OtpSendResponse, dependencies=[Depends(limit_password_reset)]
+)
 async def send_email_change_code(
     payload: ChangeEmailRequest, current_user: CurrentUser, security: AccountSecurityServiceDep
 ) -> OtpSendResponse:
@@ -82,7 +135,9 @@ async def send_email_change_code(
     return OtpSendResponse(expires_in=issued.expires_in, retry_after=issued.retry_after)
 
 
-@router.post("/me/email/change/confirm", response_model=UserResponse, dependencies=[Depends(limit_password_reset)])
+@router.post(
+    "/me/email/change/confirm", response_model=UserResponse, dependencies=[Depends(limit_password_reset)]
+)
 async def confirm_email_change(
     payload: OtpCodeRequest, current_user: CurrentUser, security: AccountSecurityServiceDep
 ) -> UserResponse:
@@ -93,7 +148,15 @@ async def confirm_email_change(
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_my_account(
-    payload: DeleteAccountRequest, current_user: CurrentUser, security: AccountSecurityServiceDep
+    payload: DeleteAccountRequest,
+    current_user: CurrentUser,
+    security: AccountSecurityServiceDep,
+    db: DbSession,
+    storage: Storage,
 ) -> None:
     """Close the account after the emailed code and the password (or email for Google-only accounts)."""
+    key = avatar_key(current_user)
     await security.delete_account(current_user, payload)
+    await db.commit()
+    if key:
+        await storage.delete(key)

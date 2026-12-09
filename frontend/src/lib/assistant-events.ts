@@ -15,6 +15,7 @@ export const TOOL_LABELS: Record<string, string> = {
   propose_proofread: "Đang soát chính tả",
   export_minutes: "Đang tạo biên bản",
   create_artifact: "Đang tạo tài liệu",
+  search_deleted_recordings: "Đang tìm trong thùng rác",
   search_meetings: "Đang tìm trong các bản ghi",
   search_transcripts: "Đang tìm đoạn trong nhiều bản ghi",
   list_action_items: "Đang tổng hợp việc cần làm",

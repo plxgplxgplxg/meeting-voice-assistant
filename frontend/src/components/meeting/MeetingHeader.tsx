@@ -1,21 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Share2, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { Share2, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
-import { Button, buttonStyles } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCreateShareLink } from "@/hooks/useMeeting";
 import { useTrashMeetings } from "@/hooks/useMeetingTrash";
-import { useTranscript } from "@/hooks/useTranscript";
 import { getErrorMessage } from "@/lib/api";
 import { buildShareUrl } from "@/lib/share-token";
 import type { Meeting, SharePermission } from "@/types/api";
 import { ExportDropdown } from "./ExportDropdown";
-import { MeetingStatusBadge } from "./MeetingStatusBadge";
 import { ShareDialog } from "./ShareDialog";
 
 interface MeetingHeaderProps {
@@ -29,7 +25,6 @@ interface MeetingHeaderProps {
  * @returns The header with its share dialog.
  */
 export function MeetingHeader({ meeting }: MeetingHeaderProps) {
-  const transcript = useTranscript(meeting.id);
   const createShare = useCreateShareLink(meeting.id);
   const router = useRouter();
   const { trash } = useTrashMeetings();
@@ -57,31 +52,6 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
   return (
     <>
       {trash.isError && <Alert className="mb-3">{getErrorMessage(trash.error, "Không thể chuyển vào thùng rác.")}</Alert>}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <Link
-            href="/meetings"
-            aria-label="Quay lại danh sách"
-            className={buttonStyles({ variant: "secondary", size: "icon", className: "mt-0.5 shrink-0" })}
-          >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-light tracking-tight text-ink">{meeting.title}</h1>
-              {meeting.is_demo && <Badge tone="info">Dữ Liệu Mẫu</Badge>}
-              <MeetingStatusBadge status={meeting.status} />
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink-muted">
-              <span>Mã: {meeting.id.slice(0, 8)}</span>
-              <span aria-hidden="true">•</span>
-              <span>{new Date(meeting.created_at).toLocaleDateString("vi-VN")}</span>
-              <span aria-hidden="true">•</span>
-              <span>{transcript.data?.length ?? 0} lượt phát biểu</span>
-            </div>
-          </div>
-        </div>
-
         <div className="flex items-center gap-2">
           {meeting.my_permission === "manage" && (
             <Button onClick={handleOpenShare}>
@@ -105,7 +75,6 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
             </Button>
           )}
         </div>
-      </div>
 
       {isTrashOpen && (
         <ConfirmDialog

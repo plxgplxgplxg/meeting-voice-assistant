@@ -35,6 +35,7 @@ export function MeetingCard({ card }: { card: MeetingCardData }) {
                 {name}
               </span>
             ))}
+            {card.is_deleted && <Badge tone="warning">Trong thùng rác{card.deleted_at ? ` · ${formatDay(card.deleted_at)}` : ""}</Badge>}
             {card.processing && <Badge tone="warning">Đang xử lý</Badge>}
           </p>
           {card.summary_snippet && <p className="mt-1.5 line-clamp-2 text-xs text-ink-soft">{card.summary_snippet}</p>}

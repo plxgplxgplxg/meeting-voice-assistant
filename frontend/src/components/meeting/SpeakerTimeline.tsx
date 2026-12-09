@@ -33,6 +33,7 @@ export interface SpeakerTimelineHandle {
 }
 
 interface SpeakerTimelineProps {
+  actions?: React.ReactNode;
   audioUrl?: string | null;
   durationSec: number;
   segments: TimelineSegment[];
@@ -127,7 +128,7 @@ const SpeakerTracks = memo(function SpeakerTracks({
 export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
   function SpeakerTimeline(
     { audioUrl, durationSec, segments, currentTime, speakerTones, onTimeUpdate, onPlayingChange, onSegmentClick,
-      onAudioError, audioLoading = false, audioUnavailable = false, tracksOpen, onTracksOpenChange },
+      onAudioError, audioLoading = false, audioUnavailable = false, tracksOpen, onTracksOpenChange, actions },
     ref
   ) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -280,7 +281,8 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {actions}
             <SegmentedControl
               semantics="toggle"
               size="sm"

@@ -43,3 +43,8 @@ test("cardLabelsIn lists each card label once, in order", () => {
   assert.deepEqual(cardLabelsIn("Có [M2] và [T1], lại [M2] cùng [S3]."), ["M2", "T1"]);
   assert.deepEqual(cardLabelsIn("Không có thẻ."), []);
 });
+
+
+test("deleted meeting cards lead to the trash, not a deleted meeting page", () => {
+  assert.equal(cardHref({ type: "meeting", label: "M1", meeting_id: MEETING, title: "Họp", meeting_date: "2026-12-14", is_deleted: true }), "/trash");
+});

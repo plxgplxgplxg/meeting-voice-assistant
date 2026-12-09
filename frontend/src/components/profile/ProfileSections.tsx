@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, type ReactNode } from "react";
+import { UserAvatar } from "@/components/profile/UserAvatar";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -9,7 +10,7 @@ import { getErrorMessage, storeTokens } from "@/lib/api";
 import { confirmEmailChange, requestEmailChange, sendAccountOtp, setPassword } from "@/lib/api/account";
 import { OtpCodeField } from "@/components/auth/OtpCodeField";
 import { isCompleteOtp } from "@/lib/otp";
-import { changePassword, updateProfile } from "@/lib/api/users";
+import { changePassword, deleteAvatar, updateProfile, uploadAvatar } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
@@ -43,9 +44,22 @@ export function ProfileInfoForm() {
   const [draft, setDraft] = useState<{ name?: string; phone?: string; bio?: string }>({});
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const fullName = draft.name ?? user?.full_name ?? "";
   const phone = draft.phone ?? user?.phone_number ?? "";
   const bio = draft.bio ?? user?.bio ?? "";
+
+  const changeAvatar = async (file: File | null): Promise<void> => {
+    setAvatarBusy(true);
+    setFeedback(null);
+    try {
+      if (file) await uploadAvatar(file); else await deleteAvatar();
+      await refreshUser();
+      setFeedback({ type: "success", text: file ? "Đã cập nhật ảnh đại diện." : "Đã xóa ảnh đại diện." });
+    } catch (error: unknown) {
+      setFeedback({ type: "error", text: getErrorMessage(error, "Không thể cập nhật ảnh đại diện.") });
+    } finally { setAvatarBusy(false); }
+  };
 
   const handleSubmit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -66,6 +80,18 @@ export function ProfileInfoForm() {
   return (
     <FormCard title="Thông Tin Cá Nhân" feedback={feedback}>
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex items-center gap-4">
+          <UserAvatar name={fullName || user?.email || ""} url={user?.avatar_url} size="lg" />
+          <div className="space-y-1 text-sm">
+            <label className="inline-block cursor-pointer font-medium text-ink underline underline-offset-4">
+              Thay ảnh đại diện
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={avatarBusy}
+                onChange={(event) => { const file = event.target.files?.[0]; if (file) void changeAvatar(file); event.target.value = ""; }} />
+            </label>
+            {user?.avatar_url && <button type="button" className="ml-4 text-ink-muted underline" disabled={avatarBusy} onClick={() => void changeAvatar(null)}>Xóa ảnh</button>}
+            <p className="text-ink-muted">JPG, PNG hoặc WebP, tối đa 5 MB.</p>
+          </div>
+        </div>
         <TextField label="Địa Chỉ Email" type="email" disabled value={user?.email || ""} readOnly />
         <TextField
           label="Họ Và Tên"
