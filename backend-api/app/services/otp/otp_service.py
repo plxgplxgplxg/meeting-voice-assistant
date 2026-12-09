@@ -73,7 +73,7 @@ class OtpService:
                 code="OTP_RESEND_COOLDOWN",
                 status_code=429,
             )
-        code = f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
+        code = settings.otp_fixed_code or f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
         await self.store.put(
             self._key("code", purpose, subject),
             json.dumps({"digest": _digest(purpose, subject, code), "payload": payload}),

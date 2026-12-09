@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     otp_resend_cooldown_seconds: int = Field(default=60, ge=1)
     otp_max_attempts: int = Field(default=5, ge=1)
     otp_confirmation_ttl_seconds: int = Field(default=600, ge=60)
+    # Stand-in code while no email sender is wired up: every OTP is this value. Refused in production.
+    otp_fixed_code: str = Field(default="", pattern=r"^(\d{6})?$")
 
     # Storage
     storage_root: str = "/tmp/meeting_storage"
@@ -201,6 +203,8 @@ class Settings(BaseSettings):
 
         if self.agent_clock_override is not None:
             raise ValueError("Refusing to start in production with AGENT_CLOCK_OVERRIDE set.")
+        if self.otp_fixed_code:
+            raise ValueError("Refusing to start in production with OTP_FIXED_CODE set.")
         if self.debug:
             raise ValueError("Refusing to start in production with APP_DEBUG enabled.")
         if self.sql_echo:

@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AssistantSidebar } from "@/components/assistant/AssistantSidebar";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
 import { PageSpinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/lib/auth-context";
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {isLoading || mustSignIn ? <PageSpinner className="py-24" /> : children}
         </main>
       </div>
+      {user && <AssistantSidebar />}
     </div>
   );
 }

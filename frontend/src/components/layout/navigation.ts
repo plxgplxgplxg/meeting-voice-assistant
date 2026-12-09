@@ -1,4 +1,4 @@
-import { FolderKanban, LayoutList, Radio, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { FolderKanban, LayoutList, Radio, Trash2, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -20,12 +20,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Dự Án",
     icon: FolderKanban,
     matches: (pathname) => pathname.startsWith("/projects"),
-  },
-  {
-    href: "/assistant",
-    label: "Trợ Lý",
-    icon: Sparkles,
-    matches: (pathname) => pathname.startsWith("/assistant"),
   },
   {
     href: "/live",

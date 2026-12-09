@@ -41,6 +41,16 @@ async def test_code_is_single_use_and_bound_to_purpose_and_subject(otp: OtpServi
 
 
 @pytest.mark.asyncio
+async def test_fixed_code_replaces_random_code_when_configured(
+    otp: OtpService, mailer: RecordingMailer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "otp_fixed_code", "123456")
+    await otp.issue("u1", OtpPurpose.PASSWORD_CHANGE, "a@example.com")
+    assert code_of(mailer) == "123456"
+    await otp.verify("u1", OtpPurpose.PASSWORD_CHANGE, "123456")
+
+
+@pytest.mark.asyncio
 async def test_resend_cooldown_and_attempt_lock(otp: OtpService, mailer: RecordingMailer) -> None:
     await otp.issue("u1", OtpPurpose.EMAIL_VERIFICATION, "a@example.com")
     with pytest.raises(ValidationFailedError) as cooling:

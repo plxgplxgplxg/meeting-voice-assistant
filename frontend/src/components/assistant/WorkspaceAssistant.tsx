@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Send, Sparkles, Square } from "lucide-react";
+import { Send, Sparkles, Square, X } from "lucide-react";
 import { ConversationMenu } from "@/components/assistant/ConversationMenu";
 import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "@/components/meeting/AssistantMessages";
 import { AssistantCards } from "@/components/assistant/AssistantCards";
@@ -152,9 +152,10 @@ function Thread({ conversationId }: { conversationId: string }) {
 /**
  * Assistant that answers across every recording of the user, with history and New chat.
  *
- * @returns The workspace assistant card.
+ * @param props - ``onClose`` adds a close button to the header, for use inside the floating popup.
+ * @returns The workspace assistant panel, filling its container.
  */
-export function WorkspaceAssistant() {
+export function WorkspaceAssistant({ onClose }: { onClose?: () => void }) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [historyRequested, setHistoryRequested] = useState(false);
   const conversations = useConversations("workspace", null, historyRequested);
@@ -178,7 +179,7 @@ export function WorkspaceAssistant() {
   };
 
   return (
-    <Card padded={false} className="flex h-[calc(100vh-12rem)] min-h-[420px] flex-col overflow-hidden">
+    <Card padded={false} className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-line px-5 py-3">
         <Sparkles aria-hidden="true" className="h-4 w-4 text-ink-muted" />
         <h2 className="flex-1 text-sm font-medium text-ink">Trợ Lý Không Gian Làm Việc</h2>
@@ -192,6 +193,11 @@ export function WorkspaceAssistant() {
           onNew={startNewChat}
           onDelete={remove}
         />
+        {onClose && (
+          <Button size="icon" variant="ghost" aria-label="Đóng trợ lý" title="Đóng" onClick={onClose}>
+            <X aria-hidden="true" className="h-4 w-4" />
+          </Button>
+        )}
       </div>
       {conversationId ? (
         <Thread key={conversationId} conversationId={conversationId} />
