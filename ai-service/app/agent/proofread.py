@@ -21,6 +21,8 @@ logger = structlog.get_logger(__name__)
 
 BLOCK_SIZE = 40
 CONCURRENCY = 4
+BLOCK_MAX_CHARS = 3000
+UNCHECKED_JOIN_GAP_SECONDS = 5.0
 MIN_SIMILARITY = 0.70
 MAX_WORD_RATIO = 1.30
 MIN_WORD_RATIO = 0.70
@@ -114,6 +116,13 @@ class LlmProofreader:
                 return parse_edits(_text_of(reply.content))
             except ValueError as exc:
                 last_error = exc
+                logger.warning(
+                    "proofread_reply_unusable",
+                    reason=str(exc),
+                    finish_reason=(reply.response_metadata or {}).get("finish_reason"),
+                    reply_chars=len(_text_of(reply.content)),
+                    lines=len(lines),
+                )
         raise ValueError(str(last_error))
 
 
@@ -188,6 +197,8 @@ class ProofreadResult:
         rejected: Model edits dropped by :func:`accept_edit`.
         failed_blocks: Blocks the model could not answer.
         blocks: Number of blocks sent.
+        unchecked: Time ranges ``(start, end, segment_count)`` of the segments in failed blocks,
+            neighbouring blocks merged, so the user can be offered to check them again.
     """
 
     blocks: int = 0
@@ -196,6 +207,41 @@ class ProofreadResult:
     skipped_hidden: int = 0
     rejected: int = 0
     failed_blocks: int = 0
+    unchecked: list[tuple[float, float, int]] = field(default_factory=list)
+
+
+def _split_blocks(segments: Sequence[dict[str, Any]], block_size: int) -> list[list[dict[str, Any]]]:
+    """Group segments into blocks of at most ``block_size`` lines and ``BLOCK_MAX_CHARS`` characters.
+
+    The model returns the corrected text, so a block of long paragraphs would overflow its answer
+    limit and come back as truncated JSON; limiting the characters keeps every block answerable.
+    """
+    blocks: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    size = 0
+    for segment in segments:
+        length = len(segment["text"])
+        if current and (len(current) >= block_size or size + length > BLOCK_MAX_CHARS):
+            blocks.append(current)
+            current, size = [], 0
+        current.append(segment)
+        size += length
+    if current:
+        blocks.append(current)
+    return blocks
+
+
+def _add_unchecked(ranges: list[tuple[float, float, int]], segments: Sequence[dict[str, Any]]) -> None:
+    """Record the time span of segments that could not be checked, joining it to the previous span."""
+    if not segments:
+        return
+    start = min(float(s["start_time"]) for s in segments)
+    end = max(float(s["end_time"]) for s in segments)
+    if ranges and start - ranges[-1][1] <= UNCHECKED_JOIN_GAP_SECONDS:
+        previous_start, _previous_end, count = ranges[-1]
+        ranges[-1] = (previous_start, max(end, ranges[-1][1]), count + len(segments))
+    else:
+        ranges.append((start, end, len(segments)))
 
 
 async def plan_proofread(
@@ -225,27 +271,38 @@ async def plan_proofread(
         bool(s.get("redacted")) and (target_ids is None or s["segment_id"] in target_ids)
         for s in segments
     )
-    blocks = [editable[i : i + block_size] for i in range(0, len(editable), block_size)]
+    blocks = _split_blocks(editable, block_size)
     gate = asyncio.Semaphore(concurrency)
 
-    async def run(block: list[dict[str, Any]]) -> dict[int, str] | None:
+    async def correct(block: list[dict[str, Any]]) -> dict[int, str]:
         lines = [ProofreadLine(i, s["speaker_label"], s["text"]) for i, s in enumerate(block)]
         async with gate:
-            try:
-                if normalize_format:
-                    return await proofreader.correct_block(lines, normalize_format=True)
-                return await proofreader.correct_block(lines)
-            except Exception as exc:
-                logger.warning("proofread_block_failed", error=type(exc).__name__)
-                return None
+            if normalize_format:
+                return await proofreader.correct_block(lines, normalize_format=True)
+            return await proofreader.correct_block(lines)
+
+    async def run(block: list[dict[str, Any]]) -> dict[int, str] | None:
+        try:
+            return await correct(block)
+        except Exception as exc:
+            logger.warning("proofread_block_failed", error=type(exc).__name__, lines=len(block))
+        if len(block) < 2:
+            return None
+        middle = len(block) // 2
+        first, second = await asyncio.gather(run(block[:middle]), run(block[middle:]))
+        if first is None or second is None:
+            return None
+        return {**first, **{index + middle: text for index, text in second.items()}}
 
     result.blocks = len(blocks)
     answers = await asyncio.gather(*(run(block) for block in blocks))
     for block, answer in zip(blocks, answers, strict=True):
-        result.checked += sum(target_ids is None or s["segment_id"] in target_ids for s in block)
+        covered = [s for s in block if target_ids is None or s["segment_id"] in target_ids]
         if answer is None:
             result.failed_blocks += 1
+            _add_unchecked(result.unchecked, covered)
             continue
+        result.checked += len(covered)
         for index, proposed in sorted(answer.items()):
             if not 0 <= index < len(block):
                 result.rejected += 1

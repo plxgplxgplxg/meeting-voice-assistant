@@ -1,4 +1,5 @@
 import { localizeApiError } from "../error-messages.ts";
+import { parseContentDispositionFilename } from "../content-disposition.ts";
 
 const backendOrigin = (process.env.NEXT_PUBLIC_BACKEND_API_URL || "").replace(
   /\/$/,
@@ -302,16 +303,9 @@ export async function downloadFile(
   const a = document.createElement("a");
   a.href = downloadUrl;
 
-  const disposition = response.headers.get("Content-Disposition");
-  let filename = fallbackFilename;
-  if (disposition && disposition.includes("filename=")) {
-    const match = disposition.match(/filename="?([^"]+)"?/);
-    if (match && match[1]) {
-      filename = match[1];
-    }
-  }
-
-  a.download = filename;
+  a.download =
+    parseContentDispositionFilename(response.headers.get("Content-Disposition")) ??
+    fallbackFilename;
   document.body.appendChild(a);
   a.click();
   a.remove();

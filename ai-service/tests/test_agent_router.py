@@ -80,7 +80,11 @@ async def test_agent_turn_is_unavailable_without_a_configured_llm(client_factory
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "override",
-    [{"thread_id": "../etc"}, {"meeting_id": "not-a-uuid"}, {"message": ""}, {"delegated_token": "short"}, {"base_revision": -1}],
+    [
+        {"thread_id": "../etc"}, {"meeting_id": "not-a-uuid"}, {"message": ""}, {"delegated_token": "short"},
+        {"base_revision": -1}, {"scope": "workspace"}, {"scope": "meeting", "meeting_id": None},
+        {"scope": "everything"},
+    ],
 )
 async def test_agent_turn_validates_its_input(client_factory, override) -> None:
     model = ScriptedChatModel(replies=[AIMessage(content="x")], seen=[])

@@ -1,0 +1,53 @@
+@startuml act-xu-ly-ban-ghi
+!include _style.iuml
+skinparam ActivityBackgroundColor white
+|Người dùng|
+start
+:Chọn tệp ghi âm và gửi yêu cầu tải lên;
+|Backend API|
+:Kiểm tra quyền sở hữu bản ghi;
+:Kiểm tra phần mở rộng, chữ ký nhị phân đầu tệp\nvà kích thước tệp (tối đa 500 MB);
+if (Tệp hợp lệ?) then (không)
+  :Trả mã lỗi 4xx;
+  |Người dùng|
+  :Hiển thị lý do từ chối;
+  stop
+else (có)
+endif
+|Backend API|
+:Kiểm tra hạn mức phút còn lại của gói;
+if (Còn hạn mức?) then (không)
+  :Trả mã lỗi 402;
+  |Người dùng|
+  :Gợi ý nâng cấp gói;
+  stop
+else (có)
+endif
+|Backend API|
+:Lưu tệp vào MinIO;
+:Trong một giao dịch: ghi audio_files, processing_jobs\nvà outbox_events, chuyển bản ghi sang uploaded;
+|Worker|
+:Outbox relay đọc sự kiện và gửi tác vụ sang Celery;
+:Đo thời lượng bằng ffprobe,\nkiểm tra giới hạn thời lượng của gói;
+|AI service|
+:Gửi âm thanh đến Gladia (bất đồng bộ),\nchuẩn hóa lượt nói và nhãn người nói;
+|Worker|
+:Thăm dò kết quả Gladia theo chu kỳ;
+:Thay toàn bộ transcript_segments;
+fork
+  |AI service|
+  :Sinh tóm tắt và đầu việc bằng LLM;
+  |Worker|
+  :Lưu tóm tắt và đầu việc;
+fork again
+  |AI service|
+  :Tính embedding cho các đoạn;
+  |Worker|
+  :Lưu transcript_chunks;
+end fork
+|Worker|
+:Chuyển bản ghi sang ready, ghi nhận phút đã dùng,\nphát sự kiện SSE;
+|Người dùng|
+:Nhận sự kiện và mở transcript, tóm tắt, trợ lý;
+stop
+@enduml

@@ -15,6 +15,7 @@ from app.domain.enums import IndexStatus, MeetingStatus
 from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.models.meeting import MeetingModel
 from app.models.transcript_revision import TranscriptChangeSetModel, TranscriptSegmentChangeModel
+from app.services.assistant.conversation_service import derive_title
 from app.services.billing.quota_service import QuotaService
 from app.services.retrieval_service import RetrievedChunk, TranscriptRetriever
 
@@ -89,6 +90,15 @@ class ChatService:
         )
         return list(result.scalars().all())
 
+    async def list_conversation_messages(self, conversation_id: uuid.UUID) -> list[AgentMessageModel]:
+        """Return every message of one conversation in chronological order."""
+        result = await self.session.execute(
+            select(AgentMessageModel)
+            .where(AgentMessageModel.conversation_id == conversation_id)
+            .order_by(AgentMessageModel.created_at.asc())
+        )
+        return list(result.scalars().all())
+
     async def redaction_cutoff(self, meeting_id: uuid.UUID) -> datetime | None:
         """Find the latest edit that could have hidden transcript content.
 
@@ -146,7 +156,11 @@ class ChatService:
             await self.session.refresh(meeting, attribute_names=["index_status"])
 
     async def ask_question(
-        self, meeting: MeetingModel, user_id: uuid.UUID | None, query: str
+        self,
+        meeting: MeetingModel,
+        user_id: uuid.UUID | None,
+        query: str,
+        conversation_id: uuid.UUID | None = None,
     ) -> AgentMessageModel:
         """Answer a question about a meeting and persist the exchange.
 
@@ -158,6 +172,7 @@ class ChatService:
             meeting: Meeting already authorized for viewing.
             user_id: Asking user, or None for share-link guests.
             query: Question text.
+            conversation_id: Thread to store the exchange in; defaults to the latest thread.
 
         Returns:
             The persisted assistant message.
@@ -169,7 +184,11 @@ class ChatService:
         """
         await self.check_can_ask(meeting, user_id)
 
-        chat_session = await self.get_or_create_session(meeting.id, user_id)
+        chat_session = (
+            await self.session.get(AgentConversationModel, conversation_id) if conversation_id else None
+        ) or await self.get_or_create_session(meeting.id, user_id)
+        if not chat_session.title:
+            chat_session.title = derive_title(query)
         self.session.add(
             AgentMessageModel(conversation_id=chat_session.id, role="user", content=query, citations=[])
         )
@@ -217,9 +236,15 @@ class ChatService:
             else AgentConversationModel.user_id == user_id
         )
         return await self.session.scalar(
-            select(AgentConversationModel).where(
-                AgentConversationModel.meeting_id == meeting_id, owner_clause
+            select(AgentConversationModel)
+            .where(
+                AgentConversationModel.meeting_id == meeting_id,
+                AgentConversationModel.scope == "meeting",
+                AgentConversationModel.deleted_at.is_(None),
+                owner_clause,
             )
+            .order_by(AgentConversationModel.created_at.desc())
+            .limit(1)
         )
 
     async def _fetch_recent_history(

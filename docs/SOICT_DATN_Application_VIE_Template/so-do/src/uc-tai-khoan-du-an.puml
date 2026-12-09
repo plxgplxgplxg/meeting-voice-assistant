@@ -1,0 +1,29 @@
+@startuml uc-tai-khoan-du-an
+!include _style.iuml
+left to right direction
+actor "Người dùng" as User
+actor "Chủ sở hữu dự án" as Owner
+actor "Google" as Google <<system>>
+Owner -up-|> User
+rectangle "Tài khoản và dự án" {
+  usecase "Đăng ký, đăng nhập" as A1
+  usecase "Đăng nhập bằng Google" as A2
+  usecase "Quên và đặt lại\nmật khẩu" as A3
+  usecase "Quản lý thiết bị\nđăng nhập" as A4
+  usecase "Cập nhật hồ sơ,\nđổi mật khẩu, xóa tài khoản" as A5
+  usecase "Tạo dự án, xem\nbản ghi và việc cần làm" as D1
+  usecase "Mời thành viên\n(email hoặc liên kết)" as D2
+  usecase "Đổi vai trò, chuyển\nquyền, rời dự án" as D3
+  usecase "Xóa, khôi phục,\nnhân bản dự án" as D4
+}
+User -- A1
+User -- A3
+User -- A4
+User -- A5
+User -- D1
+User -- D2
+A2 -up-|> A1
+A2 -- Google
+Owner -- D3
+Owner -- D4
+@enduml

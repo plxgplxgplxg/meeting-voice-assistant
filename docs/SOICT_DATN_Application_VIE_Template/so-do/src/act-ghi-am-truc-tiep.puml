@@ -1,0 +1,34 @@
+@startuml act-ghi-am-truc-tiep
+!include _style.iuml
+|Trình duyệt|
+start
+:Tạo phiên ghi âm (POST /live/sessions), mở WebSocket\nvà gửi access token trong thông điệp đầu tiên;
+|Backend API|
+:Xác thực token, kiểm tra quyền sửa bản ghi,\ngắn kết nối vào phiên và trả thông điệp ready kèm next_seq;
+|Trình duyệt|
+repeat
+  :Thu âm, đổi sang PCM 16 kHz mono và gửi\nkhung nhị phân gồm số thứ tự seq và dữ liệu;
+  |Backend API|
+  :Đối chiếu số thứ tự seq: bỏ khung trùng,\nyêu cầu gửi lại (resync) khi thiếu khung;
+  :Đưa PCM vào bộ đệm và chuyển tiếp\nsang ASR cục bộ của AI service;
+  |AI service|
+  :sherpa-onnx nhận dạng theo luồng,\ntrả partial hoặc final;
+  |Backend API|
+  :Gửi partial/final về trình duyệt, lưu câu final\nvào draft_segments và đánh thức luồng SSE;
+  if (Bộ đệm đủ một phần 5 giây?) then (có)
+    :Lưu phần PCM vào MinIO, cập nhật last_seq,\ngửi ack và kiểm tra hạn mức còn lại;
+  endif
+  |Trình duyệt|
+  :Hiển thị bản nháp, xóa khung đã được ack khỏi hàng đợi gửi lại;
+repeat while (Còn ghi âm?) is (có)
+->không;
+:Gửi POST /meetings/{id}/live:finalize;
+|Backend API|
+:Mã hóa các phần PCM thành một tệp FLAC trong MinIO,\ntạo audio_files, chuyển bản ghi sang uploaded;
+:Ghi processing_jobs và outbox_events cho phiên âm chính thức;
+|Worker|
+:Chạy pipeline phiên âm, tóm tắt, lập chỉ mục\ngiống luồng tải tệp;
+|Trình duyệt|
+:Thay bản nháp bằng transcript chính thức khi bản ghi sẵn sàng;
+stop
+@enduml

@@ -26,6 +26,7 @@ class ChatMessageResponse(BaseModel):
     content: str
     citations: list[dict[str, Any]]
     tool_calls: list[dict[str, Any]] = []
+    blocks: list[dict[str, Any]] = []
     status: str = "ok"
     grounded: bool | None = Field(
         default=None,

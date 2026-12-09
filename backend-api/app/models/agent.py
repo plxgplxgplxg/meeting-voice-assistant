@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,37 +14,54 @@ from app.models.types import UTCDateTime
 ACTION_KINDS = ("transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate")
 ARTIFACT_KINDS = (
     "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md",
+    "transcript_docx", "action_items_xlsx", "notes_md",
 )
+ARTIFACT_ORIGINS = ("agent", "template")
+CONVERSATION_SCOPES = ("meeting", "workspace")
 ACTION_STATUSES = ("proposed", "approved", "rejected", "applied", "failed", "expired")
 
 
 class AgentConversationModel(Base):
-    """A user's conversation with the meeting assistant about one meeting.
+    """One chat thread of a user with the assistant.
 
-    One conversation per (meeting, user) keeps shared meetings private. Guests
-    reading through a share link have a NULL user and can only ask questions.
+    A user can hold many threads per meeting ("new chat") and workspace threads that span every
+    meeting they can see. Guests reading through a share link have a NULL user and can only ask
+    questions.
     """
     __tablename__ = "agent_conversations"
-    __table_args__ = (UniqueConstraint("meeting_id", "user_id"),)
+    __table_args__ = (
+        enum_check("scope", CONVERSATION_SCOPES, "scope"),
+        CheckConstraint(
+            "(scope = 'meeting' AND meeting_id IS NOT NULL) OR (scope = 'workspace' AND meeting_id IS NULL)",
+            name="scope_meeting",
+        ),
+        Index("ix_agent_conversations_user_meeting", "user_id", "meeting_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    meeting_id: Mapped[uuid.UUID] = mapped_column(
+    scope: Mapped[str] = mapped_column(String(20), default="meeting", server_default="meeting", nullable=False)
+    meeting_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("meetings.id", ondelete="CASCADE"),
         index=True,
-        nullable=False,
+        nullable=True,
+    )
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
     )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
     )
+    title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     langgraph_thread_id: Mapped[str] = mapped_column(
         String(64), unique=True, default=lambda: uuid.uuid4().hex, nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
     )
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class AgentMessageModel(Base):
@@ -68,6 +85,7 @@ class AgentMessageModel(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
     tool_calls: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
+    blocks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="ok", nullable=False)
     grounded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -126,6 +144,7 @@ class MeetingArtifactModel(Base):
     __tablename__ = "meeting_artifacts"
     __table_args__ = (
         enum_check("kind", ARTIFACT_KINDS, "kind"),
+        enum_check("origin", ARTIFACT_ORIGINS, "origin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -149,6 +168,9 @@ class MeetingArtifactModel(Base):
     agent_action_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("agent_actions.id", ondelete="SET NULL"), nullable=True
     )
+    origin: Mapped[str] = mapped_column(String(20), default="agent", server_default="agent", nullable=False)
+    template_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
     )

@@ -1,0 +1,36 @@
+@startuml seq-xung-dot
+!include _seq.iuml
+actor "Người dùng A" as A
+actor "Người dùng B" as B
+boundary "Giao diện web" as UI
+control "TranscriptEndpoint" as EP
+participant "TranscriptEditor" as TE <<service>>
+database "PostgreSQL" as DB <<datastore>>
+
+A -> UI : mở bản ghi (transcript_revision = 7)
+B -> UI : mở bản ghi (transcript_revision = 7)
+A -> UI : sửa đoạn 12
+UI -> EP : PATCH /meetings/{id}/transcript/segments/{seg}\n(expected_revision = 7)
+activate EP
+EP -> TE : apply(actor, meeting_id, operations, 7)
+activate TE
+TE -> DB : SELECT meetings FOR UPDATE
+TE -> TE : so sánh expected_revision với transcript_revision
+TE -> DB : cập nhật đoạn, ghi change set,\ntranscript_revision = 8
+TE --> EP : ChangeSetResult(revision = 8)
+deactivate TE
+EP --> UI : 200 OK (revision = 8)
+deactivate EP
+B -> UI : sửa đoạn 12
+UI -> EP : PATCH /meetings/{id}/transcript/segments/{seg}\n(expected_revision = 7)
+activate EP
+EP -> TE : apply(actor, meeting_id, operations, 7)
+activate TE
+TE -> DB : SELECT meetings FOR UPDATE
+TE -> TE : 7 khác 8
+TE --> EP : ConflictError(TRANSCRIPT_REVISION_CONFLICT)
+deactivate TE
+EP --> UI : 409 Conflict
+deactivate EP
+UI --> B : thông báo bản ghi đã đổi, tải lại phiên bản mới
+@enduml

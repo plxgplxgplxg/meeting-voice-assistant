@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Header, Request, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, VerifiedUser
 from app.core.config import settings
 from app.core.errors import AuthenticationError
 from app.schemas.billing import CheckoutRequest, CheckoutResponse, OrderStatusResponse
@@ -35,7 +35,7 @@ def verify_sepay_api_key(authorization: str | None) -> None:
 @router.post("/checkout", response_model=CheckoutResponse, status_code=status.HTTP_201_CREATED)
 async def create_vietqr_checkout(
     payload: CheckoutRequest,
-    current_user: CurrentUser,
+    current_user: VerifiedUser,
     db: DbSession,
 ) -> CheckoutResponse:
     """Create a new payment order and return VietQR bank transfer instructions."""

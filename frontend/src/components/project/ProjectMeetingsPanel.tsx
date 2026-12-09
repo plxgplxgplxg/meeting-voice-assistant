@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { FileAudio, Unlink } from "lucide-react";
+import { FileAudio, Plus, Unlink } from "lucide-react";
 import { MeetingRow } from "@/components/dashboard/MeetingRow";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,31 +12,44 @@ interface ProjectMeetingsPanelProps {
   meetings: Meeting[];
   canEdit: boolean;
   onUnlink: (meeting: Meeting) => void;
+  onAdd: () => void;
 }
 
 /**
  * Meetings that belong to a project, with a way to detach each one.
  *
- * @param props - The meetings, whether the viewer may edit and the unlink callback.
+ * @param props - The meetings, whether the viewer may edit, and the unlink and add callbacks.
  * @returns The meetings tab.
  */
-export function ProjectMeetingsPanel({ meetings, canEdit, onUnlink }: ProjectMeetingsPanelProps) {
+export function ProjectMeetingsPanel({ meetings, canEdit, onUnlink, onAdd }: ProjectMeetingsPanelProps) {
   if (meetings.length === 0) {
     return (
       <EmptyState
         icon={FileAudio}
         title="Dự án chưa có bản ghi"
         action={
-          <Link href="/meetings" className="text-sm text-brand hover:underline">
-            Tải lên bản ghi từ trang Bản Ghi
-          </Link>
+          canEdit ? (
+            <Button variant="primary" onClick={onAdd}>
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              Thêm bản ghi
+            </Button>
+          ) : undefined
         }
       />
     );
   }
 
   return (
-    <Card padded={false} className="overflow-hidden">
+    <div className="space-y-3">
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button onClick={onAdd}>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            Thêm bản ghi
+          </Button>
+        </div>
+      )}
+      <Card padded={false} className="overflow-hidden">
       <div className="divide-y divide-line">
         {meetings.map((meeting) => (
           <div key={meeting.id} className="flex items-center">
@@ -58,6 +70,7 @@ export function ProjectMeetingsPanel({ meetings, canEdit, onUnlink }: ProjectMee
           </div>
         ))}
       </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

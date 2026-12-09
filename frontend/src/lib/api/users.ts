@@ -21,14 +21,16 @@ export function updateProfile(changes: ProfileUpdate): Promise<User> {
  *
  * @param oldPassword - Current password.
  * @param newPassword - New password.
+ * @param code - Six-digit code emailed for ``password_change``.
  * @returns New tokens; every other device is signed out.
  */
 export function changePassword(
   oldPassword: string,
-  newPassword: string
+  newPassword: string,
+  code: string
 ): Promise<ChangePasswordResult> {
   return fetchApi<ChangePasswordResult>("/users/me/change-password", {
     method: "POST",
-    body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+    body: JSON.stringify({ old_password: oldPassword, new_password: newPassword, code }),
   });
 }

@@ -90,7 +90,7 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
             </Button>
           )}
 
-          <ExportDropdown meetingId={meeting.id} meetingTitle={meeting.title} />
+          <ExportDropdown meetingId={meeting.id} />
 
           {meeting.my_permission === "manage" && (
             <Button

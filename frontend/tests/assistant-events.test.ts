@@ -110,3 +110,16 @@ test("keep-alive comment frames are ignored without breaking the next event", ()
   assert.deepEqual(events, [{ type: "token", data: { text: "Xin chào" } }]);
   assert.equal(rest, "");
 });
+
+test("reduceTurn collects cards and labels the cross-meeting tools", () => {
+  const card = {
+    type: "meeting", label: "M1", meeting_id: "m1", title: "Họp ACME", meeting_date: "2026-12-14",
+  } as const;
+  let turn = emptyTurn("họp với acme");
+  turn = reduceTurn(turn, { type: "tool_start", data: { name: "search_meetings" } });
+  turn = reduceTurn(turn, { type: "card", data: card });
+
+  assert.deepEqual(turn.cards, [card]);
+  assert.equal(turn.tools[0].label, "Đang tìm trong các bản ghi");
+  assert.deepEqual(emptyTurn("x").cards, []);
+});

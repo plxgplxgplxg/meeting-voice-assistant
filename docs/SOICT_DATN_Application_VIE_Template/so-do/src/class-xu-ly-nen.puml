@@ -1,0 +1,73 @@
+@startuml class-xu-ly-nen
+!include _style.iuml
+hide empty members
+interface TaskSender <<Protocol>> {
+  +send(task_name: str, args: list): None
+}
+class CeleryTaskSender {
+  +send(task_name: str, args: list): None
+}
+class OutboxService {
+  +enqueue(task_name, args, available_at): OutboxEvent
+}
+class OutboxRelay {
+  +dispatch_pending(batch_size: int): int
+}
+class JobService {
+  +enqueue(meeting_id, kind, key, audio_file_id, delay_seconds): ProcessingJob
+}
+class ProcessingPipeline {
+  +run_job(job_id): StepOutcome
+  +record_timeout(job_id): StepOutcome
+}
+interface AIServiceClient <<Protocol>> {
+  +submit_transcription(meeting_id, storage_key): str
+  +get_transcription(provider_job_id): TranscriptionStatus
+  +summarize(meeting_id, transcript): dict
+  +embed(texts, kind): list
+  +rag_answer(query, chunks, history): RagAnswer
+}
+class HttpAIServiceClient
+interface TranscriptIndexer <<Protocol>> {
+  +rebuild_index(meeting_id, revision): int
+}
+class RetrievalService {
+  +rebuild_index(meeting_id, revision): int
+  +search(meeting_id, query, k): list<RetrievedChunk>
+}
+class EventBus {
+  +subscribe(event_type, handler)
+  +publish(event)
+}
+class TranscriptEventHandlers {
+  +on_edited(event: TranscriptEdited)
+  +on_replaced(event: TranscriptReplaced)
+}
+class QuotaService {
+  +assert_within_quota(user)
+  +record_usage(user_id, meeting_id, duration, audio_file_id)
+}
+class "ProcessingJob" as PJ {
+  id, meeting_id, kind, status,
+  attempts, idempotency_key, provider_job_id
+}
+class "OutboxEvent" as OE {
+  id, task_name, payload, attempts,
+  available_at, dispatched_at
+}
+CeleryTaskSender ..|> TaskSender
+HttpAIServiceClient ..|> AIServiceClient
+RetrievalService ..|> TranscriptIndexer
+OutboxRelay --> TaskSender
+OutboxRelay --> OE
+OutboxService --> OE
+JobService --> OutboxService
+JobService --> PJ
+ProcessingPipeline --> AIServiceClient
+ProcessingPipeline --> TranscriptIndexer
+ProcessingPipeline --> QuotaService
+ProcessingPipeline --> EventBus
+ProcessingPipeline --> PJ
+EventBus --> TranscriptEventHandlers
+TranscriptEventHandlers --> JobService
+@enduml

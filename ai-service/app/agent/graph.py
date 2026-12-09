@@ -11,7 +11,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.types import RetryPolicy
 from pydantic import ValidationError
 
-from app.agent.context import format_current_date, format_ui_context, prepare_history
+from app.agent.context import format_current_date, format_current_user, format_ui_context, prepare_history
 from app.agent.prompts import SYSTEM_PROMPT
 from app.agent.state import AgentState
 from app.agent.tools import CONNECTION_ERRORS
@@ -24,6 +24,7 @@ def build_graph(
     llm: BaseChatModel,
     tools: Sequence[BaseTool],
     checkpointer: BaseCheckpointSaver | None,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> CompiledStateGraph:
     """Compile the assistant graph: ``agent -> tools -> agent`` until the model stops calling tools.
 
@@ -36,6 +37,7 @@ def build_graph(
         llm: Chat model supporting tool calling.
         tools: Tools the model may call.
         checkpointer: Persists conversation state per thread id; None disables persistence.
+        system_prompt: Instructions for this profile (meeting or workspace).
 
     Returns:
         The compiled graph.
@@ -43,7 +45,13 @@ def build_graph(
     model = llm.bind_tools(list(tools))
 
     async def agent(state: AgentState, config: RunnableConfig) -> dict[str, list]:
-        system = SystemMessage(SYSTEM_PROMPT + format_current_date() + format_ui_context(state.get("ui_context")))
+        turn = config["configurable"].get("turn")
+        system = SystemMessage(
+            system_prompt
+            + format_current_date(turn.now if turn else None)
+            + format_current_user(turn.user_name if turn else None)
+            + format_ui_context(state.get("ui_context"))
+        )
         reply = await model.ainvoke([system, *prepare_history(state["messages"])], config)
         return {"messages": [reply]}
 

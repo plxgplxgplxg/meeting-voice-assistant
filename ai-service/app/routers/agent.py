@@ -1,6 +1,7 @@
 import json
 from collections.abc import AsyncIterator, Callable
-from typing import Annotated, Any
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Request
@@ -11,7 +12,7 @@ from app.agent.backend_client import BackendToolClient, HttpBackendToolClient
 from app.agent.runner import AgentTurnRequest, AgentTurnRunner
 from app.core.auth import require_service_token
 from app.core.config import ai_settings
-from app.core.errors import ProviderNotConfiguredError
+from app.core.errors import ProviderNotConfiguredError, ServiceError
 
 router = APIRouter(tags=["Agent"], dependencies=[Depends(require_service_token)])
 
@@ -25,7 +26,11 @@ class AgentTurnBody(BaseModel):
 
     thread_id: str = Field(pattern=THREAD_ID_PATTERN)
     conversation_id: str = Field(pattern=UUID_PATTERN)
-    meeting_id: str = Field(pattern=UUID_PATTERN)
+    meeting_id: str | None = Field(default=None, pattern=UUID_PATTERN)
+    scope: Literal["meeting", "workspace"] = "meeting"
+    project_id: str | None = Field(default=None, pattern=UUID_PATTERN)
+    now: datetime | None = None
+    user_name: str | None = Field(default=None, max_length=255)
     message: str = Field(min_length=1, max_length=4000)
     delegated_token: str = Field(min_length=20, max_length=4000)
     base_revision: int = Field(ge=0)
@@ -77,6 +82,8 @@ async def agent_turn(
     The delegated token is passed straight to the backend client. It is never placed in
     model-visible state.
     """
+    if (body.scope == "meeting") != (body.meeting_id is not None):
+        raise ServiceError("A meeting turn needs a meeting and a workspace turn must not have one.", "INVALID_SCOPE", 422)
     backend = backend_factory(body.delegated_token)
     request = AgentTurnRequest(
         thread_id=body.thread_id,
@@ -85,6 +92,10 @@ async def agent_turn(
         message=body.message,
         base_revision=body.base_revision,
         ui_context=body.ui_context,
+        scope=body.scope,
+        project_id=body.project_id,
+        now=body.now,
+        user_name=body.user_name,
     )
 
     async def stream() -> AsyncIterator[str]:

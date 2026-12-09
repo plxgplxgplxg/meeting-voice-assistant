@@ -39,3 +39,14 @@ Migration: `0015_meeting_trash` (cột `deleted_at`, backfill cho bản ghi đã
 ## Đăng nhập Google và quên mật khẩu bằng OTP
 
 Đã có sẵn (xem `docs/04-design/tai-khoan-va-du-an.md`). Google chỉ bật khi đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` và `FRONTEND_URL` trong `.env.development`; chưa có thì nút Google ẩn và `/auth/google` trả `GOOGLE_NOT_CONFIGURED`. Mã OTP đặt lại mật khẩu gửi qua mailer; ở môi trường dev chưa cấu hình SMTP thì mã được ghi vào log backend.
+
+## Thêm bản ghi vào dự án
+
+- Trang dự án, tab Bản ghi: nút "Thêm bản ghi" (chủ sở hữu và editor) mở hộp chọn nhiều bản ghi, có tìm kiếm không dấu; chỉ hiện bản ghi mình có quyền sửa và chưa thuộc dự án.
+- Danh sách bản ghi: chọn nhiều rồi bấm "Thêm vào dự án" để chọn dự án đích (chỉ dự án có quyền chỉnh sửa).
+- Dùng API có sẵn `POST /projects/{id}/meetings/{meeting_id}` (lặp lại không tạo trùng). Gỡ khỏi dự án dùng nút gỡ trên từng dòng.
+
+## Phân trang và thanh bên
+
+- Danh sách bản ghi và thùng rác hiện 10 mục mỗi trang, phân trang dạng số (trang đầu, trang cuối, trang kề trang hiện tại, `...` ở chỗ bị ẩn) kèm mũi tên trước/sau. Logic chọn số trang ở `lib/pagination.ts`.
+- Nút thu gọn/mở rộng thanh bên nằm cạnh logo ở đầu sidebar (trước đây nằm dưới đáy). Trạng thái được nhớ giữa các lần mở.

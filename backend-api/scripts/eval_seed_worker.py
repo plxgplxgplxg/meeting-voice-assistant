@@ -9,6 +9,7 @@ Commands:
     {"cmd": "upgrade", "email": "...", "plan": "pro"}
     {"cmd": "seed", "owner": "...", "title": "...", "segments": [...], "summary": {...},
      "action_items": [...], "index": true}
+    {"cmd": "seed_workspace", "meetings": [...], "projects": [...]}
     {"cmd": "age_proposal", "action_id": "...", "minutes": 31}
     {"cmd": "delete_meeting", "meeting_id": "..."}
 """
@@ -30,11 +31,13 @@ from app.core.database import async_session_factory
 from app.models.agent import AgentActionModel
 from app.models.billing import PlanConfigModel
 from app.models.meeting import MeetingModel
+from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
 from app.models.user import UserModel
 from app.services.billing.subscription_service import SubscriptionService
 from app.services.retrieval_service import RetrievalService
+from app.services.workspace_search.digest_indexer import DigestIndexer
 
 
 def _parse_due(value: str | None) -> datetime | None:
@@ -98,6 +101,105 @@ async def seed(command: dict[str, Any], http: httpx.AsyncClient) -> dict[str, An
         return {"meeting_id": str(meeting.id), "segment_ids": [str(r.id) for r in rows]}
 
 
+def _parse_moment(value: str) -> datetime:
+    """Parse an ISO timestamp with offset into UTC."""
+    return datetime.fromisoformat(value).astimezone(UTC)
+
+
+async def seed_workspace(command: dict[str, Any], http: httpx.AsyncClient) -> dict[str, Any]:
+    """Create the meetings of a workspace fixture with dates, owners, projects, digests and trash state.
+
+    Each meeting dict carries ``key``, ``title``, ``created_at``, ``owner`` (email), ``processing``,
+    ``deleted``, ``category``, ``topics``, ``summary``, ``segments`` and ``action_items`` (each with a
+    fixture ``id``). Projects are ``{"name", "owner", "meetings": [keys]}``.
+
+    Returns:
+        ``{"meetings": {key: {"id", "segments": {fixture_id: db_id}, "tasks": {fixture_id: db_id}}}}``.
+    """
+    async with async_session_factory() as session:
+        ai_client = HttpAIServiceClient(settings.ai_service_url, settings.ai_service_token, http)
+        owners: dict[str, UserModel] = {}
+        created: dict[str, MeetingModel] = {}
+        result: dict[str, Any] = {}
+        for spec in command["meetings"]:
+            email = spec["owner"].lower()
+            if email not in owners:
+                owner = await session.scalar(select(UserModel).where(UserModel.email == email))
+                if owner is None:
+                    raise ValueError(f"unknown owner {email}")
+                owners[email] = owner
+            segments = spec["segments"]
+            processing = bool(spec.get("processing"))
+            moment = _parse_moment(spec["created_at"])
+            meeting = MeetingModel(
+                title=spec["title"], created_by=owners[email].id, created_at=moment, updated_at=moment,
+                status="transcribing" if processing else "ready",
+                duration_seconds=float(spec.get("duration_seconds") or max((s["end"] for s in segments), default=0.0)),
+                summary_status="none" if processing else "ready", index_status="none",
+                is_deleted=bool(spec.get("deleted")), deleted_at=moment if spec.get("deleted") else None,
+            )
+            session.add(meeting)
+            await session.flush()
+            created[spec["key"]] = meeting
+            rows = {
+                s["id"]: TranscriptSegmentModel(
+                    meeting_id=meeting.id, speaker_label=s["speaker"], start_time=s["start"], end_time=s["end"],
+                    content=s["text"], sequence_order=i + 1,
+                )
+                for i, s in enumerate(segments)
+            }
+            session.add_all(rows.values())
+            tasks: dict[str, ActionItemModel] = {}
+            for item in spec.get("action_items", []):
+                tasks[item["id"]] = ActionItemModel(
+                    meeting_id=meeting.id, description=item["title"], assignee=item["assignee"],
+                    status=item["status"], source=item.get("source", "ai"), due_date=_parse_due(item.get("due")),
+                    created_at=moment,
+                )
+            session.add_all(tasks.values())
+            await session.flush()
+            if not processing:
+                summary_data = spec["summary"]
+                summary = SummaryModel(
+                    meeting_id=meeting.id, executive_summary=summary_data.get("executive_summary", ""),
+                    key_points=list(summary_data.get("key_points", [])), topics=list(spec.get("topics", [])),
+                    category=spec.get("category", "other"),
+                )
+                session.add(summary)
+                await session.flush()
+                await DigestIndexer(session, ai_client).upsert(meeting, summary)
+                await RetrievalService(session, ai_client).rebuild_index(meeting.id, meeting.transcript_revision)
+                meeting.index_status = "ready"
+            result[spec["key"]] = {
+                "id": str(meeting.id),
+                "segments": {key: str(row.id) for key, row in rows.items()},
+                "tasks": {key: str(row.id) for key, row in tasks.items()},
+            }
+        for project_spec in command.get("projects", []):
+            owner = owners[project_spec["owner"].lower()]
+            project = ProjectModel(name=project_spec["name"], owner_id=owner.id)
+            session.add(project)
+            await session.flush()
+            session.add(ProjectMemberModel(project_id=project.id, user_id=owner.id, role="owner"))
+            for key in project_spec["meetings"]:
+                session.add(ProjectMeetingModel(project_id=project.id, meeting_id=created[key].id, added_by=owner.id))
+        await session.commit()
+        return {"meetings": result}
+
+
+async def reset_workspace(command: dict[str, Any]) -> dict[str, Any]:
+    """Delete every meeting and project owned by the given users, so a seed starts from a clean workspace."""
+    async with async_session_factory() as session:
+        users = await session.scalars(select(UserModel).where(UserModel.email.in_([e.lower() for e in command["emails"]])))
+        ids = [user.id for user in users]
+        for meeting in await session.scalars(select(MeetingModel).where(MeetingModel.created_by.in_(ids))):
+            await session.delete(meeting)
+        for project in await session.scalars(select(ProjectModel).where(ProjectModel.owner_id.in_(ids))):
+            await session.delete(project)
+        await session.commit()
+        return {}
+
+
 async def age_proposal(command: dict[str, Any]) -> dict[str, Any]:
     """Make a proposal older, to exercise expiry."""
     async with async_session_factory() as session:
@@ -136,6 +238,10 @@ async def main() -> None:
                     result = await upgrade(command)
                 elif handler == "seed":
                     result = await seed(command, http)
+                elif handler == "seed_workspace":
+                    result = await seed_workspace(command, http)
+                elif handler == "reset_workspace":
+                    result = await reset_workspace(command)
                 elif handler == "age_proposal":
                     result = await age_proposal(command)
                 elif handler == "delete_meeting":

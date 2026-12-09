@@ -36,6 +36,13 @@ EXPORT_KINDS: dict[str, str] = {
     "vtt": "vtt",
     "json": "json_export",
 }
+EXPORT_TEMPLATES: dict[str, str] = {
+    "docx": "minutes_docx",
+    "xlsx": "action_items_xlsx",
+    "md": "notes_markdown",
+    "json": "data_json",
+}
+PLAN_FEATURE_CODE = "PLAN_FEATURE_REQUIRED"
 
 
 def turn_context(config: RunnableConfig) -> TurnContext:
@@ -622,6 +629,15 @@ async def propose_proofread(
         + (f"; {result.failed_blocks} nhóm đoạn chưa soát được" if result.failed_blocks else "")
         + "."
     )
+    unchecked = [
+        {
+            "from_time": start,
+            "to_time": end,
+            "segments": count,
+            "normalize": fix_punctuation_and_case,
+        }
+        for start, end, count in result.unchecked
+    ]
     if not result.edits:
         return f"{report} Không có lỗi cần sửa nên không tạo đề xuất."
     if len(result.edits) > MAX_BATCH_OPERATIONS:
@@ -631,36 +647,63 @@ async def propose_proofread(
         {"op": "update_text", "segment_id": segment_id, "new_text": after}
         for segment_id, _before, after in result.edits
     ]
-    outcome = await _propose(config, {"kind": kind, "operations": operations}, explanation)
+    body: dict[str, Any] = {"kind": kind, "operations": operations}
+    if unchecked:
+        body["unchecked_ranges"] = unchecked
+    outcome = await _propose(config, body, explanation)
     if outcome.startswith("Error"):
         return outcome
     samples = [f"- {before} -> {after}" for _id, before, after in result.edits[:PROOFREAD_SAMPLES]]
-    return f"{outcome}\n{report} Đề xuất sửa {len(result.edits)} đoạn.\n{wrap_transcript(None, samples)}"
+    follow_up = (
+        " Phần chưa soát đã hiện thành thẻ để người dùng bấm soát tiếp; không cần hỏi thêm."
+        if unchecked
+        else ""
+    )
+    return (
+        f"{outcome}\n{report} Đề xuất sửa {len(result.edits)} đoạn.{follow_up}\n"
+        f"{wrap_transcript(None, samples)}"
+    )
 
 
 @tool
 async def export_minutes(
     config: RunnableConfig,
-    format: Literal["docx", "txt", "srt", "vtt", "json", "pdf"] = "docx",
+    format: Literal["docx", "xlsx", "md", "txt", "srt", "vtt", "json", "pdf"] = "docx",
     title: str = "Tài liệu bản ghi",
+    content: Literal["minutes", "transcript"] = "minutes",
 ) -> str:
-    """Export the meeting minutes or transcript as a downloadable document (no approval needed).
+    """Export the recording as a downloadable document (no approval needed).
 
     Use docx (Word minutes) when the user does not name a format. Synonyms: word/doc/docx = docx;
-    phụ đề/sub/srt = srt; vtt = vtt; văn bản/text/txt = txt; json = json. When the user asks for
-    PDF pass pdf: nothing is created and the tool explains that PDF is not supported yet.
+    excel/bảng tính/xlsx = xlsx (action items table); markdown/md/notion = md; phụ đề/sub/srt = srt; vtt = vtt;
+    văn bản/text/txt = txt; json = json. For docx pass content="transcript" when the user wants the full transcript
+    instead of minutes. xlsx and md need a paid plan; when the tool reports that, tell the user. When the user asks
+    for PDF pass pdf: nothing is created and the tool explains that PDF is not supported yet.
 
     Args:
-        format: docx (default), txt, srt, vtt, json, or pdf (unsupported, only to report it).
-        title: Document title.
+        format: docx (default), xlsx, md, txt, srt, vtt, json, or pdf (unsupported, only to report it).
+        title: Document title (used by txt, srt, vtt).
+        content: For docx only: minutes (default) or the full transcript.
     """
     ctx = turn_context(config)
     if format == "pdf":
         return "Error: chưa hỗ trợ PDF. Hãy đề nghị DOCX hoặc TXT; không tạo tệp thay thế khi chưa được yêu cầu."
+    template_id = EXPORT_TEMPLATES.get(format)
+    if template_id == "minutes_docx" and content == "transcript":
+        template_id = "transcript_docx"
     try:
-        artifact = await ctx.backend.create_artifact(
-            ctx.meeting_id, {"kind": EXPORT_KINDS[format], "title": title}
-        )
+        if template_id:
+            try:
+                artifact = await ctx.backend.create_artifact(ctx.meeting_id, {"template_id": template_id, "title": title})
+            except BackendToolError as exc:
+                legacy = EXPORT_KINDS.get(format)
+                if exc.code != PLAN_FEATURE_CODE or legacy is None or content == "transcript":
+                    raise
+                artifact = await ctx.backend.create_artifact(ctx.meeting_id, {"kind": legacy, "title": title})
+        else:
+            artifact = await ctx.backend.create_artifact(
+                ctx.meeting_id, {"kind": EXPORT_KINDS[format], "title": title}
+            )
     except BackendToolError as exc:
         return tool_error(exc)
     return (

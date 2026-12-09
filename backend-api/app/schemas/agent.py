@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.action_item_ops import MAX_ACTION_ITEM_OPERATIONS, ActionItemOperation
 from app.schemas.transcript_ops import TranscriptOperation
@@ -10,10 +10,20 @@ from app.schemas.transcript_ops import TranscriptOperation
 ActionKind = Literal["transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate"]
 ActionStatus = Literal["proposed", "approved", "rejected", "applied", "failed", "expired"]
 ArtifactKindLiteral = Literal[
-    "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md"
+    "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md",
+    "transcript_docx", "action_items_xlsx", "notes_md",
 ]
 MAX_BATCH_OPERATIONS = 5000
 MAX_UI_SELECTION = 50
+
+
+class UncheckedRange(BaseModel):
+    """A stretch of the transcript a proofreading pass could not check, offered for a second pass."""
+
+    from_time: float = Field(ge=0)
+    to_time: float = Field(ge=0)
+    segments: int = Field(ge=1)
+    normalize: bool = False
 
 
 class ProposalRequest(BaseModel):
@@ -25,6 +35,7 @@ class ProposalRequest(BaseModel):
     action_item_operations: list[ActionItemOperation] | None = Field(
         default=None, max_length=MAX_ACTION_ITEM_OPERATIONS
     )
+    unchecked_ranges: list[UncheckedRange] | None = Field(default=None, max_length=20)
     merge_into: uuid.UUID | None = Field(
         default=None,
         description=(
@@ -86,6 +97,9 @@ class TurnRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=4000)
     ui_context: UiContext | None = None
+    conversation_id: uuid.UUID | None = Field(
+        default=None, description="Continue this thread; omitted means the latest thread of the meeting."
+    )
 
 
 class SpeakerSample(BaseModel):
@@ -168,9 +182,19 @@ class AgentSummaryResponse(BaseModel):
 class ArtifactCreateRequest(BaseModel):
     """Request to generate a document for a meeting."""
 
-    kind: ArtifactKindLiteral
+    kind: ArtifactKindLiteral | None = None
     title: str = Field(min_length=1, max_length=255)
     content_markdown: str | None = None
+    template_id: str | None = Field(
+        default=None,
+        description="Built-in document template; when set, the hardcoded layout is used and kind is ignored.",
+    )
+
+    @model_validator(mode="after")
+    def _needs_kind_or_template(self) -> "ArtifactCreateRequest":
+        if self.kind is None and self.template_id is None:
+            raise ValueError("Either kind or template_id is required.")
+        return self
 
 
 class ArtifactResponse(BaseModel):
@@ -183,6 +207,53 @@ class ArtifactResponse(BaseModel):
     mime_type: str
     size_bytes: int
     source_revision: int
+    origin: str = "agent"
+    template_id: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class DocumentTemplateResponse(BaseModel):
+    """A built-in document template as offered for one meeting."""
+
+    id: str
+    title: str
+    description: str
+    format: str
+    locked: bool
+    existing_artifact_id: uuid.UUID | None = None
+
+
+class ConversationCreateRequest(BaseModel):
+    """Open a new assistant conversation."""
+
+    scope: Literal["meeting", "workspace"]
+    meeting_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
+
+
+class ConversationRenameRequest(BaseModel):
+    """Rename a conversation."""
+
+    title: str = Field(min_length=1, max_length=120)
+
+
+class ConversationMeetingRef(BaseModel):
+    """The meeting a conversation belongs to."""
+
+    id: uuid.UUID
+    title: str
+
+
+class ConversationResponse(BaseModel):
+    """A conversation as listed in the history."""
+
+    id: uuid.UUID
+    scope: str
+    title: str | None = None
+    meeting: ConversationMeetingRef | None = None
+    project_id: uuid.UUID | None = None
+    message_count: int = 0
+    created_at: datetime
+    last_message_at: datetime

@@ -1,0 +1,43 @@
+@startuml seq-duyet-de-xuat
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Giao diện web" as UI
+control "AssistantEndpoint" as EP
+participant "AgentActionService" as AA <<service>>
+participant "MeetingAccessPolicy" as AP <<service>>
+participant "TranscriptEditor" as TE <<service>>
+participant "EventBus" as EB <<service>>
+database "PostgreSQL" as DB <<datastore>>
+
+U -> UI : bấm Duyệt (có thể bỏ bớt thao tác)
+UI -> EP : POST /agent-actions/{id}:approve
+activate EP
+EP -> AA : approve(user, meeting_id, action_id, edits)
+activate AA
+AA -> AP : require(actor, meeting_id, EDIT)
+AP --> AA : meeting
+AA -> DB : đọc agent_actions
+alt trạng thái khác proposed
+  AA --> EP : ConflictError(ALREADY_DECIDED)
+  EP --> UI : 409 Conflict
+else transcript_revision khác base_revision hoặc hết hạn
+  AA --> EP : ConflictError (đề xuất lỗi thời)
+  EP --> UI : 409 Conflict
+else hợp lệ
+  AA -> TE : apply(actor via agent, operations,\nexpected_revision = base_revision)
+  activate TE
+  TE -> DB : SELECT meetings FOR UPDATE
+  TE -> TE : lập kế hoạch thay đổi (TranscriptPlanner)
+  TE -> DB : cập nhật transcript_segments,\nINSERT transcript_change_sets, segment_changes,\ntăng transcript_revision
+  TE ->> EB : publish(TranscriptEdited)
+  EB -> DB : summary_status, index_status = stale,\nxếp job index trễ vài giây
+  TE --> AA : ChangeSetResult
+  deactivate TE
+  AA -> DB : agent_actions: status = applied, change_set_id
+  AA --> EP : AgentAction
+  deactivate AA
+  EP --> UI : 200 OK
+  deactivate EP
+  UI --> U : transcript cập nhật, có nút Hoàn tác
+end
+@enduml

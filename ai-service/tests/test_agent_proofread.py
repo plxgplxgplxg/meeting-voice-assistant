@@ -104,12 +104,37 @@ async def test_surrounding_context_cannot_become_a_proposed_edit() -> None:
 @pytest.mark.asyncio
 async def test_plan_proofread_splits_blocks_and_survives_a_failing_block() -> None:
     segments = [segment(i, f"Đoạn {i} nói về Gemany và nhiều chuyện khác nữa") for i in range(95)]
-    proofreader = DictProofreader({"Gemany": "Gemini"}, fail_on_block=2)
+    segments[50]["text"] += " LOI"
 
+    class FailsOnMarker:
+        calls = 0
+
+        async def correct_block(self, lines, normalize_format: bool = False):
+            self.calls += 1
+            if any("LOI" in line.text for line in lines):
+                raise RuntimeError("model down")
+            return {line.index: line.text.replace("Gemany", "Gemini") for line in lines}
+
+    proofreader = FailsOnMarker()
     result = await plan_proofread(proofreader, segments, block_size=40, concurrency=1)
 
-    assert proofreader.calls == 3 and result.blocks == 3
-    assert result.failed_blocks == 1 and len(result.edits) == 95 - 40
+    assert result.blocks == 3 and result.failed_blocks == 1
+    assert result.checked == 95 - 40 and len(result.edits) == 95 - 40
+    assert len(result.unchecked) == 1 and result.unchecked[0][2] == 40
+
+
+@pytest.mark.asyncio
+async def test_neighbouring_failed_blocks_become_one_unchecked_range() -> None:
+    segments = [segment(i, f"Đoạn {i} nói về Gemany") for i in range(6)]
+
+    class AlwaysFails:
+        async def correct_block(self, lines, normalize_format: bool = False):
+            raise RuntimeError("model down")
+
+    result = await plan_proofread(AlwaysFails(), segments, block_size=2, concurrency=1)
+
+    assert result.failed_blocks == 3 and result.checked == 0
+    assert len(result.unchecked) == 1 and result.unchecked[0][2] == 6
 
 
 @pytest.mark.asyncio
@@ -298,7 +323,9 @@ async def test_propose_redaction_validates_its_input() -> None:
         ({"format": "txt"}, "minutes_txt"),
         ({"format": "srt"}, "srt"),
         ({"format": "vtt"}, "vtt"),
-        ({"format": "json"}, "json_export"),
+        ({"format": "json"}, "data_json"),
+        ({"format": "xlsx"}, "action_items_xlsx"),
+        ({"format": "md"}, "notes_markdown"),
     ],
 )
 async def test_export_minutes_defaults_to_docx_and_maps_every_format(args: dict, kind: str) -> None:
@@ -307,7 +334,8 @@ async def test_export_minutes_defaults_to_docx_and_maps_every_format(args: dict,
 
     text = await export_minutes.ainvoke(args, cfg(ctx))
 
-    assert backend.calls[0][1][1]["kind"] == kind
+    body = backend.calls[0][1][1]
+    assert (body.get("kind") or body["template_id"]) == kind
     assert "Đã tạo tài liệu" in text and "tab Tài liệu" in text
 
 
@@ -396,3 +424,29 @@ async def test_proofread_tool_proposes_punctuation_and_case_fixes_when_the_flag_
     (call,) = [c for c in backend.calls if c[0] == "propose"]
     assert call[1][1]["operations"][0]["new_text"] == "Xin chào, tôi là Linh. Hôm nay họp về dự án."
     assert "chính tả, dấu câu, chữ hoa" in text and proofreader.modes == [False, True]
+
+
+@pytest.mark.asyncio
+async def test_long_paragraphs_are_split_by_size_so_answers_fit_the_model_limit() -> None:
+    segments = [segment(i, "từ " * 700) for i in range(6)]
+    proofreader = DictProofreader({}, fail_on_block=-1)
+
+    result = await plan_proofread(proofreader, segments, block_size=40, concurrency=1)
+
+    assert result.blocks == 6 and result.failed_blocks == 0
+
+
+@pytest.mark.asyncio
+async def test_a_block_the_model_cannot_answer_is_retried_in_halves() -> None:
+    segments = [segment(i, f"Đoạn {i} nói về Gemany") for i in range(8)]
+
+    class FailsOnLargeBlocks:
+        async def correct_block(self, lines, normalize_format: bool = False):
+            if len(lines) > 4:
+                raise ValueError("answer was cut off")
+            return {line.index: line.text.replace("Gemany", "Gemini") for line in lines}
+
+    result = await plan_proofread(FailsOnLargeBlocks(), segments, block_size=8, concurrency=1)
+
+    assert result.failed_blocks == 0 and result.unchecked == []
+    assert sorted(edit[0] for edit in result.edits) == sorted(s["segment_id"] for s in segments)

@@ -4,15 +4,7 @@ import { useCallback, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { listParamsToQuery, parseListParams, type ListParams } from "@/lib/meeting-list";
 
-const PAGE_SIZE_KEY = "meeting_list_page_size";
-
 type ListPatch = Partial<Omit<ListParams, "invalidPage">>;
-
-function readStoredPageSize(): number | null {
-  if (typeof window === "undefined") return null;
-  const raw = Number(window.localStorage.getItem(PAGE_SIZE_KEY));
-  return Number.isFinite(raw) && raw > 0 ? raw : null;
-}
 
 /**
  * Meeting list filters kept in the URL so a reload, a shared link and the Back button restore them.
@@ -31,7 +23,7 @@ export function useMeetingListParams(): {
   const serialized = searchParams.toString();
 
   const params = useMemo(
-    () => parseListParams(new URLSearchParams(serialized), readStoredPageSize()),
+    () => parseListParams(new URLSearchParams(serialized)),
     [serialized]
   );
 
@@ -40,7 +32,6 @@ export function useMeetingListParams(): {
       const { invalidPage: _ignored, ...current } = params;
       const resetsPage = patch.page === undefined;
       const next = { ...current, ...patch, page: resetsPage ? 1 : patch.page ?? 1 };
-      if (patch.pageSize !== undefined) window.localStorage.setItem(PAGE_SIZE_KEY, String(patch.pageSize));
       const query = listParamsToQuery(next);
       const url = query ? `${pathname}?${query}` : pathname;
       if (options.replace) window.history.replaceState(null, "", url);

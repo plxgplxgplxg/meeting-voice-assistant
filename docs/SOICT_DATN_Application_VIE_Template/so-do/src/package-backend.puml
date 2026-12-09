@@ -1,0 +1,34 @@
+@startuml package-backend
+!include _style.iuml
+skinparam packageStyle folder
+package "api\nendpoints v1, deps, rate_limit,\nerror_handlers" as API
+package "schemas\nmô hình Pydantic" as SCH
+package "workers\ncelery_app, tasks, container" as WRK
+package "services" as SVC {
+  package "access_policy" as AP
+  package "meeting, transcript,\ntranscript_editor, summary" as CORE
+  package "processing\npipeline, outbox, jobs,\nreaper, progress" as PROC
+  package "live\ningest, session_service" as LIVE
+  package "assistant, chat,\nagent_actions, retrieval" as AST
+  package "billing, export,\nauth, project, share_link, trash" as OTH
+}
+package "clients\nAIServiceClient, LiveAsrClient" as CLI
+package "models\nSQLAlchemy entities" as MOD
+package "domain\nenums, events, actor" as DOM
+package "core\nconfig, database, security, errors" as CFG
+API ..> SVC
+API ..> SCH
+WRK ..> PROC
+CORE ..> AP
+AST ..> AP
+AST ..> CORE
+PROC ..> CORE
+LIVE ..> PROC
+OTH ..> AP
+SVC ..> CLI
+SVC ..> MOD
+SVC ..> DOM
+SVC ..> CFG
+CLI ..> CFG
+MOD ..> DOM
+@enduml

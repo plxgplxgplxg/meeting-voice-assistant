@@ -128,4 +128,56 @@ class FakeBackend:
 
     async def create_artifact(self, meeting_id: str, body: dict[str, Any]) -> dict[str, Any]:
         self._record("create_artifact", meeting_id, body)
-        return {"id": "88888888-8888-8888-8888-888888888888", "title": body["title"], "kind": body["kind"]}
+        return {"id": "88888888-8888-8888-8888-888888888888", "title": body["title"], "kind": body.get("kind", "template")}
+
+
+MEETING_A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+MEETING_B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+
+
+@dataclass
+class FakeWorkspaceBackend(FakeBackend):
+    """FakeBackend that also answers the cross-meeting tools with a small fixed library."""
+
+    def _meetings(self) -> list[dict[str, Any]]:
+        return [
+            {"meeting_id": MEETING_A, "title": "Họp khách hàng ACME", "meeting_date": "2026-12-14",
+             "category": "sales_customer", "category_label": "Khách hàng / kinh doanh", "processing": False,
+             "duration_seconds": 2700.0, "topics": ["ACME"], "speakers": ["Thảo"], "project_names": [],
+             "summary_snippet": "Chốt 105 triệu."},
+            {"meeting_id": MEETING_B, "title": "Họp nội bộ", "meeting_date": "2026-12-11",
+             "category": "internal_ops", "category_label": "Nội bộ / vận hành", "processing": True,
+             "duration_seconds": 0.0, "topics": [], "speakers": [], "project_names": [], "summary_snippet": ""},
+        ]
+
+    async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._record("workspace_search_meetings", body)
+        return {"meetings": self._meetings(), "total_matched": 2, "period_start": "2026-12-07",
+                "period_end": "2026-12-13", "as_of": "2026-12-16T02:00:00Z"}
+
+    async def workspace_search_transcripts(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._record("workspace_search_transcripts", body)
+        return {"hits": [{"meeting_id": MEETING_A, "meeting_title": "Họp khách hàng ACME", "meeting_date": "2026-12-14",
+                          "chunk_id": "c1", "segment_id": SEGMENT_ID, "speaker_label": "Thảo", "start_time": 10.0,
+                          "end_time": 20.0, "text": "Chốt 105 triệu hai đợt.", "score": 0.5}],
+                "searched_meeting_ids": [MEETING_A], "period_start": None, "period_end": None,
+                "as_of": "2026-12-16T02:00:00Z"}
+
+    async def workspace_action_items(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._record("workspace_action_items", body)
+        return {"items": [{"id": "t1", "description": "Soạn hợp đồng", "assignee": "Thảo", "status": "pending",
+                           "due_date": "2026-12-17T00:00:00Z", "overdue": False, "meeting_id": MEETING_A,
+                           "meeting_title": "Họp khách hàng ACME", "meeting_date": "2026-12-14"}],
+                "total": 1, "period_start": "2026-12-07", "period_end": "2026-12-13", "as_of": "2026-12-16T02:00:00Z"}
+
+    async def workspace_stats(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._record("workspace_stats", body)
+        return {"meetings": 2, "total_hours": 1.5, "by_category": [
+            {"category": "sales_customer", "label": "Khách hàng / kinh doanh", "meetings": 2, "hours": 1.5}],
+            "period_start": None, "period_end": None, "as_of": "2026-12-16T02:00:00Z"}
+
+    async def workspace_summary(self, meeting_id: str) -> dict[str, Any]:
+        self._record("workspace_summary", meeting_id)
+        return {"meeting_id": meeting_id, "title": "Họp khách hàng ACME", "meeting_date": "2026-12-14",
+                "summary_status": "ready", "executive_summary": "Chốt 105 triệu.", "key_points": ["2 đợt"],
+                "action_items": [], "category": "sales_customer", "topics": []}

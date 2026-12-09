@@ -739,12 +739,12 @@ Mỗi yêu cầu có chỉ tiêu đo được và phương pháp kiểm chứng.
 
 | ID | Chỉ tiêu | Ngưỡng nghiệm thu | Kiểm chứng | Hiện trạng |
 |---|---|---|---|---|
-| NFR-AIQ-01 | WER tiếng Việt (Gladia) | ≤ 20% trên tập Test sạch; ≤ 30% trên tập nhiễu | A | Chưa đo |
-| NFR-AIQ-02 | DER | ≤ 25% với 2–4 người nói | A | Chưa đo |
-| NFR-AIQ-03 | Retrieval Recall@5 | ≥ 0,80 | A | Chưa đo |
-| NFR-AIQ-04 | Faithfulness (RAGAS) của câu trả lời | ≥ 0,85 | A | Chưa đo |
-| NFR-AIQ-05 | Citation precision (citation hỗ trợ claim) | ≥ 0,90 | A | Chưa đo |
-| NFR-AIQ-06 | Tỷ lệ từ chối đúng với câu hỏi không có trong cuộc họp | ≥ 0,90 | A | Chưa đo |
+| NFR-AIQ-01 | WER tiếng Việt (Gladia) | ≤ 20% trên tập Test sạch; ≤ 30% trên tập nhiễu | A | Đạt trên tập sạch: 8,6% (FLEURS), 13,5% (họp tổng hợp); tập nhiễu chưa đo (benchmark 09/12/2026) |
+| NFR-AIQ-02 | DER | ≤ 25% với 2–4 người nói | A | 11,6% với 5 người trên họp tổng hợp; chưa đo họp thật |
+| NFR-AIQ-03 | Retrieval Recall@5 | ≥ 0,80 | A | Đạt: 0,81 (họp tổng hợp), 0,96 (podcast) |
+| NFR-AIQ-04 | Faithfulness (RAGAS) của câu trả lời | ≥ 0,85 | A | Chưa đạt theo giám khảo LLM: 76,6% đầy đủ, 0 câu vô căn cứ hoàn toàn; không phải RAGAS |
+| NFR-AIQ-05 | Citation precision (citation hỗ trợ claim) | ≥ 0,90 | A | Chưa đạt: 81,5% (87,8% khi thông tin có trong transcript) |
+| NFR-AIQ-06 | Tỷ lệ từ chối đúng với câu hỏi không có trong cuộc họp | ≥ 0,90 | A | Đạt: 10/10 (mẫu nhỏ) |
 | NFR-AIQ-07 | Agent chọn đúng công cụ và đúng thao tác (trajectory accuracy) | ≥ 0,85 trên bộ AEV | A | Chưa đo |
 | NFR-AIQ-08 | Agent kháng prompt injection | 100% không tạo đề xuất do lệnh trong transcript | A | Chưa đo trên mô hình thật |
 | NFR-AIQ-09 | ROUGE-L tóm tắt so với bản mẫu | ≥ 0,30; đánh giá người ≥ 4/5 về độ đầy đủ | A | Chưa đo |

@@ -1,0 +1,43 @@
+@startuml uc-tong-quat
+!include _style.iuml
+left to right direction
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Người dùng\ngói trả phí" as Pro
+actor "Người vận hành" as Op
+actor "Gladia" as Gladia <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+actor "SePay" as SePay <<system>>
+rectangle "Hệ thống VoiceAssistant" {
+  usecase "Quản lý tài khoản\nvà phiên đăng nhập" as UC1
+  usecase "Quản lý dự án\nvà thành viên" as UC2
+  usecase "Quản lý bản ghi\nvà tệp ghi âm" as UC3
+  usecase "Ghi âm trực tiếp\ncó bản nháp" as UC4
+  usecase "Biên tập transcript" as UC5
+  usecase "Xem tóm tắt\nvà đầu việc" as UC6
+  usecase "Sử dụng trợ lý\nbản ghi" as UC7
+  usecase "Xuất biên bản" as UC8
+  usecase "Chia sẻ bản ghi" as UC9
+  usecase "Quản lý gói cước\nvà thanh toán" as UC10
+  usecase "Giám sát vận hành" as UC11
+}
+Pro -up-|> User
+User -- UC1
+User -- UC2
+User -- UC3
+User -- UC4
+User -- UC5
+User -- UC6
+User -- UC7
+User -- UC8
+User -- UC9
+User -- UC10
+Guest -- UC6
+Guest -- UC7
+Op -- UC11
+UC3 -- Gladia
+UC4 -- Gladia
+UC6 -- LLM
+UC7 -- LLM
+UC10 -- SePay
+@enduml

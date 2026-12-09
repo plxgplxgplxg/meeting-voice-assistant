@@ -41,6 +41,8 @@ class FakeLLMClient:
                             "status": "pending",
                         }
                     ],
+                    "topics": ["dữ liệu mẫu", "tiến độ dự án"],
+                    "category": "project_tech",
                 },
                 ensure_ascii=False,
             )

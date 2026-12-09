@@ -67,7 +67,9 @@ async def test_unknown_keys_are_ignored_and_missing_optional_fields_default() ->
 
     result = await MeetingSummaryGenerator(llm_client=llm).generate_summary("text")
 
-    assert result == {"executive_summary": "Tóm tắt", "key_points": [], "action_items": []}
+    assert result == {
+        "executive_summary": "Tóm tắt", "key_points": [], "action_items": [], "topics": [], "category": "other",
+    }
 
 
 @pytest.mark.asyncio

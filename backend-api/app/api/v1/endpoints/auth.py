@@ -1,5 +1,6 @@
 import uuid
 
+import structlog
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import RedirectResponse
 
@@ -8,11 +9,11 @@ from app.api.deps import (
     CurrentSessionId,
     CurrentUser,
     DbSession,
+    EmailVerificationServiceDep,
     Ephemeral,
+    PasswordResetServiceDep,
     SessionServiceDep,
-    UserServiceDep,
     get_google_client,
-    get_mailer,
 )
 from app.api.rate_limit import limit_login, limit_password_reset, limit_refresh, limit_registration
 from app.core.config import settings
@@ -23,9 +24,14 @@ from app.schemas.account import (
     GoogleAuthorizeResponse,
     GoogleExchangeRequest,
     LoginHistoryResponse,
+    OtpCodeRequest,
+    OtpSendResponse,
     ResetPasswordRequest,
+    ResetTokenResponse,
+    ResetWithTokenRequest,
     RevokeResult,
     SessionResponse,
+    VerifyResetOtpRequest,
 )
 from app.schemas.auth import (
     RefreshTokenRequest,
@@ -36,9 +42,8 @@ from app.schemas.auth import (
 from app.schemas.user import UserResponse
 from app.services.device_info import device_from_request
 from app.services.google_oauth_service import GoogleClient, GoogleOAuthService, google_enabled
-from app.services.mailer import Mailer
-from app.services.password_reset_service import PasswordResetService
 
+logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
@@ -48,12 +53,25 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limit_registration)],
 )
-async def register_user(payload: UserRegisterRequest, request: Request, service: AuthServiceDep) -> dict:
-    """Register a new user account with default Free quota."""
+async def register_user(
+    payload: UserRegisterRequest,
+    request: Request,
+    service: AuthServiceDep,
+    verification: EmailVerificationServiceDep,
+) -> dict:
+    """Register a new user account with default Free quota and email it a verification code."""
     user, tokens = await service.register(payload, device_from_request(request))
+    code_sent = True
+    try:
+        await verification.send(user)
+    except Exception:
+        logger.exception("registration_otp_not_sent", user_id=str(user.id))
+        code_sent = False
     return {
         "user": UserResponse.model_validate(user),
         "tokens": tokens,
+        "email_verification_required": True,
+        "verification_code_sent": code_sent,
     }
 
 
@@ -119,35 +137,65 @@ async def my_login_history(
 
 
 @router.post(
-    "/password/forgot",
+    "/password/forgot/send-otp",
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(limit_password_reset)],
 )
-async def forgot_password(
-    payload: ForgotPasswordRequest,
-    db: DbSession,
-    store: Ephemeral,
-    users: UserServiceDep,
-    mailer: Mailer = Depends(get_mailer),
-) -> dict[str, str]:
+@router.post(
+    "/password/forgot",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit_password_reset)],
+    deprecated=True,
+)
+async def forgot_password(payload: ForgotPasswordRequest, resets: PasswordResetServiceDep) -> dict[str, str]:
     """Email a reset code. The answer is the same whether or not the address has an account."""
-    await PasswordResetService(db, store, mailer, users).request_code(payload.email)
+    await resets.request_code(payload.email)
     return {"message": "If the email is registered, a reset code has been sent."}
 
 
-@router.post("/password/reset", dependencies=[Depends(limit_password_reset)])
-async def reset_password(
-    payload: ResetPasswordRequest,
-    db: DbSession,
-    store: Ephemeral,
-    users: UserServiceDep,
-    mailer: Mailer = Depends(get_mailer),
+@router.post(
+    "/password/forgot/verify-otp",
+    response_model=ResetTokenResponse,
+    dependencies=[Depends(limit_password_reset)],
+)
+async def verify_reset_otp(payload: VerifyResetOtpRequest, resets: PasswordResetServiceDep) -> ResetTokenResponse:
+    """Check the emailed code and return a one-time token that authorizes the new password."""
+    token, expires_in = await resets.verify_code(payload.email, payload.code)
+    return ResetTokenResponse(reset_token=token, expires_in=expires_in)
+
+
+@router.post("/password/forgot/reset", dependencies=[Depends(limit_password_reset)])
+async def reset_password_with_token(
+    payload: ResetWithTokenRequest, resets: PasswordResetServiceDep
 ) -> dict[str, str]:
-    """Set a new password with the emailed code; every device is signed out."""
-    await PasswordResetService(db, store, mailer, users).reset(
-        payload.email, payload.code, payload.new_password
-    )
+    """Set the new password with the token from the verify step; every device is signed out."""
+    await resets.reset_with_token(payload.email, payload.reset_token, payload.new_password)
     return {"message": "Password has been reset. Please sign in."}
+
+
+@router.post("/password/reset", dependencies=[Depends(limit_password_reset)], deprecated=True)
+async def reset_password(payload: ResetPasswordRequest, resets: PasswordResetServiceDep) -> dict[str, str]:
+    """Set a new password with the emailed code in one step; every device is signed out."""
+    await resets.reset(payload.email, payload.code, payload.new_password)
+    return {"message": "Password has been reset. Please sign in."}
+
+
+@router.post("/email/verify/send", response_model=OtpSendResponse, dependencies=[Depends(limit_password_reset)])
+async def send_email_verification(
+    current_user: CurrentUser, verification: EmailVerificationServiceDep
+) -> OtpSendResponse:
+    """Email a code to confirm the account address."""
+    issued = await verification.send(current_user)
+    return OtpSendResponse(expires_in=issued.expires_in, retry_after=issued.retry_after)
+
+
+@router.post("/email/verify", response_model=UserResponse, dependencies=[Depends(limit_password_reset)])
+async def verify_email(
+    payload: OtpCodeRequest, current_user: CurrentUser, verification: EmailVerificationServiceDep
+) -> UserResponse:
+    """Confirm the account address with the emailed code."""
+    await verification.verify(current_user, payload.code)
+    return UserResponse.model_validate(current_user)
 
 
 @router.get("/providers", response_model=AuthProvidersResponse)

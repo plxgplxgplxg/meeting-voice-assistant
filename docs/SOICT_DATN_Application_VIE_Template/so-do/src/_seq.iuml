@@ -1,0 +1,16 @@
+' Sequence diagrams (UML 2.5.1 chapter 17): strict UML arrows, lifeline activation bars,
+' Boundary - Control - Entity icons of Jacobson, stereotypes for services and external systems.
+!include _style.iuml
+skinparam style strictuml
+skinparam sequence {
+  ParticipantPadding 12
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+  LifeLineBackgroundColor white
+  ParticipantBackgroundColor white
+  GroupBorderColor black
+  ReferenceBackgroundColor white
+}
+skinparam maxMessageSize 190
+skinparam responseMessageBelowArrow false

@@ -1,0 +1,105 @@
+@startuml erd-tai-khoan-du-an
+!include _erd.iuml
+entity users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar <<UK>>
+  * full_name : varchar
+  password_hash : varchar
+  * role : varchar
+  * token_version : int
+  deleted_at : timestamptz
+}
+entity auth_sessions {
+  * id : uuid <<PK>>
+  --
+  * family_id : varchar
+  * user_id : uuid <<FK>>
+  device_name, browser, os : varchar
+  login_method : varchar
+  last_active_at : timestamptz
+  revoked_at : timestamptz
+}
+entity refresh_tokens {
+  * id : uuid <<PK>>
+  --
+  * jti : varchar <<UK>>
+  * family_id : varchar
+  * user_id : uuid <<FK>>
+  * expires_at : timestamptz
+  revoked_at : timestamptz
+}
+entity login_history {
+  * id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  * email : varchar
+  * status : varchar
+  failure_reason : varchar
+  * method : varchar
+}
+entity oauth_accounts {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * provider : varchar
+  * provider_user_id : varchar
+}
+entity projects {
+  * id : uuid <<PK>>
+  --
+  * name : varchar
+  * owner_id : uuid <<FK>>
+  invite_token, invite_role
+  deleted_at : timestamptz
+}
+entity project_members {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * role : varchar
+}
+entity project_invitations {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * email : varchar
+  * token_hash : varchar
+  * status : varchar
+  * expires_at : timestamptz
+}
+entity project_activities {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  actor_id : uuid <<FK>>
+  * action : varchar
+  payload : jsonb
+}
+entity project_meetings {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+  added_by : uuid <<FK>>
+}
+entity meetings {
+  * id : uuid <<PK>>
+  --
+  created_by : uuid <<FK>>
+  ...
+}
+users ||--o{ auth_sessions
+users ||--o{ refresh_tokens
+users |o--o{ login_history
+users ||--o{ oauth_accounts
+users ||--o{ projects : sở hữu
+projects ||--o{ project_members
+users ||--o{ project_members
+projects ||--o{ project_invitations
+projects ||--o{ project_activities
+projects ||--o{ project_meetings
+meetings ||--o{ project_meetings
+users |o--o{ meetings : tạo
+@enduml

@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -66,6 +67,54 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class VerifyResetOtpRequest(BaseModel):
+    """Check the emailed reset code (step two of the reset)."""
+
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class ResetTokenResponse(BaseModel):
+    """Proof that the reset code was verified."""
+
+    reset_token: str
+    expires_in: int
+
+
+class ResetWithTokenRequest(BaseModel):
+    """Set the new password after the code was verified (step three of the reset)."""
+
+    email: EmailStr
+    reset_token: str = Field(min_length=16, max_length=128)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class OtpSendResponse(BaseModel):
+    """A code was sent."""
+
+    expires_in: int
+    retry_after: int
+
+
+class OtpCodeRequest(BaseModel):
+    """A six-digit code typed by the user."""
+
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class SendAccountOtpRequest(BaseModel):
+    """Ask for a code before a sensitive account action."""
+
+    purpose: Literal["password_change", "account_deletion"]
+
+
+class ChangeEmailRequest(BaseModel):
+    """Start changing the account email; the code goes to the new address."""
+
+    new_email: EmailStr
+    current_password: str | None = Field(default=None, max_length=128)
+
+
 class ResetPasswordRequest(BaseModel):
     """Finish a password reset with the code sent by email."""
 
@@ -78,6 +127,7 @@ class SetPasswordRequest(BaseModel):
     """Create a password for an account that signed up through Google."""
 
     new_password: str = Field(min_length=6, max_length=128)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for password_change.")
 
 
 class DeleteAccountRequest(BaseModel):
@@ -85,6 +135,7 @@ class DeleteAccountRequest(BaseModel):
 
     password: str | None = Field(default=None, max_length=128)
     confirm_email: EmailStr | None = None
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for account_deletion.")
 
 
 class DeleteAccountPreview(BaseModel):

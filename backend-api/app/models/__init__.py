@@ -13,6 +13,7 @@ from app.models.billing import (
     SepayWebhookEventModel,
     SubscriptionModel,
 )
+from app.models.digest import MeetingDigestModel
 from app.models.live import DraftSegmentModel, LiveSessionModel
 from app.models.meeting import MeetingModel
 from app.models.outbox import OutboxEventModel
@@ -36,6 +37,7 @@ from app.models.transcript_revision import (
 from app.models.user import UserModel
 
 __all__ = [
+    "MeetingDigestModel",
     "UserModel",
     "AuthSessionModel",
     "LoginHistoryModel",

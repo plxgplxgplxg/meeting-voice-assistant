@@ -1,0 +1,22 @@
+@startuml state-ban-ghi
+!include _style.iuml
+hide empty description
+[*] --> draft : tạo bản ghi
+draft --> uploaded : tải tệp lên
+draft --> recording : bắt đầu ghi âm trực tiếp
+recording --> uploaded : kết thúc phiên, ghép âm thanh
+uploaded --> uploaded : tải tệp thay thế
+uploaded --> transcribing : bắt đầu phiên âm
+transcribing --> summarizing : transcript sẵn sàng
+summarizing --> indexing : tóm tắt xong
+summarizing --> ready : không cần lập chỉ mục lại
+indexing --> ready : chỉ mục xong
+uploaded --> failed : lỗi kiểm tra tệp
+transcribing --> failed : lỗi ASR hoặc hết số lần thử
+summarizing --> failed
+indexing --> failed
+ready --> uploaded : tải tệp mới
+ready --> transcribing : xử lý lại
+failed --> uploaded : thử lại với tệp mới
+failed --> transcribing : thử lại
+@enduml

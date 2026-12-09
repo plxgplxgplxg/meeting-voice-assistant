@@ -22,13 +22,13 @@ class AgentContext:
     Attributes:
         user: The user whose rights bound everything the agent does.
         actor: Authorization identity (``via="agent"``, never usable with share tokens).
-        meeting_id: The one meeting the delegated token is scoped to.
+        meeting_id: The one meeting the delegated token is scoped to, or None for a workspace thread.
         conversation_id: Conversation the turn belongs to.
     """
 
     user: UserModel
     actor: Actor
-    meeting_id: uuid.UUID
+    meeting_id: uuid.UUID | None
     conversation_id: uuid.UUID
 
 
@@ -68,10 +68,10 @@ async def get_agent_context(
         user_id = uuid.UUID(str(claims["sub"]))
         conversation_id = uuid.UUID(str(claims["conv"]))
         scope = str(claims["scope"])
-        meeting_id = uuid.UUID(scope.removeprefix("meeting:"))
+        meeting_id = None if scope == "workspace" else uuid.UUID(scope.removeprefix("meeting:"))
     except (KeyError, ValueError) as exc:
         raise invalid from exc
-    if not scope.startswith("meeting:"):
+    if meeting_id is not None and not scope.startswith("meeting:"):
         raise invalid
 
     user = await db.scalar(select(UserModel).where(UserModel.id == user_id))
@@ -84,7 +84,9 @@ async def get_agent_context(
         select(AgentConversationModel).where(
             AgentConversationModel.id == conversation_id,
             AgentConversationModel.user_id == user_id,
-            AgentConversationModel.meeting_id == meeting_id,
+            AgentConversationModel.meeting_id.is_(None) if meeting_id is None
+            else AgentConversationModel.meeting_id == meeting_id,
+            AgentConversationModel.deleted_at.is_(None),
         )
     )
     if conversation is None:
@@ -108,7 +110,7 @@ async def agent_scope(meeting_id: uuid.UUID, ctx: AgentCtx) -> AgentContext:
     Raises:
         PermissionDeniedError: With code ``AGENT_SCOPE_MISMATCH`` for any other meeting.
     """
-    if ctx.meeting_id != meeting_id:
+    if ctx.meeting_id is None or ctx.meeting_id != meeting_id:
         raise PermissionDeniedError(
             "The delegated token does not cover this meeting.", code="AGENT_SCOPE_MISMATCH"
         )

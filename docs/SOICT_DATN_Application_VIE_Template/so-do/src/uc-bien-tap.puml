@@ -1,0 +1,31 @@
+@startuml uc-bien-tap
+!include _style.iuml
+left to right direction
+actor "Người có quyền xem\n(gồm Khách)" as Viewer
+actor "Người có quyền sửa" as Editor
+Editor -up-|> Viewer
+rectangle "Biên tập transcript" {
+  usecase "Tìm kiếm trong transcript" as V1
+  usecase "Phát lại âm thanh\nđồng bộ" as V2
+  usecase "Xem lịch sử thay đổi" as V3
+  usecase "Sửa nội dung một đoạn" as E1
+  usecase "Đổi tên người nói" as E2
+  usecase "Xóa đoạn" as E3
+  usecase "Ẩn nội dung nhạy cảm" as E4
+  usecase "Hoàn tác thay đổi" as E5
+  usecase "Kiểm tra phiên bản\n(expected_revision)" as E6
+}
+Viewer -- V1
+Viewer -- V2
+Viewer -- V3
+Editor -- E1
+Editor -- E2
+Editor -- E3
+Editor -- E4
+E1 ..> E6 : <<include>>
+E2 ..> E6 : <<include>>
+E3 ..> E6 : <<include>>
+E4 ..> E6 : <<include>>
+E5 .up.> V3 : <<extend>>
+Editor -- E5
+@enduml

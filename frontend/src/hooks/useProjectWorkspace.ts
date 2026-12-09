@@ -8,6 +8,7 @@ import {
   getProject,
   inviteByEmail,
   leaveProject,
+  linkMeetingToProject,
   listDeletedProjects,
   listInvitations,
   listProjectActionItems,
@@ -122,4 +123,27 @@ export function useProjectTrash() {
     restore: useMutation({ mutationFn: restoreProject, onSuccess: refresh }),
     purge: useMutation({ mutationFn: purgeProject, onSuccess: refresh }),
   };
+}
+
+/**
+ * Attach existing meetings to a project and refresh everything that lists them.
+ *
+ * @returns Mutation taking ``{ projectId, meetingIds }`` and resolving to the number linked.
+ */
+export function useLinkMeetings() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ projectId, meetingIds }: { projectId: string; meetingIds: readonly string[] }) => {
+      for (const meetingId of meetingIds) await linkMeetingToProject(projectId, meetingId);
+      return meetingIds.length;
+    },
+    onSuccess: async (_count, { projectId }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projectDetail(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects(user?.id ?? null) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.meetings }),
+      ]);
+    },
+  });
 }

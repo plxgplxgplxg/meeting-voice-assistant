@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   description: ReactNode;
   confirmLabel: string;
   isBusy?: boolean;
+  /** Keeps the confirm button inactive until the dialog has what it needs, e.g. a typed code. */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   isBusy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -37,7 +40,7 @@ export function ConfirmDialog({
           <Button variant="ghost" data-autofocus onClick={onCancel}>
             Hủy
           </Button>
-          <Button variant="danger" loading={isBusy} onClick={onConfirm}>
+          <Button variant="danger" loading={isBusy} disabled={confirmDisabled} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </ModalActions>

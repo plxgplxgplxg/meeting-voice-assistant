@@ -1,6 +1,7 @@
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import structlog
@@ -17,6 +18,7 @@ from app.core.errors import ServiceError
 logger = structlog.get_logger(__name__)
 
 CITATION_PATTERN = re.compile(r"\[(S\d+)\]")
+CARD_PATTERN = re.compile(r"\[([MT]\d+)\]")
 STEP_SEPARATOR = "\n\n"
 SUMMARY_LIMIT = 200
 SOURCES_PER_TURN = 50
@@ -29,10 +31,14 @@ class AgentTurnRequest:
 
     thread_id: str
     conversation_id: str
-    meeting_id: str
+    meeting_id: str | None
     message: str
     base_revision: int
     ui_context: dict[str, Any] | None = None
+    scope: str = "meeting"
+    project_id: str | None = None
+    now: datetime | None = None
+    user_name: str | None = None
 
 
 def chunk_text(chunk: AIMessageChunk) -> str:
@@ -48,7 +54,7 @@ def chunk_text(chunk: AIMessageChunk) -> str:
 class AgentTurnRunner:
     """Runs a turn on the compiled graph and translates LangGraph output into SSE-ready events.
 
-    Events: ``token``, ``tool_start``, ``tool_end``, ``proposal``, ``citation``, ``done``, ``error``.
+    Events: ``token``, ``tool_start``, ``tool_end``, ``proposal``, ``citation``, ``card``, ``done``, ``error``.
     The runner owns the per-turn context, so the delegated token only ever lives in the
     backend client and never enters model-visible state.
     """
@@ -56,6 +62,7 @@ class AgentTurnRunner:
     def __init__(
         self, graph: CompiledStateGraph, recursion_limit: int, proofreader: Proofreader | None = None,
         redaction_scanner: RedactionScanner | None = None,
+        workspace_graph: CompiledStateGraph | None = None,
     ) -> None:
         """Initialize the runner.
 
@@ -64,8 +71,10 @@ class AgentTurnRunner:
             recursion_limit: Maximum graph steps per turn.
             proofreader: Spelling corrector used by the ``propose_proofread`` tool.
             redaction_scanner: Scanner for redactions across the transcript.
+            workspace_graph: Graph of workspace conversations (read-only tools); None disables them.
         """
         self.graph = graph
+        self.workspace_graph = workspace_graph
         self.recursion_limit = recursion_limit
         self.proofreader = proofreader
         self.redaction_scanner = redaction_scanner
@@ -82,12 +91,16 @@ class AgentTurnRunner:
         Yields:
             Events ``{"type": ..., "data": {...}}``. Failures arrive as an ``error`` event.
         """
+        graph = self.workspace_graph if request.scope == "workspace" else self.graph
+        if graph is None:
+            yield {"type": "error", "data": {"code": "AGENT_SCOPE_UNAVAILABLE", "message": "Workspace assistant is not available."}}
+            return
         config: dict[str, Any] = {
             "configurable": {"thread_id": request.thread_id},
             "recursion_limit": self.recursion_limit,
         }
         try:
-            snapshot = await self.graph.aget_state(config)
+            snapshot = await graph.aget_state(config)
             previous = snapshot.values or {}
             turn_no = int(previous.get("turn_no", 0)) + 1
         except Exception:
@@ -108,6 +121,10 @@ class AgentTurnRunner:
             user_message=request.message,
             turn_no=turn_no,
             has_prior_context=bool(previous.get("messages")) and not reset_history,
+            scope=request.scope,
+            project_id=request.project_id,
+            now=request.now,
+            user_name=request.user_name,
         )
         config["configurable"]["turn"] = context
         removals = [RemoveMessage(id=message.id) for message in previous.get("messages", []) if message.id] if reset_history else []
@@ -126,7 +143,7 @@ class AgentTurnRunner:
         announced: set[str] = set()
         emitted_proposals = 0
         try:
-            async for mode, data in self.graph.astream(
+            async for mode, data in graph.astream(
                 graph_input, config, stream_mode=["messages", "updates"]
             ):
                 if mode == "messages":
@@ -192,8 +209,13 @@ class AgentTurnRunner:
             yield {"type": "error", "data": {"code": "AGENT_ERROR", "message": type(exc).__name__}}
             return
 
-        for label in dict.fromkeys(CITATION_PATTERN.findall("".join(answer))):
+        text = "".join(answer)
+        for label in dict.fromkeys(CITATION_PATTERN.findall(text)):
             source = context.sources.get(label)
             if source:
                 yield {"type": "citation", "data": source}
+        for label in dict.fromkeys(CARD_PATTERN.findall(text)):
+            card = context.cards.get(label)
+            if card:
+                yield {"type": "card", "data": card}
         yield {"type": "done", "data": {}}

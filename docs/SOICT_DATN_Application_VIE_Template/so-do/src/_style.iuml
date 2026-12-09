@@ -1,0 +1,27 @@
+' Shared style of the thesis diagrams: OMG UML 2.5.1 notation, monochrome, print resolution.
+' Smetana layout is used because Graphviz is not installed on the build machine.
+!pragma layout smetana
+skinparam dpi 170
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 170
+skinparam maxMessageSize 200
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam actorStyle default
+skinparam packageStyle folder
+skinparam usecase {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam rectangle {
+  BorderColor black
+}
+skinparam class {
+  AttributeIconSize 0
+}
+hide circle

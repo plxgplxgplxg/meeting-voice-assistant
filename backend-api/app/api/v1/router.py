@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     audio,
     auth,
     chat,
+    conversations,
     events,
     exports,
     live,
@@ -29,6 +30,7 @@ api_router.include_router(transcripts.router)
 api_router.include_router(summaries.router)
 api_router.include_router(chat.router)
 api_router.include_router(assistant.router)
+api_router.include_router(conversations.router)
 api_router.include_router(live.router)
 api_router.include_router(events.router)
 api_router.include_router(exports.router)

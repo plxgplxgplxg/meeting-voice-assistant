@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, field_validator, model_validator
@@ -53,6 +54,12 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "no-reply@localhost"
     smtp_starttls: bool = True
+    # One-time email codes (verification, reset, password change, email change, account deletion).
+    agent_clock_override: datetime | None = None
+    otp_ttl_seconds: int = Field(default=600, ge=60)
+    otp_resend_cooldown_seconds: int = Field(default=60, ge=1)
+    otp_max_attempts: int = Field(default=5, ge=1)
+    otp_confirmation_ttl_seconds: int = Field(default=600, ge=60)
 
     # Storage
     storage_root: str = "/tmp/meeting_storage"
@@ -192,6 +199,8 @@ class Settings(BaseSettings):
         if not self.is_production:
             return self
 
+        if self.agent_clock_override is not None:
+            raise ValueError("Refusing to start in production with AGENT_CLOCK_OVERRIDE set.")
         if self.debug:
             raise ValueError("Refusing to start in production with APP_DEBUG enabled.")
         if self.sql_echo:

@@ -24,14 +24,14 @@ test("search is accent-insensitive", () => {
   assert.deepEqual(page.items.map((m) => m.id), ["id-1"]);
 });
 
-test("57 meetings split into 20, 20 and 17", () => {
+test("57 meetings split into pages of 10", () => {
   const all = Array.from({ length: 57 }, (_, i) => meeting(i + 1));
-  const sizes = [1, 2, 3].map((page) => buildListPage(all, params(`page=${page}`)).items.length);
-  assert.deepEqual(sizes, [20, 20, 17]);
+  const sizes = [1, 2, 3, 4, 5, 6].map((page) => buildListPage(all, params(`page=${page}`)).items.length);
+  assert.deepEqual(sizes, [10, 10, 10, 10, 10, 7]);
 });
 
 test("invalid and out-of-range pages fall back and are flagged", () => {
-  const all = Array.from({ length: 21 }, (_, i) => meeting(i + 1));
+  const all = Array.from({ length: 11 }, (_, i) => meeting(i + 1));
   for (const raw of ["0", "-1", "abc"]) {
     const page = buildListPage(all, params(`page=${raw}`));
     assert.equal(page.page, 1);
@@ -49,8 +49,8 @@ test("sorting by title and duration", () => {
 });
 
 test("query string omits defaults and round-trips", () => {
-  const parsed = params("q=hop&status=ready&sort=oldest&size=50&page=2");
-  assert.equal(listParamsToQuery(parsed), "q=hop&status=ready&sort=oldest&size=50&page=2");
+  const parsed = params("q=hop&status=ready&sort=oldest&page=2");
+  assert.equal(listParamsToQuery(parsed), "q=hop&status=ready&sort=oldest&page=2");
   assert.equal(listParamsToQuery(params("")), "");
 });
 

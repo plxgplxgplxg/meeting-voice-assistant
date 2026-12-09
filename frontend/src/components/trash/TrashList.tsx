@@ -231,6 +231,7 @@ export function TrashList<T extends TrashEntry>({
             pageCount={listPage.pageCount}
             total={listPage.total}
             onPageChange={setPage}
+            noun={noun}
           />
         )}
       </div>

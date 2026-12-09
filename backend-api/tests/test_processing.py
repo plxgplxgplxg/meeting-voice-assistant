@@ -126,6 +126,50 @@ async def test_full_run_submits_polls_summarizes_indexes_and_charges_probed_dura
 
 
 @pytest.mark.asyncio
+async def test_summarize_writes_a_digest_with_topics_category_and_embedding(
+    db_session, make_meeting, register_user, fake_ai, fake_probe, pipe
+) -> None:
+    from app.models.digest import MeetingDigestModel
+
+    owner = await register_user("owner@example.com")
+    meeting, _, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    fake_ai.segments = SEGMENTS
+    fake_ai.summary = {**SUMMARY, "topics": ["khởi động", "lịch họp"], "category": "project_tech"}
+    fake_probe.duration = 125.0
+
+    await drain(pipe, db_session)
+
+    digest = await db_session.get(MeetingDigestModel, meeting.id)
+    assert digest is not None
+    assert digest.category == "project_tech"
+    assert digest.topics == ["khởi động", "lịch họp"]
+    assert digest.speakers == ["SPEAKER_00", "SPEAKER_01"]
+    assert digest.executive_summary == SUMMARY["executive_summary"]
+    assert digest.embedding and len(digest.embedding) == 384
+
+
+@pytest.mark.asyncio
+async def test_unknown_category_falls_back_to_other_and_embedding_failure_is_not_fatal(
+    db_session, make_meeting, register_user, fake_ai, fake_probe, pipe
+) -> None:
+    from app.core.errors import AIUnavailableError
+    from app.models.digest import MeetingDigestModel
+
+    owner = await register_user("owner@example.com")
+    meeting, _, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    fake_ai.segments = SEGMENTS
+    fake_ai.summary = {**SUMMARY, "category": "gossip"}
+    fake_ai.embed_error = AIUnavailableError("down", retryable=True)
+    fake_probe.duration = 125.0
+
+    await drain(pipe, db_session)
+
+    digest = await db_session.get(MeetingDigestModel, meeting.id)
+    assert (digest.category, digest.embedding) == ("other", None)
+    assert meeting.status == "ready"
+
+
+@pytest.mark.asyncio
 async def test_each_step_is_a_separate_job_and_http_calls_never_wait_for_the_provider(
     db_session, make_meeting, register_user, fake_ai, pipe
 ) -> None:

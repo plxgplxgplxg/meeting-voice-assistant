@@ -18,6 +18,7 @@ export interface User {
   phone_number: string | null;
   bio: string | null;
   has_password: boolean;
+  email_verified: boolean;
   is_active: boolean;
   created_at: string;
 }
@@ -32,7 +33,17 @@ export interface TokenPair {
 export interface RegisterResult {
   user: User;
   tokens: TokenPair;
+  email_verification_required?: boolean;
+  verification_code_sent?: boolean;
 }
+
+/** Answer of every endpoint that emails a one-time code. */
+export interface OtpSendResult {
+  expires_in: number;
+  retry_after: number;
+}
+
+export type AccountOtpPurpose = "password_change" | "account_deletion";
 
 export interface ChangePasswordResult {
   tokens: TokenPair;
@@ -153,6 +164,9 @@ export interface ActionItem {
 export interface Citation {
   label?: string | null;
   segment_id?: string;
+  /** Set when the passage came from another recording than the one open (workspace answers). */
+  meeting_id?: string;
+  meeting_title?: string;
   speaker_label?: string;
   start_time: number;
   end_time?: number;
@@ -173,6 +187,8 @@ export interface ChatMessage {
   status: ChatMessageStatus;
   /** False when an assistant answer cites no excerpt; null/undefined when not applicable. */
   grounded?: boolean | null;
+  /** Cards the assistant cited, stored with the message. */
+  blocks?: AssistantCard[];
   created_at: string;
 }
 
@@ -301,6 +317,7 @@ export interface AgentActionPreview {
   segments_changed?: number;
   page_size?: number;
   pages?: number;
+  unchecked_ranges?: Array<{ from_time: number; to_time: number; segments: number; normalize: boolean }>;
 }
 
 export interface AgentAction {
@@ -390,6 +407,7 @@ export type AssistantEvent =
   | { type: "tool_end"; data: { name: string; summary?: string } }
   | { type: "proposal"; data: AgentAction }
   | { type: "citation"; data: Citation }
+  | { type: "card"; data: AssistantCard }
   | { type: "done"; data: { message_id: string; grounded?: boolean | null } }
   | { type: "error"; data: { code: string; message: string } };
 
@@ -507,4 +525,57 @@ export interface ProjectActionItem {
   due_date: string | null;
   source: string;
   created_at: string;
+}
+
+/** A recording the assistant pointed at, shown as a card that opens it. */
+export interface MeetingCardData {
+  type: "meeting";
+  label: string;
+  meeting_id: string;
+  title: string;
+  meeting_date: string;
+  category?: string | null;
+  category_label?: string | null;
+  summary_snippet?: string;
+  project_names?: string[];
+  processing?: boolean;
+}
+
+/** An action item the assistant pointed at, shown as a card that opens its recording. */
+export interface TaskCardData {
+  type: "task";
+  label: string;
+  task_id: string;
+  meeting_id: string;
+  meeting_title: string;
+  meeting_date: string;
+  description: string;
+  assignee: string;
+  status: string;
+  due_date?: string | null;
+  overdue?: boolean;
+}
+
+export type AssistantCard = MeetingCardData | TaskCardData;
+
+export type ConversationScope = "meeting" | "workspace";
+
+export interface Conversation {
+  id: string;
+  scope: ConversationScope;
+  title: string | null;
+  meeting: { id: string; title: string } | null;
+  project_id: string | null;
+  message_count: number;
+  created_at: string;
+  last_message_at: string;
+}
+
+export interface DocumentTemplate {
+  id: string;
+  title: string;
+  description: string;
+  format: string;
+  locked: boolean;
+  existing_artifact_id: string | null;
 }

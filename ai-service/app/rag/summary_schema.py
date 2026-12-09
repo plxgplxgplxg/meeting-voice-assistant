@@ -23,3 +23,5 @@ class MeetingSummaryPayload(BaseModel):
     executive_summary: str = Field(min_length=1)
     key_points: list[str] = Field(default_factory=list)
     action_items: list[ActionItemPayload] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list, max_length=8)
+    category: str = "other"

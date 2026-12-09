@@ -67,6 +67,26 @@ class BackendToolClient(Protocol):
         """Generate a document for the meeting."""
         ...
 
+    async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Rank the user's meetings by topic, or list recent ones."""
+        ...
+
+    async def workspace_search_transcripts(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Find transcript passages across meetings."""
+        ...
+
+    async def workspace_action_items(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Action items across meetings."""
+        ...
+
+    async def workspace_stats(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Meeting count and total duration, overall and per category."""
+        ...
+
+    async def workspace_summary(self, meeting_id: str) -> dict[str, Any]:
+        """Summary and action items of one meeting reached from a workspace thread."""
+        ...
+
 
 class HttpBackendToolClient:
     """HTTP adapter for ``/internal/agent/v1`` using the service token plus the delegated user token."""
@@ -87,6 +107,7 @@ class HttpBackendToolClient:
             http_client: Shared HTTP client.
         """
         self.base = f"{base_url.rstrip('/')}/internal/agent/v1/meetings"
+        self.workspace_base = f"{base_url.rstrip('/')}/internal/agent/v1/workspace"
         self.service_token = service_token
         self.delegated_token = delegated_token
         self.http = http_client
@@ -135,16 +156,32 @@ class HttpBackendToolClient:
     async def create_artifact(self, meeting_id: str, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", f"{meeting_id}/artifacts", body)
 
+    async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", "meetings/search", body, base=self.workspace_base)
+
+    async def workspace_search_transcripts(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", "transcripts/search", body, base=self.workspace_base)
+
+    async def workspace_action_items(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", "action-items/search", body, base=self.workspace_base)
+
+    async def workspace_stats(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", "stats", body, base=self.workspace_base)
+
+    async def workspace_summary(self, meeting_id: str) -> dict[str, Any]:
+        return await self._call("GET", f"meetings/{meeting_id}/summary", base=self.workspace_base)
+
     async def _call(
         self,
         method: str,
         path: str,
         body: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
+        base: str | None = None,
     ) -> Any:
         response = await self.http.request(
             method,
-            f"{self.base}/{path}",
+            f"{base or self.base}/{path}",
             json=body,
             params=params,
             headers={

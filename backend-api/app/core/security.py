@@ -144,16 +144,17 @@ AGENT_TOKEN_TTL = timedelta(minutes=5)
 
 
 def create_agent_token(
-    user_id: uuid.UUID, meeting_id: uuid.UUID, conversation_id: uuid.UUID, token_version: int
+    user_id: uuid.UUID, meeting_id: uuid.UUID | None, conversation_id: uuid.UUID, token_version: int
 ) -> str:
     """Mint the short-lived token the AI service uses to call tools as the user.
 
-    The token is scoped to one meeting and one conversation and carries
-    ``aud="agent"``, so it cannot be used as an ordinary access token.
+    The token is scoped to one meeting (or to the whole workspace, read-only, when
+    ``meeting_id`` is None) and one conversation and carries ``aud="agent"``, so it
+    cannot be used as an ordinary access token.
 
     Args:
         user_id: User the agent acts for.
-        meeting_id: The only meeting the token may touch.
+        meeting_id: The only meeting the token may edit, or None for a workspace thread.
         conversation_id: Conversation the turn belongs to.
         token_version: User's current token version, so a password change revokes it.
 
@@ -164,7 +165,7 @@ def create_agent_token(
         {
             "sub": str(user_id),
             "aud": AGENT_AUDIENCE,
-            "scope": f"meeting:{meeting_id}",
+            "scope": f"meeting:{meeting_id}" if meeting_id else "workspace",
             "conv": str(conversation_id),
             "tv": token_version,
         },

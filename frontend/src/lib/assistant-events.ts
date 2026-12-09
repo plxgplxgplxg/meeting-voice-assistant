@@ -1,4 +1,4 @@
-import type { AssistantEvent, Citation } from "../types/api";
+import type { AssistantCard, AssistantEvent, Citation } from "../types/api";
 
 const FRAME_SEPARATOR = "\n\n";
 
@@ -15,6 +15,11 @@ export const TOOL_LABELS: Record<string, string> = {
   propose_proofread: "Đang soát chính tả",
   export_minutes: "Đang tạo biên bản",
   create_artifact: "Đang tạo tài liệu",
+  search_meetings: "Đang tìm trong các bản ghi",
+  search_transcripts: "Đang tìm đoạn trong nhiều bản ghi",
+  list_action_items: "Đang tổng hợp việc cần làm",
+  aggregate_meetings: "Đang thống kê bản ghi",
+  get_meeting_summary: "Đang đọc tóm tắt bản ghi",
 };
 
 export interface ToolActivity {
@@ -28,6 +33,7 @@ export interface LiveTurn {
   text: string;
   tools: ToolActivity[];
   citations: Citation[];
+  cards: AssistantCard[];
   grounded: boolean | null;
   error: string | null;
 }
@@ -76,7 +82,7 @@ export function flushSseBuffer(buffer: string): AssistantEvent[] {
  * @returns A turn with no text, tools or citations yet.
  */
 export function emptyTurn(question: string): LiveTurn {
-  return { question, text: "", tools: [], citations: [], grounded: null, error: null };
+  return { question, text: "", tools: [], citations: [], cards: [], grounded: null, error: null };
 }
 
 /**
@@ -112,6 +118,8 @@ export function reduceTurn(turn: LiveTurn, event: AssistantEvent): LiveTurn {
     }
     case "citation":
       return { ...turn, citations: [...turn.citations, event.data] };
+    case "card":
+      return { ...turn, cards: [...turn.cards, event.data] };
     case "done": {
       const grounded = event.data.grounded ?? null;
       return grounded === turn.grounded ? turn : { ...turn, grounded };

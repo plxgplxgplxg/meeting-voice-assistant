@@ -46,6 +46,9 @@ interface SpeakerTimelineProps {
   onAudioError?: () => Promise<unknown> | void;
   audioLoading?: boolean;
   audioUnavailable?: boolean;
+  /** Whether the speaker tracks are shown; the parent sizes the player from it. */
+  tracksOpen: boolean;
+  onTracksOpenChange: (open: boolean) => void;
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -124,7 +127,7 @@ const SpeakerTracks = memo(function SpeakerTracks({
 export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
   function SpeakerTimeline(
     { audioUrl, durationSec, segments, currentTime, speakerTones, onTimeUpdate, onPlayingChange, onSegmentClick,
-      onAudioError, audioLoading = false, audioUnavailable = false },
+      onAudioError, audioLoading = false, audioUnavailable = false, tracksOpen, onTracksOpenChange },
     ref
   ) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -134,7 +137,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
     const [playbackError, setPlaybackError] = useState<string | null>(null);
     const [playbackRate, setPlaybackRate] = useState<number>(1);
     const [zoom, setZoom] = useState<number>(1);
-    const [showTracks, setShowTracks] = useState(true);
+    const showTracks = tracksOpen;
 
     useEffect(() => {
       onPlayingChange?.(isPlaying);
@@ -213,7 +216,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
     const progress = Math.min(currentTime / effectiveDuration, 1);
 
     return (
-      <Card className="space-y-3 shadow-float">
+      <Card className="flex h-full min-h-0 flex-col gap-3">
         {audioUrl && (
           <audio
             ref={audioRef}
@@ -249,7 +252,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button
               variant="primary"
@@ -304,7 +307,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => setShowTracks((value) => !value)}
+              onClick={() => onTracksOpenChange(!showTracks)}
               aria-expanded={showTracks}
               aria-label={showTracks ? "Thu gọn dòng thời gian" : "Mở dòng thời gian"}
               title={showTracks ? "Thu gọn dòng thời gian" : "Mở dòng thời gian"}
@@ -334,7 +337,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
 
         {/* Legend outside the track: a label inside it would cover the first segments */}
         {showTracks && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Người nói">
+        <div className="flex shrink-0 flex-wrap gap-1.5" aria-label="Người nói">
           {speakers.map((speaker) => (
             <span
               key={speaker}
@@ -350,7 +353,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
         </div>
         )}
 
-        <div className="overflow-x-auto pb-1">
+        <div className="max-h-60 min-h-0 flex-1 overflow-auto pb-1 lg:max-h-none">
           <div className="relative min-w-full select-none" style={{ width: `${zoom * 100}%` }}>
             <div
               data-seek-track
@@ -366,7 +369,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
             {showTracks && (
               <div
                 onClick={handleTrackClick}
-                className="relative max-h-44 cursor-pointer space-y-2 overflow-y-auto"
+                className="relative cursor-pointer space-y-2"
               >
                 <SpeakerTracks
                   speakers={speakers}

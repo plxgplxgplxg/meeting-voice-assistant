@@ -1,0 +1,15 @@
+@startuml state-react
+!include _style.iuml
+hide empty description
+[*] --> agent
+state "agent\n(LLM đã gắn công cụ)" as agent
+state "tools\n(thực thi lời gọi công cụ)" as tools
+agent --> tools : [có tool_calls]
+tools --> agent : quan sát (kết quả công cụ)
+agent --> [*] : [không có tool_calls]\n/ trả câu trả lời
+note right of agent
+  Tối đa 8 bước mỗi lượt.
+  Trạng thái hội thoại được lưu bằng
+  checkpoint PostgreSQL theo thread_id.
+end note
+@enduml

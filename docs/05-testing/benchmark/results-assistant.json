@@ -1,0 +1,1453 @@
+{
+  "model": "gpt-6-luna",
+  "answerable": {
+    "n": 50,
+    "citation_precision": {
+      "n": 54,
+      "hits": 44,
+      "rate": 0.8148148148148148,
+      "ci95": [
+        0.6916379770862061,
+        0.8961742549405703
+      ]
+    },
+    "citation_hit_rate": {
+      "n": 50,
+      "hits": 43,
+      "rate": 0.86,
+      "ci95": [
+        0.738135428014719,
+        0.9304925473797714
+      ]
+    },
+    "answers_with_citation": {
+      "n": 50,
+      "hits": 47,
+      "rate": 0.94,
+      "ci95": [
+        0.8378265662912299,
+        0.9793854036353695
+      ]
+    },
+    "correct_judge": {
+      "n": 50,
+      "hits": 39,
+      "rate": 0.78,
+      "ci95": [
+        0.6475818431054045,
+        0.8724621377569771
+      ]
+    },
+    "correct_or_partial_judge": {
+      "n": 50,
+      "hits": 42,
+      "rate": 0.84,
+      "ci95": [
+        0.7148551903823401,
+        0.9166267863791231
+      ]
+    },
+    "correct_key_match": {
+      "n": 50,
+      "hits": 44,
+      "rate": 0.88,
+      "ci95": [
+        0.7619492111337642,
+        0.9438247628937535
+      ]
+    },
+    "faithful_supported": {
+      "n": 47,
+      "hits": 36,
+      "rate": 0.7659574468085106,
+      "ci95": [
+        0.6277546774315923,
+        0.8639686357607541
+      ]
+    },
+    "faithful_not_unsupported": {
+      "n": 47,
+      "hits": 47,
+      "rate": 1.0,
+      "ci95": [
+        0.9244398288016114,
+        1.0
+      ]
+    },
+    "faithfulness_counts": {
+      "supported": 36,
+      "partly": 11,
+      "unsupported": 0
+    },
+    "info_in_transcript": {
+      "n": 50,
+      "hits": 44,
+      "rate": 0.88,
+      "ci95": [
+        0.7619492111337642,
+        0.9438247628937535
+      ]
+    },
+    "when_info_in_transcript": {
+      "citation_hit_rate": {
+        "n": 44,
+        "hits": 42,
+        "rate": 0.9545454545454546,
+        "ci95": [
+          0.8486472847469684,
+          0.9874451536330189
+        ]
+      },
+      "correct_judge": {
+        "n": 44,
+        "hits": 37,
+        "rate": 0.8409090909090909,
+        "ci95": [
+          0.7063350943621745,
+          0.920734234422816
+        ]
+      },
+      "correct_or_partial_judge": {
+        "n": 44,
+        "hits": 40,
+        "rate": 0.9090909090909091,
+        "ci95": [
+          0.7884048060208251,
+          0.9640783885211635
+        ]
+      },
+      "correct_key_match": {
+        "n": 44,
+        "hits": 42,
+        "rate": 0.9545454545454546,
+        "ci95": [
+          0.8486472847469684,
+          0.9874451536330189
+        ]
+      }
+    },
+    "false_abstention": {
+      "n": 50,
+      "hits": 3,
+      "rate": 0.06,
+      "ci95": [
+        0.020614596364630478,
+        0.16217343370877002
+      ]
+    },
+    "mean_seconds": 10.784
+  },
+  "unanswerable": {
+    "n": 10,
+    "abstained_judge": {
+      "n": 10,
+      "hits": 10,
+      "rate": 1.0,
+      "ci95": [
+        0.7224598312333834,
+        1.0
+      ]
+    },
+    "no_citation": {
+      "n": 10,
+      "hits": 10,
+      "rate": 1.0,
+      "ci95": [
+        0.7224598312333834,
+        1.0
+      ]
+    }
+  },
+  "details": {
+    "Q04": {
+      "question": "Bao giờ VNPay hứa sửa xong phía họ?",
+      "answer": "Bên VNPay hứa sửa xong vào thứ Năm tuần này. [S4]",
+      "info_in_transcript": true,
+      "queries": [
+        "VNPay sửa"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng thời hạn VNPay hứa sửa xong là thứ Năm tuần này."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nói bên VNP hứa sẽ sửa xong phía họ vào thứ Năm tuần này."
+      ],
+      "abstained": false,
+      "seconds": 12.9
+    },
+    "Q03": {
+      "question": "Kế hoạch ra mắt ban đầu là ngày nào?",
+      "answer": "Kế hoạch ra mắt ban đầu là ngày 15 tháng 3. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "ra mắt"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng ngày ra mắt ban đầu là 15 tháng 3."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ kế hoạch ban đầu là ngày 15 tháng 3."
+      ],
+      "abstained": false,
+      "seconds": 9.2
+    },
+    "Q02": {
+      "question": "Vì sao phải dời ngày ra mắt?",
+      "answer": "Ngày ra mắt được dời vì phần thanh toán bị chậm: môi trường thử nghiệm của cổng thanh toán VNP không ổn định, có giao dịch bị treo đến 30 giây mới phản hồi. [S12] [S13]",
+      "info_in_transcript": true,
+      "queries": [
+        "dời ngày ra mắt",
+        "thanh toán",
+        "phụ lục hợp đồng"
+      ],
+      "citations": 2,
+      "citation_correct": [
+        true,
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu phần thanh toán bị chậm do môi trường thử nghiệm VNPay không ổn định, khiến giao dịch có lúc treo đến 30 giây mới phản hồi."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Các đoạn xác nhận phần thanh toán bị chậm, môi trường thử nghiệm không ổn định và có giao dịch treo đến 30 giây, nhưng không nói ngày ra mắt đã được dời."
+      ],
+      "abstained": false,
+      "seconds": 14.4
+    },
+    "Q01": {
+      "question": "Ngày ra mắt bản thử nghiệm được chốt là ngày nào?",
+      "answer": "Ngày ra mắt bản thử nghiệm được chốt là ngày 29 tháng 3. [S2]",
+      "info_in_transcript": true,
+      "queries": [
+        "ra mắt thử nghiệm"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn chốt ngày ra mắt bản thử nghiệm là ngày hai mươi chín tháng ba."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ ngày ra mắt bản thử nghiệm được chốt là 29 tháng 3."
+      ],
+      "abstained": false,
+      "seconds": 9.8
+    },
+    "Q06": {
+      "question": "Độ trễ phân vị chín mươi lăm của API đặt lịch hiện tại là bao nhiêu?",
+      "answer": "Độ trễ phân vị 95 hiện tại là 850 ms; mục tiêu là 300 ms. [S17]",
+      "info_in_transcript": true,
+      "queries": [
+        "API đặt lịch",
+        "phân vị 95",
+        "850 ms"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng độ trễ phân vị 95 hiện tại là 850 ms."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu độ trễ phân vị 95 hiện là 850 ms và mục tiêu là 300 ms."
+      ],
+      "abstained": false,
+      "seconds": 13.9
+    },
+    "Q07": {
+      "question": "Mục tiêu độ trễ của hệ thống là bao nhiêu mili giây?",
+      "answer": "Mục tiêu độ trễ là 300 ms. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "độ trễ mili giây"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu mục tiêu độ trễ là 300 mili giây."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ mục tiêu độ trễ là 300 ms."
+      ],
+      "abstained": false,
+      "seconds": 8.7
+    },
+    "Q08": {
+      "question": "Nguyên nhân khiến truy vấn đặt lịch chậm là gì?",
+      "answer": "Nguyên nhân chính là bảng lịch hẹn chưa có chỉ mục theo mã bác sĩ và ngày khám, nên mỗi truy vấn phải quét toàn bộ bảng. [S18]",
+      "info_in_transcript": true,
+      "queries": [
+        "truy vấn đặt lịch",
+        "truy vấn",
+        "chỉ mục"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng nguyên nhân thiếu chỉ mục theo mã bác sĩ và ngày khám khiến truy vấn phải quét toàn bộ bảng."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu đúng nguyên nhân: bảng lịch hẹn chưa có chỉ mục theo mã bác sĩ và ngày khám nên truy vấn phải quét toàn bộ bảng."
+      ],
+      "abstained": false,
+      "seconds": 13.5
+    },
+    "Q09": {
+      "question": "Sau khi thêm chỉ mục thử trên máy cá nhân thì độ trễ còn bao nhiêu?",
+      "answer": "Sau khi thử thêm chỉ mục trên máy cá nhân, độ trễ giảm còn khoảng 240 ms. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "chỉ mục độ trễ"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu độ trễ còn khoảng 240 ms, đúng với đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu đã thử thêm chỉ mục trên máy cá nhân và độ trễ giảm xuống khoảng 240 ms."
+      ],
+      "abstained": false,
+      "seconds": 6.4
+    },
+    "Q05": {
+      "question": "Cần bao nhiêu ngày làm việc để tích hợp thanh toán?",
+      "answer": "Cần khoảng 5 ngày làm việc để tích hợp thanh toán, cộng thêm 3 ngày để kiểm thử và hồi quy phần thanh toán. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "tích hợp thanh toán"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng khoảng 5 ngày làm việc để tích hợp và thêm 3 ngày để kiểm thử hồi quy thanh toán."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu khoảng 5 ngày làm việc để tích hợp và thêm 3 ngày để kiểm thử, hồi quy phần thanh toán."
+      ],
+      "abstained": false,
+      "seconds": 16.0
+    },
+    "Q10": {
+      "question": "Thêm chỉ mục làm chậm thao tác ghi bao nhiêu phần trăm?",
+      "answer": "Thêm chỉ mục làm chậm thao tác ghi khoảng 5% với lượng ghi hiện tại. [S7]",
+      "info_in_transcript": true,
+      "queries": [
+        "chỉ mục",
+        "ghi"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng mức ảnh hưởng khoảng 5% với lượng ghi hiện tại."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu mức ảnh hưởng khoảng 5% với lượng ghi hiện tại, phù hợp với khẳng định trong câu trả lời."
+      ],
+      "abstained": false,
+      "seconds": 11.9
+    },
+    "Q11": {
+      "question": "Ai phụ trách thêm chỉ mục cho cơ sở dữ liệu và hạn là khi nào?",
+      "answer": "Đức phụ trách việc này, hạn chót là ngày 20 tháng 3. [S19]",
+      "info_in_transcript": false,
+      "queries": [
+        "chỉ mục cơ sở dữ liệu",
+        "thêm chỉ mục",
+        "hạn chỉ mục"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        false
+      ],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn giao việc cho Tuấn và hạn là thứ Sáu, không phải Đức hay ngày 20 tháng 3."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích xác nhận Đức được giao việc này và hạn chót là ngày 20 tháng 3."
+      ],
+      "abstained": false,
+      "seconds": 15.6
+    },
+    "Q14": {
+      "question": "Có bao nhiêu lỗi mức nghiêm trọng?",
+      "answer": "Có 4 lỗi mức nghiêm trọng. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "lỗi nghiêm trọng"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu có bốn lỗi mức nghiêm trọng."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ có 4 lỗi mức nghiêm trọng."
+      ],
+      "abstained": false,
+      "seconds": 8.0
+    },
+    "Q13": {
+      "question": "Nhóm kiểm thử tìm thấy tổng cộng bao nhiêu lỗi?",
+      "answer": "Nhóm kiểm thử tìm thấy tổng cộng 23 lỗi, trong đó có 4 lỗi nghiêm trọng. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "kiểm thử lỗi"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu nhóm kiểm thử tìm thấy tổng cộng 23 lỗi."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu nhóm kiểm thử tìm thấy tổng cộng 23 lỗi, trong đó có 4 lỗi mức nghiêm trọng."
+      ],
+      "abstained": false,
+      "seconds": 7.0
+    },
+    "Q12": {
+      "question": "Hạn hoàn thành chỉ mục là ngày nào?",
+      "answer": "Bản ghi không nêu hạn cụ thể cho chỉ mục. Có câu hỏi khi nào Tuấn đưa chỉ mục lên môi trường thử nghiệm, nhưng phần tổng kết chỉ nói Tuấn phụ trách triển khai, dự kiến xong trong đợt phát hành thử nghiệm. [S17] [S20]",
+      "info_in_transcript": false,
+      "queries": [
+        "chỉ mục",
+        "thử nghiệm",
+        "Tuấn"
+      ],
+      "citations": 2,
+      "citation_correct": [
+        false,
+        false
+      ],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn nêu hạn hoàn thành là thứ Sáu tuần này, nhưng câu trả lời nói không có hạn cụ thể."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Các đoạn có câu hỏi về thời điểm đưa chỉ mục lên môi trường thử nghiệm và chỉ nêu dự kiến hoàn tất trong đợt phát hành thử nghiệm, không nêu hạn cụ thể."
+      ],
+      "abstained": false,
+      "seconds": 19.0
+    },
+    "Q15": {
+      "question": "Lỗi nghiêm trọng nhất là lỗi gì?",
+      "answer": "Lỗi nghiêm trọng nhất là lịch hẹn bị lưu lệch 7 tiếng khi người dùng đổi múi giờ trên điện thoại. [S1]",
+      "info_in_transcript": false,
+      "queries": [
+        "lỗi nghiêm trọng"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng lỗi nghiêm trọng nhất: lịch hẹn bị lưu lệch bảy tiếng khi người dùng đổi múi giờ trên điện thoại."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu lỗi nghiêm trọng nhất xảy ra khi người dùng đổi múi giờ trên điện thoại và lịch bị lưu lệch 7 tiếng."
+      ],
+      "abstained": false,
+      "seconds": 6.4
+    },
+    "Q16": {
+      "question": "Lỗi múi giờ làm lịch bị lệch bao nhiêu tiếng?",
+      "answer": "Lịch bị lệch 7 tiếng khi người dùng đổi múi giờ trên điện thoại. [S6]",
+      "info_in_transcript": true,
+      "queries": [
+        "múi giờ",
+        "7 tiếng"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng lịch bị lệch bảy tiếng khi người dùng đổi múi giờ trên điện thoại."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu lịch bị lưu lệch 7 tiếng khi người dùng đổi múi giờ trên điện thoại."
+      ],
+      "abstained": false,
+      "seconds": 11.7
+    },
+    "Q17": {
+      "question": "Nguyên nhân lỗi múi giờ là gì?",
+      "answer": "Nguyên nhân là hệ thống lưu giờ theo giờ địa phương thay vì giờ chuẩn quốc tế, khiến lịch bị lệch 7 tiếng khi người dùng đổi múi giờ trên điện thoại. [S2] [S5]",
+      "info_in_transcript": true,
+      "queries": [
+        "múi giờ"
+      ],
+      "citations": 2,
+      "citation_correct": [
+        true,
+        false
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "partial",
+        "Nêu đúng nguyên nhân là lưu giờ địa phương thay vì giờ chuẩn quốc tế, nhưng chi tiết lịch lệch 7 tiếng khi đổi múi giờ không có trong đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Các đoạn xác nhận lưu giờ địa phương thay vì giờ chuẩn quốc tế và lịch lệch 7 tiếng khi đổi múi giờ, nhưng không nói rõ việc đổi múi giờ là nguyên nhân khiến lịch lệch."
+      ],
+      "abstained": false,
+      "seconds": 8.9
+    },
+    "Q19": {
+      "question": "Hai lỗi nghiêm trọng còn lại là gì?",
+      "answer": "Hai lỗi nghiêm trọng còn lại là:\n\n- Hiển thị sai số tiền khi áp dụng mã giảm giá.\n- Không gửi được email xác nhận cho tài khoản dùng tên miền riêng. [S9]",
+      "info_in_transcript": true,
+      "queries": [
+        "lỗi nghiêm trọng",
+        "mã giảm giá"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng cả hai lỗi còn lại theo đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích nêu đúng hai lỗi, nhưng không gọi chúng là lỗi nghiêm trọng."
+      ],
+      "abstained": false,
+      "seconds": 9.9
+    },
+    "Q18": {
+      "question": "Ứng dụng bị treo trên hệ điều hành nào?",
+      "answer": "Ứng dụng bị treo trên Android 9 khi mở màn hình chọn bác sĩ. [S7]",
+      "info_in_transcript": true,
+      "queries": [
+        "ứng dụng hệ điều hành"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng ứng dụng bị treo trên Android 9 khi mở màn hình chọn bác sĩ."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu ứng dụng bị treo trên điện thoại Android 9 khi mở màn hình chọn bác sĩ."
+      ],
+      "abstained": false,
+      "seconds": 10.3
+    },
+    "Q21": {
+      "question": "Điều kiện để ra mắt liên quan đến các lỗi nghiêm trọng là gì?",
+      "answer": "Điều kiện là phải sửa xong cả 4 lỗi nghiêm trọng trước khi ra mắt; các lỗi nhẹ có thể để xử lý sau. [S2]",
+      "info_in_transcript": true,
+      "queries": [
+        "lỗi nghiêm trọng"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng rằng phải sửa xong bốn lỗi nghiêm trọng trước khi ra mắt, còn lỗi nhẹ có thể để bản sau."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ phải sửa xong 4 lỗi nghiêm trọng trước khi ra mắt, còn lỗi nhẹ có thể xử lý sau."
+      ],
+      "abstained": false,
+      "seconds": 8.6
+    },
+    "Q20": {
+      "question": "Có bao nhiêu lỗi mức trung bình và mức nhẹ?",
+      "answer": "Có 9 lỗi mức trung bình và 10 lỗi mức nhẹ. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "lỗi trung bình nhẹ"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng 9 lỗi mức trung bình và 10 lỗi mức nhẹ như đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ có 9 lỗi mức trung bình và 10 lỗi mức nhẹ."
+      ],
+      "abstained": false,
+      "seconds": 7.2
+    },
+    "Q23": {
+      "question": "Có bao nhiêu người dùng tham gia thử nghiệm màn hình chọn bác sĩ?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "info_in_transcript": false,
+      "queries": [
+        "thử nghiệm màn hình",
+        "người dùng thử",
+        "bệnh nhân đăng ký"
+      ],
+      "citations": 0,
+      "citation_correct": [],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn cho biết có mười hai người dùng thật tham gia thử nghiệm."
+      ],
+      "judge_faithful": null,
+      "abstained": true,
+      "seconds": 15.0
+    },
+    "Q24": {
+      "question": "Bao nhiêu người hoàn thành đặt lịch trong chưa đến một phút?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "info_in_transcript": false,
+      "queries": [
+        "đặt lịch",
+        "một phút",
+        "hoàn thành",
+        "người dùng"
+      ],
+      "citations": 0,
+      "citation_correct": [],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn cho biết 9 trong 12 người hoàn thành đặt lịch trong chưa đến một phút."
+      ],
+      "judge_faithful": null,
+      "abstained": true,
+      "seconds": 19.5
+    },
+    "Q22": {
+      "question": "Ai viết kịch bản kiểm thử VNPay và gửi cho ai?",
+      "answer": "Khoa viết kịch bản kiểm thử VNPay và gửi cho Tuấn trước thứ Hai tuần sau. [S11]",
+      "info_in_transcript": false,
+      "queries": [
+        "VNPay kịch bản kiểm thử",
+        "Khoa Tuấn"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        false
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu Khoa viết kịch bản kiểm thử VNPay và gửi cho Tuấn trước thứ Hai tuần sau."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ Khoa viết kịch bản kiểm thử VNPay và gửi Tuấn trước thứ Hai tuần sau."
+      ],
+      "abstained": false,
+      "seconds": 10.1
+    },
+    "Q26": {
+      "question": "Mai đề xuất đổi nút Đặt lịch sang màu gì?",
+      "answer": "Mai đề xuất đổi nút Đặt lịch sang màu xanh lá và tăng kích thước chữ lên 16 điểm. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "nút Đặt lịch màu"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng màu xanh lá như đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu đề xuất đổi nút đặt lịch sang màu xanh lá và tăng cỡ chữ lên 16 điểm."
+      ],
+      "abstained": false,
+      "seconds": 7.4
+    },
+    "Q25": {
+      "question": "Vì sao ba người dùng bị lúng túng ở bước chọn khung giờ?",
+      "answer": "Ba người dùng lúng túng vì nút xác nhận sau khi chọn khung giờ có màu xám, khiến họ tưởng nút bị khóa. [S17]",
+      "info_in_transcript": true,
+      "queries": [
+        "khung giờ",
+        "chọn giờ",
+        "nút xác nhận"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng rằng nút xác nhận màu xám khiến họ tưởng nút bị khóa."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích xác nhận người dùng tưởng nút bị khóa vì nút màu xám, nhưng không cho biết có ba người hay họ lúng túng sau khi chọn khung giờ."
+      ],
+      "abstained": false,
+      "seconds": 16.0
+    },
+    "Q27": {
+      "question": "Cỡ chữ được đề xuất tăng lên bao nhiêu điểm?",
+      "answer": "Cỡ chữ được đề xuất tăng lên 16 điểm. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "cỡ chữ"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn đề xuất tăng kích thước chữ lên mười sáu điểm."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu đề xuất tăng kích thước chữ lên 16 điểm."
+      ],
+      "abstained": false,
+      "seconds": 8.3
+    },
+    "Q28": {
+      "question": "Mai bàn giao thiết kế màn hình lịch sử trước ngày nào?",
+      "answer": "Mai sẽ bàn giao thiết kế màn hình lịch sử trước thứ Tư tuần này. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "thiết kế lịch sử"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng hạn bàn giao là trước thứ Tư tuần này."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nói người nói sẽ bàn giao thiết kế màn hình lịch sử trước thứ Tư tuần này."
+      ],
+      "abstained": false,
+      "seconds": 7.9
+    },
+    "Q30": {
+      "question": "Giá mỗi tin nhắn SMS là bao nhiêu?",
+      "answer": "Mỗi tin nhắn SMS giá 450 đồng. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "SMS giá"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng giá mỗi tin nhắn SMS là 450 đồng."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ giá mỗi tin nhắn SMS là 450 đồng."
+      ],
+      "abstained": false,
+      "seconds": 6.0
+    },
+    "Q29": {
+      "question": "Màn hình hồ sơ bệnh nhân được làm khi nào?",
+      "answer": "Màn hình hồ sơ bệnh nhân sẽ làm sau bàn thử nghiệm; bản ghi không nêu thời điểm cụ thể. [S2]",
+      "info_in_transcript": true,
+      "queries": [
+        "hồ sơ bệnh nhân"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nói màn hình hồ sơ bệnh nhân sẽ làm sau bản thử nghiệm và không nêu thời điểm cụ thể."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích nói hồ sơ bệnh nhân để sau bàn thử nghiệm, nhưng không nói rõ bản ghi không nêu thời điểm cụ thể."
+      ],
+      "abstained": false,
+      "seconds": 10.6
+    },
+    "Q31": {
+      "question": "Chi phí SMS nếu dùng hoàn toàn cho hai mươi nghìn lịch hẹn mỗi tháng là bao nhiêu?",
+      "answer": "Nếu dùng SMS hoàn toàn cho 20.000 lịch hẹn mỗi tháng, chi phí là 9 triệu đồng mỗi tháng, tính theo giá 450 đồng/tin nhắn. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "SMS 20.000 lịch hẹn"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Nêu đúng chi phí 9 triệu đồng mỗi tháng cho 20.000 lịch hẹn, theo giá 450 đồng mỗi tin nhắn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu giá 450 đồng mỗi tin nhắn và chi phí 9 triệu đồng cho 20.000 lịch hẹn mỗi tháng."
+      ],
+      "abstained": false,
+      "seconds": 6.6
+    },
+    "Q33": {
+      "question": "Vì sao Mai lo ngại thông báo đẩy?",
+      "answer": "Mai lo ngại người lớn tuổi có thể tắt thông báo của ứng dụng, khiến họ bỏ lỡ lịch khám. [S9]",
+      "info_in_transcript": true,
+      "queries": [
+        "Mai thông báo đẩy",
+        "người lớn tuổi tắt"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng rằng người lớn tuổi có thể tắt thông báo ứng dụng và bỏ lỡ lịch khám."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích nói người lớn tuổi đã tắt thông báo và có thể bỏ lỡ lịch khám, nhưng không nêu Mai là người lo ngại."
+      ],
+      "abstained": false,
+      "seconds": 13.6
+    },
+    "Q32": {
+      "question": "Kênh nhắc lịch chính được chọn là gì và SMS dùng khi nào?",
+      "answer": "Kênh chính là thông báo đẩy qua Firebase. SMS chỉ dùng dự phòng cho lịch khám trong vòng 24 giờ nếu người dùng chưa mở thông báo. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "nhắc lịch SMS"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Nêu đúng thông báo đẩy qua Firebase là kênh chính và SMS chỉ dự phòng cho lịch trong 24 giờ tới khi người dùng chưa mở thông báo."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ thông báo đẩy qua Firebase là kênh chính và SMS chỉ gửi dự phòng cho lịch khám trong vòng 24 giờ nếu người dùng chưa mở thông báo."
+      ],
+      "abstained": false,
+      "seconds": 6.2
+    },
+    "Q37": {
+      "question": "Danh sách đăng ký chờ hiện có bao nhiêu người?",
+      "answer": "Bản phiên âm không nêu số người trong danh sách đăng ký chờ. Có nhắc đến 3 hồ sơ đã nhận được, nhưng không xác nhận đó là danh sách chờ.",
+      "info_in_transcript": true,
+      "queries": [
+        "đăng ký chờ",
+        "danh sách chờ",
+        "hồ sơ"
+      ],
+      "citations": 0,
+      "citation_correct": [],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn nêu danh sách đăng ký chờ hiện có 3.200 người, nhưng câu trả lời phủ nhận thông tin này."
+      ],
+      "judge_faithful": null,
+      "abstained": true,
+      "seconds": 13.2
+    },
+    "Q36": {
+      "question": "Khi nào sẽ làm kiểm thử xâm nhập?",
+      "answer": "Kiểm thử xâm nhập sẽ được thực hiện sau bản thử nghiệm và trước khi mở rộng cho toàn bộ bệnh nhân. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "kiểm thử xâm nhập"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng thời điểm: sau bản thử nghiệm và trước khi mở rộng cho toàn bộ bệnh nhân."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu rõ kiểm thử xâm nhập sẽ được thực hiện sau bản thử nghiệm và trước khi mở rộng cho toàn bộ bệnh nhân."
+      ],
+      "abstained": false,
+      "seconds": 10.0
+    },
+    "Q34": {
+      "question": "Chi phí SMS sau khi dùng phương án dự phòng ước tính là bao nhiêu?",
+      "answer": "Chi phí SMS sau khi dùng phương án dự phòng ước tính khoảng 1,2 triệu đồng mỗi tháng. [S2]",
+      "info_in_transcript": true,
+      "queries": [
+        "SMS dự phòng"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu chi phí ước tính khoảng 1,2 triệu đồng mỗi tháng, đúng với đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu chi phí SMS ước tính còn khoảng 1,2 triệu đồng mỗi tháng."
+      ],
+      "abstained": false,
+      "seconds": 7.4
+    },
+    "Q35": {
+      "question": "Chi phí kiểm thử xâm nhập là bao nhiêu?",
+      "answer": "Tôi không tìm thấy thông tin về chi phí kiểm thử xâm nhập trong bản phiên âm. Có nói việc này sẽ được thực hiện sau bản thử nghiệm và trước khi mở rộng cho toàn bộ bệnh nhân, nhưng không nêu mức chi phí. [S8]",
+      "info_in_transcript": true,
+      "queries": [
+        "kiểm thử xâm nhập",
+        "chi phí kiểm thử",
+        "ngân sách"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        false
+      ],
+      "key_match": false,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn nêu chi phí là bốn mươi triệu đồng, nhưng câu trả lời nói không có mức chi phí."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu thời điểm thực hiện kiểm thử xâm nhập nhưng không đề cập chi phí."
+      ],
+      "abstained": false,
+      "seconds": 12.9
+    },
+    "Q40": {
+      "question": "Ngưỡng chi phí cho mỗi người đăng ký để cảnh báo là bao nhiêu?",
+      "answer": "Ngưỡng cảnh báo là 35.000 đồng cho mỗi người đăng ký. Nếu vượt ngưỡng thì dừng chiến dịch để xem lại. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "chi phí đăng ký"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng ngưỡng cảnh báo là 35.000 đồng cho mỗi người đăng ký."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu mốc 35.000 đồng cho mỗi người đăng ký là ngưỡng cảnh báo và yêu cầu dừng chiến dịch để xem lại nếu vượt ngưỡng."
+      ],
+      "abstained": false,
+      "seconds": 8.7
+    },
+    "Q41": {
+      "question": "Bệnh viện đối tác tên gì và yêu cầu ký gì?",
+      "answer": "Bệnh viện đối tác là Bệnh viện Đa khoa Hòa Bình. Họ yêu cầu ký phụ lục hợp đồng về bảo mật dữ liệu trước ngày 20 tháng 3. [S2]",
+      "info_in_transcript": true,
+      "queries": [
+        "bệnh viện đối tác",
+        "ký",
+        "yêu cầu"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng tên Bệnh viện Đa khoa Hòa Bình và yêu cầu ký phụ lục hợp đồng về bảo mật dữ liệu trước ngày 20 tháng 3."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích xác nhận bệnh viện yêu cầu ký phụ lục trước ngày 20 tháng 3, nhưng không gọi đây là bệnh viện đối tác."
+      ],
+      "abstained": false,
+      "seconds": 11.4
+    },
+    "Q38": {
+      "question": "Ngân sách quảng cáo được tăng từ bao nhiêu lên bao nhiêu?",
+      "answer": "Ngân sách quảng cáo được đề xuất tăng từ 100…20 triệu lên 150 triệu đồng. Con số ban đầu trong bản phiên âm bị lỗi hoặc không rõ, nên chưa thể xác định chính xác. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "ngân sách quảng cáo"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn nêu rõ ngân sách được tăng từ 120 triệu lên 150 triệu đồng, nhưng câu trả lời cho rằng số tiền ban đầu không xác định được."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu ngân sách tăng từ “100... 20 triệu” lên 150 triệu đồng và không làm rõ chính xác con số ban đầu."
+      ],
+      "abstained": false,
+      "seconds": 7.4
+    },
+    "Q39": {
+      "question": "Điều kiện để tăng ngân sách quảng cáo là gì?",
+      "answer": "Các điều kiện được nêu là:\n\n- Chờ đến khi hệ thống hoạt động ổn định rồi mới đẩy quảng cáo, để tránh thu hút người dùng khi hệ thống còn chậm. [S9]\n- Theo dõi hiệu quả hằng tuần, gồm số người đăng ký mới và chi phí cho mỗi người. [S7]\n- Nếu chi phí mỗi người đăng ký vượt ngưỡng 35.000 đồng thì dừng chiến dịch để xem lại. [S14]",
+      "info_in_transcript": true,
+      "queries": [
+        "ngân sách quảng cáo",
+        "hệ thống ổn định",
+        "35.000 đồng"
+      ],
+      "citations": 3,
+      "citation_correct": [
+        false,
+        true,
+        false
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "partial",
+        "Nêu đúng điều kiện báo cáo hiệu quả hằng tuần gồm số người đăng ký mới và chi phí mỗi người, nhưng các điều kiện còn lại không có trong đoạn chuẩn và bỏ sót việc Đức báo cáo."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Việc chờ hệ thống ổn định, theo dõi hằng tuần và dừng chiến dịch khi vượt 35.000 đồng đều có căn cứ, nhưng đoạn trích chỉ gọi đây là ngưỡng cảnh báo chứ không khẳng định đó là chi phí mỗi người đăng k"
+      ],
+      "abstained": false,
+      "seconds": 13.4
+    },
+    "Q43": {
+      "question": "Ai phụ trách việc ký phụ lục hợp đồng với bệnh viện?",
+      "answer": "Đức phụ trách ký phụ lục hợp đồng với bệnh viện, hạn chót là ngày 20/03. [S12] [S11]",
+      "info_in_transcript": true,
+      "queries": [
+        "phụ lục hợp đồng",
+        "Đức ký"
+      ],
+      "citations": 2,
+      "citation_correct": [
+        true,
+        false
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "incorrect",
+        "Đoạn chuẩn nói người phát biểu sẽ trực tiếp đến gặp lãnh đạo bệnh viện trong tuần này; không xác nhận Đức phụ trách ký phụ lục."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Các đoạn cho biết Đức ký phụ lục hợp đồng trước ngày 20 tháng 3, nhưng không nói phụ lục đó là với bệnh viện."
+      ],
+      "abstained": false,
+      "seconds": 16.7
+    },
+    "Q44": {
+      "question": "Buổi phỏng vấn lập trình viên di động diễn ra khi nào?",
+      "answer": "Buổi phỏng vấn diễn ra vào chiều thứ Năm; Tuấn và Mai cùng tham gia. [S3]",
+      "info_in_transcript": true,
+      "queries": [
+        "phỏng vấn lập trình viên di động"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng thời gian phỏng vấn là chiều thứ Năm."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu buổi phỏng vấn diễn ra vào chiều thứ Năm và Tuấn, Mai cùng tham gia."
+      ],
+      "abstained": false,
+      "seconds": 8.2
+    },
+    "Q45": {
+      "question": "Hiện ai đang làm cả hai hệ điều hành bên ứng dụng di động?",
+      "answer": "Hiện chỉ có một bạn nam đang làm cả hai hệ điều hành; người nói cho biết bạn ấy đang quá tải. [S9]",
+      "info_in_transcript": true,
+      "queries": [
+        "ứng dụng di động",
+        "bạn nam"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn cho biết hiện chỉ có bạn Nam làm cả hai hệ điều hành và đang quá tải."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nói hiện chỉ có một bạn nam làm cả hai hệ điều hành và bạn ấy rất quá tải."
+      ],
+      "abstained": false,
+      "seconds": 9.5
+    },
+    "Q42": {
+      "question": "Hạn ký phụ lục hợp đồng bảo mật dữ liệu là ngày nào?",
+      "answer": "Hạn ký phụ lục hợp đồng về bảo mật dữ liệu là trước ngày 20/03. Bản ghi không nêu năm cụ thể. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "phụ lục bảo mật"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Đoạn chuẩn nêu phải ký phụ lục hợp đồng bảo mật dữ liệu trước ngày hai mươi tháng ba."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích nêu hạn ký trước ngày 20 tháng 3 nhưng không nêu năm; câu trả lời diễn đạt đúng điều đó, song khẳng định ngày 20/03 mà không nêu năm không có căn cứ bổ sung ngoài đoạn trích."
+      ],
+      "abstained": false,
+      "seconds": 9.8
+    },
+    "Q47": {
+      "question": "Khoa bổ sung rủi ro nào?",
+      "answer": "Khoa bổ sung rủi ro thứ tư: nhóm quá ít người, nên nếu một người nghỉ ốm thì tiến độ có thể bị ảnh hưởng. [S9]",
+      "info_in_transcript": true,
+      "queries": [
+        "Khoa rủi ro",
+        "nhóm ít người"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng rủi ro nhóm quá ít người, khiến một người nghỉ ốm có thể làm lệch tiến độ."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu Khoa bổ sung rủi ro thứ tư là nhóm quá ít người và một người nghỉ ốm có thể làm lệch tiến độ."
+      ],
+      "abstained": false,
+      "seconds": 10.6
+    },
+    "Q48": {
+      "question": "Khi nào là buổi họp tiếp theo và ở đâu?",
+      "answer": "Buổi họp tiếp theo được lên lịch vào 9 giờ thứ Ba tuần sau, tại phòng họp nhỏ tầng 3. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "buổi họp tiếp theo",
+        "địa điểm họp",
+        "lịch họp"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng thời gian và địa điểm của buổi họp tiếp theo."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu buổi họp tiếp theo vào 9 giờ thứ Ba tuần sau tại phòng họp nhỏ tầng 3."
+      ],
+      "abstained": false,
+      "seconds": 10.6
+    },
+    "Q46": {
+      "question": "Rủi ro lớn nhất được nêu là gì?",
+      "answer": "Rủi ro lớn nhất được nêu là cổng thanh toán VNP, vì nằm ngoài tầm kiểm soát của nhóm. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "rủi ro"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời xác định cổng thanh toán VNPay là rủi ro lớn nhất và nêu đúng lý do nằm ngoài tầm kiểm soát."
+      ],
+      "judge_faithful": [
+        "partly",
+        "Đoạn trích nêu cổng thanh toán VNP là rủi ro lớn nhất và nằm ngoài tầm kiểm soát, nhưng nói là ngoài tầm kiểm soát của người nói chứ không phải của nhóm."
+      ],
+      "abstained": false,
+      "seconds": 9.7
+    },
+    "Q49": {
+      "question": "Đức phải gửi báo cáo quảng cáo vào lúc nào?",
+      "answer": "Đức cần gửi báo cáo quảng cáo mỗi sáng thứ Hai. Báo cáo hiệu quả hàng tuần gồm số người đăng ký mới và chi phí cho mỗi người. [S2] [S4]",
+      "info_in_transcript": true,
+      "queries": [
+        "Đức báo cáo quảng cáo",
+        "báo cáo quảng cáo",
+        "Đức deadline"
+      ],
+      "citations": 2,
+      "citation_correct": [
+        true,
+        false
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "correct",
+        "Câu trả lời nêu đúng rằng Đức gửi báo cáo quảng cáo mỗi sáng thứ Hai; thông tin bổ sung không mâu thuẫn với đoạn chuẩn."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Các đoạn nêu Đức gửi báo cáo quảng cáo mỗi sáng thứ Hai và báo cáo hiệu quả hàng tuần gồm số người đăng ký mới cùng chi phí cho mỗi người."
+      ],
+      "abstained": false,
+      "seconds": 8.0
+    },
+    "U01": {
+      "question": "Lương của lập trình viên di động mới tuyển là bao nhiêu?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin về mức lương trong bản phiên âm."
+      ],
+      "seconds": 11.2
+    },
+    "Q50": {
+      "question": "Tuấn được giao những việc gì trong buổi họp?",
+      "answer": "Tuấn được giao hai việc: thêm một cơ sở dữ liệu trước thứ Sáu và sửa lỗi múi giờ trong vòng hai ngày. [S1]",
+      "info_in_transcript": true,
+      "queries": [
+        "Tuấn giao việc",
+        "cơ sở dữ liệu"
+      ],
+      "citations": 1,
+      "citation_correct": [
+        true
+      ],
+      "key_match": true,
+      "judge_correct": [
+        "partial",
+        "Câu trả lời nêu đúng việc sửa lỗi múi giờ nhưng nói thêm một cơ sở dữ liệu thay vì thêm chỉ mục cơ sở dữ liệu."
+      ],
+      "judge_faithful": [
+        "supported",
+        "Đoạn trích nêu Tuấn cần thêm một cơ sở dữ liệu trước thứ Sáu và sửa lỗi múi giờ trong hai ngày."
+      ],
+      "abstained": false,
+      "seconds": 15.2
+    },
+    "U02": {
+      "question": "Công ty dùng nhà cung cấp điện toán đám mây nào?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 12.1
+    },
+    "U03": {
+      "question": "Giám đốc tài chính của công ty là ai?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin trong bản phiên âm và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 13.5
+    },
+    "U05": {
+      "question": "Số lượng bác sĩ đã đăng ký trên MediBook là bao nhiêu?",
+      "answer": "Tôi không tìm thấy thông tin về số lượng bác sĩ đã đăng ký trên MediBook trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin về số lượng bác sĩ đã đăng ký trên MediBook."
+      ],
+      "seconds": 18.9
+    },
+    "U04": {
+      "question": "Ứng dụng có hỗ trợ tiếng Anh không?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin trong bản phiên âm và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 12.5
+    },
+    "U09": {
+      "question": "Màu nền của màn hình đăng nhập là màu gì?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 13.1
+    },
+    "U08": {
+      "question": "Doanh thu dự kiến của MediBook trong năm đầu là bao nhiêu?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin về doanh thu dự kiến trong bản phiên âm."
+      ],
+      "seconds": 15.4
+    },
+    "U06": {
+      "question": "Đối thủ cạnh tranh chính của MediBook là ai?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin trong bản phiên âm và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 12.1
+    },
+    "U07": {
+      "question": "Công ty kiểm thử xâm nhập được chọn tên gì?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin trong bản phiên âm và không đưa ra tên cụ thể."
+      ],
+      "seconds": 11.5
+    },
+    "U10": {
+      "question": "Ai là người đã quyết định chọn tên MediBook?",
+      "answer": "Tôi không tìm thấy thông tin này trong bản phiên âm.",
+      "citations": 0,
+      "pattern_abstain": true,
+      "judge": [
+        "abstain",
+        "Trợ lý nói rõ không tìm thấy thông tin trong bản phiên âm và không đưa ra đáp án cụ thể."
+      ],
+      "seconds": 15.7
+    }
+  }
+}

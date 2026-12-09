@@ -294,7 +294,38 @@ async def test_export_defaults_to_docx_and_pdf_creates_nothing(ctx, backend) -> 
 
     await export_minutes.ainvoke({}, config(ctx))
     created = [call for call in backend.calls if call[0] == "create_artifact"]
-    assert created and created[0][1][1]["kind"] == "minutes_docx"
+    assert created and created[0][1][1]["template_id"] == "minutes_docx"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("args", "template_id"),
+    [
+        ({"format": "xlsx"}, "action_items_xlsx"),
+        ({"format": "md"}, "notes_markdown"),
+        ({"format": "json"}, "data_json"),
+        ({"format": "docx", "content": "transcript"}, "transcript_docx"),
+    ],
+)
+async def test_export_formats_map_to_builtin_templates(ctx, backend, args, template_id) -> None:
+    await export_minutes.ainvoke(args, config(ctx))
+    created = [call for call in backend.calls if call[0] == "create_artifact"]
+    assert created[0][1][1]["template_id"] == template_id
+
+
+@pytest.mark.asyncio
+async def test_free_plan_falls_back_to_the_plain_docx_but_xlsx_is_refused(ctx, backend) -> None:
+    backend.errors["create_artifact"] = BackendToolError(402, "PLAN_FEATURE_REQUIRED", "Upgrade to use templates.")
+    xlsx = await export_minutes.ainvoke({"format": "xlsx"}, config(ctx))
+    assert xlsx.startswith("Error [PLAN_FEATURE_REQUIRED]")
+    calls = [call for call in backend.calls if call[0] == "create_artifact"]
+    assert len(calls) == 1
+
+    backend.calls.clear()
+    docx = await export_minutes.ainvoke({"format": "docx"}, config(ctx))
+    calls = [call[1][1] for call in backend.calls if call[0] == "create_artifact"]
+    assert [c.get("template_id") or c.get("kind") for c in calls] == ["minutes_docx", "minutes_docx"]
+    assert docx.startswith("Error") or "Đã tạo" in docx
 
 
 @pytest.mark.asyncio

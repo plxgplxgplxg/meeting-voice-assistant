@@ -43,6 +43,20 @@ def format_current_date(now: datetime | None = None) -> str:
     return f"\n\nNGÀY HIỆN TẠI: {WEEKDAYS[moment.weekday()]}, {moment:%Y-%m-%d} (múi giờ Việt Nam)."
 
 
+def format_current_user(name: str | None) -> str:
+    """Name the user so "my tasks" can be matched to an assignee.
+
+    Args:
+        name: Display name of the user, if known.
+
+    Returns:
+        A Vietnamese block appended to the system prompt, or an empty string.
+    """
+    if not name or not name.strip():
+        return ""
+    return f"\n\nNGƯỜI DÙNG HIỆN TẠI: {name.strip()[:100]} (\"của mình\", \"của tôi\" nghĩa là việc có người phụ trách tên này)."
+
+
 def format_ui_context(ui_context: dict[str, Any] | None) -> str:
     """Describe the user's screen state as a block appended to the system prompt.
 

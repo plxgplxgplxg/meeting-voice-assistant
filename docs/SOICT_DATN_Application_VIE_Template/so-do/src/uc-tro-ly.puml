@@ -1,0 +1,32 @@
+@startuml uc-tro-ly
+!include _style.iuml
+left to right direction
+actor "Người có quyền xem\n(gồm Khách)" as Viewer
+actor "Người dùng gói trả phí" as Pro
+actor "Dịch vụ LLM" as LLM <<system>>
+Pro -up-|> Viewer
+rectangle "Sử dụng trợ lý bản ghi" {
+  usecase "Hỏi đáp có trích dẫn" as Q1
+  usecase "Nghe lại đoạn\nđược trích dẫn" as Q2
+  usecase "Yêu cầu chỉnh sửa\nbằng ngôn ngữ tự nhiên" as P1
+  usecase "Duyệt hoặc từ chối\nđề xuất" as P2
+  usecase "Sửa đề xuất\ntrước khi duyệt" as P3
+  usecase "Che nội dung theo\nyêu cầu của người nói" as P4
+  usecase "Sửa chính tả và\ndấu câu theo phạm vi" as P5
+  usecase "Sinh và xuất tài liệu" as P6
+  usecase "Chọn đoạn làm\nngữ cảnh cho trợ lý" as P7
+}
+Viewer -- Q1
+Viewer -- P7
+Pro -- P1
+Pro -- P2
+Pro -- P6
+Q2 .up.> Q1 : <<extend>>
+P3 .up.> P2 : <<extend>>
+P4 -up-|> P1
+P5 -up-|> P1
+P1 ..> P2 : <<include>>
+Q1 -- LLM
+P1 -- LLM
+P6 -- LLM
+@enduml

@@ -26,7 +26,7 @@ interface ApproveInput {
  *
  * @param meetingId - Meeting identifier.
  * @param enabled - Load proposals only for signed-in users (guests have none).
- * @returns Pending proposals plus approve and reject mutations.
+ * @returns Pending proposals, the most recently applied one and the approve and reject mutations.
  */
 export function useAgentActions(meetingId: string, enabled = true) {
   const queryClient = useQueryClient();
@@ -36,6 +36,12 @@ export function useAgentActions(meetingId: string, enabled = true) {
   const pending = useQuery({
     queryKey: actionsKey,
     queryFn: () => listAgentActions(meetingId, "proposed"),
+    enabled,
+  });
+
+  const applied = useQuery({
+    queryKey: [...actionsKey, "applied"],
+    queryFn: () => listAgentActions(meetingId, "applied"),
     enabled,
   });
 
@@ -60,8 +66,11 @@ export function useAgentActions(meetingId: string, enabled = true) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: actionsKey }),
   });
 
+  const latestApplied = applied.data?.[0] ?? null;
+
   return {
     proposals: pending.data ?? EMPTY_ACTIONS,
+    latestApplied,
     isLoading: pending.isLoading,
     approve,
     reject,

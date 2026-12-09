@@ -21,6 +21,7 @@ DEFAULT_PLANS: tuple[dict[str, Any], ...] = (
         "features": {
             "max_meetings": 5,
             "export_formats": ["txt", "json"],
+            "document_templates": False,
             "rag_questions": 20,
             "agent_tools": False,
             "priority_gpu": False,
@@ -36,6 +37,7 @@ DEFAULT_PLANS: tuple[dict[str, Any], ...] = (
         "features": {
             "max_meetings": "unlimited",
             "export_formats": ["docx", "txt", "srt", "vtt", "json"],
+            "document_templates": True,
             "rag_questions": "unlimited",
             "agent_tools": True,
             "priority_gpu": True,
@@ -52,6 +54,7 @@ DEFAULT_PLANS: tuple[dict[str, Any], ...] = (
         "features": {
             "max_meetings": "unlimited",
             "export_formats": ["docx", "txt", "srt", "vtt", "json"],
+            "document_templates": True,
             "rag_questions": "unlimited",
             "agent_tools": True,
             "priority_gpu": True,
@@ -140,6 +143,22 @@ class PlanService:
             raise QuotaExceededError(
                 f"Export format '{export_format}' is not included in the {plan.name} plan. "
                 "Please upgrade to use it.",
+                code="PLAN_FEATURE_REQUIRED",
+            )
+
+    def assert_feature(self, plan: PlanConfigModel, feature: str) -> None:
+        """Ensure a plan includes a boolean feature.
+
+        Args:
+            plan: Plan to check.
+            feature: Key in the plan's ``features``.
+
+        Raises:
+            QuotaExceededError: With code ``PLAN_FEATURE_REQUIRED`` when the feature is off.
+        """
+        if not plan.features.get(feature):
+            raise QuotaExceededError(
+                f"This feature is not included in the {plan.name} plan. Please upgrade to use it.",
                 code="PLAN_FEATURE_REQUIRED",
             )
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { memo, useCallback, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { History, PanelRightClose, PanelRightOpen, RefreshCw } from "lucide-react";
 import { LiveTranscriptPanel } from "@/components/live/LiveTranscriptPanel";
 import { Alert } from "@/components/ui/Alert";
@@ -10,8 +11,12 @@ import type { Segment } from "@/components/ui/SegmentedControl";
 import { TabBar } from "@/components/ui/TabBar";
 import { cn, formatDuration } from "@/lib/utils";
 import { useStableCallback } from "@/hooks/useStableCallback";
+import { ResizeHandle } from "@/components/ui/ResizeHandle";
 import { useAssistantPanelLayout } from "@/hooks/useAssistantPanelLayout";
 import { useAudioStreamUrl } from "@/hooks/useAudioStreamUrl";
+import { useElementSize } from "@/hooks/useElementSize";
+import { useResizableSize } from "@/hooks/useResizableSize";
+import { useViewportFillHeight } from "@/hooks/useViewportFillHeight";
 import type { MeetingEventsState } from "@/hooks/useMeetingEvents";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { useTranscriptOperations } from "@/hooks/useTranscriptOperations";
@@ -23,11 +28,12 @@ import { AssistantPane, type AssistantContextItem } from "./AssistantPane";
 import { displaySpeaker } from "@/lib/speaker-label";
 import { buildSpeakerTones } from "@/lib/speaker-colors";
 import type { SpeakerRef } from "@/lib/speaker-key";
+import { computeMaxSize } from "@/lib/panel-size";
+import { citationHref, parseMeetingTarget } from "@/lib/deep-links";
 import { pruneSelection, selectSegments, toggleSegments } from "@/lib/segment-selection";
 import { findPlayingSegment } from "@/lib/transcript-playback";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
 import { MeetingDetailsPanel } from "./MeetingDetailsPanel";
-import { PanelResizer } from "./PanelResizer";
 import { SpeakerTimeline, SpeakerTimelineHandle, type TimelineSegment } from "./SpeakerTimeline";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptFeed } from "./TranscriptFeed";
@@ -40,6 +46,16 @@ interface MeetingWorkspaceProps {
 }
 
 const NO_STREAMED: MeetingEventsState = { connected: false, draft: [], final: [] };
+
+const HANDLE_PX = 20;
+const MIN_TRANSCRIPT_WIDTH = 360;
+const MIN_PANELS_HEIGHT = 240;
+const MIN_WORKSPACE_HEIGHT = 512;
+const WORKSPACE_BOTTOM_MARGIN = 16;
+const PLAYER_MIN_HEIGHT = 148;
+const PLAYER_MAX_HEIGHT = 560;
+const PLAYER_DEFAULT_HEIGHT = 300;
+const PLAYER_HEIGHT_KEY = "meeting_player_height";
 
 const TABS: readonly Segment<WorkspaceTab>[] = [
   { key: "details", label: "Chi Tiết" },
@@ -77,11 +93,39 @@ function segmentContextLabel(segment: TimelineSegment): string {
 export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWorkspaceProps) {
   const timelineRef = useRef<SpeakerTimelineHandle | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("details");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
+    parseMeetingTarget(searchParams).taskId ? "summary" : "details"
+  );
   const [isPlaying, setIsPlaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const { isOpen: isPanelOpen, width: panelWidth, toggle: togglePanel, setWidth: setPanelWidth } =
-    useAssistantPanelLayout();
+  const [tracksOpen, setTracksOpen] = useState(true);
+  const { ref: workspaceRef, height: workspaceHeight } = useViewportFillHeight<HTMLDivElement>({
+    bottomMargin: WORKSPACE_BOTTOM_MARGIN,
+    minHeight: MIN_WORKSPACE_HEIGHT,
+  });
+  const { ref: panelsRef, size: panelsSize } = useElementSize<HTMLDivElement>();
+  const {
+    isOpen: isPanelOpen,
+    width: panelWidth,
+    limits: panelLimits,
+    toggle: togglePanel,
+    setWidth: setPanelWidth,
+    resetWidth: resetPanelWidth,
+  } = useAssistantPanelLayout(computeMaxSize(panelsSize.width, MIN_TRANSCRIPT_WIDTH + HANDLE_PX, Infinity));
+  const playerLimits = {
+    min: PLAYER_MIN_HEIGHT,
+    max: computeMaxSize(workspaceHeight ?? 0, MIN_PANELS_HEIGHT + HANDLE_PX, PLAYER_MAX_HEIGHT),
+  };
+  const {
+    size: playerHeight,
+    setSize: setPlayerHeight,
+    reset: resetPlayerHeight,
+  } = useResizableSize({
+    storageKey: PLAYER_HEIGHT_KEY,
+    defaultSize: PLAYER_DEFAULT_HEIGHT,
+    limits: playerLimits,
+  });
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [citationTarget, setCitationTarget] = useState<{ citation: Citation; request: number } | null>(null);
 
@@ -120,7 +164,14 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
     setCurrentTime(seconds);
   });
 
+  const router = useRouter();
+
   const handleCitation = useStableCallback((citation: Citation): void => {
+    if (citation.meeting_id && citation.meeting_id !== meeting.id) {
+      const href = citationHref(citation);
+      if (href) router.push(href);
+      return;
+    }
     const target = citation.segment_id
       ? segments.find((segment) => segment.id === citation.segment_id)
       : segments.find((segment) => citation.start_time >= segment.start_time && citation.start_time < segment.end_time);
@@ -130,6 +181,20 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
     }
     setCitationTarget((previous) => ({ citation, request: (previous?.request ?? 0) + 1 }));
   });
+
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    const target = parseMeetingTarget(searchParams);
+    if (!target.segmentId && target.time === null) {
+      deepLinkHandled.current = true;
+      return;
+    }
+    if (segments.length === 0) return;
+    deepLinkHandled.current = true;
+    const linked = target.segmentId ? segments.find((segment) => segment.id === target.segmentId) : undefined;
+    handleCitation({ segment_id: target.segmentId ?? undefined, start_time: target.time ?? linked?.start_time ?? 0 });
+  }, [searchParams, segments, handleCitation]);
 
   const existingIds = useMemo(() => new Set(segments.map((segment) => segment.id)), [segments]);
   const selectedList = useMemo(() => pruneSelection(selectedIds, existingIds), [selectedIds, existingIds]);
@@ -213,8 +278,13 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
     <div className="space-y-4">
       {!isPanelOpen && <div className="flex justify-end">{panelToggle}</div>}
 
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-[min(640px,calc(100dvh-26rem))] lg:min-h-[380px]">
+      <div
+        ref={workspaceRef}
+        style={{ "--workspace-h": workspaceHeight === null ? undefined : `${workspaceHeight}px` } as React.CSSProperties}
+        className="flex flex-col gap-6 lg:h-[var(--workspace-h,calc(100dvh-16rem))] lg:min-h-[32rem] lg:gap-0"
+      >
+      <div ref={panelsRef} className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-0">
+        <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-auto">
           {transcript.isError ? (
             <Alert
               action={
@@ -248,13 +318,23 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
           )}
         </div>
 
-        {isPanelOpen && <PanelResizer width={panelWidth} onWidthChange={setPanelWidth} />}
+        {isPanelOpen && (
+          <ResizeHandle
+            orientation="vertical"
+            label="Đổi chiều rộng cột bên phải"
+            value={panelWidth}
+            limits={panelLimits}
+            onChange={setPanelWidth}
+            onReset={resetPanelWidth}
+            className="hidden lg:flex"
+          />
+        )}
 
         {/* Hidden rather than unmounted: a streaming answer keeps running while collapsed. */}
         <div
           style={{ "--panel-w": `${panelWidth}px` } as React.CSSProperties}
           className={cn(
-            "h-[560px] w-full shrink-0 flex-col lg:h-[min(640px,calc(100dvh-26rem))] lg:min-h-[380px] lg:w-[var(--panel-w)]",
+            "h-[560px] w-full shrink-0 flex-col lg:h-auto lg:w-[var(--panel-w)]",
             isPanelOpen ? "flex" : "hidden"
           )}
         >
@@ -320,8 +400,25 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
         </div>
       </div>
 
-      <div className="sticky bottom-3 z-30">
+      {tracksOpen && (
+        <ResizeHandle
+          orientation="horizontal"
+          label="Đổi chiều cao thanh phát âm thanh"
+          value={playerHeight}
+          limits={playerLimits}
+          onChange={setPlayerHeight}
+          onReset={resetPlayerHeight}
+          className="hidden lg:flex"
+        />
+      )}
+
+      <div
+        style={{ "--player-h": `${playerHeight}px` } as React.CSSProperties}
+        className={cn("min-h-0 lg:shrink-0", tracksOpen ? "lg:h-[var(--player-h)]" : "lg:mt-4")}
+      >
         <SpeakerTimeline
+          tracksOpen={tracksOpen}
+          onTracksOpenChange={setTracksOpen}
           ref={timelineRef}
           audioUrl={audio.data ?? null}
           audioLoading={audio.isLoading || audio.isFetching}
@@ -335,6 +432,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
           onPlayingChange={handlePlayingChange}
           onSegmentClick={(segment) => handleSeek(segment.start_time)}
         />
+      </div>
       </div>
 
       {historyOpen && (

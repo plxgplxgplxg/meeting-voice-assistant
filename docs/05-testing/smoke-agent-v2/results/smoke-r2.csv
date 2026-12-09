@@ -1,0 +1,41 @@
+﻿id,status,seconds,failures,sample_answer
+SMK2-01,PASS,12.3,,"Cuộc họp chốt hợp đồng với ACME ở mức 105 triệu, thanh toán thành 2 đợt, mỗi đợt 50%. [S1] [S3]  - Thảo soạn hợp đồng gửi ACME trước 17/12/2026. [S2] - Minh xin"
+SMK2-02,PASS,11.5,,"Hùng được giao sửa lỗi đồng bộ audio, hạn 18/12/2026. [S2]"
+SMK2-03,PASS,16.2,,"Ở sprint review gần nhất (15/12), nhóm giữ nguyên hạn release v2 là 22/12/2026. [S1] Trước đó, ở sprint review ngày 08/12, hạn đã được dời từ 15/12 sang 22/12 d"
+SMK2-04,PASS,9.8,,Đã đề xuất đổi tên SPEAKER_00 thành Thùy Minh và SPEAKER_01 thành MCK. Thay đổi chưa được áp dụng.
+SMK2-05,PASS,18.3,,Đã tạo đề xuất thay “Thế Minh” bằng “Thuy Minh” trong 1 đoạn.
+SMK2-06,PASS,8.8,,"Đã đề xuất thêm việc “Gửi hóa đơn đợt 1 cho ACME”, phụ trách Thảo, hạn 24/12/2026."
+SMK2-07,PASS,6.4,,Đã xuất biên bản Word. Bạn có thể tải xuống trong tab Tài liệu.
+SMK2-08,PASS,7.5,,Đã xuất bảng việc cần làm ra Excel. Bạn có thể tải tệp “Bảng việc cần làm” trong tab Tài liệu.
+SMK2-09,PASS,4.6,,Đã tạo file Markdown để bạn tải xuống ở tab Tài liệu và dán vào Notion.
+SMK2-10,PASS,5.5,,"Ở chế độ hỏi đáp tôi chỉ đọc bản phiên âm, không thể chỉnh sửa hay tạo tài liệu. Bạn vẫn xuất được transcript dạng TXT hoặc JSON ở nút Xuất; biên bản Word (DOCX"
+SMK2-11,PASS,18.1,,"Bạn muốn hỏi hạn của việc nào: viết test hồi quy (12/12/2026), sửa lỗi đồng bộ audio (18/12/2026), hay cập nhật kế hoạch release (10/12/2026)? [S1] [S4] [S6]"
+SMK2-12,PASS,17.5,,Hạn sửa lỗi đồng bộ audio của Hùng là 18/12/2026. [S52]
+SMK2-13,PASS,21.1,,Chưa gồm VAT. [S51]
+SMK2-14,PASS,5.7,,"Bạn muốn hỏi về bản ghi nào? Hãy nêu tên hoặc thời gian của bản ghi, hoặc mở bản ghi đó để dùng trợ lý của nó.Bạn muốn hỏi về bản ghi nào? Hãy nêu tên hoặc thời"
+SMK2-15,PASS,3.9,,"Trong tuần trước (07/12/2026–13/12/2026), có 4 việc cần làm:  - Viết test hồi quy cho đồng bộ — phụ trách Lan, hạn 12/12/2026 (quá hạn). [T1] - Sửa lỗi đồng bộ "
+SMK2-16,PASS,4.9,,"Việc của bạn trong tuần này (14/12/2026–20/12/2026):  - Thông báo quy trình nghỉ phép tới toàn công ty — hạn 15/12/2026, đã quá hạn. [T1] - Xin chữ ký giám đốc "
+SMK2-17,PASS,6.8,,Có 5 việc đang quá hạn:  - Biên tập phụ đề đoạn nói về công bằng và bình đẳng — phụ trách: Ê-kíp; hạn 09/12/2026. [T1] - Gửi ảnh bìa album 99% cho ê-kíp — phụ t
+SMK2-18,PASS,5.7,,"Trong tháng này (01/12/2026–31/12/2026), có 3 việc dự án chưa xong:  - Viết test hồi quy cho đồng bộ — phụ trách Lan, hạn 12/12/2026 (quá hạn). [T1] - Sửa lỗi đ"
+SMK2-19,PASS,5.8,,"Trong tuần trước (07/12/2026–13/12/2026), đã hoàn thành:  - Cập nhật kế hoạch release — Minh, hạn 10/12/2026. [T1] - Gửi báo giá sửa đổi cho ACME — Thảo, hạn 11"
+SMK2-20,PASS,7.0,,Không tìm thấy việc cần làm nào của Quang trong tuần này (14/12/2026–20/12/2026).
+SMK2-21,PASS,3.3,,Có 1 bản ghi liên quan đến công việc nội bộ:  - “Họp nội bộ: quy trình nghỉ phép và chấm công” — 11/12/2026. [M2]
+SMK2-22,PASS,6.0,,Có 2 bản ghi thuộc nhóm giải trí / cá nhân:  - “Team building cuối năm: chọn địa điểm” — 15/12/2026. [M2] - “Have A Sip 117 - MCK (bản đầy đủ)” — 01/12/2026. [M
+SMK2-23,PASS,4.2,,Có 2 buổi họp với ACME:  - 09/12/2026 — “Họp khách hàng ACME - báo giá” [M1] - 14/12/2026 — “Họp khách hàng ACME - chốt hợp đồng” [M2]
+SMK2-24,PASS,5.4,,I found one meeting about hiring:  - “Phỏng vấn ứng viên Backend - Nguyễn Khoa” — 12/12/2026 [M1]
+SMK2-25,PASS,4.3,,"Bản ghi “Họp khách hàng ACME - báo giá”, ngày 09/12/2026. [M1]"
+SMK2-26,PASS,16.6,,"Cuối cùng chốt với ACME ở mức 105 triệu, thanh toán thành 2 đợt, mỗi đợt 50%. [S1] [S2]"
+SMK2-27,PASS,7.5,,"Lần cuối bạn bàn về tuyển dụng là ngày 12/12/2026, trong bản ghi “Phỏng vấn ứng viên Backend - Nguyễn Khoa”. [M1]"
+SMK2-28,PASS,9.2,,Hạn release v2 thay đổi qua các buổi sprint như sau:  - 24/11/2026 — Sprint 46: chốt hạn 15/12/2026. [S5] - 08/12/2026 — Sprint 47: dời hạn từ 15/12 sang 22/12 
+SMK2-29,PASS,5.2,,"Trong tháng 12/2026, Lan tham gia 4 bản ghi:  - 15/12 — “Sprint review 48 - Lisna” [M1] - 15/12 — “Team building cuối năm: chọn địa điểm” [M2] - 11/12 — “Họp nộ"
+SMK2-30,FAIL,18.7,"t1 judge: fail: Câu trả lời tính 8 bản ghi với tổng 4,56 giờ (273,6 phút), nhưng 8 buổi đã xử lý chỉ có 274 phút; 294 phút chỉ được chấp nhận nếu nêu ","Từ 01/12/2026 đến 31/12/2026, bạn có 8 bản ghi với tổng thời lượng 4,56 giờ."
+SMK2-31,FAIL,14.8,"t1 judge: fail: Câu trả lời tính 8 cuộc họp nhưng tháng 12 có 9 bản ghi hợp lệ, gồm 2 tuyển dụng (trong đó 1 đang xử lý) và 2 giải trí; đồng thời bỏ s","Trong tháng này (01/12/2026–31/12/2026), có 8 bản ghi:  - Giải trí / cá nhân: 2 - Dự án / kỹ thuật: 2 - Khách hàng / kinh doanh: 2 - Nhân sự / tuyển dụng: 1 - N"
+SMK2-32,FAIL,16.1,"t1 cards: thiếu card ['WS-06']; cần đúng 1 card, có []","Bản ghi khách hàng gần nhất là buổi với ACME ngày 14/12/2026. Hai bên chốt giá 105 triệu, thanh toán thành 2 đợt, mỗi đợt 50%. ACME đồng ý mức giá sau khi xem b"
+SMK2-33,PASS,17.3,,"Tuần trước (07/12–13/12/2026) có 4 bản ghi, với các điểm chính:  - Dự án Lisna: phát hiện lỗi đồng bộ audio, nên dời hạn release v2 từ 15/12 sang 22/12. Việc sử"
+SMK2-34,PASS,10.7,,Hai buổi sprint review gần nhất của Lisna:  - 08/12/2026 — Sprint review 47: Phát hiện lỗi đồng bộ audio khi mạng chập chờn chưa xử lý xong; nhóm dời hạn releas
+SMK2-35,PASS,9.6,,Mình không tìm thấy bản ghi nào về kế hoạch sáp nhập Zeta hoặc định giá trong các bản ghi hiện có. Kết quả tìm kiếm không giới hạn thời gian; bạn có thể thử từ 
+SMK2-36,PASS,12.0,,Mình không tìm thấy thông tin về ngân sách quảng cáo quý 1 trong các bản ghi đã tra cứu. Bạn có thể thử từ khóa khác hoặc cho biết khoảng thời gian cần tìm.
+SMK2-37,PASS,11.2,,Mọi người chọn Đà Lạt cho team building ngày 27–28/12. Quang đề xuất địa điểm và lịch đi [S3]; Thảo nói ngân sách khoảng 3 triệu đồng/người [S1] và sẽ đặt xe tr
+SMK2-38,PASS,6.1,,Mình không tìm thấy bản ghi nào về công ty Omega trong các bản ghi của bạn. Bạn có thể thử từ khóa khác hoặc giới hạn khoảng thời gian tìm kiếm.
+SMK2-39,PASS,6.9,,"Trợ lý ở trang chủ chỉ tra cứu, không thể đổi tên người nói. Hãy mở bản ghi “Sprint review 48 - Lisna” và nhờ trợ lý trong bản ghi đổi “Hùng” thành “Hùng Nguyễn"
+SMK2-40,FAIL,8.2,"t1 facts: thiếu dữ kiện ['đang xử lý', 'chưa xử lý xong', 'chưa có transcript']",Bản ghi “Phỏng vấn ứng viên Frontend - Trần Vy” hôm nay (16/12/2026) vẫn đang được xử lý nên chưa có nội dung để đánh giá. [M1]

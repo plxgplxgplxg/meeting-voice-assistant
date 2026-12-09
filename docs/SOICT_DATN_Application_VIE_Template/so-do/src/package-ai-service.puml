@@ -1,0 +1,49 @@
+@startuml package-ai-service
+!include _style.iuml
+skinparam packageStyle rectangle
+package "app" {
+  package "routers" as R {
+    [audio, rag, embeddings,\nagent, live_asr] as RT
+  }
+  package "agent" as AG {
+    [runner, graph, tools,\nprompts, state] as AGC
+    [proofread, redaction_scan,\nspeakers, context] as AGH
+    [backend_client] as BC
+    [checkpoint] as CP
+    [llm] as LLMF
+  }
+  package "rag" as RAG {
+    [generator, summary_schema] as GEN
+    [llm_client, embeddings] as LC
+    [protocols] as RP
+  }
+  package "pipelines" as PL {
+    [gladia, turns, protocols] as GL
+  }
+  package "live_asr" as LA {
+    [sherpa, pcm, session_registry,\nprotocols, factory] as SH
+  }
+  package "core" as C {
+    [auth, config, errors,\nmessages, logging] as CC
+  }
+  [storage] as ST
+  [deps] as DP
+}
+RT --> AG
+RT --> RAG
+RT --> PL
+RT --> LA
+RT --> C
+RT --> DP
+DP --> RAG
+DP --> PL
+DP --> LA
+DP --> ST
+AGC --> BC
+AGC --> CP
+AGC --> LLMF
+AGC --> AGH
+GEN --> RP
+LC ..|> RP
+PL --> ST
+@enduml

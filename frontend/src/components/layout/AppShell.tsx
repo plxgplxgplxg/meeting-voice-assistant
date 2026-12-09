@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
 import { PageSpinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/lib/auth-context";
 import { allowsGuestAccess, buildLoginUrl } from "@/lib/auth-redirect";
@@ -38,6 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {hasSidebar && <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />}
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar hasSidebar={hasSidebar} />
+        <VerifyEmailBanner />
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6">
           {isLoading || mustSignIn ? <PageSpinner className="py-24" /> : children}
         </main>

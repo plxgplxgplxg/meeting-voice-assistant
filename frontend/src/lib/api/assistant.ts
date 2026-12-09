@@ -25,7 +25,45 @@ export async function streamAssistantTurn(
   signal?: AbortSignal,
   uiContext?: AssistantUiContext
 ): Promise<void> {
-  const response = await fetchStream(`/meetings/${meetingId}/assistant/turns`, {
+  await streamTurnRequest(`/meetings/${meetingId}/assistant/turns`, message, onEvent, signal, uiContext);
+}
+
+/**
+ * Send a message to one conversation and stream its events.
+ *
+ * Works for meeting and workspace conversations; workspace answers add ``card`` events.
+ *
+ * @param conversationId - Conversation identifier.
+ * @param message - The user's message.
+ * @param onEvent - Called for every event as it arrives.
+ * @param signal - Aborts the stream.
+ * @param uiContext - What the user was looking at (meeting conversations only).
+ * @throws ApiError when the request is refused before streaming.
+ */
+export async function streamConversationTurn(
+  conversationId: string,
+  message: string,
+  onEvent: (event: AssistantEvent) => void,
+  signal?: AbortSignal,
+  uiContext?: AssistantUiContext
+): Promise<void> {
+  await streamTurnRequest(
+    `/assistant/conversations/${conversationId}/turns`,
+    message,
+    onEvent,
+    signal,
+    uiContext
+  );
+}
+
+async function streamTurnRequest(
+  path: string,
+  message: string,
+  onEvent: (event: AssistantEvent) => void,
+  signal?: AbortSignal,
+  uiContext?: AssistantUiContext
+): Promise<void> {
+  const response = await fetchStream(path, {
     method: "POST",
     body: JSON.stringify(uiContext ? { message, ui_context: uiContext } : { message }),
     headers: { Accept: "text/event-stream" },

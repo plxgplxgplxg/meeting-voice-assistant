@@ -14,7 +14,6 @@ from evals.model import (
     redacted,
     reply_vi,
     summary_lacks,
-    tool,
     visible_strings,
 )
 from evals.scenarios._dsl import S, T, V

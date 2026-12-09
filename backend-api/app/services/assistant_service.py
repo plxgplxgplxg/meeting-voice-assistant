@@ -10,16 +10,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AgentStreamClient
+from app.core.clock import agent_now
 from app.core.config import settings
 from app.core.database import release_connection
-from app.core.errors import AIUnavailableError, DomainError
+from app.core.errors import AIUnavailableError, DomainError, NotFoundError
 from app.core.security import create_agent_token
-from app.models.agent import AgentMessageModel
+from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.models.meeting import MeetingModel
 from app.models.transcript import TranscriptSegmentModel
 from app.models.user import UserModel
 from app.schemas.agent import AgentActionResponse, UiContext
 from app.services.agent_actions import AgentActionService
+from app.services.assistant.conversation_service import ConversationService
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import AI_ERROR_MESSAGE, ChatService
 from app.services.redaction import visible_text
@@ -68,6 +70,8 @@ class PreparedTurn:
         thread_id: LangGraph thread id for multi-turn state (agent path only).
         base_revision: Transcript revision the turn starts from.
         ui_context: What the user was looking at, with ids checked against the meeting.
+        scope: ``meeting`` or ``workspace``.
+        project_id: Project filter of a workspace thread.
     """
 
     message: str
@@ -77,6 +81,8 @@ class PreparedTurn:
     thread_id: str | None
     base_revision: int
     ui_context: dict[str, Any] | None = None
+    scope: str = "meeting"
+    project_id: uuid.UUID | None = None
 
 
 class AssistantService:
@@ -95,6 +101,7 @@ class AssistantService:
         agent_client: AgentStreamClient,
         actions: AgentActionService,
         quota: QuotaService,
+        conversations: ConversationService | None = None,
     ) -> None:
         """Initialize the service.
 
@@ -105,12 +112,14 @@ class AssistantService:
             agent_client: Streams turns from the AI service.
             actions: Reads proposals created by the agent's tools.
             quota: Plan gating and the monthly question limit.
+            conversations: Thread storage; defaults to one on ``session``.
         """
         self.session = session
         self.chat = chat
         self.agent_client = agent_client
         self.actions = actions
         self.quota = quota
+        self.conversations = conversations or ConversationService(session)
 
     async def prepare_turn(
         self,
@@ -118,6 +127,7 @@ class AssistantService:
         meeting: MeetingModel,
         message: str,
         ui_context: UiContext | None = None,
+        conversation_id: uuid.UUID | None = None,
     ) -> PreparedTurn:
         """Check limits and persist the user's message when the agent will run.
 
@@ -126,24 +136,36 @@ class AssistantService:
             meeting: Meeting already authorized for viewing.
             message: The user's message.
             ui_context: Segment ids and tab the user had open; unknown ids are dropped.
+            conversation_id: Thread to continue; omitted means the latest thread of the meeting.
 
         Returns:
             A turn ready for :meth:`run_turn`.
 
         Raises:
+            NotFoundError: ``CONVERSATION_NOT_FOUND`` for a thread that is not the caller's on this meeting.
             ConflictError: ``INDEX_NOT_READY`` when the meeting is not indexed.
             QuotaExceededError: ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
         """
         user_id = user.id if user else None
         await self.chat.check_can_ask(meeting, user_id)
+        conversation = None
+        if user is not None and conversation_id is not None:
+            conversation = await self.conversations.get_owned(conversation_id, user.id)
+            if conversation.meeting_id != meeting.id:
+                raise NotFoundError("Conversation not found.", code="CONVERSATION_NOT_FOUND")
         use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
         if not use_agent:
             await release_connection(self.session)
-            return PreparedTurn(message, False, user_id, None, None, meeting.transcript_revision)
+            return PreparedTurn(
+                message, False, user_id, conversation.id if conversation else None, None,
+                meeting.transcript_revision,
+            )
 
         assert user is not None
         resolved_context = await self._resolve_ui_context(meeting, ui_context)
-        conversation = await self.chat.get_or_create_session(meeting.id, user.id)
+        if conversation is None:
+            conversation = await self.chat.get_or_create_session(meeting.id, user.id)
+        await self.conversations.ensure_title(conversation, message)
         self.session.add(
             AgentMessageModel(
                 conversation_id=conversation.id, role="user", content=message, citations=[]
@@ -160,30 +182,62 @@ class AssistantService:
             resolved_context,
         )
 
+    async def prepare_workspace_turn(
+        self, user: UserModel, conversation: AgentConversationModel, message: str
+    ) -> PreparedTurn:
+        """Check limits and persist the user's message of a workspace thread.
+
+        Workspace threads are read-only, so they need no agent-tools plan; they count against
+        the monthly question limit.
+
+        Args:
+            user: Asking user.
+            conversation: Workspace thread owned by the user.
+            message: The user's message.
+
+        Returns:
+            A turn ready for :meth:`run_turn` with ``meeting=None``.
+
+        Raises:
+            QuotaExceededError: ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
+        """
+        await self.quota.assert_question_allowed(user.id)
+        await self.conversations.ensure_title(conversation, message)
+        self.session.add(
+            AgentMessageModel(conversation_id=conversation.id, role="user", content=message, citations=[])
+        )
+        await self.session.commit()
+        return PreparedTurn(
+            message, True, user.id, conversation.id, conversation.langgraph_thread_id, 0,
+            scope="workspace", project_id=conversation.project_id,
+        )
+
     async def run_turn(
-        self, prepared: PreparedTurn, meeting: MeetingModel, user: UserModel | None
+        self, prepared: PreparedTurn, meeting: MeetingModel | None, user: UserModel | None
     ) -> AsyncIterator[str]:
         """Stream the turn's events as SSE frames.
 
         Args:
             prepared: Result of :meth:`prepare_turn`.
-            meeting: The meeting being discussed.
+            meeting: The meeting being discussed; None for workspace threads.
             user: Asking user, or None for guests.
 
         Yields:
             SSE frames. Failures after streaming started arrive as an ``error`` event.
         """
-        frames = (
-            self._run_agent(prepared, meeting, user)
-            if prepared.use_agent and user is not None
-            else self._run_qa(prepared, meeting)
-        )
+        if prepared.use_agent and user is not None:
+            frames = self._run_agent(prepared, meeting, user)
+        else:
+            assert meeting is not None
+            frames = self._run_qa(prepared, meeting)
         async for frame in with_keepalive(frames, settings.sse_keepalive_seconds):
             yield frame
 
     async def _run_qa(self, prepared: PreparedTurn, meeting: MeetingModel) -> AsyncIterator[str]:
         try:
-            answer = await self.chat.ask_question(meeting, prepared.user_id, prepared.message)
+            answer = await self.chat.ask_question(
+                meeting, prepared.user_id, prepared.message, prepared.conversation_id
+            )
         except AIUnavailableError as exc:
             yield sse("error", {"code": exc.code, "message": exc.message})
             return
@@ -196,16 +250,20 @@ class AssistantService:
         yield sse("done", {"message_id": str(answer.id), "grounded": answer.grounded})
 
     async def _run_agent(
-        self, prepared: PreparedTurn, meeting: MeetingModel, user: UserModel
+        self, prepared: PreparedTurn, meeting: MeetingModel | None, user: UserModel
     ) -> AsyncIterator[str]:
         assert prepared.conversation_id is not None
         delegated_token = create_agent_token(
-            user.id, meeting.id, prepared.conversation_id, user.token_version
+            user.id, meeting.id if meeting else None, prepared.conversation_id, user.token_version
         )
         payload = {
             "thread_id": prepared.thread_id,
             "conversation_id": str(prepared.conversation_id),
-            "meeting_id": str(meeting.id),
+            "scope": prepared.scope,
+            "meeting_id": str(meeting.id) if meeting else None,
+            "project_id": str(prepared.project_id) if prepared.project_id else None,
+            "now": agent_now().isoformat(),
+            "user_name": user.full_name,
             "message": prepared.message,
             "delegated_token": delegated_token,
             "base_revision": prepared.base_revision,
@@ -215,6 +273,7 @@ class AssistantService:
         text_parts: list[str] = []
         citations: list[dict[str, Any]] = []
         tool_calls: list[dict[str, Any]] = []
+        cards: list[dict[str, Any]] = []
         failure: dict[str, str] | None = None
         try:
             async for event in self.agent_client.stream_turn(payload):
@@ -234,6 +293,9 @@ class AssistantService:
                 elif event_type == "citation":
                     citations.append(data)
                     yield sse("citation", data)
+                elif event_type == "card":
+                    cards.append(data)
+                    yield sse("card", data)
                 elif event_type == "error":
                     failure = {
                         "code": str(data.get("code", "AGENT_ERROR")),
@@ -245,7 +307,7 @@ class AssistantService:
         except AIUnavailableError as exc:
             failure = {"code": exc.code, "message": exc.message}
         except (asyncio.CancelledError, GeneratorExit):
-            await asyncio.shield(self._save_cancelled(prepared, text_parts, citations, tool_calls))
+            await asyncio.shield(self._save_cancelled(prepared, text_parts, citations, tool_calls, cards))
             raise
 
         is_action_response = any(call.get("name") in ACTION_TOOLS for call in tool_calls)
@@ -256,6 +318,7 @@ class AssistantService:
             content=AI_ERROR_MESSAGE if failure else "".join(text_parts),
             citations=citations,
             tool_calls=tool_calls,
+            blocks=cards,
             status="error" if failure else "ok",
             grounded=grounded,
         )
@@ -293,6 +356,7 @@ class AssistantService:
         text_parts: list[str],
         citations: list[dict[str, Any]],
         tool_calls: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
     ) -> None:
         """Store what the user already received when they stopped the turn (FR-AGENT-21)."""
         assert prepared.conversation_id is not None
@@ -303,6 +367,7 @@ class AssistantService:
                 content="".join(text_parts),
                 citations=citations,
                 tool_calls=tool_calls,
+                blocks=cards,
                 status="cancelled",
                 grounded=None,
             )

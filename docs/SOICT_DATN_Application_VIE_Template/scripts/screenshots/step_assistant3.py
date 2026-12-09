@@ -1,0 +1,22 @@
+from capture_common import *
+MID = open("/tmp/mva_shots/mid2.txt").read().strip()
+def ask(page, text, timeout=120000):
+    page.get_by_placeholder("Hỏi hoặc nhờ chỉnh sửa").fill(text)
+    page.get_by_role("button", name="Gửi").click()
+    page.wait_for_timeout(2000)
+    page.wait_for_function("() => !document.querySelector(\"button[aria-label='Dừng']\")", timeout=timeout)
+    page.wait_for_timeout(2500)
+with browser_context(1440, 1150) as ctx:
+    page = ctx.new_page(); login(page)
+    page.goto(f"{WEB}/meetings/{MID}"); page.wait_for_load_state("networkidle"); page.wait_for_timeout(1500)
+    page.get_by_text("Trợ Lý", exact=True).first.click(); page.wait_for_timeout(1000)
+    ask(page, "Che hai câu của Đức nói về khoảng bốn mươi triệu cho dịch vụ đám mây và yêu cầu không ghi vào biên bản. Trả lời văn bản thường.")
+    page.get_by_text("Đề xuất chờ duyệt").first.scroll_into_view_if_needed(); page.wait_for_timeout(800)
+    shot(page, "m12-de-xuat-che-noi-dung")
+    page.get_by_role("button", name="Duyệt", exact=True).first.click(); page.wait_for_timeout(3000)
+    page.get_by_text("đã ẩn").first.scroll_into_view_if_needed(); page.wait_for_timeout(800)
+    shot(page, "m13-noi-dung-da-che")
+    page.get_by_text("Tóm Tắt & Việc Cần Làm", exact=True).first.click(); page.wait_for_timeout(1000)
+    shot(page, "m13b-tom-tat-cu")
+    page.get_by_role("button", name="Lịch sử thay đổi").click(); page.wait_for_timeout(1500)
+    shot(page, "m14-lich-su-thay-doi")

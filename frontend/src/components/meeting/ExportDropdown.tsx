@@ -2,20 +2,20 @@
 
 import React, { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Download, File, FileCode, FileText, Lock } from "lucide-react";
+import { ChevronDown, Download, File, FileCode, FileSpreadsheet, FileText, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MenuItem, PopoverPanel } from "@/components/ui/Popover";
 import { Spinner } from "@/components/ui/Spinner";
 import { useDismiss } from "@/hooks/useDismiss";
 import { getErrorMessage } from "@/lib/api";
+import { downloadArtifact, generateFromTemplate, listDocumentTemplates } from "@/lib/api/artifacts";
 import { downloadMeetingExport, listMeetingExportFormats } from "@/lib/api/meetings";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
-import type { ExportFormat } from "@/types/api";
+import type { DocumentTemplate, ExportFormat } from "@/types/api";
 
 interface ExportDropdownProps {
   meetingId: string;
-  meetingTitle?: string;
 }
 
 const EXPORT_OPTIONS: { type: ExportFormat; label: string; icon: typeof File }[] = [
@@ -26,18 +26,25 @@ const EXPORT_OPTIONS: { type: ExportFormat; label: string; icon: typeof File }[]
   { type: "json", label: "Dữ liệu JSON (.json)", icon: FileCode },
 ];
 
+const TEMPLATE_ICONS: Record<string, typeof File> = {
+  docx: FileText,
+  xlsx: FileSpreadsheet,
+  md: FileCode,
+  json: FileCode,
+};
+
 /**
  * Menu button that downloads the meeting in one of the export formats.
  *
  * Formats outside the meeting owner's plan stay visible but locked.
  *
- * @param props - Meeting id and title (used to name the file).
+ * The file name comes from the server (title, date and extension); the generic name
+ * below is only a fallback when the response carries none.
+ *
+ * @param props - Meeting id.
  * @returns The dropdown.
  */
-export function ExportDropdown({
-  meetingId,
-  meetingTitle = "cuoc_hop",
-}: ExportDropdownProps) {
+export function ExportDropdown({ meetingId }: ExportDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [downloadingType, setDownloadingType] = useState<ExportFormat | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -49,6 +56,26 @@ export function ExportDropdown({
     enabled: isOpen,
   });
   const allowedFormats = formats ? new Set(formats) : null;
+  const [busyTemplate, setBusyTemplate] = useState<string | null>(null);
+  const { data: templates } = useQuery({
+    queryKey: [...queryKeys.exportFormats(meetingId, shareToken), "templates"],
+    queryFn: () => listDocumentTemplates(meetingId),
+    enabled: isOpen,
+  });
+
+  const handleTemplate = async (template: DocumentTemplate) => {
+    setBusyTemplate(template.id);
+    setErrorMessage(null);
+    try {
+      const artifact = await generateFromTemplate(meetingId, template.id);
+      await downloadArtifact(meetingId, artifact);
+      setIsOpen(false);
+    } catch (error: unknown) {
+      setErrorMessage(getErrorMessage(error, "Không thể tạo tài liệu từ mẫu."));
+    } finally {
+      setBusyTemplate(null);
+    }
+  };
 
   useDismiss(containerRef, isOpen, () => setIsOpen(false));
 
@@ -56,12 +83,7 @@ export function ExportDropdown({
     setDownloadingType(type);
     setErrorMessage(null);
     try {
-      const sanitizedTitle = meetingTitle
-        .toLowerCase()
-        .replace(/[^a-z0-9]/gi, "_")
-        .slice(0, 30);
-      const filename = `${sanitizedTitle}_${type}.${type}`;
-      await downloadMeetingExport(meetingId, type, filename);
+      await downloadMeetingExport(meetingId, type, `Tai lieu ban ghi.${type}`);
       setIsOpen(false);
     } catch (error: unknown) {
       setErrorMessage(getErrorMessage(error, "Không thể tải tệp xuất bản ghi."));
@@ -118,6 +140,37 @@ export function ExportDropdown({
               </MenuItem>
             );
           })}
+
+          {templates && templates.length > 0 && (
+            <>
+              <p className="mt-1 border-t border-line px-3 pb-1 pt-2.5 text-xs font-medium text-ink-muted">Mẫu tài liệu</p>
+              {templates.map((template) => {
+                const Icon = TEMPLATE_ICONS[template.format] ?? File;
+                return (
+                  <MenuItem
+                    key={template.id}
+                    onClick={() => void handleTemplate(template)}
+                    disabled={busyTemplate === template.id || template.locked}
+                    title={template.locked ? "Mẫu này cần gói trả phí" : template.description}
+                    className="justify-start gap-3"
+                  >
+                    {busyTemplate === template.id ? (
+                      <Spinner />
+                    ) : (
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+                    )}
+                    <span className="flex-1">{template.title}</span>
+                    {template.locked && (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-ink-muted">
+                        <Lock aria-hidden="true" className="h-3 w-3" />
+                        <span>Gói trả phí</span>
+                      </span>
+                    )}
+                  </MenuItem>
+                );
+              })}
+            </>
+          )}
         </PopoverPanel>
       )}
     </div>

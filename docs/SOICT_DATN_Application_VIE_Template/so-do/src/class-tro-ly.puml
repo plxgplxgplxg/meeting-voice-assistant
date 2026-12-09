@@ -1,0 +1,51 @@
+@startuml class-tro-ly
+!include _style.iuml
+hide empty members
+class AssistantService {
+  +prepare_turn(user, meeting, message, ui_context): PreparedTurn
+  +run_turn(prepared, meeting, user): AsyncIterator<str>
+}
+class ChatService {
+  +check_can_ask(meeting, user_id)
+  +ask_question(meeting, user_id, query): AgentMessage
+}
+interface TranscriptRetriever <<Protocol>> {
+  +search(meeting_id, query, k): list<RetrievedChunk>
+}
+class RetrievalService
+interface AgentStreamClient <<Protocol>> {
+  +stream_turn(payload): AsyncIterator<dict>
+}
+class HttpAgentStreamClient
+interface AIServiceClient <<Protocol>> {
+  +rag_answer(query, chunks, history): RagAnswer
+}
+class QuotaService {
+  +agent_tools_enabled(user_id): bool
+  +assert_question_allowed(user_id)
+}
+class AgentTurnRunner <<ai-service>> {
+  +run(request: AgentTurnRequest): AsyncIterator<event>
+}
+interface BackendToolClient <<Protocol>> {
+  +overview(), search(), read_segments(),
+  find_text(), get_summary(), propose(),
+  create_artifact()
+}
+class HttpBackendToolClient
+class "LangGraph ReAct graph" as G {
+  nodes: agent, tools
+  recursion limit = 8
+}
+RetrievalService ..|> TranscriptRetriever
+HttpAgentStreamClient ..|> AgentStreamClient
+HttpBackendToolClient ..|> BackendToolClient
+AssistantService --> ChatService
+AssistantService --> AgentStreamClient
+AssistantService --> QuotaService
+ChatService --> TranscriptRetriever
+ChatService --> AIServiceClient
+AgentStreamClient ..> AgentTurnRunner : HTTP /agent/turn
+AgentTurnRunner --> G
+AgentTurnRunner --> BackendToolClient
+@enduml

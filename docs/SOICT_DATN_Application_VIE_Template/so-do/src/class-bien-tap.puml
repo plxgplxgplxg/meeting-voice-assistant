@@ -1,0 +1,72 @@
+@startuml class-bien-tap
+!include _style.iuml
+hide empty members
+class MeetingAccessPolicy {
+  +require(actor, meeting_id, permission): Meeting
+  +granted_permission(actor, meeting_id): Permission
+  +visible_meetings_clause(user_id)
+}
+class TranscriptEditor {
+  +apply(actor, meeting_id, operations, expected_revision, reason): ChangeSetResult
+  +preview(meeting_id, operations): TranscriptDiff
+  +revert(actor, meeting_id, change_set_id): ChangeSetResult
+  +list_change_sets(meeting_id)
+}
+class TranscriptPlanner {
+  +plan(operations): list<PlannedChange>
+}
+class TranscriptOperation <<union>> {
+  update_text, replace_text,
+  rename_speaker, reassign_speaker,
+  delete_segments, split_segment,
+  merge_segments, redact, unredact
+}
+class ChangeSetResult {
+  change_set_id, revision,
+  affected_segment_ids, diff
+}
+class TranscriptEdited <<event>> {
+  meeting_id, revision, hides_content
+}
+class EventBus {
+  +publish(event)
+}
+class AgentActionService {
+  +propose(actor, conversation_id, meeting_id, request): AgentAction
+  +approve(user, meeting_id, action_id, edits): AgentAction
+  +reject(user, meeting_id, action_id): AgentAction
+  +preview_page(user, meeting_id, action_id, page)
+}
+class "TranscriptSegment" as TS {
+  id, speaker_label, speaker_id,
+  content, redacted_spans, sequence_order
+}
+class "TranscriptChangeSet" as CS {
+  id, revision, actor_type,
+  reverts_change_set_id, operations
+}
+class "AgentAction" as AA {
+  id, kind, payload, preview,
+  base_revision, status, change_set_id
+}
+class "Meeting" as M {
+  id, status, transcript_revision,
+  summary_status, index_status
+}
+TranscriptEditor --> MeetingAccessPolicy
+TranscriptEditor --> TranscriptPlanner
+TranscriptEditor --> EventBus
+TranscriptEditor ..> ChangeSetResult
+TranscriptEditor ..> TranscriptEdited
+TranscriptPlanner ..> TranscriptOperation
+AgentActionService --> TranscriptEditor
+AgentActionService --> MeetingAccessPolicy
+AgentActionService --> AA
+TranscriptEditor --> TS
+TranscriptEditor --> CS
+TranscriptEditor --> M
+CS "1" o-- "1..*" TS : segment_changes
+M "1" *-- "0..*" TS
+M "1" *-- "0..*" CS
+M "1" *-- "0..*" AA
+@enduml

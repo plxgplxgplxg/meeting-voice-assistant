@@ -210,7 +210,7 @@ async def grade_case(case: V3Case, outcome: Outcome, judge: Judge, position: dic
         One grade per check, in turn order.
     """
     grades: list[Grade] = []
-    for number, (spec, record) in enumerate(zip(case.turns, outcome.turns), start=1):
+    for number, (spec, record) in enumerate(zip(case.turns, outcome.turns, strict=False), start=1):
         behavior, expect = spec["behavior"], spec["expect"]
 
         def add(kind: str, passed: bool, detail: str, n: int = number) -> None:

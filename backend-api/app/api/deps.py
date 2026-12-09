@@ -27,9 +27,12 @@ from app.domain.enums import Permission
 from app.models.meeting import MeetingModel
 from app.models.user import UserModel
 from app.services.access_policy import MeetingAccessPolicy
+from app.services.account.account_security_service import AccountSecurityService
+from app.services.account.email_verification_service import EmailVerificationService
 from app.services.agent_actions import AgentActionService
 from app.services.agent_tools import AgentToolService
 from app.services.artifact_service import ArtifactService
+from app.services.assistant.conversation_service import ConversationService
 from app.services.assistant_service import AssistantService
 from app.services.audio_service import AudioService
 from app.services.auth_service import AuthService
@@ -43,6 +46,8 @@ from app.services.live.session_service import LiveSessionService, PcmEncoder
 from app.services.mailer import Mailer, build_mailer
 from app.services.meeting_service import MeetingService
 from app.services.meeting_trash_service import MeetingTrashService
+from app.services.otp.otp_service import OtpService
+from app.services.password_reset_service import PasswordResetService
 from app.services.processing.commands import ProcessingCommands
 from app.services.processing.jobs import JobService
 from app.services.project_invite_service import ProjectInviteService
@@ -55,6 +60,7 @@ from app.services.summary_service import SummaryService
 from app.services.transcript_editor import TranscriptEditor
 from app.services.transcript_service import TranscriptService
 from app.services.user_service import UserService
+from app.services.workspace_search.workspace_retrieval_service import WorkspaceRetrievalService
 
 http_bearer = HTTPBearer(auto_error=False)
 
@@ -352,6 +358,17 @@ def get_agent_tool_service(
     return AgentToolService(db, policy, retriever, summaries)
 
 
+def get_workspace_retrieval_service(
+    db: DbSession,
+    policy: AccessPolicy,
+    ai_client: AIClient,
+    retriever: Retriever,
+    tools: Annotated[AgentToolService, Depends(get_agent_tool_service)],
+) -> WorkspaceRetrievalService:
+    """Provide the assistant's cross-meeting read tools."""
+    return WorkspaceRetrievalService(db, policy, ai_client, retriever, tools)
+
+
 def get_artifact_service(db: DbSession, storage: Storage) -> ArtifactService:
     """Provide artifact generation and storage."""
     return ArtifactService(db, storage)
@@ -368,10 +385,19 @@ def get_assistant_service(
     return AssistantService(db, chat, agent_client, actions, quota)
 
 
+def get_conversation_service(db: DbSession) -> ConversationService:
+    """Provide assistant conversation storage."""
+    return ConversationService(db)
+
+
 AgentActionServiceDep = Annotated[AgentActionService, Depends(get_agent_action_service)]
 AgentToolServiceDep = Annotated[AgentToolService, Depends(get_agent_tool_service)]
 ArtifactServiceDep = Annotated[ArtifactService, Depends(get_artifact_service)]
+WorkspaceRetrievalServiceDep = Annotated[
+    WorkspaceRetrievalService, Depends(get_workspace_retrieval_service)
+]
 AssistantServiceDep = Annotated[AssistantService, Depends(get_assistant_service)]
+ConversationServiceDep = Annotated[ConversationService, Depends(get_conversation_service)]
 
 
 async def authenticate_access_token(token: str, db: AsyncSession, store: EphemeralStore) -> UserModel:
@@ -465,8 +491,54 @@ def get_mailer() -> Mailer:
     return build_mailer()
 
 
+def get_otp_service(
+    store: Ephemeral, mailer: Annotated[Mailer, Depends(get_mailer)]
+) -> OtpService:
+    """Provide the one-time code service."""
+    return OtpService(store, mailer)
+
+
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+OtpServiceDep = Annotated[OtpService, Depends(get_otp_service)]
+
+
+def get_password_reset_service(
+    db: DbSession, otp: OtpServiceDep, users: UserServiceDep
+) -> PasswordResetService:
+    """Provide the password reset flow."""
+    return PasswordResetService(db, otp, users)
+
+
+def get_email_verification_service(otp: OtpServiceDep) -> EmailVerificationService:
+    """Provide email verification."""
+    return EmailVerificationService(otp)
+
+
+def get_account_security_service(
+    db: DbSession, otp: OtpServiceDep, users: UserServiceDep, mailer: Annotated[Mailer, Depends(get_mailer)]
+) -> AccountSecurityService:
+    """Provide the code-gated account actions."""
+    return AccountSecurityService(db, otp, users, mailer)
+
+
+PasswordResetServiceDep = Annotated[PasswordResetService, Depends(get_password_reset_service)]
+EmailVerificationServiceDep = Annotated[EmailVerificationService, Depends(get_email_verification_service)]
+AccountSecurityServiceDep = Annotated[AccountSecurityService, Depends(get_account_security_service)]
+
+
+async def get_verified_user(user: CurrentUser) -> UserModel:
+    """Require a user who confirmed their email.
+
+    Raises:
+        PermissionDeniedError: ``EMAIL_NOT_VERIFIED`` for accounts that have not verified.
+    """
+    if not user.email_verified:
+        raise PermissionDeniedError("Verify your email to use this feature.", code="EMAIL_NOT_VERIFIED")
+    return user
+
+
+VerifiedUser = Annotated[UserModel, Depends(get_verified_user)]
 
 
 def get_project_service(db: DbSession) -> ProjectService:

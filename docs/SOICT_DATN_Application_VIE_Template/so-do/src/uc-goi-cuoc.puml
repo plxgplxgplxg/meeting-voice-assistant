@@ -1,0 +1,21 @@
+@startuml uc-goi-cuoc
+!include _style.iuml
+left to right direction
+actor "Người dùng" as User
+actor "SePay" as SePay <<system>>
+rectangle "Quản lý gói cước và thanh toán" {
+  usecase "Xem gói cước\nvà hạn mức đã dùng" as G1
+  usecase "Mua gói\n(tạo đơn kèm mã VietQR)" as G2
+  usecase "Theo dõi trạng thái đơn" as G3
+  usecase "Xác nhận giao dịch\nvà kích hoạt gói" as G4
+  usecase "Đối chiếu số tiền,\nmã đơn, thời hạn" as G5
+  usecase "Hủy đơn hết hạn" as G6
+}
+User -- G1
+User -- G2
+User -- G3
+G2 ..> G3 : <<include>>
+G4 ..> G5 : <<include>>
+G6 .up.> G3 : <<extend>>
+G4 -- SePay
+@enduml

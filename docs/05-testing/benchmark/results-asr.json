@@ -1,0 +1,200 @@
+{
+  "tts_meeting": {
+    "runs": [
+      {
+        "per_speaker_wer": {
+          "DUC": 0.04220779220779221,
+          "HANH": 0.10456062291434928,
+          "KHOA": 0.3007518796992481,
+          "MAI": 0.32142857142857145,
+          "TUAN": 0.15405405405405406
+        },
+        "duration_s": 579.445,
+        "utterances": 95,
+        "reference_words": 2039,
+        "wer": 0.13634134379597843,
+        "wer_substitutions": 124,
+        "wer_deletions": 124,
+        "wer_insertions": 30,
+        "cer": 0.11922460282757616,
+        "speakers_true": 5,
+        "speakers_detected": 5,
+        "segments_product": 81,
+        "overlap_seconds": 2.7000000000000597,
+        "speech_seconds": 536.6630000000002,
+        "der_collar_0.25": 0.12220128000662786,
+        "der_collar_0.25_missed": 0.08906194983533895,
+        "der_collar_0.25_false_alarm": 0.004059567945982892,
+        "der_collar_0.25_confusion": 0.029079762225306022,
+        "der_no_collar": 0.15976298283861592,
+        "speaker_mapping": {
+          "SPEAKER_01": "DUC",
+          "SPEAKER_00": "HANH",
+          "SPEAKER_03": "KHOA",
+          "SPEAKER_04": "MAI",
+          "SPEAKER_02": "TUAN"
+        }
+      },
+      {
+        "per_speaker_wer": {
+          "DUC": 0.04220779220779221,
+          "HANH": 0.10344827586206896,
+          "KHOA": 0.29699248120300753,
+          "MAI": 0.32142857142857145,
+          "TUAN": 0.15405405405405406
+        },
+        "duration_s": 579.445,
+        "utterances": 95,
+        "reference_words": 2039,
+        "wer": 0.1348700343305542,
+        "wer_substitutions": 137,
+        "wer_deletions": 107,
+        "wer_insertions": 31,
+        "cer": 0.11485206238157702,
+        "speakers_true": 5,
+        "speakers_detected": 5,
+        "segments_product": 83,
+        "overlap_seconds": 2.7000000000000597,
+        "speech_seconds": 536.6630000000002,
+        "der_collar_0.25": 0.10202771276485575,
+        "der_collar_0.25_missed": 0.045545866904165205,
+        "der_collar_0.25_false_alarm": 0.004556657898552226,
+        "der_collar_0.25_confusion": 0.05192518796213832,
+        "der_no_collar": 0.14312333463767307,
+        "speaker_mapping": {
+          "SPEAKER_01": "DUC",
+          "SPEAKER_00": "HANH",
+          "SPEAKER_03": "KHOA",
+          "SPEAKER_04": "MAI",
+          "SPEAKER_02": "TUAN"
+        }
+      },
+      {
+        "per_speaker_wer": {
+          "DUC": 0.04220779220779221,
+          "HANH": 0.09788654060066741,
+          "KHOA": 0.3007518796992481,
+          "MAI": 0.32142857142857145,
+          "TUAN": 0.15405405405405406
+        },
+        "duration_s": 579.445,
+        "utterances": 95,
+        "reference_words": 2039,
+        "wer": 0.13339872486512996,
+        "wer_substitutions": 119,
+        "wer_deletions": 125,
+        "wer_insertions": 28,
+        "cer": 0.11660107855997667,
+        "speakers_true": 5,
+        "speakers_detected": 5,
+        "segments_product": 81,
+        "overlap_seconds": 2.7000000000000597,
+        "speech_seconds": 536.6630000000002,
+        "der_collar_0.25": 0.12220128000662786,
+        "der_collar_0.25_missed": 0.08906194983533895,
+        "der_collar_0.25_false_alarm": 0.004059567945982892,
+        "der_collar_0.25_confusion": 0.029079762225306022,
+        "der_no_collar": 0.15972571598934168,
+        "speaker_mapping": {
+          "SPEAKER_01": "DUC",
+          "SPEAKER_00": "HANH",
+          "SPEAKER_03": "KHOA",
+          "SPEAKER_04": "MAI",
+          "SPEAKER_02": "TUAN"
+        }
+      }
+    ],
+    "mean": {
+      "duration_s": 579.445,
+      "wer": 0.1348700343305542,
+      "cer": 0.11689258125637662,
+      "overlap_seconds": 2.7000000000000597,
+      "speech_seconds": 536.6630000000002,
+      "der_collar_0.25": 0.11547675759270382,
+      "der_collar_0.25_missed": 0.07455658885828104,
+      "der_collar_0.25_false_alarm": 0.004225264596839337,
+      "der_collar_0.25_confusion": 0.03669490413758345,
+      "der_no_collar": 0.15420401115521024
+    },
+    "min": {
+      "duration_s": 579.445,
+      "wer": 0.13339872486512996,
+      "cer": 0.11485206238157702,
+      "overlap_seconds": 2.7000000000000597,
+      "speech_seconds": 536.6630000000002,
+      "der_collar_0.25": 0.10202771276485575,
+      "der_collar_0.25_missed": 0.045545866904165205,
+      "der_collar_0.25_false_alarm": 0.004059567945982892,
+      "der_collar_0.25_confusion": 0.029079762225306022,
+      "der_no_collar": 0.14312333463767307
+    },
+    "max": {
+      "duration_s": 579.445,
+      "wer": 0.13634134379597843,
+      "cer": 0.11922460282757616,
+      "overlap_seconds": 2.7000000000000597,
+      "speech_seconds": 536.6630000000002,
+      "der_collar_0.25": 0.12220128000662786,
+      "der_collar_0.25_missed": 0.08906194983533895,
+      "der_collar_0.25_false_alarm": 0.004556657898552226,
+      "der_collar_0.25_confusion": 0.05192518796213832,
+      "der_no_collar": 0.15976298283861592
+    }
+  },
+  "fleurs": {
+    "utterances": 150,
+    "reference_words": 4672,
+    "wer": 0.0860445205479452,
+    "wer_ci95": [
+      0.07268007137182386,
+      0.09989486272095731
+    ],
+    "wer_substitutions": 329,
+    "wer_deletions": 25,
+    "wer_insertions": 48,
+    "cer": 0.04656591718884384,
+    "worst": [
+      {
+        "id": "14566257005506189223",
+        "wer": 1.0,
+        "errors": 15,
+        "words": 15,
+        "hyp": "Lát Kha xin cũng trình bài Cháp Ban, Hong, Ha Giang, ca sĩ Gai Du, Khanh Đeo Quát hát cùng ông.",
+        "ref": "Lakkha Singh cũng trình bày chhappan bhog bhajan. Ca kĩ Raju Khandelwal hát cùng ông."
+      },
+      {
+        "id": "11806133943011932690",
+        "wer": 0.2222222222222222,
+        "errors": 14,
+        "words": 63,
+        "hyp": "Đặc tính nhiệt của chúng không ống định như các hành động lớn trên trái đất, vốn thường duy trì nhiều độ khá ống định, nhưng điều này phù hợp với các hố sâu trong lòng đất. Lên, Cưu sinh, Thuộc, Toán địa, Chắc học, Cơ quan thăm dò địa chắc Hoa Kỳ, USGS, Già trường, Norder, Arizona, Juvenile. City ở Lata Arizona cho biết",
+        "ref": "Đặc tính nhiệt của chúng không ổn định như các hang động lớn trên Trái Đất vốn thường duy trì nhiệt độ khá ổn định, nhưng điều này phù hợp với các hố sâu trong lòng đất, Glen Cushing thuộc Toán Địa Chất Học, Cơ quan Thăm dò Địa chất Hoa Kỳ (USGS) và trường Northern Arizona University ở Flagstaff, Arizona, cho biết."
+      },
+      {
+        "id": "4368152913429460578",
+        "wer": 0.3333333333333333,
+        "errors": 12,
+        "words": 36,
+        "hyp": "Trong giai đoạn xung đột, giành độc lập, do phong trào Mao tổ chức, một cuộc tụ hợp hòa bình trong thành phố đã dẫn đến việc lãnh tụ Tu-vua Tam-a-si-la-lo-phi-ba bị giết chết.",
+        "ref": "Trong giai đoạn xung đột dành độc lập do phong trào Mau tổ chức, một cuộc tụ họp hòa bình trong thành phố đã dẫn đến việc lãnh tụ Tupua Tamasese Lealofi III bị giết chết."
+      },
+      {
+        "id": "17238531885163339652",
+        "wer": 0.43478260869565216,
+        "errors": 10,
+        "words": 23,
+        "hyp": "Chủ yếu cảnh sát Chan Ga Se Kha So Lan Ki nói rằng những bị cáo đã xuất hiện tại tòa với khuôn mặt bị che kính.",
+        "ref": "Chỉ huy cảnh sát Chandra Shekhar Solanki nói rằng những bị cáo đã xuất hiện tại tòa với khuôn mặt bị che kín."
+      },
+      {
+        "id": "3793668196814493244",
+        "wer": 0.2647058823529412,
+        "errors": 9,
+        "words": 34,
+        "hyp": "Muhammad quan tâm sâu sắc đến những vấn đề ngoài cuộc sống tràn thục này. Ông ấy thường đến một hoạt động gọi là hì ga trên núi no ánh sáng để xi ngẩm.",
+        "ref": "Muhammad quan tâm sâu sắc đến những vấn đề ngoài cuộc sống trần tục này. Ông ấy thường đến một hang động được gọi là “Hira‘ \"trên Núi“ Noor \"(ánh sáng) để suy ngẫm."
+      }
+    ],
+    "median_utterance_wer": 0.06666666666666667
+  }
+}

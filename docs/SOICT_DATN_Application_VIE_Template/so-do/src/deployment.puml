@@ -1,0 +1,45 @@
+@startuml deployment
+!include _style.iuml
+node "Trình duyệt người dùng" <<device>> as Browser {
+  artifact "Ứng dụng Next.js\n(JavaScript)" as SPA
+}
+node "Máy chủ ứng dụng (Docker Compose)" <<execution environment>> as Host {
+  node "nginx" <<container>> as Nginx
+  node "certbot" <<container>> as Certbot
+  node "frontend" <<container>> as FE
+  node "backend-api\n(uvicorn)" <<container>> as BE
+  node "celery-worker" <<container>> as WK
+  node "celery-beat" <<container>> as BT
+  node "ai-service\n(uvicorn, sherpa-onnx)" <<container>> as AI
+  node "migrate\n(Alembic)" <<container>> as MG
+  database "postgres\n16 + pgvector" <<container>> as PG
+  database "redis" <<container>> as RD
+  database "minio" <<container>> as MN
+}
+cloud "Dịch vụ bên ngoài" as Ext {
+  node "Gladia API" <<external>> as GL
+  node "OpenAI / Gemini API" <<external>> as LLM
+  node "SePay" <<external>> as SP
+  node "Google OAuth" <<external>> as GG
+}
+SPA --> Nginx : HTTPS 443
+Nginx --> FE : HTTP
+Nginx --> BE : HTTP, SSE, WebSocket
+Certbot ..> Nginx : cấp, gia hạn chứng chỉ
+BE --> PG : asyncpg
+BE --> RD
+BE --> MN : S3 API
+BE --> AI : HTTP nội bộ
+WK --> PG
+WK --> RD
+WK --> MN
+WK --> AI
+BT --> RD : lịch tác vụ
+AI --> MN : đọc âm thanh
+AI --> PG : checkpoint
+MG ..> PG : alembic upgrade head
+AI --> GL : HTTPS
+AI --> LLM : HTTPS
+SP --> BE : webhook (qua nginx)
+BE --> GG : HTTPS
+@enduml

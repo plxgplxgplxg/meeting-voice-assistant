@@ -100,8 +100,6 @@ async def create_artifact(
     """Generate a document (minutes, email draft, subtitles). Non-destructive, so no approval."""
     meeting = await policy.require(ctx.actor, ctx.meeting_id, Permission.VIEW)
     await quota.assert_agent_allowed(ctx.user.id)
-    artifact = await artifacts.create(
-        meeting, ctx.user.id, payload.kind, payload.title, payload.content_markdown
-    )
+    artifact = await artifacts.create_from_request(meeting, ctx.user.id, payload)
     return ArtifactResponse.model_validate(artifact)
 

@@ -26,6 +26,8 @@ from app.services.processing.state import transition
 from app.services.redaction import visible_text
 from app.services.retrieval_service import TranscriptIndexer
 from app.services.storage_service import StorageService
+from app.services.workspace_search.digest_indexer import DigestIndexer
+from app.services.workspace_search.taxonomy import normalize_category
 
 logger = structlog.get_logger(__name__)
 
@@ -102,6 +104,7 @@ class MeetingProcessingPipeline:
         self.normalizer = normalizer
         self.storage = storage
         self.indexer = indexer
+        self.digests = DigestIndexer(session, ai_client)
         self.events = events
         self.settings = settings or PipelineSettings()
         self.clock = clock
@@ -301,6 +304,9 @@ class MeetingProcessingPipeline:
             self.session.add(summary)
         summary.executive_summary = str(result.get("executive_summary", ""))
         summary.key_points = list(result.get("key_points", []))
+        summary.topics = [str(t) for t in result.get("topics", []) if str(t).strip()][:8]
+        summary.category = normalize_category(result.get("category"))
+        await self.digests.upsert(meeting, summary)
 
         await self.session.execute(
             delete(ActionItemModel).where(

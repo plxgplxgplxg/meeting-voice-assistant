@@ -1,0 +1,52 @@
+@startuml seq-de-xuat
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Giao diện web" as UI
+control "AssistantEndpoint" as EP
+participant "AssistantService" as AS <<service>>
+participant "AgentRunner\n(LangGraph)" as AG <<system>>
+participant "OpenAI / Gemini" as LLM <<external system>>
+control "InternalAgentEndpoint" as IE
+participant "AgentActionService" as AA <<service>>
+database "PostgreSQL" as DB <<datastore>>
+
+U -> UI : "Che hai câu của Đức nói về ngân sách"
+UI -> EP : POST /meetings/{id}/assistant/turns
+activate EP
+EP -> AS : prepare_turn, run_turn
+activate AS
+AS -> AS : create_agent_token(user, meeting, conversation)
+AS -> AG : POST /agent/turn (message, delegated_token, base_revision)
+activate AG
+loop tối đa 8 bước
+  AG -> LLM : messages + công cụ
+  LLM --> AG : tool_calls
+  AG --> AS : sự kiện tool_start
+  AS --> UI : SSE tool_start
+  AG -> IE : công cụ đọc (search, segments)\nBearer delegated_token
+  IE --> AG : đoạn transcript, người nói, thời điểm
+  AG --> AS : sự kiện tool_end
+end
+AG -> IE : POST /meetings/{id}/agent-actions\n(kind, operations, base_revision)
+activate IE
+IE -> AA : propose(actor, conversation_id, meeting_id, request)
+activate AA
+AA -> AA : kiểm tra thao tác, quyền, giới hạn số thao tác
+AA -> DB : INSERT agent_actions (status = proposed)
+AA --> IE : AgentAction
+deactivate AA
+IE --> AG : 201 Created (action_id, preview)
+deactivate IE
+AG -> LLM : kết quả công cụ
+LLM --> AG : câu giải thích cho người dùng
+AG --> AS : sự kiện proposal, token, done
+deactivate AG
+AS -> DB : INSERT agent_messages (tool_calls)
+AS --> UI : SSE proposal, token, done
+deactivate AS
+deactivate EP
+UI --> U : hiển thị bản xem trước (diff) và nút Duyệt, Từ chối
+note over IE, DB
+  Không có thao tác ghi nào lên transcript trước khi người dùng duyệt.
+end note
+@enduml

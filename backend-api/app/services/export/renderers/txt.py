@@ -1,33 +1,62 @@
 from app.services.export.document import MeetingDocument
+from app.services.export.minutes import (
+    DOCUMENT_TITLE,
+    MinutesPlan,
+    SectionKind,
+    action_due_label,
+    action_status_label,
+    build_minutes_plan,
+)
 from app.services.export.timecode import format_timestamp
+
+RULE = "=" * 60
+SUBRULE = "-" * 40
 
 
 class TxtRenderer:
-    """Plain-text minutes with summary, action items and transcript."""
+    """Plain-text minutes that mirror the sections of the Word export."""
 
     format = "txt"
     media_type = "text/plain; charset=utf-8"
     extension = "txt"
 
     def render(self, doc: MeetingDocument) -> bytes:
-        lines = [
-            f"TÀI LIỆU BẢN GHI: {doc.title.upper()}",
-            "=" * 60,
-            f"Thời gian tạo: {doc.created_at.strftime('%Y-%m-%d %H:%M:%S')}",
-            f"Thời lượng: {doc.duration_seconds:.1f} giây",
-            "",
-        ]
-        if doc.executive_summary:
-            lines.extend(["TÓM TẮT ĐIỀU HÀNH:", "-" * 40, doc.executive_summary, ""])
-        if doc.action_items:
-            lines.extend(["DANH SÁCH VIỆC CẦN LÀM (ACTION ITEMS):", "-" * 40])
-            for index, item in enumerate(doc.action_items, 1):
-                mark = "[x]" if item.status == "completed" else "[ ]"
-                due = f", hạn: {item.due_date:%d/%m/%Y}" if item.due_date else ""
-                lines.append(f"{index}. {mark} {item.description} (Phụ trách: {item.assignee}{due})")
-            lines.append("")
-        lines.extend(["NỘI DUNG PHIÊN ÂM CHI TIẾT:", "-" * 40])
-        for segment in doc.segments:
-            stamp = format_timestamp(segment.start, ms_separator=".")[:8]
-            lines.append(f"[{stamp}] {segment.speaker}: {segment.text}")
+        """Render the meeting as UTF-8 text.
+
+        Args:
+            doc: Meeting read model.
+
+        Returns:
+            The text file content.
+        """
+        plan = build_minutes_plan(doc)
+        lines = [DOCUMENT_TITLE, plan.title, RULE]
+        lines.extend(f"{label}: {value}" for label, value in plan.meta)
+        for section in plan.sections:
+            lines.extend(["", section.heading, SUBRULE])
+            lines.extend(self._section_lines(section.kind, plan, doc))
         return "\n".join(lines).encode("utf-8")
+
+    def _section_lines(
+        self, kind: SectionKind, plan: MinutesPlan, doc: MeetingDocument
+    ) -> list[str]:
+        if kind is SectionKind.SPEAKERS:
+            return [
+                f"{index}. {speaker.name}: {speaker.turns} lượt"
+                for index, speaker in enumerate(plan.speakers, 1)
+            ]
+        if kind is SectionKind.SUMMARY:
+            return [plan.summary]
+        if kind is SectionKind.KEY_POINTS:
+            return [f"- {point}" for point in plan.key_points]
+        if kind is SectionKind.ACTION_ITEMS:
+            return [
+                f"{index}. [{'x' if item.status == 'completed' else ' '}] {item.description} "
+                f"(Phụ trách: {item.assignee}; hạn: {action_due_label(item)}; "
+                f"{action_status_label(item.status)})"
+                for index, item in enumerate(plan.action_items, 1)
+            ]
+        return [
+            f"[{format_timestamp(s.start, ms_separator='.')[:8]}] {s.speaker}: {s.text}"
+            for s in doc.segments
+        ]

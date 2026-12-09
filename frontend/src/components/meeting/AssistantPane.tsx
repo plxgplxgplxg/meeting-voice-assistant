@@ -2,6 +2,8 @@
 
 import React, { useCallback, useState } from "react";
 import { Bot, Plus, Send, Sparkles, Square, X } from "lucide-react";
+import { AssistantCards } from "@/components/assistant/AssistantCards";
+import { ConversationMenu } from "@/components/assistant/ConversationMenu";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -11,11 +13,15 @@ import { UndoToast } from "@/components/ui/UndoToast";
 import { useAgentActions } from "@/hooks/useAgentActions";
 import { useAssistant } from "@/hooks/useAssistant";
 import { useChangeSets } from "@/hooks/useChangeSets";
+import { useConversations } from "@/hooks/useConversations";
+import { useStickToBottom } from "@/hooks/useStickToBottom";
 import { getErrorMessage } from "@/lib/api";
-import type { AssistantUiContext, Citation } from "@/types/api";
+import type { AssistantUiContext, Citation, Conversation } from "@/types/api";
 import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
 import { BatchProposalCard } from "./BatchProposalCard";
+import { ContinueProofreadCard } from "./ContinueProofreadCard";
 import { ProposalCard } from "./ProposalCard";
+import { uncheckedRanges } from "@/lib/proposal-followup";
 
 interface AssistantPaneProps {
   meetingId: string;
@@ -64,8 +70,51 @@ const TOOL_SUGGESTIONS = [
  *   selected segments), the selection and the playing-segment suggestion with their callbacks.
  * @returns The assistant pane.
  */
-export function AssistantPane({
+export function AssistantPane(props: AssistantPaneProps) {
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [historyRequested, setHistoryRequested] = useState(false);
+  const conversations = useConversations("meeting", props.meetingId, historyRequested);
+
+  const startNewChat = (): void => {
+    conversations.create.mutate(undefined, { onSuccess: (conversation) => setConversationId(conversation.id) });
+  };
+  const remove = (conversation: Conversation): void => {
+    conversations.remove.mutate(conversation.id, {
+      onSuccess: () => {
+        if (conversation.id === conversationId) setConversationId(null);
+      },
+    });
+  };
+
+  return (
+    <ConversationPane
+      key={conversationId ?? "latest"}
+      conversationId={conversationId}
+      menu={
+        <ConversationMenu
+          conversations={conversations.conversations}
+          isLoading={conversations.isLoading}
+          activeId={conversationId}
+          onOpen={() => setHistoryRequested(true)}
+          onSelect={(conversation) => setConversationId(conversation.id)}
+          onNew={startNewChat}
+          onDelete={remove}
+        />
+      }
+      {...props}
+    />
+  );
+}
+
+interface ConversationPaneProps extends AssistantPaneProps {
+  conversationId: string | null;
+  menu: React.ReactNode;
+}
+
+function ConversationPane({
   meetingId,
+  conversationId,
+  menu,
   canUseAgentTools,
   onCitation,
   getUiContext,
@@ -74,8 +123,8 @@ export function AssistantPane({
   onAddContext,
   onRemoveContext,
   onClearContext,
-}: AssistantPaneProps) {
-  const assistant = useAssistant(meetingId);
+}: ConversationPaneProps) {
+  const assistant = useAssistant(meetingId, conversationId);
   const actions = useAgentActions(meetingId, canUseAgentTools);
   const suggestions = canUseAgentTools
     ? [...QUESTION_SUGGESTIONS, ...TOOL_SUGGESTIONS]
@@ -85,6 +134,15 @@ export function AssistantPane({
   const [applied, setApplied] = useState<AppliedChange | null>(null);
   const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [dismissedFollowUps, setDismissedFollowUps] = useState<ReadonlySet<string>>(new Set());
+
+  const { ref: scrollRef, onScroll: onListScroll, pin: pinToEnd } = useStickToBottom<HTMLDivElement>([
+    assistant.messages.length,
+    assistant.liveTurn,
+    actions.proposals.length,
+    actions.latestApplied?.id,
+    cardError,
+  ]);
 
   const dismissToast = useCallback(() => setApplied(null), []);
 
@@ -92,6 +150,7 @@ export function AssistantPane({
     const trimmed = text.trim();
     if (!trimmed || assistant.isStreaming) return;
     setQuestion("");
+    pinToEnd();
     void assistant.send(trimmed, getUiContext?.());
   };
 
@@ -125,18 +184,28 @@ export function AssistantPane({
     history.revert.mutate(applied.changeSetId, { onSettled: () => setApplied(null) });
   };
 
+  const followUpRanges =
+    actions.latestApplied && !dismissedFollowUps.has(actions.latestApplied.id) && actions.proposals.length === 0
+      ? uncheckedRanges(actions.latestApplied)
+      : [];
+  const dismissFollowUp = (): void => {
+    const id = actions.latestApplied?.id;
+    if (id) setDismissedFollowUps((current) => new Set(current).add(id));
+  };
+
   const { messages, liveTurn, isLoadingHistory, historyError } = assistant;
   const isEmpty = !isLoadingHistory && messages.length === 0 && !liveTurn;
   const placeholder = canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về bản ghi";
 
   return (
     <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden">
-      <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+      <div className="flex items-center gap-2.5 border-b border-line px-5 py-3">
         <Bot aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <h3 className="text-sm font-medium text-ink">Trợ Lý Bản Ghi</h3>
+        <h3 className="flex-1 text-sm font-medium text-ink">Trợ Lý Bản Ghi</h3>
+        {menu}
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div ref={scrollRef} onScroll={onListScroll} className="flex-1 space-y-4 overflow-y-auto p-4">
         {isLoadingHistory && (
           <div className="flex justify-center py-6 text-ink-muted">
             <Spinner className="h-5 w-5" />
@@ -182,7 +251,13 @@ export function AssistantPane({
               <div key={message.id} className={role === "user" ? "flex justify-end gap-2.5" : "flex gap-2.5"}>
                 {role === "assistant" && <Avatar role="assistant" />}
                 <Bubble role={role} isError={message.status === "error"}>
-                  <CitationText text={message.content} citations={message.citations} onCitation={onCitation} />
+                  <CitationText
+                    text={message.content}
+                    citations={message.citations}
+                    onCitation={onCitation}
+                    cards={message.blocks}
+                  />
+                  <AssistantCards cards={(message.blocks ?? []).filter((card) => message.content.includes(`[${card.label}]`))} />
                   <CitationChips citations={message.citations} onCitation={onCitation} />
                   {message.status === "cancelled" && (
                     <p className="mt-1.5 text-xs text-ink-muted">Bạn đã dừng câu trả lời này.</p>
@@ -240,6 +315,18 @@ export function AssistantPane({
               )
             )}
           </section>
+        )}
+
+        {followUpRanges.length > 0 && !liveTurn && (
+          <ContinueProofreadCard
+            ranges={followUpRanges}
+            disabled={assistant.isStreaming}
+            onContinue={(message) => {
+              dismissFollowUp();
+              send(message);
+            }}
+            onDismiss={dismissFollowUp}
+          />
         )}
       </div>
 

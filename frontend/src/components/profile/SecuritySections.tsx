@@ -18,7 +18,10 @@ import {
   listSessions,
   revokeOtherSessions,
   revokeSession,
+  sendAccountOtp,
 } from "@/lib/api/account";
+import { OtpCodeField } from "@/components/auth/OtpCodeField";
+import { isCompleteOtp } from "@/lib/otp";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@/lib/query-keys";
 import type { AuthSession } from "@/types/api";
@@ -160,6 +163,7 @@ export function DeleteAccountCard() {
   const preview = useQuery({ queryKey: queryKeys.deletePreview, queryFn: getDeletePreview });
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const needsPassword = preview.data?.has_password ?? true;
@@ -168,7 +172,7 @@ export function DeleteAccountCard() {
     setBusy(true);
     setError(null);
     try {
-      await deleteAccount(needsPassword ? { password: confirmation } : { confirm_email: confirmation });
+      await deleteAccount(needsPassword ? { password: confirmation, code } : { confirm_email: confirmation, code });
       logout();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "Không thể xóa tài khoản."));
@@ -201,14 +205,22 @@ export function DeleteAccountCard() {
                 value={confirmation}
                 onChange={(e) => setConfirmation(e.target.value)}
               />
+              <OtpCodeField
+                value={code}
+                onChange={setCode}
+                onSend={() => sendAccountOtp("account_deletion")}
+                sentHint={`Mã đã gửi tới ${user?.email ?? "email của bạn"}.`}
+              />
             </div>
           }
           confirmLabel="Xóa tài khoản"
           isBusy={busy}
+          confirmDisabled={!isCompleteOtp(code) || !confirmation}
           onConfirm={() => void confirm()}
           onCancel={() => {
             setOpen(false);
             setConfirmation("");
+            setCode("");
             setError(null);
           }}
         />

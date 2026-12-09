@@ -103,6 +103,79 @@ async def test_stale_proposals_return_409_and_are_marked_expired(client: AsyncCl
     assert not any("Gemini" in c for c in await transcript(client, meeting, owner))
 
 
+async def rename_speaker_by_hand(client, meeting, owner, expected_revision: int) -> None:
+    response = await client.post(
+        f"/api/v1/meetings/{meeting.id}/transcript/operations",
+        headers=owner.headers,
+        json={
+            "operations": [{"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"}],
+            "expected_revision": expected_revision,
+        },
+    )
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_text_proposal_survives_a_speaker_rename_made_while_the_agent_worked(
+    client: AsyncClient, setup
+) -> None:
+    owner, meeting, _, headers = setup
+    await rename_speaker_by_hand(client, meeting, owner, 0)
+
+    proposed = await propose(client, meeting.id, headers, {
+        "kind": "transcript_ops", "base_revision": 0,
+        "operations": [{"op": "replace_text", "find": "Gemany", "replace": "Gemini"}],
+    })
+
+    assert proposed.status_code == 201, proposed.text
+    assert proposed.json()["base_revision"] == 1
+    approved = await client.post(url(meeting, proposed.json()["id"], "approve"), headers=owner.headers)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["result"]["revision"] == 2
+
+
+@pytest.mark.asyncio
+async def test_pending_text_proposal_can_be_approved_after_a_speaker_rename(
+    client: AsyncClient, setup
+) -> None:
+    owner, meeting, _, headers = setup
+    action_id = await propose_replace(client, meeting, headers)
+    await rename_speaker_by_hand(client, meeting, owner, 0)
+
+    approved = await client.post(url(meeting, action_id, "approve"), headers=owner.headers)
+
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "applied"
+
+
+@pytest.mark.asyncio
+async def test_speaker_proposal_conflicts_after_any_intervening_change(client: AsyncClient, setup) -> None:
+    owner, meeting, _, headers = setup
+    await rename_speaker_by_hand(client, meeting, owner, 0)
+
+    proposed = await propose(client, meeting.id, headers, {
+        "kind": "transcript_ops", "base_revision": 0,
+        "operations": [{"op": "rename_speaker", "old_label": "Speaker 2", "new_label": "Nam"}],
+    })
+
+    assert proposed.status_code == 409
+    assert proposed.json()["error"]["code"] == "TRANSCRIPT_REVISION_CONFLICT"
+
+
+@pytest.mark.asyncio
+async def test_unchecked_ranges_are_kept_on_the_proposal_for_a_second_pass(client: AsyncClient, setup) -> None:
+    owner, meeting, _, headers = setup
+    ranges = [{"from_time": 20.0, "to_time": 40.0, "segments": 2, "normalize": True}]
+
+    response = await propose(client, meeting.id, headers, {
+        "kind": "transcript_ops", "base_revision": 0, "unchecked_ranges": ranges,
+        "operations": [{"op": "replace_text", "find": "Gemany", "replace": "Gemini"}],
+    })
+
+    assert response.status_code == 201, response.text
+    assert response.json()["preview"]["unchecked_ranges"] == ranges
+
+
 @pytest.mark.asyncio
 async def test_proposals_expire_after_thirty_minutes(
     client: AsyncClient, setup, db_session: AsyncSession

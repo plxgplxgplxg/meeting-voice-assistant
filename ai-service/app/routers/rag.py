@@ -55,6 +55,8 @@ class SummarizeResponse(BaseModel):
     executive_summary: str
     key_points: list[str] = Field(default_factory=list)
     action_items: list[dict[str, Any]] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)
+    category: str = "other"
 
 
 @router.post("/rag/answer", response_model=RAGAnswerResponse)
@@ -96,4 +98,6 @@ async def summarize_meeting(
         executive_summary=result.get("executive_summary", ""),
         key_points=result.get("key_points", []),
         action_items=result.get("action_items", []),
+        topics=result.get("topics", []),
+        category=result.get("category", "other"),
     )

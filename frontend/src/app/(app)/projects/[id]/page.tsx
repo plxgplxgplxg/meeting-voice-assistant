@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckSquare, FileAudio, History, Settings, Users } from "lucide-react";
 import { ProjectActionItemsPanel } from "@/components/project/ProjectActionItemsPanel";
 import { ProjectActivityPanel } from "@/components/project/ProjectActivityPanel";
+import { AddMeetingsModal } from "@/components/project/AddMeetingsModal";
 import { ProjectMeetingsPanel } from "@/components/project/ProjectMeetingsPanel";
 import { ProjectMembersPanel } from "@/components/project/ProjectMembersPanel";
 import { ProjectSettingsPanel } from "@/components/project/ProjectSettingsPanel";
@@ -43,6 +44,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const { user } = useAuth();
   const [tab, setTab] = useState<TabKey>("meetings");
   const [unlinking, setUnlinking] = useState<Meeting | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
   const detail = useProjectDetail(id);
   const role = detail.data?.my_role ?? null;
   const isOwner = role === "owner";
@@ -78,7 +80,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
 
       <TabBar items={TABS} value={tab} onChange={setTab} label="Mục của dự án" className="border-b border-line" />
 
-      {tab === "meetings" && <ProjectMeetingsPanel meetings={meetings} canEdit={canEdit} onUnlink={setUnlinking} />}
+      {tab === "meetings" && <ProjectMeetingsPanel meetings={meetings} canEdit={canEdit} onUnlink={setUnlinking} onAdd={() => setIsAdding(true)} />}
       {tab === "members" && (
         <ProjectMembersPanel members={members} myUserId={user.id} isOwner={isOwner} canInvite={canEdit} tabs={tabs} actions={actions} />
       )}
@@ -97,6 +99,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           actions={actions}
           onDuplicated={(copyId) => router.push(`/projects/${copyId}`)}
           onGone={() => router.replace("/projects")}
+        />
+      )}
+
+      {isAdding && (
+        <AddMeetingsModal
+          projectId={id}
+          linkedMeetingIds={meetings.map((meeting) => meeting.id)}
+          onClose={() => setIsAdding(false)}
         />
       )}
 

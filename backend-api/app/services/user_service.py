@@ -114,12 +114,8 @@ class UserService:
             can_delete=not shared,
         )
 
-    async def delete_account(self, user: UserModel, payload: DeleteAccountRequest) -> None:
-        """Close the account: deactivate it, free its email and sign every device out.
-
-        Args:
-            user: Current authenticated user.
-            payload: The password, or the email for an account without one.
+    async def check_delete_confirmation(self, user: UserModel, payload: DeleteAccountRequest) -> None:
+        """Verify the password (or email) confirmation and that deletion is allowed now.
 
         Raises:
             ValidationFailedError: If the confirmation does not match.
@@ -138,6 +134,19 @@ class UserService:
             raise ConflictError(
                 "Transfer or delete the projects you share with others first.", code="OWNS_SHARED_PROJECTS"
             )
+
+    async def delete_account(self, user: UserModel, payload: DeleteAccountRequest) -> None:
+        """Close the account: deactivate it, free its email and sign every device out.
+
+        Args:
+            user: Current authenticated user.
+            payload: The password, or the email for an account without one.
+
+        Raises:
+            ValidationFailedError: If the confirmation does not match.
+            ConflictError: If the user still owns a project shared with other people.
+        """
+        await self.check_delete_confirmation(user, payload)
         await self.sessions.revoke_others(user.id, None)
         await self.session.execute(
             delete(OAuthAccountModel).where(OAuthAccountModel.user_id == user.id)

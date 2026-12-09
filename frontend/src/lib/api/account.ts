@@ -1,9 +1,12 @@
 import type {
+  AccountOtpPurpose,
   AuthSession,
   ChangePasswordResult,
   DeleteAccountPreview,
   LoginHistoryEntry,
+  OtpSendResult,
   TokenPair,
+  User,
 } from "@/types/api";
 import { fetchApi } from "./client";
 
@@ -71,13 +74,63 @@ export async function resetPassword(email: string, code: string, newPassword: st
  * Create the first password of an account that signed up with Google.
  *
  * @param newPassword - The password to set.
+ * @param code - Six-digit code emailed for ``password_change``.
  * @returns A fresh token pair for this device.
  */
-export function setPassword(newPassword: string): Promise<ChangePasswordResult> {
+export function setPassword(newPassword: string, code: string): Promise<ChangePasswordResult> {
   return fetchApi<ChangePasswordResult>("/users/me/set-password", {
     method: "POST",
-    body: JSON.stringify({ new_password: newPassword }),
+    body: JSON.stringify({ new_password: newPassword, code }),
   });
+}
+
+/** @returns When the next code may be requested, after emailing the address a verification code. */
+export function sendEmailVerification(): Promise<OtpSendResult> {
+  return fetchApi<OtpSendResult>("/auth/email/verify/send", { method: "POST" });
+}
+
+/**
+ * Confirm the account address.
+ *
+ * @param code - Six-digit code from the email.
+ * @returns The verified user.
+ */
+export function verifyEmail(code: string): Promise<User> {
+  return fetchApi<User>("/auth/email/verify", { method: "POST", body: JSON.stringify({ code }) });
+}
+
+/**
+ * Email a code before a sensitive action.
+ *
+ * @param purpose - Which action the code is for.
+ * @returns Lifetime and resend delay of the code.
+ */
+export function sendAccountOtp(purpose: AccountOtpPurpose): Promise<OtpSendResult> {
+  return fetchApi<OtpSendResult>("/users/me/otp/send", { method: "POST", body: JSON.stringify({ purpose }) });
+}
+
+/**
+ * Start changing the account email; the code goes to the new address.
+ *
+ * @param newEmail - The address to switch to.
+ * @param currentPassword - Required when the account has a password.
+ * @returns Lifetime and resend delay of the code.
+ */
+export function requestEmailChange(newEmail: string, currentPassword?: string): Promise<OtpSendResult> {
+  return fetchApi<OtpSendResult>("/users/me/email/change/send", {
+    method: "POST",
+    body: JSON.stringify({ new_email: newEmail, current_password: currentPassword ?? null }),
+  });
+}
+
+/**
+ * Switch the email with the code sent to the new address.
+ *
+ * @param code - Six-digit code.
+ * @returns The updated user.
+ */
+export function confirmEmailChange(code: string): Promise<User> {
+  return fetchApi<User>("/users/me/email/change/confirm", { method: "POST", body: JSON.stringify({ code }) });
 }
 
 /** @returns What closing the account would affect. */
@@ -88,9 +141,13 @@ export function getDeletePreview(): Promise<DeleteAccountPreview> {
 /**
  * Close the account.
  *
- * @param confirmation - The password, or the email for an account without a password.
+ * @param confirmation - The password, or the email for an account without a password, plus the emailed code.
  */
-export async function deleteAccount(confirmation: { password?: string; confirm_email?: string }): Promise<void> {
+export async function deleteAccount(confirmation: {
+  password?: string;
+  confirm_email?: string;
+  code: string;
+}): Promise<void> {
   await fetchApi("/users/me", { method: "DELETE", body: JSON.stringify(confirmation) });
 }
 

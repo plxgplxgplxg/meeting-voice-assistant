@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Any, TypedDict
 
 from langchain_core.messages import BaseMessage
@@ -11,7 +12,7 @@ class AgentState(TypedDict):
 
     Attributes:
         messages: Conversation so far, merged with LangGraph's ``add_messages`` reducer.
-        meeting_id: Meeting the conversation is about.
+        meeting_id: Meeting the conversation is about, or None for a workspace conversation.
         conversation_id: Backend conversation id, for tracing.
         revision: Transcript revision the current turn started from.
         turn_no: One-based number of the current user turn in this conversation.
@@ -19,7 +20,7 @@ class AgentState(TypedDict):
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
-    meeting_id: str
+    meeting_id: str | None
     conversation_id: str
     revision: int
     turn_no: int
@@ -37,7 +38,7 @@ class TurnContext:
     def __init__(
         self,
         backend: Any,
-        meeting_id: str,
+        meeting_id: str | None,
         conversation_id: str,
         base_revision: int,
         ui_context: dict[str, Any] | None = None,
@@ -47,12 +48,16 @@ class TurnContext:
         user_message: str = "",
         turn_no: int = 1,
         has_prior_context: bool = False,
+        scope: str = "meeting",
+        project_id: str | None = None,
+        now: datetime | None = None,
+        user_name: str | None = None,
     ) -> None:
         """Initialize the context.
 
         Args:
             backend: ``BackendToolClient`` executing calls as the delegated user.
-            meeting_id: The meeting the turn is scoped to.
+            meeting_id: The meeting the turn is scoped to; None in a workspace conversation.
             conversation_id: Backend conversation id.
             base_revision: Transcript revision the turn started from; proposals are based on it.
             ui_context: Resolved screen state of the user for this turn.
@@ -62,6 +67,10 @@ class TurnContext:
             user_message: Original user request for the current turn.
             turn_no: One-based conversation turn number.
             has_prior_context: Whether earlier conversation turns remain available to the model.
+            scope: ``meeting`` or ``workspace``.
+            project_id: Project a workspace conversation is limited to, if any.
+            now: The instant the assistant should treat as current; None means the real clock.
+            user_name: Display name of the user, so "my tasks" can be matched to an assignee.
         """
         self.backend = backend
         self.meeting_id = meeting_id
@@ -74,6 +83,11 @@ class TurnContext:
         self.user_message = user_message
         self.turn_no = turn_no
         self.has_prior_context = has_prior_context
+        self.scope = scope
+        self.project_id = project_id
+        self.now = now
+        self.user_name = user_name
+        self.cards: dict[str, dict[str, Any]] = {}
         self.sources: dict[str, dict[str, Any]] = {}
         self.proposals: list[dict[str, Any]] = []
         self.tool_calls = 0

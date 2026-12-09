@@ -2,10 +2,14 @@ import React from "react";
 import { Bot, Check, Clock, User } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
 import { parseAnswerBlocks } from "@/lib/answer-blocks";
+import { parseInline, parseMarkdownBlocks } from "@/lib/answer-markdown";
 import { displaySpeaker } from "@/lib/speaker-label";
 import { cn, formatDuration } from "@/lib/utils";
 import type { LiveTurn } from "@/lib/assistant-events";
-import type { Citation } from "@/types/api";
+import Link from "next/link";
+import { AssistantCards } from "@/components/assistant/AssistantCards";
+import { cardHref } from "@/lib/deep-links";
+import type { AssistantCard, Citation } from "@/types/api";
 
 type Role = "user" | "assistant";
 
@@ -30,6 +34,7 @@ export function CitationChips({
           <Clock aria-hidden="true" className="h-3 w-3" />
           <span>
             {citation.label ? `[${citation.label}] ` : ""}
+            {citation.meeting_title ? `${citation.meeting_title} • ` : ""}
             {citation.speaker_label ? `${displaySpeaker(citation.speaker_label)} • ` : ""}
             {formatDuration(citation.start_time)}
           </span>
@@ -44,11 +49,14 @@ export function CitationText({
   text,
   citations,
   onCitation,
+  cards = [],
 }: {
   text: string;
   citations: Citation[];
   onCitation: (citation: Citation) => void;
+  cards?: AssistantCard[];
 }) {
+  const cardByLabel = new Map(cards.map((card) => [card.label, card]));
   const labels = Array.from(new Set(text.match(/\[S\d+\]/g) ?? []));
   const lookup = new Map<string, Citation>();
   const normalize = (label: string): string => String(Number(label.replace(/\D/g, "")));
@@ -56,8 +64,22 @@ export function CitationText({
     const label = citation.label ?? (labels.length === citations.length ? labels[index] : undefined);
     if (label) lookup.set(normalize(label), citation);
   });
-  const renderInline = (value: string, keyPrefix: string): React.ReactNode =>
-    value.split(/(\[S\d+\])/g).map((part, index) => {
+  const renderCitations = (value: string, keyPrefix: string): React.ReactNode =>
+    value.split(/(\[[STM]\d+\])/g).map((part, index) => {
+      const card = /^\[[MT]\d+\]$/.test(part) ? cardByLabel.get(part.slice(1, -1)) : undefined;
+      if (card) {
+        return (
+          <Link
+            key={`${keyPrefix}-${index}-${part}`}
+            href={cardHref(card)}
+            aria-label={`Mở ${card.type === "meeting" ? card.title : card.meeting_title}`}
+            className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
+          >
+            {part}
+          </Link>
+        );
+      }
+      if (/^\[[MT]\d+\]$/.test(part)) return "";
       const source = /^\[S\d+\]$/.test(part) ? lookup.get(normalize(part)) : undefined;
       return source ? (
         <button
@@ -73,13 +95,50 @@ export function CitationText({
         part
       );
     });
+  const renderInline = (value: string, keyPrefix: string): React.ReactNode =>
+    parseInline(value).map((token, index) => {
+      const key = `${keyPrefix}-i${index}`;
+      const content = renderCitations(token.text, key);
+      if (token.kind === "bold") return <strong key={key} className="font-semibold text-ink">{content}</strong>;
+      if (token.kind === "italic") return <em key={key}>{content}</em>;
+      if (token.kind === "code") {
+        return <code key={key} className="rounded bg-white px-1 py-0.5 font-mono text-[0.85em] text-ink">{token.text}</code>;
+      }
+      return <React.Fragment key={key}>{content}</React.Fragment>;
+    });
+  const renderText = (text: string, blockIndex: number): React.ReactNode =>
+    parseMarkdownBlocks(text).map((block, index) => {
+      const key = `${blockIndex}-${index}`;
+      if (block.kind === "heading") {
+        return (
+          <p key={key} className="font-semibold text-ink">
+            {renderInline(block.text, key)}
+          </p>
+        );
+      }
+      if (block.kind === "list") {
+        const List = block.ordered ? "ol" : "ul";
+        return (
+          <List key={key} className={cn("space-y-1 pl-5", block.ordered ? "list-decimal" : "list-disc")}>
+            {block.items.map((item, itemIndex) => (
+              <li key={itemIndex}>{renderInline(item, `${key}-${itemIndex}`)}</li>
+            ))}
+          </List>
+        );
+      }
+      return (
+        <p key={key} className="whitespace-pre-wrap">
+          {renderInline(block.text, key)}
+        </p>
+      );
+    });
 
   return (
     <div className="space-y-2">
       {parseAnswerBlocks(text).map((block, blockIndex) =>
         block.kind === "text" ? (
-          <div key={blockIndex} className="whitespace-pre-wrap">
-            {renderInline(block.text, String(blockIndex))}
+          <div key={blockIndex} className="space-y-2">
+            {renderText(block.text, blockIndex)}
           </div>
         ) : (
           <div key={blockIndex} className="overflow-x-auto">
@@ -199,7 +258,13 @@ export function LiveTurnView({ turn, onCitation, onDismissError, onRetry }: Live
                 turn.error ? "bg-danger-soft text-danger-ink" : "bg-surface text-ink-soft"
               )}
             >
-              <CitationText text={turn.error ?? turn.text} citations={turn.citations} onCitation={onCitation} />
+              <CitationText
+                text={turn.error ?? turn.text}
+                citations={turn.citations}
+                onCitation={onCitation}
+                cards={turn.cards}
+              />
+              {!turn.error && <AssistantCards cards={turn.cards} />}
               {!turn.error && <CitationChips citations={turn.citations} onCitation={onCitation} />}
               {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
               {turn.error && (

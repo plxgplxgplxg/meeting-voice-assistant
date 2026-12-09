@@ -1,0 +1,52 @@
+@startuml seq-hoi-dap
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Giao diện web" as UI
+control "AssistantEndpoint" as EP
+participant "AssistantService" as AS <<service>>
+participant "ChatService" as CS <<service>>
+participant "RetrievalService" as RS <<service>>
+database "PostgreSQL\n+ pgvector" as DB <<datastore>>
+participant "AI service" as AI <<system>>
+participant "OpenAI / Gemini" as LLM <<external system>>
+
+U -> UI : nhập câu hỏi
+UI -> EP : POST /meetings/{id}/assistant/turns
+activate EP
+EP -> AS : prepare_turn(user, meeting, message)
+activate AS
+AS -> CS : check_can_ask(meeting, user_id)
+CS -> DB : kiểm tra index_status, hạn mức câu hỏi tháng
+AS --> EP : PreparedTurn(use_agent = false)
+deactivate AS
+EP --> UI : 200, luồng SSE
+EP -> AS : run_turn(prepared)
+activate AS
+AS -> CS : ask_question(meeting, user_id, query)
+activate CS
+CS -> DB : INSERT agent_messages (role = user)
+CS -> RS : search(meeting_id, query, k = 5)
+activate RS
+RS -> AI : POST /embeddings (query)
+AI -> LLM : embedding của câu hỏi
+LLM --> AI : vector
+AI --> RS : vector
+RS -> DB : tìm vector (HNSW) và toàn văn (GIN)
+DB --> RS : hai danh sách xếp hạng
+RS -> RS : hợp nhất bằng RRF (k = 60)
+RS --> CS : top 5 RetrievedChunk
+deactivate RS
+CS -> AI : POST /rag/answer (query, chunks, history)
+activate AI
+AI -> LLM : prompt có ngữ cảnh
+LLM --> AI : câu trả lời, tham chiếu đoạn
+AI --> CS : answer, citations, grounded
+deactivate AI
+CS -> DB : INSERT agent_messages (role = assistant, citations)
+CS --> AS : AgentMessage
+deactivate CS
+AS --> UI : sự kiện SSE token, citation, done
+deactivate AS
+deactivate EP
+UI --> U : câu trả lời kèm trích dẫn có thể bấm để nghe lại
+@enduml

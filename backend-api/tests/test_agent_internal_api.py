@@ -77,7 +77,7 @@ async def test_a_token_for_meeting_a_cannot_call_tools_on_meeting_b(
 
 @pytest.mark.asyncio
 async def test_expired_stale_and_foreign_conversation_tokens_are_rejected(
-    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession,
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting, db_session: AsyncSession, request_otp,
 ) -> None:
     owner = await register_user("owner@example.com")
     other = await register_user("other@example.com")
@@ -100,9 +100,10 @@ async def test_expired_stale_and_foreign_conversation_tokens_are_rejected(
     forged = create_agent_token(owner.id, meeting.id, uuid.UUID(_conversation_of(others_headers)), 0)
     assert (await client.get(url, headers={"Authorization": f"Bearer {forged}", "X-Service-Token": service})).status_code == 401
 
+    code = await request_otp(owner.headers, "password_change")
     changed = await client.post(
         "/api/v1/users/me/change-password", headers=owner.headers,
-        json={"old_password": "Password123!", "new_password": "NewPassword456!"},
+        json={"old_password": "Password123!", "new_password": "NewPassword456!", "code": code},
     )
     assert changed.status_code == 200
     assert (await client.get(url, headers=headers)).status_code == 401

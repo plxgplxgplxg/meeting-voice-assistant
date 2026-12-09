@@ -5,8 +5,8 @@ import type { Meeting } from "../types/api.ts";
 export type StatusFilter = "all" | "ready" | "processing";
 export type SortKey = "newest" | "oldest" | "title" | "duration";
 
-export const PAGE_SIZES = [10, 20, 50] as const;
-export const DEFAULT_PAGE_SIZE = 20;
+export const PAGE_SIZES = [10] as const;
+export const DEFAULT_PAGE_SIZE = 10;
 
 /** Filter, sort and page requested through the URL of the meeting list. */
 export interface ListParams {

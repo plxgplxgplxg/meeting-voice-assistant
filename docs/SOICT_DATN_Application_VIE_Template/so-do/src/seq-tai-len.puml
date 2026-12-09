@@ -1,0 +1,54 @@
+@startuml seq-tai-len
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Giao diện web" as UI
+control "AudioEndpoint" as EP
+participant "AudioService" as AS <<service>>
+participant "QuotaService" as QS <<service>>
+participant "JobService" as JS <<service>>
+database "MinIO" as S3 <<object storage>>
+database "PostgreSQL" as DB <<datastore>>
+participant "OutboxRelay" as RL <<service>>
+queue "Redis" as BR <<broker>>
+
+U -> UI : chọn tệp ghi âm
+activate UI
+UI -> EP : POST /meetings/{id}/audio (multipart)
+activate EP
+EP -> AS : handle_uploaded_audio(file, user, meeting)
+activate AS
+AS -> AS : kiểm tra phần mở rộng
+AS -> QS : assert_within_quota(user)
+activate QS
+QS -> DB : tổng phút đã dùng trong kỳ
+QS --> AS : còn hạn mức
+deactivate QS
+AS -> AS : transition(meeting, uploaded)
+AS -> S3 : save_upload(meeting_id, audio_file_id, file)
+AS -> S3 : read_head(storage_key)
+S3 --> AS : byte đầu tệp
+alt nội dung không phải container âm thanh
+  AS -> S3 : delete(storage_key)
+  AS --> EP : INVALID_AUDIO_CONTENT
+  EP --> UI : 400 Bad Request
+else nội dung hợp lệ
+  AS -> DB : INSERT audio_files
+  AS -> JS : enqueue(meeting_id, transcribe, idempotency_key)
+  activate JS
+  JS -> DB : INSERT processing_jobs, outbox_events
+  JS --> AS
+  deactivate JS
+  AS --> EP : AudioUploadResponse
+  deactivate AS
+  EP -> DB : COMMIT
+  EP --> UI : 201 Created
+  deactivate EP
+  UI --> U : hiển thị tiến độ xử lý
+  deactivate UI
+end
+loop mỗi 2 giây (Celery beat, tác vụ dispatch_outbox)
+  RL -> DB : SELECT ... FOR UPDATE SKIP LOCKED\n(outbox_events chưa dispatched)
+  RL ->> BR : send_task(process_job, job_id)
+  RL -> DB : dispatched_at = now()
+end
+@enduml

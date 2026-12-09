@@ -28,15 +28,16 @@ async def refresh(client: AsyncClient, token: str):
 
 @pytest.mark.asyncio
 async def test_password_change_invalidates_old_tokens_and_returns_new_ones(
-    client: AsyncClient, register_user: RegisterUser
+    client: AsyncClient, register_user: RegisterUser, request_otp
 ) -> None:
     """After a password change the previous access and refresh tokens stop working."""
     user = await register_user("u@example.com")
+    code = await request_otp(user.headers, "password_change")
 
     change = await client.post(
         "/api/v1/users/me/change-password",
         headers=user.headers,
-        json={"old_password": "Password123!", "new_password": "NewPassword456!"},
+        json={"old_password": "Password123!", "new_password": "NewPassword456!", "code": code},
     )
     assert change.status_code == 200, change.text
 

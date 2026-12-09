@@ -1,6 +1,7 @@
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,6 +45,37 @@ HYBRID_SEARCH_SQL = text(
 )
 
 
+CROSS_MEETING_SEARCH_SQL = text(
+    """
+    WITH dense AS (
+        SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:qvec AS vector)) AS r
+        FROM transcript_chunks
+        WHERE meeting_id = ANY(:meeting_ids)
+          AND (CAST(:speaker AS text) IS NULL OR speaker_label ILIKE '%' || CAST(:speaker AS text) || '%')
+        ORDER BY embedding <=> CAST(:qvec AS vector)
+        LIMIT :candidates
+    ),
+    lexical AS (
+        SELECT c.id, ROW_NUMBER() OVER (ORDER BY ts_rank(c.tsv, q.query) DESC) AS r
+        FROM transcript_chunks c, websearch_to_tsquery('simple', :qtext) AS q(query)
+        WHERE c.meeting_id = ANY(:meeting_ids) AND c.tsv @@ q.query
+          AND (CAST(:speaker AS text) IS NULL OR c.speaker_label ILIKE '%' || CAST(:speaker AS text) || '%')
+        ORDER BY ts_rank(c.tsv, q.query) DESC
+        LIMIT :candidates
+    ),
+    fused AS (
+        SELECT COALESCE(d.id, l.id) AS id,
+               COALESCE(1.0 / (:rrf_k + d.r), 0) + COALESCE(1.0 / (:rrf_k + l.r), 0) AS score
+        FROM dense d FULL OUTER JOIN lexical l ON d.id = l.id
+    )
+    SELECT c.id, f.score
+    FROM fused f JOIN transcript_chunks c ON c.id = f.id
+    ORDER BY f.score DESC, c.meeting_id ASC, c.chunk_index ASC
+    LIMIT :k
+    """
+)
+
+
 @dataclass(frozen=True, slots=True)
 class RetrievedChunk:
     """A transcript chunk returned by retrieval, with its fused relevance score."""
@@ -56,6 +88,7 @@ class RetrievedChunk:
     text: str
     segment_ids: list[uuid.UUID]
     score: float
+    meeting_id: uuid.UUID | None = None
 
 
 class TranscriptIndexer(Protocol):
@@ -89,6 +122,28 @@ class TranscriptRetriever(Protocol):
             Chunks ordered by relevance.
         """
         ...
+
+    async def search_many(
+        self, meeting_ids: list[uuid.UUID], query: str, k: int = 6, speaker: str | None = None
+    ) -> list[RetrievedChunk]:
+        """Return the top-k chunks across several meetings the caller may already read.
+
+        Args:
+            meeting_ids: Meetings to search; the caller has authorized every one.
+            query: Natural-language question.
+            k: Maximum number of chunks.
+            speaker: Keep only chunks whose speaker label contains this text.
+
+        Returns:
+            Chunks ordered by relevance, each carrying its ``meeting_id``.
+        """
+        ...
+
+
+def _speaker_pattern(speaker: str | None) -> str | None:
+    """Strip LIKE wildcards from a speaker filter so it matches literally."""
+    cleaned = (speaker or "").replace("%", "").replace("_", "").strip()
+    return cleaned or None
 
 
 def vector_literal(vector: list[float]) -> str:
@@ -175,6 +230,31 @@ class RetrievalService:
                 },
             )
         ).all()
+        return await self._load_chunks(rows)
+
+    async def search_many(
+        self, meeting_ids: list[uuid.UUID], query: str, k: int = 6, speaker: str | None = None
+    ) -> list[RetrievedChunk]:
+        if not meeting_ids:
+            return []
+        query_vector = (await self.ai_client.embed([query], "query"))[0]
+        rows = (
+            await self.session.execute(
+                CROSS_MEETING_SEARCH_SQL,
+                {
+                    "qvec": vector_literal(query_vector),
+                    "qtext": query,
+                    "meeting_ids": meeting_ids,
+                    "speaker": _speaker_pattern(speaker),
+                    "candidates": CANDIDATES_PER_STREAM * 2,
+                    "rrf_k": RRF_K,
+                    "k": k,
+                },
+            )
+        ).all()
+        return await self._load_chunks(rows)
+
+    async def _load_chunks(self, rows: Sequence[Any]) -> list[RetrievedChunk]:
         if not rows:
             return []
 
@@ -195,6 +275,7 @@ class RetrievalService:
                 text=c.text,
                 segment_ids=list(c.segment_ids),
                 score=scores[c.id],
+                meeting_id=c.meeting_id,
             )
             for c in ordered
         ]

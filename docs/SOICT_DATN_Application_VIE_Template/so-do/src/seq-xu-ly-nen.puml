@@ -1,0 +1,76 @@
+@startuml seq-xu-ly-nen
+!include _seq.iuml
+queue "Redis" as BR <<broker>>
+participant "Worker Celery" as W <<service>>
+participant "ProcessingPipeline" as PP <<service>>
+database "PostgreSQL" as DB <<datastore>>
+participant "AI service" as AI <<system>>
+participant "Gladia" as GL <<external system>>
+participant "LLM / Embedding API" as LLM <<external system>>
+
+BR ->> W : process_job(transcribe_job_id)
+activate W
+W -> PP : run_job(job_id)
+activate PP
+PP -> DB : meeting: uploaded -> transcribing
+PP -> AI : POST /audio/transcribe (meeting_id, storage_key)
+activate AI
+AI ->> GL : tải âm thanh lên, tạo phiên phiên âm
+AI --> PP : provider_job_id
+deactivate AI
+PP --> W : StepOutcome(retry_in = 5 s)
+deactivate PP
+deactivate W
+loop thăm dò, tối đa 1800 s
+  BR ->> W : process_job(job_id) (Celery retry)
+  activate W
+  W -> PP : run_job(job_id)
+  activate PP
+  PP -> AI : GET /audio/transcribe/{provider_job_id}
+  activate AI
+  AI -> GL : GET kết quả
+  GL --> AI : trạng thái, utterances
+  AI --> PP : processing hoặc completed + segments
+  deactivate AI
+  PP --> W : StepOutcome
+  deactivate PP
+  deactivate W
+end
+W -> PP : run_job(job_id)
+activate PP
+PP -> DB : thay transcript_segments, meeting -> summarizing
+PP -> DB : TranscriptReplaced: INSERT jobs summarize, index\nvà outbox_events
+deactivate PP
+par song song
+  BR ->> W : process_job(summarize_job_id)
+  W -> PP : run_job(job_id)
+  activate PP
+  PP -> DB : đọc transcript_segments
+  PP -> AI : POST /llm/summarize (transcript)
+  activate AI
+  AI -> LLM : sinh tóm tắt, đầu việc (JSON schema)
+  LLM --> AI : kết quả có cấu trúc
+  AI --> PP : executive_summary, key_points, action_items
+  deactivate AI
+  PP -> DB : ghi meeting_summaries, action_items
+  deactivate PP
+else
+  BR ->> W : process_job(index_job_id)
+  W -> PP : run_job(job_id)
+  activate PP
+  PP -> PP : chunking(segments)
+  PP -> AI : POST /embeddings (chunks)
+  activate AI
+  AI -> LLM : tạo embedding
+  LLM --> AI : vector
+  AI --> PP : vectors
+  deactivate AI
+  PP -> DB : ghi transcript_chunks (embedding, tsv)
+  deactivate PP
+end
+PP -> DB : cả hai xong: meeting -> ready,\nghi meeting_quota_usage_events
+note right of PP
+  Sau mỗi tác vụ, worker gọi notify_meeting
+  (Redis pub/sub) để luồng SSE đọc lại trạng thái.
+end note
+@enduml

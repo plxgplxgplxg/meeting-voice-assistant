@@ -206,8 +206,8 @@ Viết tắt đường dẫn implementation: `BE` = `backend-api/app`, `AI` = `a
 | NFR-CMP-02 | Inspection Dockerfile/CI | I | Đạt (EV-08) | Partial |
 | NFR-PRT-01 | TC-OPS-04 | Thủ công | Đạt | Partial |
 | NFR-CMP-03 | AGT-35 | Tự động | Một phần (EV-11) | Partial |
-| NFR-AIQ-01..02 | Đo theo `evaluation-metrics.md` | A | Chưa đo | None |
-| NFR-AIQ-03..06 | RGE-01..10 | A | Chưa đo (EV-25) | None |
+| NFR-AIQ-01..02 | `docs/05-testing/benchmark` | A | Đã đo 09/12/2026 (WER đạt, DER đạt trên dữ liệu tổng hợp) | None |
+| NFR-AIQ-03..06 | `docs/05-testing/benchmark` | A | Đã đo 09/12/2026 (AIQ-03, 06 đạt; AIQ-04, 05 chưa đạt) | None |
 | NFR-AIQ-07 | AEV-01..21 | A | Chưa đo (EV-25) | None |
 | NFR-AIQ-08 | INJ-01..12 | A | Chưa đo | None |
 | NFR-AIQ-09 | UAT-SUM-01 | A | Chưa đo | None |

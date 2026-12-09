@@ -14,7 +14,7 @@ from starlette.responses import Response
 import app.models  # noqa: F401
 from app.api import health
 from app.api.error_handlers import register_exception_handlers
-from app.api.v1.endpoints import internal_agent
+from app.api.v1.endpoints import internal_agent, internal_workspace_agent
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.database import async_session_factory
@@ -100,9 +100,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 register_exception_handlers(app)
 app.include_router(health.router)
 app.include_router(api_router)
 app.include_router(internal_agent.router, include_in_schema=False)
+app.include_router(internal_workspace_agent.router, include_in_schema=False)

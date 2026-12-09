@@ -11,6 +11,9 @@ from app.pipelines.turns import merge_adjacent_turns
 
 logger = structlog.get_logger(__name__)
 
+CONNECT_TIMEOUT_SECONDS = 10.0
+WRITE_TIMEOUT_SECONDS = 30.0
+
 
 class GladiaAudioPipeline(AudioProcessorProtocol):
     """Audio processing through Gladia API v2 (Solaria-1).
@@ -240,8 +243,15 @@ class GladiaAudioPipeline(AudioProcessorProtocol):
             )
         return segments
 
+    def _http_timeout(self) -> httpx.Timeout:
+        """Per-phase timeouts: a stalled connection or upload fails fast and is retried upstream.
+
+        ``write`` bounds a single socket write, not the whole upload, so large files still finish.
+        """
+        return httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT_SECONDS, write=WRITE_TIMEOUT_SECONDS)
+
     async def _request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         if self._client is not None:
-            return await self._client.request(method, url, timeout=self.timeout, **kwargs)
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            return await self._client.request(method, url, timeout=self._http_timeout(), **kwargs)
+        async with httpx.AsyncClient(timeout=self._http_timeout()) as client:
             return await client.request(method, url, **kwargs)

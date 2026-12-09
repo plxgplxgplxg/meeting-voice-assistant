@@ -39,8 +39,15 @@ Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm m
       "assignee": "Tên người chịu trách nhiệm hoặc 'Chưa phân công'",
       "status": "pending"
     }
-  ]
+  ],
+  "topics": ["3-6 cụm từ ngắn (1-4 từ) nêu chủ đề, tên dự án, khách hàng hoặc đối tác chính"],
+  "category": "đúng MỘT giá trị trong: internal_ops, project_tech, sales_customer, hr_recruiting, training_education, finance, entertainment_personal, other"
 }
+
+Ý nghĩa category: internal_ops = họp nội bộ, quy trình, vận hành, hành chính công ty; project_tech = dự án, sản phẩm, kỹ thuật,
+sprint; sales_customer = khách hàng, báo giá, hợp đồng, bán hàng; hr_recruiting = tuyển dụng, phỏng vấn, nhân sự;
+training_education = đào tạo, học tập, hội thảo; finance = tài chính, kế toán, ngân sách; entertainment_personal = giải trí,
+team building, trò chuyện riêng, podcast; other = không thuộc nhóm nào ở trên.
 """
 
 SYSTEM_PROMPT_RAG = f"""Bạn là trợ lý giải đáp câu hỏi về nội dung bản phiên âm tiếng Việt.

@@ -1,4 +1,4 @@
-import type { MeetingArtifact } from "@/types/api";
+import type { DocumentTemplate, MeetingArtifact } from "@/types/api";
 import { downloadFile, fetchApi } from "./client";
 
 /**
@@ -38,4 +38,27 @@ export function downloadArtifact(
     `/meetings/${meetingId}/artifacts/${artifact.id}/download`,
     artifact.title
   );
+}
+
+/**
+ * List the built-in document templates of a meeting.
+ *
+ * @param meetingId - Meeting identifier.
+ * @returns Templates; the locked ones need a paid plan on the meeting owner.
+ */
+export function listDocumentTemplates(meetingId: string): Promise<DocumentTemplate[]> {
+  return fetchApi<DocumentTemplate[]>(`/meetings/${meetingId}/document-templates`);
+}
+
+/**
+ * Generate a document from a template, or get the earlier file when the content is unchanged.
+ *
+ * @param meetingId - Meeting identifier.
+ * @param templateId - Template identifier.
+ * @returns The stored document.
+ */
+export function generateFromTemplate(meetingId: string, templateId: string): Promise<MeetingArtifact> {
+  return fetchApi<MeetingArtifact>(`/meetings/${meetingId}/document-templates/${templateId}`, {
+    method: "POST",
+  });
 }

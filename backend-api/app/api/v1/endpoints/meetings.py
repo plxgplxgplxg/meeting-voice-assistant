@@ -12,6 +12,7 @@ from app.api.deps import (
     MeetingTrashServiceDep,
     OptionalUser,
     ShareLinkServiceDep,
+    VerifiedUser,
 )
 from app.schemas.meeting import (
     DeletedMeetingResponse,
@@ -132,7 +133,7 @@ async def delete_meeting(meeting: MeetingForManage, service: MeetingServiceDep) 
 @router.post("/{meeting_id}/share", response_model=MeetingShareLinkResponse)
 async def create_share_link(
     meeting: MeetingForManage,
-    current_user: CurrentUser,
+    current_user: VerifiedUser,
     service: ShareLinkServiceDep,
     permission: str = Query(default="viewer", pattern="^(viewer|editor)$"),
     expires_in_days: int | None = Query(default=None, ge=1, le=365),

@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { getErrorMessage, storeTokens } from "@/lib/api";
-import { setPassword } from "@/lib/api/account";
+import { confirmEmailChange, requestEmailChange, sendAccountOtp, setPassword } from "@/lib/api/account";
+import { OtpCodeField } from "@/components/auth/OtpCodeField";
+import { isCompleteOtp } from "@/lib/otp";
 import { changePassword, updateProfile } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
@@ -112,6 +114,7 @@ export function ChangePasswordForm() {
   const hasPassword = user?.has_password ?? true;
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [code, setCode] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -121,8 +124,8 @@ export function ChangePasswordForm() {
     setIsSaving(true);
     try {
       const result = hasPassword
-        ? await changePassword(currentPassword, newPassword)
-        : await setPassword(newPassword);
+        ? await changePassword(currentPassword, newPassword, code)
+        : await setPassword(newPassword, code);
       storeTokens(result.tokens);
       await refreshUser();
       await queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
@@ -134,6 +137,7 @@ export function ChangePasswordForm() {
       });
       setCurrentPassword("");
       setNewPassword("");
+      setCode("");
     } catch (error: unknown) {
       setFeedback({ type: "error", text: getErrorMessage(error, "Không thể đổi mật khẩu.") });
     } finally {
@@ -170,9 +174,96 @@ export function ChangePasswordForm() {
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="••••••••"
         />
+        <OtpCodeField
+          value={code}
+          onChange={setCode}
+          onSend={() => sendAccountOtp("password_change")}
+          sentHint={`Mã đã gửi tới ${user?.email ?? "email của bạn"}.`}
+        />
         <div className="flex justify-end pt-2">
-          <Button type="submit" variant="primary" loading={isSaving}>
+          <Button type="submit" variant="primary" loading={isSaving} disabled={!isCompleteOtp(code)}>
             {isSaving ? "Đang cập nhật..." : hasPassword ? "Cập Nhật Mật Khẩu" : "Tạo Mật Khẩu"}
+          </Button>
+        </div>
+      </form>
+    </FormCard>
+  );
+}
+
+/**
+ * Card that changes the account email: the new address receives a code that must be entered to confirm.
+ *
+ * @returns The email change form.
+ */
+export function ChangeEmailForm() {
+  const { user, refreshUser } = useAuth();
+  const hasPassword = user?.has_password ?? true;
+  const [newEmail, setNewEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [requested, setRequested] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const sendCode = async () => {
+    setFeedback(null);
+    const result = await requestEmailChange(newEmail.trim(), hasPassword ? password : undefined);
+    setRequested(true);
+    return result;
+  };
+
+  const confirm = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault();
+    setFeedback(null);
+    setIsSaving(true);
+    try {
+      await confirmEmailChange(code);
+      await refreshUser();
+      setFeedback({ type: "success", text: "Đã đổi email. Hãy dùng email mới để đăng nhập." });
+      setNewEmail("");
+      setPassword("");
+      setCode("");
+      setRequested(false);
+    } catch (error: unknown) {
+      setFeedback({ type: "error", text: getErrorMessage(error, "Không thể đổi email.") });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <FormCard title="Đổi Email" feedback={feedback}>
+      <form onSubmit={(event) => void confirm(event)} className="space-y-4">
+        <TextField
+          label="Email Mới"
+          type="email"
+          autoComplete="email"
+          required
+          value={newEmail}
+          disabled={requested}
+          onChange={(e) => setNewEmail(e.target.value)}
+        />
+        {hasPassword && (
+          <TextField
+            label="Mật Khẩu Hiện Tại"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            disabled={requested}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+        <OtpCodeField
+          value={code}
+          onChange={setCode}
+          onSend={sendCode}
+          disabled={!newEmail.trim() || (hasPassword && !password)}
+          sentHint={`Mã đã gửi tới ${newEmail.trim()}.`}
+        />
+        <div className="flex justify-end pt-2">
+          <Button type="submit" variant="primary" loading={isSaving} disabled={!requested || !isCompleteOtp(code)}>
+            Xác nhận đổi email
           </Button>
         </div>
       </form>

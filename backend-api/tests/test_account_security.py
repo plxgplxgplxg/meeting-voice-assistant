@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.ephemeral_store import InMemoryEphemeralStore
 from app.services.device_info import parse_user_agent
 from app.services.google_oauth_service import GoogleProfile
-from tests.conftest import FakeGoogle, RecordingMailer, RegisterUser
+from tests.conftest import FakeGoogle, RecordingMailer, RegisterUser, RequestOtp
 
 CHROME_MAC = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -141,14 +141,15 @@ async def test_login_history_records_success_and_failure(
 
 @pytest.mark.asyncio
 async def test_password_change_signs_other_devices_out(
-    client: AsyncClient, register_user: RegisterUser
+    client: AsyncClient, register_user: RegisterUser, request_otp: RequestOtp
 ) -> None:
     """Changing the password keeps only the device that changed it."""
     account = await register_user("change@example.com")
     other = await login(client, account.email, CHROME_MAC)
+    code = await request_otp(account.headers, "password_change")
     response = await client.post(
         "/api/v1/users/me/change-password",
-        json={"old_password": PASSWORD, "new_password": "NewPassword456!"},
+        json={"old_password": PASSWORD, "new_password": "NewPassword456!", "code": code},
         headers=account.headers,
     )
     assert response.status_code == 200
@@ -179,7 +180,7 @@ async def test_password_reset_with_emailed_code(
             "new_password": "ResetPass789!",
         },
     )
-    assert wrong.json()["error"]["code"] == "RESET_CODE_INVALID"
+    assert wrong.json()["error"]["code"] == "OTP_INVALID"
 
     done = await client.post(
         "/api/v1/auth/password/reset",
@@ -213,7 +214,7 @@ async def test_password_reset_locks_after_too_many_wrong_codes(
         "/api/v1/auth/password/reset",
         json={"email": account.email, "code": code, "new_password": "ResetPass789!"},
     )
-    assert late.status_code == 400
+    assert late.status_code == 429
 
 
 @pytest.mark.asyncio
@@ -261,7 +262,9 @@ async def finish_google(client: AsyncClient, google: FakeGoogle, profile: Google
 
 @pytest.mark.usefixtures("google_enabled")
 @pytest.mark.asyncio
-async def test_google_sign_in_creates_a_passwordless_account(client: AsyncClient, google: FakeGoogle) -> None:
+async def test_google_sign_in_creates_a_passwordless_account(
+    client: AsyncClient, google: FakeGoogle, request_otp: RequestOtp
+) -> None:
     """A first Google sign-in creates the account, which then sets a password of its own."""
     assert (await client.get("/api/v1/auth/providers")).json() == {"google": True}
     tokens = await finish_google(
@@ -278,13 +281,16 @@ async def test_google_sign_in_creates_a_passwordless_account(client: AsyncClient
 
     changed = await client.post(
         "/api/v1/users/me/change-password",
-        json={"old_password": "x", "new_password": PASSWORD},
+        json={"old_password": "x", "new_password": PASSWORD, "code": "000000"},
         headers=bearer(tokens),
     )
-    assert changed.json()["error"]["code"] == "PASSWORD_NOT_SET"
+    assert changed.json()["error"]["code"] == "INVALID_CURRENT_PASSWORD"
+    code = await request_otp(bearer(tokens), "password_change")
     assert (
         await client.post(
-            "/api/v1/users/me/set-password", json={"new_password": PASSWORD}, headers=bearer(tokens)
+            "/api/v1/users/me/set-password",
+            json={"new_password": PASSWORD, "code": code},
+            headers=bearer(tokens),
         )
     ).status_code == 200
     await login(client, me["email"], CHROME_MAC)
@@ -346,19 +352,20 @@ async def test_profile_fields_can_be_set_and_cleared(
 
 @pytest.mark.asyncio
 async def test_account_deletion_requires_the_password_and_frees_the_email(
-    client: AsyncClient, register_user: RegisterUser
+    client: AsyncClient, register_user: RegisterUser, request_otp: RequestOtp
 ) -> None:
     """Closing the account needs the password, ends sign-in and lets the email register again."""
     account = await register_user("closing@example.com")
     preview = (await client.get("/api/v1/users/me/delete-preview", headers=account.headers)).json()
     assert preview["can_delete"] is True and preview["has_password"] is True
 
+    code = await request_otp(account.headers, "account_deletion")
     wrong = await client.request(
-        "DELETE", "/api/v1/users/me", json={"password": "nope-nope"}, headers=account.headers
+        "DELETE", "/api/v1/users/me", json={"password": "nope-nope", "code": code}, headers=account.headers
     )
     assert wrong.status_code == 400
     done = await client.request(
-        "DELETE", "/api/v1/users/me", json={"password": PASSWORD}, headers=account.headers
+        "DELETE", "/api/v1/users/me", json={"password": PASSWORD, "code": code}, headers=account.headers
     )
     assert done.status_code == 204
     assert (await client.get("/api/v1/auth/me", headers=account.headers)).status_code == 401

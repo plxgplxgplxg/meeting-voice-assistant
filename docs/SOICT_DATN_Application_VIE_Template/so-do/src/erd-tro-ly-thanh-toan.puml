@@ -1,0 +1,117 @@
+@startuml erd-tro-ly-thanh-toan
+!include _erd.iuml
+entity meetings {
+  * id : uuid <<PK>>
+  ...
+}
+entity users {
+  * id : uuid <<PK>>
+  ...
+}
+entity meeting_share_links {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * token_hash : varchar <<UK>>
+  * permission : varchar
+  created_by : uuid <<FK>>
+  expires_at : timestamptz
+  revoked_at : timestamptz
+}
+entity agent_conversations {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  * langgraph_thread_id : varchar
+}
+entity agent_messages {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * role : varchar
+  * content : text
+  * citations : jsonb
+  tool_calls : jsonb
+  * status : varchar
+  grounded : boolean
+}
+entity agent_actions {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * kind : varchar
+  * payload : jsonb
+  base_revision : int
+  * status : varchar
+  change_set_id : uuid <<FK>>
+}
+entity meeting_artifacts {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * kind : varchar
+  * storage_key : varchar
+  source_revision : int
+  agent_action_id : uuid <<FK>>
+}
+entity plan_configs {
+  * id : uuid <<PK>>
+  --
+  * slug : varchar <<UK>>
+  * price_amount : numeric
+  total_duration_limit_minutes : int
+  * features : jsonb
+}
+entity subscriptions {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * status : varchar
+  * current_period_end : timestamptz
+  * plan_snapshot : jsonb
+}
+entity payment_orders {
+  * id : uuid <<PK>>
+  --
+  * order_code : varchar <<UK>>
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * amount : numeric
+  * status : varchar
+  expires_at : timestamptz
+}
+entity sepay_webhook_events {
+  * id : uuid <<PK>>
+  --
+  * sepay_transaction_id : varchar <<UK>>
+  payment_order_id : uuid <<FK>>
+  * transfer_amount : numeric
+  * processing_status : varchar
+}
+entity meeting_quota_usage_events {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+  audio_file_id : uuid <<FK>>
+  * duration_seconds : float
+}
+meetings ||--o{ meeting_share_links
+meetings ||--o{ agent_conversations
+users |o--o{ agent_conversations
+agent_conversations ||--o{ agent_messages
+agent_conversations ||--o{ agent_actions
+meetings ||--o{ meeting_artifacts
+agent_actions |o--o{ meeting_artifacts
+users ||--o{ subscriptions
+plan_configs ||--o{ subscriptions
+users ||--o{ payment_orders
+plan_configs ||--o{ payment_orders
+payment_orders |o--o{ sepay_webhook_events
+users ||--o{ meeting_quota_usage_events
+meetings ||--o{ meeting_quota_usage_events
+@enduml

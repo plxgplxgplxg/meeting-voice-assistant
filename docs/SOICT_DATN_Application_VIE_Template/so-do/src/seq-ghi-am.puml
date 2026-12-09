@@ -1,0 +1,66 @@
+@startuml seq-ghi-am
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Giao diện web\n(AudioWorklet)" as UI
+control "LiveEndpoint\n(WebSocket)" as EP
+participant "LiveIngest" as LI <<service>>
+participant "LiveSessionService" as LS <<service>>
+participant "Live ASR\nsherpa-onnx" as ASR <<system>>
+database "MinIO" as S3 <<object storage>>
+database "PostgreSQL" as DB <<datastore>>
+
+U -> UI : bắt đầu ghi âm
+UI -> EP : POST /live/sessions
+EP --> UI : 201 (meeting recording, session_id)
+UI -> EP : mở WebSocket /meetings/{id}/live
+activate EP
+UI -> EP : {"token": access_token}
+EP -> EP : authenticate_access_token, require(EDIT)
+EP -> LI : run(channel)
+activate LI
+LI -> ASR : mở WebSocket /internal/live-asr
+activate ASR
+LI --> UI : {"type": "ready", "next_seq": 1, "draft": true}
+loop đến khi người dùng dừng hoặc hết hạn mức
+  UI -> LI : khung nhị phân [seq | PCM 16 kHz]
+  alt seq nhỏ hơn mong đợi
+    LI -> LI : bỏ khung trùng
+  else seq lớn hơn mong đợi
+    LI --> UI : {"type": "resync", "next_seq": n}
+  else seq khớp
+    LI -> LI : đưa PCM vào bộ đệm
+    LI ->> ASR : send_audio(pcm)
+    opt bộ đệm đạt 5 giây
+      LI -> LS : store_part(meeting_id, data, last_seq)
+      LS -> S3 : save_bytes(live/{id}/part-NNNNN.pcm)
+      LS -> DB : cập nhật live_sessions
+      LI --> UI : {"type": "ack", "seq": last_seq}
+    end
+  end
+  ASR -->> LI : partial / final (text, start, end)
+  LI --> UI : {"type": "partial" | "final", ...}
+  opt kết quả final
+    LI -> DB : INSERT draft_segments
+    LI -> DB : notify_meeting (Redis pub/sub)
+  end
+end
+U -> UI : dừng ghi âm
+UI -> LI : {"type": "finish"}
+LI ->> ASR : finish()
+ASR -->> LI : câu final cuối
+deactivate ASR
+LI --> UI : {"type": "finished", "audio_seconds": t}
+deactivate LI
+deactivate EP
+UI -> EP : POST /meetings/{id}/live:finalize
+activate EP
+EP -> LS : finalize(meeting)
+activate LS
+LS -> S3 : ghép các phần PCM, mã hóa FLAC (ffmpeg)
+LS -> DB : INSERT audio_files, meeting -> uploaded
+LS -> DB : INSERT processing_jobs, outbox_events (transcribe)
+LS --> EP : audio_file
+deactivate LS
+EP --> UI : 200 (status uploaded)
+deactivate EP
+@enduml

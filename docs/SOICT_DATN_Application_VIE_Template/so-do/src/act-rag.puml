@@ -1,0 +1,21 @@
+@startuml act-rag
+!include _style.iuml
+start
+:Câu hỏi của người dùng;
+:Tạo embedding của câu hỏi;
+fork
+  :Tìm theo vector\n(pgvector, khoảng cách cosine, chỉ mục HNSW);
+fork again
+  :Tìm toàn văn\n(tsvector, chỉ mục GIN);
+end fork
+:Hợp nhất hai danh sách xếp hạng bằng\nReciprocal Rank Fusion với k = 60;
+:Lấy top 5 đoạn kèm người nói và mốc thời gian;
+:Dựng prompt từ ngữ cảnh đã truy hồi và câu hỏi;
+:LLM sinh câu trả lời kèm tham chiếu đoạn;
+if (Có đủ căn cứ trong ngữ cảnh?) then (có)
+  :Trả lời kèm trích dẫn;
+else (không)
+  :Trả lời rằng nội dung chưa được đề cập;
+endif
+stop
+@enduml

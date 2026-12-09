@@ -1,37 +1,73 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { getPageItems } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 
 interface PaginationProps {
   page: number;
   pageCount: number;
   total: number;
   onPageChange: (page: number) => void;
+  /** Plural noun shown next to the total, e.g. "bản ghi". */
+  noun?: string;
 }
 
 /**
- * Previous / next pager with a "Trang x/y" indicator and the total number of items.
+ * Numbered pager: previous and next arrows around page numbers (first, last and the neighbours
+ * of the current page), with the item total on the left.
  *
- * The indicator is an ``aria-live`` region so a page change is announced, and the current
- * position is exposed with ``aria-current="page"``.
+ * The current page carries ``aria-current="page"``; every button names its page for screen readers.
  *
- * @param props - Current page (1-based), page count, item total and the page change handler.
+ * @param props - Current page (1-based), page count, item total, noun and the page change handler.
  * @returns The navigation landmark.
  */
-export function Pagination({ page, pageCount, total, onPageChange }: PaginationProps) {
+export function Pagination({ page, pageCount, total, onPageChange, noun = "bản ghi" }: PaginationProps) {
   return (
     <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-[13px] text-ink-muted">{total} bản ghi</p>
-      <div className="flex items-center gap-2">
-        <Button size="sm" className="min-h-11 sm:min-h-8" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+      <p className="text-[13px] text-ink-muted">
+        {total} {noun}
+      </p>
+      <div className="flex items-center gap-1.5">
+        <Button
+          size="icon-sm"
+          className="min-h-9 min-w-9"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          aria-label="Trang trước"
+          title="Trang trước"
+        >
           <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-          <span>Trước</span>
         </Button>
-        <span aria-live="polite" aria-current="page" className="min-w-20 text-center text-[13px] font-medium tabular-nums text-ink">
-          Trang {page}/{pageCount}
-        </span>
-        <Button size="sm" className="min-h-11 sm:min-h-8" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
-          <span>Sau</span>
+        {getPageItems(page, pageCount).map((item, index) =>
+          item === "gap" ? (
+            <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-[13px] text-ink-faint">
+              ...
+            </span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPageChange(item)}
+              aria-label={`Trang ${item}`}
+              aria-current={item === page ? "page" : undefined}
+              className={cn(
+                "flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-[13px] font-medium tabular-nums transition-colors",
+                item === page ? "bg-ink text-white" : "text-ink-soft hover:bg-black/5 hover:text-ink"
+              )}
+            >
+              {item}
+            </button>
+          )
+        )}
+        <Button
+          size="icon-sm"
+          className="min-h-9 min-w-9"
+          disabled={page >= pageCount}
+          onClick={() => onPageChange(page + 1)}
+          aria-label="Trang sau"
+          title="Trang sau"
+        >
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </Button>
       </div>

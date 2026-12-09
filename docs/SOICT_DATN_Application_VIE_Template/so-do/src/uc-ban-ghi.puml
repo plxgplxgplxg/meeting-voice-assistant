@@ -1,0 +1,35 @@
+@startuml uc-ban-ghi
+!include _style.iuml
+left to right direction
+actor "Người dùng" as User
+actor "Gladia" as Gladia <<system>>
+actor "Dịch vụ LLM" as LLM <<system>>
+rectangle "Quản lý bản ghi và tệp ghi âm" {
+  usecase "Tải lên tệp ghi âm" as U1
+  usecase "Kiểm tra định dạng,\nkích thước, hạn mức" as U2
+  usecase "Ghi âm trực tiếp\ncó bản nháp" as U3
+  usecase "Theo dõi tiến độ\nxử lý" as U4
+  usecase "Xử lý lại khi lỗi" as U5
+  usecase "Tìm kiếm, lọc,\nphân trang danh sách" as U6
+  usecase "Đưa vào thùng rác" as U7
+  usecase "Khôi phục hoặc\nxóa vĩnh viễn" as U8
+  usecase "Gom bản ghi vào dự án" as U9
+  usecase "Tiếp tục phiên ghi âm\nbị gián đoạn" as U10
+  usecase "Xử lý bản ghi: phiên âm,\ntóm tắt, lập chỉ mục" as U11
+}
+User -- U1
+User -- U3
+User -- U4
+User -- U6
+User -- U7
+User -- U9
+U1 ..> U2 : <<include>>
+U3 ..> U2 : <<include>>
+U5 .up.> U4 : <<extend>>
+U8 .up.> U7 : <<extend>>
+U10 .up.> U3 : <<extend>>
+U1 ..> U11 : <<include>>
+U3 ..> U11 : <<include>>
+U11 -- Gladia
+U11 -- LLM
+@enduml

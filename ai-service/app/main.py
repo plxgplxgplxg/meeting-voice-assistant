@@ -9,10 +9,10 @@ from fastapi.responses import JSONResponse
 from app.agent.checkpoint import open_checkpointer
 from app.agent.graph import build_graph
 from app.agent.llm import build_chat_model
+from app.agent.profiles import MEETING_PROFILE, WORKSPACE_PROFILE
 from app.agent.proofread import LlmProofreader
 from app.agent.redaction_scan import LlmRedactionScanner
 from app.agent.runner import AgentTurnRunner
-from app.agent.tools import ALL_TOOLS
 from app.core.config import ai_settings
 from app.core.errors import ProviderNotConfiguredError, ServiceError
 from app.core.logging import configure_logging
@@ -48,9 +48,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             checkpointer = await stack.enter_async_context(open_checkpointer(""))
         try:
             model = build_chat_model()
-            graph = build_graph(model, ALL_TOOLS, checkpointer)
+            graph = build_graph(model, MEETING_PROFILE.tools, checkpointer, MEETING_PROFILE.system_prompt)
+            workspace_graph = build_graph(
+                model, WORKSPACE_PROFILE.tools, checkpointer, WORKSPACE_PROFILE.system_prompt
+            )
             app.state.agent_runner = AgentTurnRunner(
-                graph, ai_settings.agent_recursion_limit, LlmProofreader(model), LlmRedactionScanner(model)
+                graph,
+                ai_settings.agent_recursion_limit,
+                LlmProofreader(model),
+                LlmRedactionScanner(model),
+                workspace_graph=workspace_graph,
             )
         except ProviderNotConfiguredError as exc:
             app.state.agent_error = exc.message

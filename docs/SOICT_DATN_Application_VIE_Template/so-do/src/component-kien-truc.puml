@@ -1,0 +1,36 @@
+@startuml component-kien-truc
+!include _style.iuml
+skinparam componentStyle uml2
+actor "Người dùng\n(trình duyệt)" as User
+node "Nginx reverse proxy" as Nginx
+component "Frontend\nNext.js 16 / React 19" as FE <<web app>>
+component "Backend API\nFastAPI" as BE <<service>>
+component "Worker Celery\nvà Outbox relay" as WK <<service>>
+rectangle "AI service (FastAPI)" as AIS {
+  component "Tác tử LangGraph\nvà RAG" as AI <<module>>
+  component "Live ASR\nsherpa-onnx" as LIVE <<module>>
+}
+rectangle "Lưu trữ" as STORE {
+  database "PostgreSQL 16\n+ pgvector" as PG <<datastore>>
+  database "Redis" as RD <<datastore>>
+  database "MinIO" as MN <<datastore>>
+}
+component "Gladia" as GL <<external>>
+component "OpenAI / Gemini" as LLM <<external>>
+component "SePay" as SP <<external>>
+component "Google OAuth" as GG <<external>>
+
+User --> Nginx : HTTPS
+Nginx --> FE
+Nginx --> BE : REST, SSE,\nWebSocket
+BE --> STORE : SQL, S3, pub/sub
+WK --> STORE : SQL, S3, broker
+BE --> AI : HTTP nội bộ
+BE --> LIVE : WebSocket PCM
+WK --> AI : HTTP nội bộ
+AI --> BE : gọi công cụ\n(token ủy quyền)
+AI --> GL : ASR, diarization
+AI --> LLM : LLM, embedding
+BE <-- SP : webhook
+BE --> GG : OIDC + PKCE
+@enduml

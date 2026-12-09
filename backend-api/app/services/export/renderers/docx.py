@@ -1,74 +1,90 @@
-import io
+from docx.document import Document as DocumentType
 
-from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt, RGBColor
-
+from app.services.export import docx_theme as theme
 from app.services.export.document import MeetingDocument
+from app.services.export.minutes import (
+    MinutesPlan,
+    SectionKind,
+    action_due_label,
+    action_status_label,
+    build_minutes_plan,
+)
 from app.services.export.timecode import format_timestamp
 
 DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-HEADING_COLOR = RGBColor(5, 150, 105)
+
+SPEAKER_WIDTHS = (800, 3000, 5560)
+ACTION_WIDTHS = (700, 4260, 1900, 1250, 1250)
+TRANSCRIPT_WIDTHS = (1200, 1900, 6260)
 
 
 class DocxRenderer:
-    """Word minutes with summary, action items table and transcript table."""
+    """Word minutes: header table, speakers, summary, optional key points and tasks, transcript."""
 
     format = "docx"
     media_type = DOCX_MEDIA_TYPE
     extension = "docx"
 
     def render(self, doc: MeetingDocument) -> bytes:
-        document = Document()
+        """Render the meeting as a Word document.
 
-        title = document.add_paragraph()
-        run = title.add_run(f"TÀI LIỆU BẢN GHI\n{doc.title}")
-        run.bold = True
-        run.font.size = Pt(18)
-        run.font.color.rgb = RGBColor(15, 23, 42)
-        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        Args:
+            doc: Meeting read model.
 
-        meta = document.add_table(rows=2, cols=2)
-        meta.style = "Table Grid"
-        meta.cell(0, 0).text = f"Ngày tạo: {doc.created_at.strftime('%d/%m/%Y %H:%M')}"
-        meta.cell(0, 1).text = f"Thời lượng: {doc.duration_seconds / 60:.1f} phút"
-        meta.cell(1, 0).text = f"Mã bản ghi: {str(doc.meeting_id)[:8]}"
-        meta.cell(1, 1).text = f"Số lượt phát biểu: {len(doc.segments)}"
-        document.add_paragraph()
+        Returns:
+            The ``.docx`` file content.
+        """
+        plan = build_minutes_plan(doc)
+        document = theme.new_minutes_document(plan.title)
+        theme.add_title_block(document, plan.title)
+        theme.add_key_value_table(document, plan.meta)
+        for section in plan.sections:
+            theme.add_section_heading(document, section.heading)
+            self._add_section(document, section.kind, plan, doc)
+        return theme.to_bytes(document)
 
-        if doc.executive_summary:
-            heading = document.add_heading("1. Tóm Tắt Điều Hành (Executive Summary)", level=2)
-            heading.style.font.color.rgb = HEADING_COLOR
-            document.add_paragraph(doc.executive_summary)
-
-        if doc.action_items:
-            heading = document.add_heading("2. Việc Cần Làm (Action Items)", level=2)
-            heading.style.font.color.rgb = HEADING_COLOR
-            table = document.add_table(rows=1, cols=4)
-            table.style = "Table Grid"
-            headers = ("Nhiệm vụ", "Người phụ trách", "Hạn", "Trạng thái")
-            for cell, label in zip(table.rows[0].cells, headers, strict=True):
-                cell.text = label
-            for item in doc.action_items:
-                cells = table.add_row().cells
-                cells[0].text = item.description
-                cells[1].text = item.assignee
-                cells[2].text = item.due_date.strftime("%d/%m/%Y") if item.due_date else "Chưa đặt"
-                cells[3].text = "Hoàn thành" if item.status == "completed" else "Đang chờ"
-            document.add_paragraph()
-
-        heading = document.add_heading("3. Phiên Âm Theo Người Nói", level=2)
-        heading.style.font.color.rgb = HEADING_COLOR
-        table = document.add_table(rows=1, cols=3)
-        table.style = "Table Grid"
-        for cell, label in zip(table.rows[0].cells, ("Thời gian", "Người nói", "Nội dung"), strict=True):
-            cell.text = label
-        for segment in doc.segments:
-            cells = table.add_row().cells
-            cells[0].text = format_timestamp(segment.start, ms_separator=".")[:8]
-            cells[1].text = segment.speaker
-            cells[2].text = segment.text
-
-        stream = io.BytesIO()
-        document.save(stream)
-        return stream.getvalue()
+    def _add_section(
+        self, document: DocumentType, kind: SectionKind, plan: MinutesPlan, doc: MeetingDocument
+    ) -> None:
+        if kind is SectionKind.SPEAKERS:
+            theme.add_data_table(
+                document,
+                ("STT", "Người phát biểu", "Số lượt phát biểu"),
+                [(str(index), s.name, str(s.turns)) for index, s in enumerate(plan.speakers, 1)],
+                SPEAKER_WIDTHS,
+                center_columns=frozenset({0}),
+            )
+        elif kind is SectionKind.SUMMARY:
+            theme.add_body_text(document, plan.summary)
+        elif kind is SectionKind.KEY_POINTS:
+            for point in plan.key_points:
+                theme.add_bullet(document, point)
+        elif kind is SectionKind.ACTION_ITEMS:
+            theme.add_data_table(
+                document,
+                ("STT", "Nhiệm vụ", "Người phụ trách", "Hạn", "Trạng thái"),
+                [
+                    (
+                        str(index),
+                        item.description,
+                        item.assignee,
+                        action_due_label(item),
+                        action_status_label(item.status),
+                    )
+                    for index, item in enumerate(plan.action_items, 1)
+                ],
+                ACTION_WIDTHS,
+                center_columns=frozenset({0, 3, 4}),
+            )
+        else:
+            theme.add_data_table(
+                document,
+                ("Thời gian", "Người nói", "Nội dung"),
+                [
+                    (format_timestamp(s.start, ms_separator=".")[:8], s.speaker, s.text)
+                    for s in doc.segments
+                ],
+                TRANSCRIPT_WIDTHS,
+                center_columns=frozenset({0}),
+                bold_columns=frozenset({1}),
+            )

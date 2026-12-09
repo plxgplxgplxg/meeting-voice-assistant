@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Response
 
 from app.api.deps import ExportServiceDep, MeetingForView
+from app.services.export.filename import build_export_filename
 
 router = APIRouter(tags=["Exports"])
 legacy_router = APIRouter(prefix="/exports", tags=["Exports (deprecated paths)"], deprecated=True)
@@ -19,7 +20,7 @@ async def export_meeting_document(
 ) -> Response:
     """Export meeting transcript and summary in DOCX, TXT, SRT, VTT, or JSON format."""
     body, content_type, extension = await service.export_meeting(meeting, format)
-    filename = f"meeting_{str(meeting.id)[:8]}.{extension}"
+    filename = build_export_filename(meeting.title, meeting.created_at, extension)
     return Response(
         content=body,
         media_type=content_type,

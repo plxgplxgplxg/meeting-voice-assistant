@@ -24,6 +24,8 @@ class SummaryModel(Base):
     )
     executive_summary: Mapped[str] = mapped_column(Text, nullable=False)
     key_points: Mapped[list[Any]] = mapped_column(JSONB, default=list, nullable=False)
+    topics: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
+    category: Mapped[str] = mapped_column(String(40), default="other", server_default="other", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
     )

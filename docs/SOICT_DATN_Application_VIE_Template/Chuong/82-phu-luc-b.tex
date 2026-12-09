@@ -1,0 +1,676 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+Phụ lục này đặc tả chín use case bổ sung cho mục \ref{sec:c2-3}, theo cùng khuôn mẫu: đăng ký và đăng nhập, chia sẻ cuộc họp, mua gói cước, sinh tài liệu bằng trợ lý, tạo lại tóm tắt, quản lý dự án, thùng rác, hoàn tác thay đổi transcript và xuất biên bản.
+
+\section{Đặc tả use case "Đăng ký và đăng nhập"}\label{sec:cB-1}
+
+Bảng \ref{tab:tB-1} trình bày đặc tả use case "Đăng ký và đăng nhập".
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.386\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.594\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Đăng ký và đăng nhập"}\label{tab:tB-1}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-01 \\ \hline
+Tên use case & Đăng ký và đăng nhập \\ \hline
+Tác nhân chính & Người dùng \\ \hline
+Tác nhân phụ & Google (khi đăng nhập bằng Google) \\ \hline
+Tiền điều kiện & Với đăng ký: email chưa tồn tại. Với đăng nhập: tài khoản đang hoạt động. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.082\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.229\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.669\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Nhập email, họ tên (2–255 ký tự) và mật khẩu (6–128 ký tự) để đăng ký, hoặc email và mật khẩu để đăng nhập. \\ \hline
+2 & Hệ thống & Kiểm tra dữ liệu; khi đăng ký thì băm mật khẩu bằng bcrypt, tạo người dùng và gán gói Free. \\ \hline
+3 & Hệ thống & Tạo một phiên đăng nhập (kèm thiết bị và địa chỉ), ghi lịch sử đăng nhập, cấp cặp access token và refresh token gắn với phiên đó cùng hồ sơ người dùng. \\ \hline
+4 & Hệ thống & Giao diện lưu token, gọi \texttt{/\allowbreak{}auth/\allowbreak{}me} và chuyển tới trang người dùng định mở ban đầu (tham số \texttt{next}, chỉ chấp nhận đường dẫn cùng trang). \\ \hline
+5 & Hệ thống & Khi access token hết hạn, giao diện tự đổi refresh token lấy cặp mới đúng một lần cho mọi yêu cầu đang chờ, rồi gửi lại yêu cầu. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{18\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.083\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.200\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.697\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+2a & Hệ thống & Email đã đăng ký: báo lỗi (\texttt{EMAIL\_\allowbreak{}ALREADY\_\allowbreak{}REGISTERED}, 409). \\ \hline
+2b & Hệ thống & Sai email hoặc mật khẩu: báo lỗi (\texttt{INVALID\_\allowbreak{}CREDENTIALS}, 401), không tiết lộ email có tồn tại hay không. \\ \hline
+2c & Hệ thống & Tài khoản bị khóa: báo lỗi (\texttt{ACCOUNT\_\allowbreak{}DISABLED}, 403). \\ \hline
+2d & Hệ thống & Vượt 10 yêu cầu đăng nhập hoặc đăng ký mỗi phút trên một địa chỉ: trả 429 kèm \texttt{Retry-\allowbreak{}After}. \\ \hline
+2e & Người dùng & Chọn "Đăng nhập bằng Google": hệ thống sinh \texttt{code\_\allowbreak{}verifier}, \texttt{code\_\allowbreak{}challenge} và trạng thái, chuyển người dùng tới Google; sau khi Google trả mã, hệ thống đổi mã kèm \texttt{code\_\allowbreak{}verifier} lấy hồ sơ, tạo hoặc liên kết tài khoản theo email rồi tiếp tục từ bước 3. Tùy chọn này chỉ hiển thị khi máy chủ được cấu hình khóa Google. \\ \hline
+2f & Người dùng & Quên mật khẩu: nhập email, nhận mã xác nhận qua thư có hiệu lực 10 phút, nhập mã và mật khẩu mới; mã sai nhiều lần hoặc hết hạn bị từ chối (\texttt{RESET\_\allowbreak{}CODE\_\allowbreak{}INVALID}). \\ \hline
+5a & Hệ thống & Refresh token đã dùng được gửi lại: thu hồi toàn bộ chuỗi token (\texttt{REFRESH\_\allowbreak{}TOKEN\_\allowbreak{}REUSED}), người dùng phải đăng nhập lại. \\ \hline
+5b & Người dùng & Mở màn hình bảo mật tài khoản, xem danh sách thiết bị đang đăng nhập và thu hồi một phiên hoặc tất cả phiên khác. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.329\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.651\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Người dùng có phiên làm việc hợp lệ. Đổi mật khẩu làm mọi token cũ mất hiệu lực. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Chia sẻ cuộc họp bằng liên kết"}\label{sec:cB-2}
+
+Bảng \ref{tab:tB-2} trình bày đặc tả use case "Chia sẻ cuộc họp bằng liên kết".
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.423\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.557\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Chia sẻ cuộc họp bằng liên kết"}\label{tab:tB-2}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-08 \\ \hline
+Tên use case & Chia sẻ cuộc họp bằng liên kết \\ \hline
+Tác nhân chính & Người dùng (người tạo cuộc họp), Khách \\ \hline
+Tiền điều kiện & Người dùng có quyền quản lý cuộc họp. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.089\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.248\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.643\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Mở hộp thoại chia sẻ, chọn quyền xem hoặc quyền sửa. \\ \hline
+2 & Hệ thống & Sinh token ngẫu nhiên, lưu băm SHA-256 của token cùng quyền vào một liên kết mới, trả đường dẫn chứa token (token rõ chỉ trả một lần). \\ \hline
+3 & Khách & Mở đường dẫn \texttt{/\allowbreak{}meetings/\allowbreak{}\{id\}?share=\{token\}}. \\ \hline
+4 & Hệ thống & Giao diện gắn token vào mọi yêu cầu thuộc cuộc họp; dịch vụ tính quyền của khách theo liên kết. \\ \hline
+5 & Khách & Xem transcript, tóm tắt, nghe âm thanh, hỏi đáp có trích dẫn, xuất biên bản; biên tập transcript nếu liên kết có quyền sửa. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.105\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.250\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.625\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1a & Hệ thống & Người gọi không phải người tạo cuộc họp: từ chối (403). \\ \hline
+2a & Người dùng & Đặt thời hạn liên kết 1–365 ngày (hiện chỉ có ở API). \\ \hline
+4a & Hệ thống & Token sai, liên kết đã thu hồi hoặc hết hạn: từ chối (403). \\ \hline
+5a & Hệ thống & Khách có liên kết quyền xem gọi thao tác sửa: từ chối (403). Khách không bao giờ được quyền quản lý, tải tệp lên hay dùng công cụ ghi của trợ lý. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.283\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.697\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Mỗi lần chia sẻ tạo một liên kết riêng với quyền cố định; cấp liên kết quyền sửa không nâng quyền của liên kết quyền xem đã có. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Mua gói cước qua VietQR"}\label{sec:cB-3}
+
+Bảng \ref{tab:tB-3} trình bày đặc tả use case "Mua gói cước qua VietQR".
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.379\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.601\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Mua gói cước qua VietQR"}\label{tab:tB-3}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-10 \\ \hline
+Tên use case & Mua gói cước qua VietQR \\ \hline
+Tác nhân chính & Người dùng \\ \hline
+Tác nhân phụ & SePay \\ \hline
+Tiền điều kiện & Người dùng đã đăng nhập; thông tin tài khoản nhận tiền và khóa webhook đã được cấu hình. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{18\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.093\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.262\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.625\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Chọn gói Pro (99.000đ) hoặc Business (299.000đ). \\ \hline
+2 & Hệ thống & Tạo đơn mã \texttt{MVA} kèm 10 ký tự thập lục phân, hết hạn sau 30 phút, sinh nội dung chuyển khoản và ảnh VietQR. \\ \hline
+3 & Người dùng & Quét mã và chuyển khoản đúng số tiền, đúng nội dung. \\ \hline
+4 & Hệ thống & Giao diện định kỳ hỏi trạng thái đơn; chỉ chủ đơn xem được. \\ \hline
+5 & SePay & Gửi webhook giao dịch kèm khóa API. \\ \hline
+6 & Hệ thống & Xác thực khóa, ghi sự kiện theo mã giao dịch làm cổng lũy đẳng, khóa dòng đơn \texttt{FOR UPDATE}, kiểm tra hạn và số tiền. \\ \hline
+7 & Hệ thống & Hoàn tất đơn, thêm dòng gói mới, gói cũ chuyển \texttt{replaced}; giao diện hiển thị thành công. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.114\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.271\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.595\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1a & Hệ thống & Chọn gói Free hoặc mã gói không tồn tại: báo lỗi (\texttt{INVALID\_\allowbreak{}PLAN}, 422). \\ \hline
+6a & Hệ thống & Thiếu hoặc sai khóa webhook: từ chối (401). \\ \hline
+6b & Hệ thống & Mã giao dịch đã xử lý: ghi nhận \texttt{duplicate}, không kích hoạt lần hai. \\ \hline
+6c & Hệ thống & Chuyển thiếu tiền (\texttt{partial\_\allowbreak{}amount}) hoặc đơn hết hạn (\texttt{expired\_\allowbreak{}order}): không kích hoạt gói. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.343\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.637\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Gói mới có hiệu lực từ thời điểm thanh toán; lịch sử các gói được giữ. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Yêu cầu trợ lý sinh tài liệu"}\label{sec:cB-4}
+
+Bảng \ref{tab:tB-4} trình bày đặc tả use case "Yêu cầu trợ lý sinh tài liệu".
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.394\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.586\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Yêu cầu trợ lý sinh tài liệu"}\label{tab:tB-4}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-12 \\ \hline
+Tên use case & Yêu cầu trợ lý sinh tài liệu \\ \hline
+Tác nhân chính & Người dùng gói trả phí \\ \hline
+Tác nhân phụ & Dịch vụ LLM \\ \hline
+Tiền điều kiện & Người dùng có quyền xem cuộc họp và gói có tính năng công cụ trợ lý. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.089\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.248\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.643\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Yêu cầu, ví dụ "soạn biên bản họp dạng Word" hoặc "soạn email gửi các đầu việc". \\ \hline
+2 & Hệ thống & Trợ lý đọc dữ liệu cần thiết rồi gọi công cụ \texttt{create\_\allowbreak{}artifact} với loại tài liệu \texttt{minutes\_\allowbreak{}docx}, \texttt{email\_\allowbreak{}draft}, \texttt{srt} hoặc \texttt{custom\_\allowbreak{}md}. \\ \hline
+3 & Hệ thống & Dựng tài liệu (biên bản DOCX chuẩn từ dữ liệu cuộc họp, hoặc DOCX/Markdown từ nội dung trợ lý soạn), lưu tệp kèm phiên bản transcript nguồn. \\ \hline
+4 & Hệ thống & Trợ lý trả lời kèm liên kết; thẻ "Tài Liệu" liệt kê tài liệu mới. \\ \hline
+5 & Người dùng & Tải tài liệu về. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{10\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.114\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.269\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.597\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+2a & Hệ thống & Gói Free: báo lỗi (402), trợ lý giải thích cho người dùng. \\ \hline
+3a & Hệ thống & Thiếu nội dung với loại \texttt{email\_\allowbreak{}draft}, \texttt{custom\_\allowbreak{}md}, hoặc nội dung vượt 200.000 ký tự: báo lỗi (422). \\ \hline
+5a & Người dùng & Xóa tài liệu: chỉ người tạo cuộc họp (quyền quản lý) được xóa. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.325\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.655\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc họp nên không cần bước duyệt. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Xem và tạo lại tóm tắt"}\label{sec:cB-5}
+
+Bảng \ref{tab:tB-5} trình bày đặc tả use case "Xem và tạo lại tóm tắt".
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.469\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.511\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Xem và tạo lại tóm tắt"}\label{tab:tB-5}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-05 \\ \hline
+Tên use case & Xem và tạo lại tóm tắt \\ \hline
+Tác nhân chính & Người dùng \\ \hline
+Tác nhân phụ & Dịch vụ LLM \\ \hline
+Tiền điều kiện & Cuộc họp đã xử lý xong (UC-03). \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{16\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.097\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.271\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.612\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Mở thẻ "Tóm Tắt \& Việc Cần Làm". \\ \hline
+2 & Hệ thống & Hiển thị tóm tắt điều hành, các ý chính và danh sách đầu việc kèm người phụ trách, trạng thái. \\ \hline
+3 & Hệ thống & Nếu transcript đã sửa sau lần tóm tắt, hiển thị thông báo "Tóm tắt đã cũ" và nút "Tạo lại". \\ \hline
+4 & Người dùng & Nhấn "Tạo lại". \\ \hline
+5 & Hệ thống & Xếp tác vụ tóm tắt; dịch vụ LLM sinh tóm tắt mới từ transcript hiện tại. \\ \hline
+6 & Hệ thống & Cập nhật tóm tắt; thay các đầu việc do AI sinh, giữ nguyên các đầu việc do người dùng tạo hoặc sửa. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.120\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.280\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.580\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+4a & Hệ thống & Cuộc họp chưa sẵn sàng: báo lỗi (409). \\ \hline
+5a & Hệ thống & Dịch vụ LLM lỗi hoặc thiếu khóa: trạng thái tóm tắt chuyển \texttt{failed}, transcript vẫn dùng được. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.336\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.644\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Tóm tắt phản ánh transcript hiện tại; đầu việc của người dùng không bị mất. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Quản lý dự án và thành viên"}\label{sec:cB-6}
+
+Bảng \ref{tab:tB-6} trình bày đặc tả use case "Quản lý dự án và thành viên".
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.449\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.531\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Quản lý dự án và thành viên"}\label{tab:tB-6}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-02 \\ \hline
+Tên use case & Quản lý dự án và thành viên \\ \hline
+Tác nhân chính & Người dùng (chủ sở hữu dự án) \\ \hline
+Tác nhân phụ & Biên tập viên, Người xem \\ \hline
+Tiền điều kiện & Người dùng đã đăng nhập. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{16\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.088\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.246\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.647\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Mở trang "Dự Án", chọn tạo dự án, nhập tên và mô tả. \\ \hline
+2 & Hệ thống & Tạo dự án và tư cách thành viên với vai trò chủ sở hữu cho người tạo; ghi vào nhật ký hoạt động của dự án. \\ \hline
+3 & Người dùng & Mời thành viên bằng thư điện tử với vai trò biên tập viên hoặc người xem, hoặc bật liên kết mời để người khác tham gia. \\ \hline
+4 & Người dùng & Thêm các cuộc họp mình có quyền sửa vào dự án, hoặc chọn dự án khi tải tệp lên. \\ \hline
+5 & Hệ thống & Thành viên của dự án có quyền với các cuộc họp liên kết theo vai trò: chủ sở hữu và biên tập viên sửa được, người xem chỉ xem. \\ \hline
+6 & Người dùng & Đổi vai trò hoặc xóa thành viên, chuyển quyền sở hữu, nhân bản, xóa hoặc khôi phục dự án. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.111\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.264\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.605\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1a & Hệ thống & Tên dự án rỗng hoặc dài quá 255 ký tự: báo lỗi, không tạo dự án. \\ \hline
+3a & Hệ thống & Người được mời đã là thành viên: từ chối. \\ \hline
+4a & Hệ thống & Người dùng không có quyền sửa cuộc họp hoặc không phải chủ sở hữu hay biên tập viên của dự án: từ chối (403). \\ \hline
+6a & Hệ thống & Chủ sở hữu duy nhất rời dự án: từ chối; phải chuyển quyền sở hữu trước. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.282\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.698\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Dự án, thành viên, lời mời và liên kết cuộc họp được lưu bền vững; người ngoài dự án không thấy dự án và các cuộc họp của dự án. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Xóa, khôi phục và xóa vĩnh viễn bản ghi"}\label{sec:cB-7}
+
+Bảng \ref{tab:tB-7} trình bày đặc tả use case "Xóa, khôi phục và xóa vĩnh viễn bản ghi".
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.420\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.560\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Xóa, khôi phục và xóa vĩnh viễn bản ghi"}\label{tab:tB-7}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-S07 \\ \hline
+Tên use case & Xóa, khôi phục và xóa vĩnh viễn bản ghi \\ \hline
+Tác nhân chính & Người dùng (người tạo cuộc họp) \\ \hline
+Tiền điều kiện & Người dùng có quyền quản lý cuộc họp. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.090\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.249\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.641\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Chọn một hoặc nhiều bản ghi trong danh sách, hoặc mở trang bản ghi, và chọn chuyển vào thùng rác. \\ \hline
+2 & Hệ thống & Đánh dấu đã xóa kèm thời điểm xóa; bản ghi biến mất khỏi danh sách, dự án và các màn hình khác. \\ \hline
+3 & Người dùng & Mở trang "Thùng Rác", tìm kiếm, lọc theo thời gian xóa và chọn các mục cần xử lý. \\ \hline
+4 & Người dùng & Khôi phục các mục đã chọn, hoặc xóa vĩnh viễn. \\ \hline
+5 & Hệ thống & Khi khôi phục, bản ghi quay lại danh sách; khi xóa vĩnh viễn, xóa dữ liệu cùng tệp ghi âm và tài liệu sinh ra trong kho đối tượng. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{10\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.109\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.257\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.614\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1a & Hệ thống & Mã bản ghi không thuộc người gọi: bị bỏ qua, không tính vào số bản ghi bị tác động. \\ \hline
+5a & Hệ thống & Mục ở trong thùng rác quá 30 ngày: tiến trình định kỳ chạy mỗi giờ xóa vĩnh viễn, mục không còn khôi phục được. \\ \hline
+5b & Hệ thống & Xóa vĩnh viễn bản ghi chưa ở trong thùng rác: không thực hiện. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.273\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.707\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Bản ghi trong thùng rác không còn truy cập được bằng các thao tác thông thường nhưng khôi phục được trong 30 ngày; sau đó dữ liệu bị xóa hẳn. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Hoàn tác thay đổi transcript"}\label{sec:cB-8}
+
+Bảng \ref{tab:t2-7} trình bày đặc tả use case "Hoàn tác thay đổi transcript".
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.432\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.548\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Hoàn tác thay đổi transcript"}\label{tab:t2-7}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-11 \\ \hline
+Tên use case & Hoàn tác thay đổi transcript \\ \hline
+Tác nhân chính & Người dùng có quyền sửa \\ \hline
+Tiền điều kiện & Transcript có ít nhất một lần thay đổi. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.094\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.261\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.625\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Mở ngăn "Lịch sử thay đổi". \\ \hline
+2 & Hệ thống & Hiển thị danh sách lần thay đổi: tác nhân (người dùng hoặc trợ lý), tóm tắt, thời điểm. \\ \hline
+3 & Người dùng & Mở một mục để xem trạng thái trước và sau của từng đoạn, nhấn "Hoàn tác". \\ \hline
+4 & Hệ thống & Kiểm tra lần thay đổi chưa bị hoàn tác và không có lần sửa muộn hơn chạm vào cùng đoạn. \\ \hline
+5 & Hệ thống & Áp dụng phép nghịch đảo thành một lần thay đổi mới, tăng phiên bản transcript, đánh dấu tóm tắt và chỉ mục là cũ. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{10\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.121\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.285\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.573\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+4a & Hệ thống & Đã hoàn tác trước đó: báo lỗi (\texttt{ALREADY\_\allowbreak{}REVERTED}, 409). \\ \hline
+4b & Hệ thống & Có lần sửa muộn hơn chạm cùng đoạn: báo lỗi (\texttt{TRANSCRIPT\_\allowbreak{}REVERT\_\allowbreak{}CONFLICT}, 409). \\ \hline
+4c & Hệ thống & Người gọi chỉ có quyền xem: từ chối (403). \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.306\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.674\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Văn bản trở về đúng trạng thái trước lần thay đổi; lịch sử vẫn đầy đủ, có thêm một bản ghi hoàn tác. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\section{Đặc tả use case "Xuất biên bản"}\label{sec:cB-9}
+
+Bảng \ref{tab:t2-8} trình bày đặc tả use case "Xuất biên bản".
+
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.465\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.515\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case "Xuất biên bản"}\label{tab:t2-8}\\
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã use case & UC-07 \\ \hline
+Tên use case & Xuất biên bản \\ \hline
+Tác nhân chính & Người dùng, Khách \\ \hline
+Tiền điều kiện & Người gọi có quyền xem cuộc họp. \\ \hline
+\end{longtable}
+}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện chính}
+
+\Needspace{14\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.103\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.286\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.591\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+1 & Người dùng & Chọn định dạng TXT, SRT, VTT, JSON hoặc DOCX. \\ \hline
+2 & Hệ thống & Kiểm tra định dạng nằm trong gói của chủ cuộc họp. \\ \hline
+3 & Hệ thống & Đọc transcript, tóm tắt và đầu việc một lần, chọn bộ kết xuất tương ứng với định dạng. \\ \hline
+4 & Hệ thống & Trả tệp đính kèm, tên tệp tiếng Việt được mã hóa theo RFC 8187 ~\cite{rfc8187}. \\ \hline
+5 & Người dùng & Trình duyệt tải tệp về máy. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}\textbf{Luồng sự kiện thay thế}
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.115\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.267\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.599\textwidth-2\tabcolsep}|}
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
+\endhead
+2a & Hệ thống & Định dạng không có trong gói (gói Free chỉ có TXT, JSON): báo lỗi (\texttt{PLAN\_\allowbreak{}FEATURE\_\allowbreak{}REQUIRED}, 402). \\ \hline
+2b & Hệ thống & Định dạng không được hỗ trợ: báo lỗi (\texttt{UNSUPPORTED\_\allowbreak{}EXPORT\_\allowbreak{}FORMAT}, 422). \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+
+\Needspace{6\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.361\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.619\textwidth-2\tabcolsep}|}
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Nội dung} \\ \hline
+\endhead
+Hậu điều kiện & Người dùng có tệp biên bản mở được bằng phần mềm tương ứng. \\ \hline
+\end{longtable}
+}
+\addtocounter{table}{-1}
+\end{document}

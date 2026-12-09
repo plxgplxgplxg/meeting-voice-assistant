@@ -1,0 +1,134 @@
+@startuml erd-ban-ghi
+!include _erd.iuml
+entity meetings {
+  * id : uuid <<PK>>
+  --
+  * title : varchar
+  * status : varchar
+  * summary_status : varchar
+  * index_status : varchar
+  * transcript_revision : int
+  failure_stage, failure_reason
+  duration_seconds : float
+  created_by : uuid <<FK>>
+  * is_deleted : boolean
+  deleted_at : timestamptz
+}
+entity audio_files {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * storage_key : varchar
+  * mime_type : varchar
+  duration_seconds : float
+  * file_size_bytes : bigint
+}
+entity processing_jobs {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  audio_file_id : uuid <<FK>>
+  * kind : varchar
+  * status : varchar
+  * attempts : int
+  provider_job_id : varchar
+  * idempotency_key : varchar <<UK>>
+  heartbeat_at : timestamptz
+}
+entity outbox_events {
+  * id : uuid <<PK>>
+  --
+  * task_name : varchar
+  * payload : jsonb
+  * attempts : int
+  available_at : timestamptz
+  dispatched_at : timestamptz
+}
+entity live_sessions {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK, UK>>
+  * status : varchar
+  * last_seq : int
+  * parts_count : int
+  audio_seconds : float
+  last_seen_at : timestamptz
+}
+entity draft_segments {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * sequence_order : int
+  * start_time, end_time : float
+  * content : text
+}
+entity transcript_segments {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * speaker_label : varchar
+  speaker_id : varchar
+  * start_time, end_time : float
+  * content : text
+  * sequence_order : int
+  * redacted_spans : jsonb
+}
+entity transcript_chunks {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * chunk_index : int
+  * text : text
+  * segment_ids : uuid[]
+  * embedding : vector
+  * tsv : tsvector
+  * transcript_revision : int
+}
+entity transcript_change_sets {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * revision : int
+  * actor_type : varchar
+  actor_user_id : uuid <<FK>>
+  reverts_change_set_id : uuid <<FK>>
+  * operations : jsonb
+}
+entity transcript_segment_changes {
+  * id : uuid <<PK>>
+  --
+  * change_set_id : uuid <<FK>>
+  * segment_id : uuid
+  * op : varchar
+  before, after : jsonb
+}
+entity meeting_summaries {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK, UK>>
+  * executive_summary : text
+  * key_points : jsonb
+}
+entity action_items {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * description : text
+  assignee : varchar
+  * status : varchar
+  due_date : timestamptz
+  * source : varchar
+}
+meetings ||--o{ audio_files
+meetings ||--o{ processing_jobs
+audio_files |o--o{ processing_jobs
+meetings ||--o| live_sessions
+meetings ||--o{ draft_segments
+meetings ||--o{ transcript_segments
+meetings ||--o{ transcript_chunks
+meetings ||--o{ transcript_change_sets
+transcript_change_sets ||--|{ transcript_segment_changes
+transcript_change_sets |o--o| transcript_change_sets : hoàn tác
+meetings ||--o| meeting_summaries
+meetings ||--o{ action_items
+@enduml

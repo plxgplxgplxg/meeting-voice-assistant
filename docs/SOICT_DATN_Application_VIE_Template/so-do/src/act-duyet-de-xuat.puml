@@ -1,0 +1,37 @@
+@startuml act-duyet-de-xuat
+!include _style.iuml
+|Người dùng|
+start
+:Nhập yêu cầu chỉnh sửa bằng ngôn ngữ tự nhiên;
+|AI service|
+:Tác tử đọc transcript qua công cụ chỉ đọc\nrồi chọn công cụ propose_*;
+|Backend API|
+:Kiểm tra quyền sửa, cú pháp thao tác và\nphiên bản transcript hiện tại (base_revision);
+if (Hợp lệ?) then (không)
+  |AI service|
+  :Nhận thông báo lỗi và điều chỉnh đề xuất;
+  |Backend API|
+else (có)
+  :Lưu agent_actions ở trạng thái pending\nkèm bản xem trước;
+endif
+|Người dùng|
+:Xem bản xem trước, có thể sửa từng thao tác;
+if (Quyết định?) then (duyệt)
+  |Backend API|
+  if (transcript_revision == base_revision?) then (không)
+    :Từ chối do xung đột phiên bản;
+    |Người dùng|
+    :Yêu cầu trợ lý tạo lại đề xuất;
+    stop
+  else (có)
+    :Áp dụng thao tác trong một giao dịch,\ntăng transcript_revision, ghi change set;
+    :Đánh dấu chỉ mục và tóm tắt là stale,\nphát sự kiện SSE;
+  endif
+  |Người dùng|
+  :Thấy transcript đã cập nhật, có thể hoàn tác;
+else (từ chối)
+  |Backend API|
+  :Đánh dấu đề xuất rejected;
+endif
+stop
+@enduml

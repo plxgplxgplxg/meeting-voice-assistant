@@ -40,7 +40,7 @@ export default function RegisterPage() {
   return (
     <AuthFormShell
       title="Đăng Ký Tài Khoản"
-      subtitle="Bắt đầu với gói miễn phí, không cần thẻ thanh toán"
+      subtitle="Bắt đầu với gói miễn phí. Chúng tôi sẽ gửi mã xác thực tới email của bạn."
       error={error}
       footer={
         <>

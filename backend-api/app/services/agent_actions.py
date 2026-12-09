@@ -12,6 +12,7 @@ from app.domain.actor import Actor
 from app.domain.enums import PERMISSION_RANK, MeetingStatus, Permission
 from app.models.agent import AgentActionModel, AgentConversationModel
 from app.models.meeting import MeetingModel
+from app.models.transcript_revision import TranscriptChangeSetModel
 from app.models.user import UserModel
 from app.schemas.action_item_ops import ActionItemOperation
 from app.schemas.agent import MAX_BATCH_OPERATIONS, AgentActionResponse, ApproveRequest, ProposalRequest
@@ -27,6 +28,8 @@ PROPOSAL_TTL = timedelta(minutes=30)
 BATCH_PROPOSAL_TTL = timedelta(hours=24)
 PREVIEW_PAGE_SIZE = 50
 TRANSCRIPT_KINDS = ("transcript_ops", "transcript_ops_batch")
+SPEAKER_LABEL_OPS = frozenset({"rename_speaker", "reassign_speaker"})
+TEXT_ONLY_OPS = frozenset({"update_text", "replace_text", "redact", "unredact"})
 TRANSCRIPT_OPERATIONS = TypeAdapter(list[TranscriptOperation])
 ACTION_ITEM_OPERATIONS = TypeAdapter(list[ActionItemOperation])
 
@@ -127,7 +130,9 @@ class AgentActionService:
                     f"A {request.kind} proposal holds at most {limit} operations.",
                     code="TOO_MANY_OPERATIONS",
                 )
-            if meeting.transcript_revision != request.base_revision:
+            if meeting.transcript_revision != request.base_revision and not await self._can_rebase(
+                meeting, request.base_revision, [op.op for op in request.operations]
+            ):
                 raise ConflictError(
                     f"The transcript is now at revision {meeting.transcript_revision}.",
                     code="TRANSCRIPT_REVISION_CONFLICT",
@@ -174,6 +179,11 @@ class AgentActionService:
                 )
             payload, preview = {}, {"summary_status_after": "pending"}
 
+        if request.unchecked_ranges and request.kind in TRANSCRIPT_KINDS:
+            preview = {
+                **preview,
+                "unchecked_ranges": [item.model_dump(mode="json") for item in request.unchecked_ranges],
+            }
         action = AgentActionModel(
             conversation_id=conversation_id,
             meeting_id=meeting_id,
@@ -218,7 +228,7 @@ class AgentActionService:
         action = await self._load_owned(user, meeting_id, action_id)
         if action.status != "proposed":
             raise ConflictError("This proposal was already decided.", code="ALREADY_DECIDED")
-        await self._reject_if_outdated(action, meeting)
+        expected_revision = await self._reject_if_outdated(action, meeting)
 
         agent_actor = Actor(user_id=user.id, via="agent")
         result: dict[str, Any]
@@ -240,7 +250,7 @@ class AgentActionService:
                 agent_actor,
                 meeting_id,
                 operations,
-                expected_revision=action.base_revision,
+                expected_revision=expected_revision,
                 reason="approved assistant proposal",
                 agent_run_id=action.conversation_id,
             )
@@ -412,15 +422,55 @@ class AgentActionService:
         await self.session.flush()
         return action
 
-    async def _reject_if_outdated(self, action: AgentActionModel, meeting: MeetingModel) -> None:
-        """Mark the proposal expired and fail the request when it is too old or stale."""
+    async def _can_rebase(
+        self, meeting: MeetingModel, base_revision: int, operation_names: list[str]
+    ) -> bool:
+        """Tell whether text edits made at ``base_revision`` still hold on the current transcript.
+
+        Renaming or reassigning speakers does not touch what was said, so a text-only proposal
+        survives them; any other intervening change could have rewritten the same segments.
+
+        Args:
+            meeting: The meeting at its current revision.
+            base_revision: Revision the proposal was computed from.
+            operation_names: ``op`` names of the proposed operations.
+
+        Returns:
+            True when every proposed operation is text-only and every change since
+            ``base_revision`` only touched speaker labels.
+        """
+        if base_revision > meeting.transcript_revision or not operation_names:
+            return False
+        if not set(operation_names) <= TEXT_ONLY_OPS:
+            return False
+        since = await self.session.scalars(
+            select(TranscriptChangeSetModel.operations).where(
+                TranscriptChangeSetModel.meeting_id == meeting.id,
+                TranscriptChangeSetModel.revision > base_revision,
+            )
+        )
+        changes = [operations for operations in since]
+        if len(changes) != meeting.transcript_revision - base_revision:
+            return False
+        return all(
+            operation.get("op") in SPEAKER_LABEL_OPS for operations in changes for operation in operations
+        )
+
+    async def _reject_if_outdated(self, action: AgentActionModel, meeting: MeetingModel) -> int:
+        """Fail the request and expire the proposal when it is too old or stale.
+
+        Returns:
+            The transcript revision the proposal applies against: its own base revision, or the
+            current one when only speaker labels changed in between.
+        """
         ttl = BATCH_PROPOSAL_TTL if action.kind == "transcript_ops_batch" else PROPOSAL_TTL
         too_old = utc_now() - action.created_at > ttl
-        stale = (
-            action.kind in TRANSCRIPT_KINDS and meeting.transcript_revision != action.base_revision
-        )
+        stale = False
+        if action.kind in TRANSCRIPT_KINDS and meeting.transcript_revision != action.base_revision:
+            names = [op.get("op", "") for op in action.payload.get("operations", [])]
+            stale = not await self._can_rebase(meeting, action.base_revision, names)
         if not (too_old or stale):
-            return
+            return meeting.transcript_revision if action.kind in TRANSCRIPT_KINDS else action.base_revision
         action.status = "expired"
         action.decided_at = utc_now()
         await self.session.flush()

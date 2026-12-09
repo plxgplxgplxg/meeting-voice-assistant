@@ -10,6 +10,7 @@ from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript_chunk import TranscriptChunkModel
 from app.services.processing.jobs import JobService
 from app.services.processing.pipeline import SOURCE_AI
+from app.services.workspace_search.digest_indexer import DigestIndexer
 
 EDIT_REINDEX_DELAY_SECONDS = 3.0
 
@@ -57,6 +58,9 @@ class TranscriptEventHandlers:
             )
         elif meeting.summary_status == SummaryStatus.READY:
             meeting.summary_status = SummaryStatus.STALE
+        await DigestIndexer(self.session).refresh_speakers(
+            meeting.id, event.revision
+        )
         if not event.hides_content and meeting.index_status == IndexStatus.READY:
             meeting.index_status = IndexStatus.STALE
             await self.jobs.enqueue(
@@ -74,6 +78,8 @@ class TranscriptEventHandlers:
         if summary is not None:
             summary.executive_summary = ""
             summary.key_points = []
+            summary.topics = []
+        await DigestIndexer(self.session).clear_content(meeting.id)
         await self.session.execute(
             delete(ActionItemModel).where(
                 ActionItemModel.meeting_id == meeting.id, ActionItemModel.source == SOURCE_AI

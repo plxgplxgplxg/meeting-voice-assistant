@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -9,7 +10,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event
+from sqlalchemy import event, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -39,6 +40,7 @@ from app.api.rate_limit import (
     limit_upload,
 )
 from app.clients.ai_service_client import RagAnswer, TranscriptionStatus
+from app.core.clock import utc_now
 from app.core.config import settings
 from app.core.database import Base, get_db_session
 from app.core.ephemeral_store import InMemoryEphemeralStore
@@ -47,6 +49,7 @@ from app.core.security import hash_share_token
 from app.main import app as fastapi_app
 from app.models.meeting import MeetingModel
 from app.models.share_link import MeetingShareLinkModel
+from app.models.user import UserModel
 from app.services.audio_probe import AudioMetadata
 from app.services.billing.plan_service import PlanService
 from app.services.google_oauth_service import GoogleProfile
@@ -187,10 +190,17 @@ class FakeRetriever:
 
     chunks: list[RetrievedChunk] = field(default_factory=list)
     searches: list[tuple[uuid.UUID, str, int]] = field(default_factory=list)
+    many_searches: list[tuple[list[uuid.UUID], str, int, str | None]] = field(default_factory=list)
 
     async def search(self, meeting_id: uuid.UUID, query: str, k: int = 5) -> list[RetrievedChunk]:
         self.searches.append((meeting_id, query, k))
         return self.chunks[:k]
+
+    async def search_many(
+        self, meeting_ids: list[uuid.UUID], query: str, k: int = 6, speaker: str | None = None
+    ) -> list[RetrievedChunk]:
+        self.many_searches.append((list(meeting_ids), query, k, speaker))
+        return [c for c in self.chunks if c.meeting_id in meeting_ids][:k]
 
 
 @dataclass
@@ -427,16 +437,22 @@ RegisterUser = Callable[[str], Awaitable[Account]]
 
 
 @pytest.fixture
-def register_user(client: AsyncClient) -> RegisterUser:
-    """Factory registering an account and returning its credentials."""
+def register_user(client: AsyncClient, db_session: AsyncSession, mailer: RecordingMailer) -> RegisterUser:
+    """Factory registering an account (email already verified) and returning its credentials."""
 
-    async def _register(email: str) -> Account:
+    async def _register(email: str, verified: bool = True) -> Account:
         response = await client.post(
             "/api/v1/auth/register",
             json={"email": email, "full_name": "Test Person", "password": "Password123!"},
         )
         assert response.status_code == 201, response.text
         body = response.json()
+        if verified:
+            await db_session.execute(
+                update(UserModel).where(UserModel.id == uuid.UUID(body["user"]["id"])).values(email_verified_at=utc_now())
+            )
+            await db_session.commit()
+            mailer.sent.clear()
         return Account(
             id=uuid.UUID(body["user"]["id"]),
             email=email,
@@ -445,6 +461,23 @@ def register_user(client: AsyncClient) -> RegisterUser:
         )
 
     return _register
+
+
+RequestOtp = Callable[[dict[str, str], str], Awaitable[str]]
+
+
+@pytest.fixture
+def request_otp(client: AsyncClient, mailer: RecordingMailer) -> RequestOtp:
+    """Factory asking for a code of a sensitive action and returning the emailed digits."""
+
+    async def _request(headers: dict[str, str], purpose: str) -> str:
+        response = await client.post("/api/v1/users/me/otp/send", json={"purpose": purpose}, headers=headers)
+        assert response.status_code == 200, response.text
+        match = re.search(r"\b(\d{6})\b", mailer.sent[-1][2])
+        assert match
+        return match.group(1)
+
+    return _request
 
 
 MakeMeeting = Callable[..., Awaitable[MeetingModel]]

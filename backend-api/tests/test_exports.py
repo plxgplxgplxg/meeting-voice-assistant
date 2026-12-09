@@ -50,6 +50,9 @@ async def test_free_plan_exports_txt_and_json_only(
     txt = await client.get(f"/api/v1/meetings/{meeting.id}/exports/txt", headers=owner.headers)
     assert txt.status_code == 200
     assert "TÀI LIỆU BẢN GHI" in txt.text and "Xin chào mọi người" in txt.text
+    disposition = txt.headers["content-disposition"]
+    assert disposition.startswith('attachment; filename="Tai lieu ban ghi - Weekly sync - ')
+    assert disposition.endswith('.txt"')
 
     json_res = await client.get(f"/api/v1/meetings/{meeting.id}/exports/json", headers=owner.headers)
     assert json_res.status_code == 200

@@ -26,6 +26,7 @@ class UserModel(Base):
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     phone_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
     bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    email_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -40,6 +41,11 @@ class UserModel(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+    @property
+    def email_verified(self) -> bool:
+        """Whether the account email was confirmed with a one-time code (or by Google)."""
+        return self.email_verified_at is not None
 
     @property
     def has_password(self) -> bool:

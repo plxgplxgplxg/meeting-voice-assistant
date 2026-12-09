@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import CurrentUser, ProjectInviteServiceDep, ProjectServiceDep
+from app.api.deps import CurrentUser, ProjectInviteServiceDep, ProjectServiceDep, VerifiedUser
 from app.schemas.meeting import MeetingResponse
 from app.schemas.project import (
     AddProjectMemberRequest,
@@ -160,7 +160,7 @@ async def leave_project_workspace(
 async def invite_project_member(
     project_id: uuid.UUID,
     payload: AddProjectMemberRequest,
-    current_user: CurrentUser,
+    current_user: VerifiedUser,
     service: ProjectServiceDep,
 ) -> ProjectMemberResponse:
     """Add a registered user to project by email (Owner or Editor)."""
@@ -194,7 +194,7 @@ async def remove_project_member(
 async def invite_by_email(
     project_id: uuid.UUID,
     payload: ProjectInviteByEmailRequest,
-    current_user: CurrentUser,
+    current_user: VerifiedUser,
     invites: ProjectInviteServiceDep,
 ) -> ProjectInviteOutcome:
     """Invite by email: people with an account are added at once, others get an invitation email."""

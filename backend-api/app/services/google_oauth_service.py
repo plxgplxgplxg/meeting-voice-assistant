@@ -13,6 +13,7 @@ import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utc_now
 from app.core.config import settings
 from app.core.ephemeral_store import EphemeralStore
 from app.core.errors import AuthenticationError, DomainError
@@ -230,6 +231,7 @@ class GoogleOAuthService:
                 role="user",
                 is_active=True,
                 avatar_url=profile.avatar_url,
+                email_verified_at=utc_now(),
             )
             self.session.add(user)
             await self.session.flush()

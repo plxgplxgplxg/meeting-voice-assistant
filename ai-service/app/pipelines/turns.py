@@ -1,6 +1,5 @@
 from typing import Any
 
-
 SENTENCE_END = (".", "?", "!", "\u2026")
 
 

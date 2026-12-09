@@ -21,6 +21,7 @@ from app.schemas.agent import (
     ApproveRequest,
     ArtifactCreateRequest,
     ArtifactResponse,
+    DocumentTemplateResponse,
     TurnRequest,
 )
 
@@ -55,7 +56,9 @@ async def start_turn(
     user approves). Free plans and share-link guests get cited Q&A. Events: ``token``,
     ``tool_start``, ``tool_end``, ``proposal``, ``citation``, ``done``, ``error``.
     """
-    prepared = await service.prepare_turn(user, meeting, payload.message, payload.ui_context)
+    prepared = await service.prepare_turn(
+        user, meeting, payload.message, payload.ui_context, payload.conversation_id
+    )
     return StreamingResponse(
         service.run_turn(prepared, meeting, user),
         media_type="text/event-stream",
@@ -140,9 +143,38 @@ async def create_artifact(
 ) -> ArtifactResponse:
     """Generate a document from the meeting (requires a plan with assistant tools)."""
     await quota.assert_agent_allowed(user.id)
-    artifact = await artifacts.create(
-        meeting, user.id, payload.kind, payload.title, payload.content_markdown
-    )
+    artifact = await artifacts.create_from_request(meeting, user.id, payload)
+    return ArtifactResponse.model_validate(artifact)
+
+
+@router.get("/meetings/{meeting_id}/document-templates", response_model=list[DocumentTemplateResponse])
+async def list_document_templates(
+    meeting: MeetingForView, artifacts: ArtifactServiceDep
+) -> list[DocumentTemplateResponse]:
+    """List the built-in document templates; locked ones need a paid plan on the meeting owner."""
+    return [
+        DocumentTemplateResponse(
+            id=item.info.id,
+            title=item.info.title,
+            description=item.info.description,
+            format=item.info.format,
+            locked=item.locked,
+            existing_artifact_id=item.existing_artifact_id,
+        )
+        for item in await artifacts.list_templates(meeting)
+    ]
+
+
+@router.post(
+    "/meetings/{meeting_id}/document-templates/{template_id}",
+    response_model=ArtifactResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def generate_document_template(
+    template_id: str, user: CurrentUser, meeting: MeetingForView, artifacts: ArtifactServiceDep
+) -> ArtifactResponse:
+    """Generate a document from a template, or return the earlier file when the content is unchanged."""
+    artifact = await artifacts.create_from_template(meeting, user.id, template_id)
     return ArtifactResponse.model_validate(artifact)
 
 

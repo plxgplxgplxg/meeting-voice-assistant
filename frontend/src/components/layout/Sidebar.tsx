@@ -13,7 +13,7 @@ interface SidebarProps {
 }
 
 /**
- * Desktop navigation rail, collapsible to an icon-only strip.
+ * Desktop navigation rail, collapsible to an icon-only strip with the toggle beside the logo.
  *
  * Hidden below the ``md`` breakpoint, where the nav row inside the top bar takes over.
  *
@@ -28,13 +28,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         collapsed ? "w-[68px] items-center px-3" : "w-60 px-3"
       )}
     >
-      <div className={cn("mb-6 flex h-9 items-center", collapsed ? "justify-center" : "px-2")}>
+      <div className={cn("mb-6 flex items-center", collapsed ? "flex-col gap-3" : "h-9 justify-between px-2")}>
         <BrandLink iconOnly={collapsed} />
-      </div>
-
-      <NavLinks orientation="vertical" collapsed={collapsed} />
-
-      <div className="mt-auto">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -50,6 +45,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           )}
         </Button>
       </div>
+
+      <NavLinks orientation="vertical" collapsed={collapsed} />
     </aside>
   );
 }

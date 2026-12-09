@@ -1,29 +1,19 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 \chapter*{ABSTRACT}
-After a meeting, participants usually replay the recording to write the
-minutes, collect decisions and identify action items, which is slow and
-error-prone. Most existing AI note-taking products are closed services
-with uneven support for Vietnamese, and when an AI assistant edits
-content directly, users can hardly verify or undo the change. This
-thesis builds a web application for Vietnamese meetings in which every
-AI answer cites the transcript passage and its timestamp, and every data
-change suggested by the AI must be approved by a human. The chosen
-approach relies on a cloud speech recognition and speaker diarization
-service (Gladia) and on a large language model (Gemini or OpenAI)
-accessed through APIs instead of self-hosted GPU models, so that the
-self-hosted part runs on a single CPU server. The system consists of a
-Next.js frontend, a FastAPI business service, a FastAPI AI service and a
-Celery queue; recordings are processed in the background through a
-transactional outbox, and transcripts are indexed in PostgreSQL with
-pgvector for hybrid retrieval that fuses vector and full-text ranking.
-The main contributions are a ReAct meeting assistant agent that can only
-create proposals and acts through a delegated token scoped to one
-meeting, a versioned transcript command layer with optimistic
-concurrency and undo, a background pipeline that survives broker
-outages, and a single authorization point shared by the user interface,
-background jobs and the agent. The product implements upload,
-transcription, summarization, editing, cited question answering, minutes
-export, sharing and payment, and passes 578 automated tests.
+After a meeting, participants usually replay the recording to write the minutes, collect decisions and identify action items, which is slow and error-prone. Most existing AI note-taking products are closed services with uneven support for Vietnamese, and when an AI assistant edits content directly, users can hardly verify or undo the change.
+
+This thesis builds a web application for Vietnamese meetings that accepts uploaded recordings or live recordings made in the browser. The system transcribes with speaker diarization through the Gladia service, shows a real-time draft transcript produced by a streaming Zipformer model running on the CPU, generates summaries and action items with a large language model, and answers questions with citations to transcript passages and timestamps using hybrid retrieval that fuses vector and full-text ranking in PostgreSQL with pgvector. The system consists of a Next.js frontend, a FastAPI business service, a FastAPI AI service, a Celery queue and MinIO object storage.
+
+The thesis proposes five main solutions: a ReAct meeting assistant that can only create proposals, acts through a delegated token scoped to one meeting, and changes data only after human approval; a versioned transcript command layer with optimistic concurrency, undo and redaction; a background pipeline made durable by the transactional outbox pattern; a single authorization point shared by the user interface, background jobs and the agent; and a live recording protocol based on numbered frames that does not lose audio when the connection drops.
+
+The product passes more than 1,000 automated tests. On a single test file, the local recognizer deviates by 13.8\% word error rate from the Gladia transcript with a real-time factor of 0.027, and the assistant passes 56 of 63 agent cases and 48 or 49 of 50 smoke cases. On the project's test data, Gladia reaches 8.6\% WER on real Vietnamese read speech and 11.6\% DER on a synthetic five-speaker meeting; retrieval reaches Recall@5 between 0.81 and 0.96; the assistant's citation precision is 81.5\%, below the 90\% target. Quality on real labelled meetings and load on a public server have not been measured.
+
+\vspace{1cm}
+\hfill\begin{minipage}{0.4\textwidth}
+\centering
+Student\\
+\emph{(Signature and full name)}
+\end{minipage}
 
 \end{document}

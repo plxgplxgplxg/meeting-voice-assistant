@@ -1,12 +1,13 @@
 "use client";
 
 import React, { Suspense, useCallback, useMemo, useState } from "react";
-import { FileAudio, Search, Trash2, UploadCloud, X } from "lucide-react";
+import { FileAudio, FolderPlus, Search, Trash2, UploadCloud, X } from "lucide-react";
 import { MeetingListSkeleton } from "@/components/dashboard/MeetingListSkeleton";
 import { MeetingRow } from "@/components/dashboard/MeetingRow";
 import { Pagination } from "@/components/dashboard/Pagination";
 import { ProcessingBanner } from "@/components/dashboard/ProcessingBanner";
 import { UploadMeetingModal } from "@/components/dashboard/UploadMeetingModal";
+import { AddToProjectModal } from "@/components/project/AddToProjectModal";
 import { ProjectSelector } from "@/components/project/ProjectSelector";
 import { LibraryTabs } from "@/components/trash/LibraryTabs";
 import { Alert } from "@/components/ui/Alert";
@@ -24,7 +25,6 @@ import { useTrashMeetings } from "@/hooks/useMeetingTrash";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
-  PAGE_SIZES,
   buildListPage,
   type SortKey,
   type StatusFilter,
@@ -76,6 +76,7 @@ function MeetingsDashboard() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [trashed, setTrashed] = useState<{ ids: string[]; message: string } | null>(null);
+  const [isAddToProjectOpen, setIsAddToProjectOpen] = useState(false);
   const [trashError, setTrashError] = useState<string | null>(null);
   const { trash, restore } = useTrashMeetings();
 
@@ -195,6 +196,10 @@ function MeetingsDashboard() {
                   <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                     Bỏ chọn
                   </Button>
+                  <Button size="sm" onClick={() => setIsAddToProjectOpen(true)}>
+                    <FolderPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                    Thêm vào dự án
+                  </Button>
                   <Button
                     size="sm"
                     variant="danger-outline"
@@ -290,18 +295,6 @@ function MeetingsDashboard() {
                 </option>
               ))}
             </select>
-            <select
-              aria-label="Số mục mỗi trang"
-              className={SELECT_CLASS}
-              value={params.pageSize}
-              onChange={(e) => update({ pageSize: Number(e.target.value) })}
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size} / trang
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 
@@ -322,11 +315,23 @@ function MeetingsDashboard() {
 
       {renderMeetings()}
 
+      {isAddToProjectOpen && (
+        <AddToProjectModal
+          meetingIds={selectedIds}
+          onClose={() => setIsAddToProjectOpen(false)}
+          onAdded={(projectName, count) => {
+            setIsAddToProjectOpen(false);
+            setSelected(new Set());
+            setTrashed({ ids: [], message: `Đã thêm ${count} bản ghi vào dự án ${projectName}` });
+          }}
+        />
+      )}
+
       {trashed && (
         <UndoToast
           message={trashed.message}
           isUndoing={restore.isPending}
-          onUndo={() =>
+          onUndo={trashed.ids.length === 0 ? undefined : () =>
             restore.mutate(trashed.ids, {
               onSuccess: () => setTrashed(null),
               onError: (cause: unknown) => {

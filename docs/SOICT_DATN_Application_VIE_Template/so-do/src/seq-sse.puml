@@ -1,0 +1,38 @@
+@startuml seq-sse
+!include _seq.iuml
+boundary "Giao diện web\n(fetch stream)" as UI
+control "EventsEndpoint" as EP
+participant "stream_meeting_events" as ST <<service>>
+queue "Redis\npub/sub" as RD <<broker>>
+database "PostgreSQL" as DB <<datastore>>
+participant "Worker Celery" as W <<service>>
+
+UI -> EP : GET /meetings/{id}/events\nLast-Event-ID: <vị trí cuối đã nhận>
+activate EP
+EP -> EP : require(VIEW)
+EP -> ST : stream_meeting_events(meeting_id, last_event_id)
+activate ST
+ST -> RD : SUBSCRIBE meeting:{id}
+loop đến khi client ngắt kết nối hoặc bản ghi bị xóa
+  ST -> DB : đọc trạng thái bản ghi, transcript_segments,\ndraft_segments sau vị trí đã gửi
+  DB --> ST : thay đổi mới
+  ST --> UI : event: status, summary.status, index.status,\nsegment (kind = draft | final), transcript.replaced
+  alt đang xử lý
+    ST -> ST : ước lượng tiến độ theo giai đoạn và thời lượng
+    ST --> UI : event: progress
+  end
+  alt không có thay đổi
+    ST -> RD : chờ thông báo tối đa 2 giây
+  end
+  opt tác vụ nền vừa xong
+    W ->> RD : PUBLISH meeting:{id} (notify_meeting)
+    RD -->> ST : đánh thức
+  end
+end
+deactivate ST
+deactivate EP
+note over UI, EP
+  Khi kết nối đứt, trình duyệt tự nối lại với Last-Event-ID,
+  máy chủ gửi bù phần còn thiếu thay vì phát lại từ đầu.
+end note
+@enduml
