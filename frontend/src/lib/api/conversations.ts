@@ -47,6 +47,15 @@ export function createConversation(input: {
 }
 
 /**
+ * Load the selected conversation's current scope.
+ * @param conversationId - Conversation identifier.
+ * @returns The conversation and its available project name.
+ */
+export function getConversation(conversationId: string): Promise<Conversation> {
+  return fetchApi<Conversation>(`/assistant/conversations/${conversationId}`);
+}
+
+/**
  * Rename a conversation.
  *
  * @param conversationId - Conversation identifier.

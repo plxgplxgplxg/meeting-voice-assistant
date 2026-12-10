@@ -9,6 +9,8 @@ from app.core.clock import utc_now
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.models.meeting import MeetingModel
+from app.models.project import ProjectModel
+from app.services.assistant.project_scope import require_project, visible_project
 
 TITLE_LIMIT = 60
 MAX_PAGE_SIZE = 50
@@ -24,12 +26,14 @@ class ConversationSummary:
         meeting_title: Title of the meeting a meeting-scope thread belongs to.
         last_message_at: Time of the latest message, or creation time when empty.
         message_count: Number of stored messages.
+        project_name: Live project name if the owner can still access it.
     """
 
     conversation: AgentConversationModel
     meeting_title: str | None
     last_message_at: datetime
     message_count: int
+    project_name: str | None = None
 
 
 def derive_title(message: str) -> str:
@@ -79,14 +83,24 @@ class ConversationService:
             The new conversation.
 
         Raises:
-            ValidationFailedError: If the scope and meeting do not agree.
+            ValidationFailedError: If the recording and project do not agree with the scope.
+            PermissionDeniedError: If the caller cannot access the selected project.
         """
         if scope == "meeting" and meeting_id is None:
-            raise ValidationFailedError("A meeting conversation needs a meeting.", code="CONVERSATION_SCOPE_INVALID")
+            raise ValidationFailedError(
+                "A meeting conversation needs a meeting.", code="CONVERSATION_SCOPE_INVALID"
+            )
         if scope == "workspace" and meeting_id is not None:
             raise ValidationFailedError(
                 "A workspace conversation cannot belong to one meeting.", code="CONVERSATION_SCOPE_INVALID"
             )
+        if project_id is not None:
+            if scope != "workspace":
+                raise ValidationFailedError(
+                    "Only workspace conversations can be limited to a project.",
+                    code="CONVERSATION_SCOPE_INVALID",
+                )
+            await require_project(self.session, user_id, project_id)
         conversation = AgentConversationModel(
             scope=scope, meeting_id=meeting_id, project_id=project_id, user_id=user_id
         )
@@ -120,7 +134,9 @@ class ConversationService:
             raise NotFoundError("Conversation not found.", code="CONVERSATION_NOT_FOUND")
         return conversation
 
-    async def latest_for_meeting(self, meeting_id: uuid.UUID, user_id: uuid.UUID) -> AgentConversationModel | None:
+    async def latest_for_meeting(
+        self, meeting_id: uuid.UUID, user_id: uuid.UUID
+    ) -> AgentConversationModel | None:
         """Return the most recently created live thread of a user on a meeting."""
         return await self.session.scalar(
             select(AgentConversationModel)
@@ -167,9 +183,15 @@ class ConversationService:
             .subquery()
         )
         statement: Select = (
-            select(AgentConversationModel, MeetingModel.title, stats.c.last_at, stats.c.total)
+            select(
+                AgentConversationModel, MeetingModel.title, stats.c.last_at, stats.c.total, ProjectModel.name
+            )
             .join(stats, stats.c.conversation_id == AgentConversationModel.id)
             .outerjoin(MeetingModel, MeetingModel.id == AgentConversationModel.meeting_id)
+            .outerjoin(
+                ProjectModel,
+                (ProjectModel.id == AgentConversationModel.project_id) & visible_project(user_id),
+            )
             .where(
                 AgentConversationModel.user_id == user_id,
                 AgentConversationModel.deleted_at.is_(None),
@@ -181,6 +203,9 @@ class ConversationService:
         if meeting_id:
             statement = statement.where(AgentConversationModel.meeting_id == meeting_id)
         if query and query.strip():
+            statement = statement.where(
+                or_(AgentConversationModel.project_id.is_(None), ProjectModel.id.is_not(None))
+            )
             pattern = f"%{query.strip().lower()}%"
             statement = statement.where(
                 or_(
@@ -197,7 +222,10 @@ class ConversationService:
         rows = await self.session.execute(
             statement.order_by(stats.c.last_at.desc()).limit(min(limit, MAX_PAGE_SIZE)).offset(offset)
         )
-        return [ConversationSummary(conv, title, last_at, total) for conv, title, last_at, total in rows]
+        return [
+            ConversationSummary(conv, title, last_at, total, project_name)
+            for conv, title, last_at, total, project_name in rows
+        ]
 
     async def rename(self, conversation: AgentConversationModel, title: str) -> AgentConversationModel:
         """Set a conversation title.

@@ -36,7 +36,8 @@ Bảng [[tab:tB-1]] trình bày đặc tả use case "Đăng ký và đăng nh�
 | 2c | Hệ thống | Tài khoản bị khóa: báo lỗi (`ACCOUNT_DISABLED`, 403). |
 | 2d | Hệ thống | Vượt 10 yêu cầu đăng nhập hoặc đăng ký mỗi phút trên một địa chỉ: trả 429 kèm `Retry-After`. |
 | 2e | Người dùng | Chọn "Đăng nhập bằng Google": hệ thống sinh `code_verifier`, `code_challenge` và trạng thái, chuyển người dùng tới Google; sau khi Google trả mã, hệ thống đổi mã kèm `code_verifier` lấy hồ sơ, tạo hoặc liên kết tài khoản theo email rồi tiếp tục từ bước 3. Tùy chọn này chỉ hiển thị khi máy chủ được cấu hình khóa Google. |
-| 2f | Người dùng | Quên mật khẩu: nhập email, nhận mã xác nhận qua thư có hiệu lực 10 phút, nhập mã và mật khẩu mới; mã sai nhiều lần hoặc hết hạn bị từ chối (`RESET_CODE_INVALID`). |
+| 2g | Người dùng | Xác minh email bằng mã dùng một lần trước khi tạo liên kết chia sẻ, gửi lời mời thành viên qua email hoặc tạo đơn thanh toán VietQR. |
+| 2f | Người dùng | Quên mật khẩu: nhập email, nhận mã xác nhận qua thư có hiệu lực 10 phút, xác minh mã để nhận token đặt lại, gửi token cùng mật khẩu mới và đăng xuất các thiết bị; mã sai nhiều lần hoặc hết hạn bị từ chối (`RESET_CODE_INVALID`). |
 | 5a | Hệ thống | Refresh token đã dùng được gửi lại: thu hồi toàn bộ chuỗi token (`REFRESH_TOKEN_REUSED`), người dùng phải đăng nhập lại. |
 | 5b | Người dùng | Mở màn hình bảo mật tài khoản, xem danh sách thiết bị đang đăng nhập và thu hồi một phiên hoặc tất cả phiên khác. |
 

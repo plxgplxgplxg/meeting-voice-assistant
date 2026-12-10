@@ -16,6 +16,7 @@ import { fetchApi, fetchStream } from "./client";
  * @param onEvent - Called for every event as it arrives.
  * @param signal - Aborts the stream, e.g. when the pane unmounts or the user presses Stop.
  * @param uiContext - What the user was looking at, so "this part" can be resolved.
+ * @param turnId - Stable ID reused after a lost response.
  * @throws ApiError when the request is refused before streaming (quota, index not ready, ...).
  */
 export async function streamAssistantTurn(
@@ -23,9 +24,10 @@ export async function streamAssistantTurn(
   message: string,
   onEvent: (event: AssistantEvent) => void,
   signal?: AbortSignal,
-  uiContext?: AssistantUiContext
+  uiContext?: AssistantUiContext,
+  turnId?: string
 ): Promise<void> {
-  await streamTurnRequest(`/meetings/${meetingId}/assistant/turns`, message, onEvent, signal, uiContext);
+  await streamTurnRequest(`/meetings/${meetingId}/assistant/turns`, message, onEvent, signal, uiContext, turnId);
 }
 
 /**
@@ -38,6 +40,7 @@ export async function streamAssistantTurn(
  * @param onEvent - Called for every event as it arrives.
  * @param signal - Aborts the stream.
  * @param uiContext - What the user was looking at (meeting conversations only).
+ * @param turnId - Stable ID reused after a lost response.
  * @throws ApiError when the request is refused before streaming.
  */
 export async function streamConversationTurn(
@@ -45,14 +48,16 @@ export async function streamConversationTurn(
   message: string,
   onEvent: (event: AssistantEvent) => void,
   signal?: AbortSignal,
-  uiContext?: AssistantUiContext
+  uiContext?: AssistantUiContext,
+  turnId?: string
 ): Promise<void> {
   await streamTurnRequest(
     `/assistant/conversations/${conversationId}/turns`,
     message,
     onEvent,
     signal,
-    uiContext
+    uiContext,
+    turnId
   );
 }
 
@@ -61,28 +66,35 @@ async function streamTurnRequest(
   message: string,
   onEvent: (event: AssistantEvent) => void,
   signal?: AbortSignal,
-  uiContext?: AssistantUiContext
+  uiContext?: AssistantUiContext,
+  turnId?: string
 ): Promise<void> {
   const response = await fetchStream(path, {
     method: "POST",
-    body: JSON.stringify(uiContext ? { message, ui_context: uiContext } : { message }),
+    body: JSON.stringify({ message, ui_context: uiContext, turn_id: turnId }),
     headers: { Accept: "text/event-stream" },
     signal,
   });
-  if (!response.body) return;
+  if (!response.body) throw new Error("Chưa nhận được phản hồi của trợ lý.");
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let terminal = false;
+  const relay = (event: AssistantEvent): void => {
+    if (event.type === "done" || event.type === "error") terminal = true;
+    onEvent(event);
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     const parsed = parseSseBuffer(buffer);
     buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
+    parsed.events.forEach(relay);
   }
-  flushSseBuffer(buffer).forEach(onEvent);
+  flushSseBuffer(buffer + decoder.decode()).forEach(relay);
+  if (!terminal) throw new Error("Kết nối bị gián đoạn. Thử lại để kiểm tra kết quả.");
 }
 
 /**

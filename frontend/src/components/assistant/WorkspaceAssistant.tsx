@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send, Sparkles, Square, X } from "lucide-react";
 import { ConversationMenu } from "@/components/assistant/ConversationMenu";
 import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "@/components/meeting/AssistantMessages";
@@ -11,9 +12,14 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Spinner";
 import { useConversations } from "@/hooks/useConversations";
+import { useProjects } from "@/hooks/useProjects";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
+import { pendingConversation } from "@/hooks/useTurnStream";
+import { useAuth } from "@/lib/auth-context";
 import { useWorkspaceAssistant } from "@/hooks/useWorkspaceAssistant";
-import { getErrorMessage } from "@/lib/api";
+import { getErrorMessage, isApiError } from "@/lib/api/client";
+import { getConversation } from "@/lib/api/conversations";
+import { queryKeys } from "@/lib/query-keys";
 import { citationHref } from "@/lib/deep-links";
 import type { Citation, Conversation } from "@/types/api";
 
@@ -23,7 +29,16 @@ const SUGGESTIONS = [
   "Tìm các quyết định quan trọng trong tháng này",
 ];
 
-function Thread({ conversationId }: { conversationId: string }) {
+const LIBRARY_SCOPE = "Tất cả bản ghi có quyền xem";
+const PROJECT_UNAVAILABLE = "Bạn không còn quyền truy cập dự án này.";
+
+function Thread({
+  conversationId, projectName, onNew,
+}: {
+  conversationId: string;
+  projectName: string | null;
+  onNew: () => void;
+}): React.JSX.Element {
   const router = useRouter();
   const assistant = useWorkspaceAssistant(conversationId);
   const [question, setQuestion] = useState("");
@@ -47,9 +62,20 @@ function Thread({ conversationId }: { conversationId: string }) {
 
   const { messages, liveTurn, isLoadingHistory, historyError } = assistant;
   const isEmpty = !isLoadingHistory && messages.length === 0 && !liveTurn;
+  if (isApiError(historyError) && historyError.code === "ASSISTANT_PROJECT_UNAVAILABLE") {
+    return (
+      <div className="space-y-3 px-4 py-5">
+        <p role="alert" className="text-sm text-danger-ink">{PROJECT_UNAVAILABLE}</p>
+        <Button onClick={onNew}>Cuộc trò chuyện mới</Button>
+      </div>
+    );
+  }
 
   return (
     <>
+      <p className="truncate border-b border-line px-4 py-2 text-sm text-ink-soft">
+        Phạm vi: {projectName ?? LIBRARY_SCOPE}
+      </p>
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 space-y-4 overflow-y-auto p-4">
         {isLoadingHistory && (
           <div className="flex justify-center py-6 text-ink-muted">
@@ -67,7 +93,7 @@ function Thread({ conversationId }: { conversationId: string }) {
               <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted">
                 <Sparkles aria-hidden="true" className="h-5 w-5" />
               </span>
-              <p className="text-sm font-medium text-ink">Hỏi về tất cả bản ghi của bạn</p>
+              <p className="text-sm font-medium text-ink">{projectName ? "Hỏi về bản ghi trong dự án" : "Hỏi về mọi bản ghi bạn có quyền xem"}</p>
             </div>
             <div className="mx-auto max-w-md space-y-2">
               {SUGGESTIONS.map((suggestion) => (
@@ -84,7 +110,7 @@ function Thread({ conversationId }: { conversationId: string }) {
           </div>
         )}
         {messages
-          .filter((message) => message.role !== "tool")
+          .filter((message) => message.role !== "tool" && message.id !== assistant.pendingTurnId)
           .map((message) => {
             const role = message.role === "user" ? "user" : "assistant";
             const cards = (message.blocks ?? []).filter((card) => message.content.includes(`[${card.label}]`));
@@ -101,7 +127,7 @@ function Thread({ conversationId }: { conversationId: string }) {
                   <AssistantCards cards={cards} />
                   <CitationChips citations={message.citations} onCitation={openCitation} />
                   {message.status === "cancelled" && (
-                    <p className="mt-1.5 text-xs text-ink-muted">Bạn đã dừng câu trả lời này.</p>
+                    <p className="mt-1.5 text-xs text-ink-muted">Câu trả lời đã bị gián đoạn.</p>
                   )}
                   {role === "assistant" && message.status === "ok" && <UngroundedNotice grounded={message.grounded} />}
                 </Bubble>
@@ -109,15 +135,16 @@ function Thread({ conversationId }: { conversationId: string }) {
               </div>
             );
           })}
+        {assistant.recovered && (
+          <p role="status" className="text-sm text-ink-muted">Đã tải lại kết quả đã lưu của lượt này.</p>
+        )}
+
         {liveTurn && (
           <LiveTurnView
             turn={liveTurn}
             onCitation={openCitation}
             onDismissError={assistant.dismissError}
-            onRetry={() => {
-              assistant.dismissError();
-              send(liveTurn.question);
-            }}
+            onRetry={assistant.retry}
           />
         )}
       </div>
@@ -155,25 +182,51 @@ function Thread({ conversationId }: { conversationId: string }) {
  * @param props - ``onClose`` adds a close button to the header, for use inside the floating popup.
  * @returns The workspace assistant panel, filling its container.
  */
-export function WorkspaceAssistant({ onClose }: { onClose?: () => void }) {
-  const [conversationId, setConversationId] = useState<string | null>(null);
+export function WorkspaceAssistant({ onClose }: { onClose?: () => void }): React.JSX.Element {
+  const { user } = useAuth();
+  const [conversationId, setConversationId] = useState<string | null>(() =>
+    pendingConversation(user ? `assistant-retry:${user.id}:workspace` : undefined)
+  );
   const [historyRequested, setHistoryRequested] = useState(false);
   const conversations = useConversations("workspace", null, historyRequested);
 
-  const startNewChat = (): void => {
-    conversations.create.mutate(undefined, { onSuccess: (created) => setConversationId(created.id) });
+  const [choosingScope, setChoosingScope] = useState(false);
+  const [selectedProject, setSelectedProject] = useState("");
+  const projects = useProjects();
+  const queryClient = useQueryClient();
+  const metadata = useQuery({
+    queryKey: queryKeys.conversation(conversationId ?? ""),
+    queryFn: ({ queryKey }) => getConversation(queryKey[2]),
+    enabled: conversationId !== null,
+  });
+  const active = metadata.data;
+  const openConversation = (conversation: Conversation): void => {
+    queryClient.setQueryData(queryKeys.conversation(conversation.id), conversation);
+    setConversationId(conversation.id);
+    setChoosingScope(false);
   };
-  const started = useRef(false);
+  const openScopePicker = (): void => {
+    conversations.create.reset();
+    setSelectedProject("");
+    setChoosingScope(true);
+  };
+  const createChat = (projectId?: string): void => {
+    conversations.create.mutate(projectId, { onSuccess: openConversation });
+  };
+  const started = useRef(conversationId !== null);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    startNewChat();
+    createChat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const remove = (conversation: Conversation): void => {
     conversations.remove.mutate(conversation.id, {
       onSuccess: () => {
-        if (conversation.id === conversationId) setConversationId(null);
+        if (conversation.id === conversationId) {
+          setConversationId(null);
+          openScopePicker();
+        }
       },
     });
   };
@@ -189,8 +242,8 @@ export function WorkspaceAssistant({ onClose }: { onClose?: () => void }) {
           activeId={conversationId}
           showMeeting
           onOpen={() => setHistoryRequested(true)}
-          onSelect={(conversation) => setConversationId(conversation.id)}
-          onNew={startNewChat}
+          onSelect={openConversation}
+          onNew={openScopePicker}
           onDelete={remove}
         />
         {onClose && (
@@ -199,8 +252,46 @@ export function WorkspaceAssistant({ onClose }: { onClose?: () => void }) {
           </Button>
         )}
       </div>
-      {conversationId ? (
-        <Thread key={conversationId} conversationId={conversationId} />
+      {choosingScope || conversations.create.isError ? (
+        <form className="space-y-3 px-4 py-5" onSubmit={(event) => {
+          event.preventDefault();
+          createChat(selectedProject || undefined);
+        }}>
+          <label className="block text-sm font-medium" htmlFor="assistant-project-scope">Phạm vi tra cứu</label>
+          <select
+            id="assistant-project-scope"
+            className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+            value={selectedProject}
+            onChange={(event) => setSelectedProject(event.target.value)}
+          >
+            <option value="">{LIBRARY_SCOPE}</option>
+            {projects.data?.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+          {projects.isError && (
+            <p className="text-sm text-danger-ink" role="alert">Không thể tải danh sách dự án.</p>
+          )}
+          {conversations.create.isError && (
+            <p className="text-sm text-danger-ink" role="alert">
+              {getErrorMessage(conversations.create.error, "Không thể tạo cuộc trò chuyện.")}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button type="submit" variant="primary" disabled={conversations.create.isPending}>Bắt đầu trò chuyện</Button>
+            {conversationId && <Button type="button" onClick={() => {
+              conversations.create.reset();
+              setChoosingScope(false);
+            }}>Hủy</Button>}
+          </div>
+        </form>
+      ) : metadata.isError || (active?.project_id && !active.project_name) ? (
+        <div className="space-y-3 px-4 py-5">
+          <p role="alert" className="text-sm text-danger-ink">
+            {metadata.isError ? getErrorMessage(metadata.error, "Không thể mở cuộc trò chuyện.") : PROJECT_UNAVAILABLE}
+          </p>
+          <Button onClick={openScopePicker}>Cuộc trò chuyện mới</Button>
+        </div>
+      ) : active ? (
+        <Thread key={active.id} conversationId={active.id} projectName={active.project_name} onNew={openScopePicker} />
       ) : (
         <div className="flex flex-1 items-center justify-center text-ink-muted">
           <Spinner className="h-5 w-5" />

@@ -57,7 +57,7 @@ async def start_turn(
     ``tool_start``, ``tool_end``, ``proposal``, ``citation``, ``done``, ``error``.
     """
     prepared = await service.prepare_turn(
-        user, meeting, payload.message, payload.ui_context, payload.conversation_id
+        user, meeting, payload.message, payload.ui_context, payload.conversation_id, payload.turn_id
     )
     return StreamingResponse(
         service.run_turn(prepared, meeting, user),

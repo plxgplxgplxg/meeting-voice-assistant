@@ -46,8 +46,15 @@ def build_graph(
 
     async def agent(state: AgentState, config: RunnableConfig) -> dict[str, list]:
         turn = config["configurable"].get("turn")
+        project_scope = (
+            "\nPHẠM VI: Hội thoại này chỉ tra cứu trong dự án đã chọn. Khi không tìm thấy, "
+            "nêu rõ đã tìm trong dự án này. Muốn đổi phạm vi, người dùng cần mở hội thoại mới."
+            if turn and turn.project_id
+            else ""
+        )
         system = SystemMessage(
             system_prompt
+            + project_scope
             + format_current_date(turn.now if turn else None)
             + format_current_user(turn.user_name if turn else None)
             + format_ui_context(state.get("ui_context"))

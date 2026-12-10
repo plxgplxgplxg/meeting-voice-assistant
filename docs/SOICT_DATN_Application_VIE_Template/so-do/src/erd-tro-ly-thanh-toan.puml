@@ -21,7 +21,11 @@ entity meeting_share_links {
 entity agent_conversations {
   * id : uuid <<PK>>
   --
-  * meeting_id : uuid <<FK>>
+  meeting_id : uuid <<FK>>
+  project_id : uuid <<FK>>
+  * scope : varchar
+  title : varchar
+  deleted_at : timestamptz
   user_id : uuid <<FK>>
   * langgraph_thread_id : varchar
 }
@@ -54,6 +58,9 @@ entity meeting_artifacts {
   * meeting_id : uuid <<FK>>
   * kind : varchar
   * storage_key : varchar
+  template_id : varchar
+  source_hash : varchar
+  * origin : varchar
   source_revision : int
   agent_action_id : uuid <<FK>>
 }
@@ -101,7 +108,7 @@ entity meeting_quota_usage_events {
   * duration_seconds : float
 }
 meetings ||--o{ meeting_share_links
-meetings ||--o{ agent_conversations
+meetings |o--o{ agent_conversations
 users |o--o{ agent_conversations
 agent_conversations ||--o{ agent_messages
 agent_conversations ||--o{ agent_actions

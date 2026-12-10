@@ -1,0 +1,24 @@
+@startuml seq-thu-vien
+!include _seq.iuml
+actor "Người dùng" as U
+boundary "Thanh bên trợ lý" as UI
+control "API hội thoại" as API
+participant "AssistantService" as S <<service>>
+participant "Tác tử thư viện" as A <<service>>
+control "API công cụ" as T
+database "PostgreSQL" as DB
+U -> UI : hỏi về bản ghi đã xóa
+UI -> API : POST /assistant/conversations/{id}/turns
+API -> API : kiểm tra chủ hội thoại và phạm vi
+API -> S : prepare_workspace_turn()
+S -> S : kiểm tra hạn mức, lưu câu hỏi
+API -> S : run_turn()
+S -> A : yêu cầu tra cứu với quyền được ủy nhiệm
+A -> T : POST /trash/search
+T -> DB : lọc theo chủ bản ghi, thời điểm xóa và hạn lưu
+DB --> T : bản ghi và dữ liệu tóm tắt
+T --> A : kết quả phù hợp
+A --> S : câu trả lời và thẻ bản ghi
+S --> UI : sự kiện SSE
+UI --> U : mở thùng rác từ thẻ kết quả
+@enduml

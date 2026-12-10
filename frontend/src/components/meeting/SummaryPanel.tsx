@@ -16,6 +16,7 @@ interface SummaryPanelProps {
   meetingId: string;
   summaryStatus: SummaryStatus;
   canEdit: boolean;
+  targetTaskId?: string | null;
 }
 
 /**
@@ -25,7 +26,7 @@ interface SummaryPanelProps {
  *   change action items.
  * @returns The scrollable summary card.
  */
-export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanelProps) {
+export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }: SummaryPanelProps) {
   const { data: summary, isLoading, isError, error } = useSummary(meetingId);
   const regenerate = useRegenerateSummary(meetingId);
   const { copiedKey, failed, copy } = useCopyToClipboard<"summary">();
@@ -112,7 +113,7 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit }: SummaryPanel
       )}
 
       <div className="border-t border-line pt-5">
-        <ActionItemsPanel meetingId={meetingId} canEdit={canEdit} />
+        <ActionItemsPanel meetingId={meetingId} canEdit={canEdit} targetTaskId={targetTaskId} />
       </div>
     </Card>
   );

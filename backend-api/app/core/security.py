@@ -144,7 +144,8 @@ AGENT_TOKEN_TTL = timedelta(minutes=5)
 
 
 def create_agent_token(
-    user_id: uuid.UUID, meeting_id: uuid.UUID | None, conversation_id: uuid.UUID, token_version: int
+    user_id: uuid.UUID, meeting_id: uuid.UUID | None, conversation_id: uuid.UUID, token_version: int,
+    turn_id: uuid.UUID | None = None, attempt: uuid.UUID | None = None,
 ) -> str:
     """Mint the short-lived token the AI service uses to call tools as the user.
 
@@ -157,6 +158,8 @@ def create_agent_token(
         meeting_id: The only meeting the token may edit, or None for a workspace thread.
         conversation_id: Conversation the turn belongs to.
         token_version: User's current token version, so a password change revokes it.
+        turn_id: Tracked user message ID, if any.
+        attempt: Current execution attempt for the tracked turn.
 
     Returns:
         Encoded JWT valid for five minutes.
@@ -167,6 +170,7 @@ def create_agent_token(
             "aud": AGENT_AUDIENCE,
             "scope": f"meeting:{meeting_id}" if meeting_id else "workspace",
             "conv": str(conversation_id),
+            **({"turn": str(turn_id), "attempt": str(attempt)} if turn_id and attempt else {}),
             "tv": token_version,
         },
         "agent",

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AIServiceClient
 from app.core.clock import agent_now, utc_now
-from app.core.errors import AIUnavailableError
+from app.core.errors import AIUnavailableError, PermissionDeniedError
 from app.domain.actor import Actor
 from app.domain.enums import MeetingStatus, Permission
 from app.models.digest import MeetingDigestModel
@@ -25,18 +25,19 @@ from app.schemas.workspace_agent import (
     MeetingSearchRequest,
     MeetingSearchResponse,
     MeetingStatsResponse,
-    TrashMeetingHit,
-    TrashSearchRequest,
-    TrashSearchResponse,
     TranscriptHit,
     TranscriptSearchRequest,
     TranscriptSearchResponse,
+    TrashMeetingHit,
+    TrashSearchRequest,
+    TrashSearchResponse,
     WorkspaceSummaryResponse,
 )
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.agent_tools import AgentToolService
-from app.services.retrieval_service import TranscriptRetriever
+from app.services.assistant.project_scope import visible_project
 from app.services.meeting_trash_service import TRASH_RETENTION
+from app.services.retrieval_service import TranscriptRetriever
 from app.services.workspace_search.digest_indexer import digest_text
 from app.services.workspace_search.period import resolve_period
 from app.services.workspace_search.ranking import (
@@ -148,7 +149,7 @@ class WorkspaceRetrievalService:
             candidates = [c for c in candidates if c.digest is not None]
         ordered = await self._rank(candidates, request.query)
         chosen = ordered[: request.limit]
-        projects = await self._project_names(actor, [c.meeting.id for c, _ in chosen])
+        projects = await self._project_names(actor, [c.meeting.id for c, _ in chosen], request.project_id)
         hits = [self._hit(c, score, projects.get(c.meeting.id, [])) for c, score in chosen]
         return MeetingSearchResponse(
             meetings=hits,
@@ -356,12 +357,15 @@ class WorkspaceRetrievalService:
             as_of=now,
         )
 
-    async def get_summary(self, actor: Actor, meeting_id: uuid.UUID) -> WorkspaceSummaryResponse:
+    async def get_summary(
+        self, actor: Actor, meeting_id: uuid.UUID, *, project_id: uuid.UUID | None = None
+    ) -> WorkspaceSummaryResponse:
         """Summary, key points and action items of one meeting the user can view.
 
         Args:
             actor: Delegated user.
             meeting_id: Meeting to read.
+            project_id: Project the meeting must belong to, when scoped.
 
         Returns:
             The summary with identifying fields.
@@ -369,6 +373,16 @@ class WorkspaceRetrievalService:
         Raises:
             PermissionDeniedError: If the meeting is not visible to the user.
         """
+        if project_id is not None:
+            linked = await self.session.scalar(
+                select(ProjectMeetingModel.id).where(
+                    ProjectMeetingModel.project_id == project_id, ProjectMeetingModel.meeting_id == meeting_id
+                )
+            )
+            if linked is None:
+                raise PermissionDeniedError(
+                    "This meeting is outside the selected project.", code="AGENT_SCOPE_MISMATCH"
+                )
         meeting = await self.policy.require(actor, meeting_id, Permission.VIEW)
         base = await self.tools.get_summary(actor, meeting_id)
         digest = await self.session.get(MeetingDigestModel, meeting_id)
@@ -427,9 +441,9 @@ class WorkspaceRetrievalService:
         if flt.project_id:
             statement = statement.where(
                 MeetingModel.id.in_(
-                    select(ProjectMeetingModel.meeting_id).where(
-                        ProjectMeetingModel.project_id == flt.project_id
-                    )
+                    select(ProjectMeetingModel.meeting_id)
+                    .join(ProjectModel, ProjectModel.id == ProjectMeetingModel.project_id)
+                    .where(ProjectMeetingModel.project_id == flt.project_id, visible_project(actor.user_id))
                 )
             )
         rows = (await self.session.execute(statement)).all()
@@ -479,11 +493,11 @@ class WorkspaceRetrievalService:
         return f"{base}\n{' '.join(digest.speakers)}"
 
     async def _project_names(
-        self, actor: Actor, meeting_ids: Sequence[uuid.UUID]
+        self, actor: Actor, meeting_ids: Sequence[uuid.UUID], project_id: uuid.UUID | None = None
     ) -> dict[uuid.UUID, list[str]]:
         if not meeting_ids or actor.user_id is None:
             return {}
-        rows = await self.session.execute(
+        statement = (
             select(ProjectMeetingModel.meeting_id, ProjectModel.name)
             .join(ProjectModel, ProjectModel.id == ProjectMeetingModel.project_id)
             .join(ProjectMemberModel, ProjectMemberModel.project_id == ProjectModel.id)
@@ -494,6 +508,9 @@ class WorkspaceRetrievalService:
             )
             .order_by(ProjectModel.name)
         )
+        if project_id is not None:
+            statement = statement.where(ProjectModel.id == project_id)
+        rows = await self.session.execute(statement)
         names: dict[uuid.UUID, list[str]] = {}
         for meeting_id, name in rows.all():
             names.setdefault(meeting_id, []).append(name)

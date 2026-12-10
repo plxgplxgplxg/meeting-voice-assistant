@@ -119,12 +119,15 @@ class ChatService:
                       or (after or {}).get("redacted_spans")]
         return max(timestamps, default=None)
 
-    async def check_can_ask(self, meeting: MeetingModel, user_id: uuid.UUID | None) -> None:
+    async def check_can_ask(
+        self, meeting: MeetingModel, user_id: uuid.UUID | None, *, check_quota: bool = True
+    ) -> None:
         """Verify a question can be answered now, before anything is persisted.
 
         Args:
             meeting: Meeting being asked about.
             user_id: Asking user, or None for share-link guests.
+            check_quota: Count a new question against the user’s limit.
 
         Raises:
             ConflictError: With code ``INDEX_NOT_READY`` if the transcript is not indexed yet.
@@ -137,7 +140,7 @@ class ChatService:
                 "The meeting is not indexed yet. Please try again once processing finishes.",
                 code="INDEX_NOT_READY",
             )
-        if user_id is not None:
+        if user_id is not None and check_quota:
             await self.quota.assert_question_allowed(user_id)
 
     async def _wait_for_reindex(self, meeting: MeetingModel) -> None:
@@ -161,6 +164,8 @@ class ChatService:
         user_id: uuid.UUID | None,
         query: str,
         conversation_id: uuid.UUID | None = None,
+        *,
+        question_saved: bool = False,
     ) -> AgentMessageModel:
         """Answer a question about a meeting and persist the exchange.
 
@@ -173,6 +178,7 @@ class ChatService:
             user_id: Asking user, or None for share-link guests.
             query: Question text.
             conversation_id: Thread to store the exchange in; defaults to the latest thread.
+            question_saved: Whether a tracked turn has already saved the user message.
 
         Returns:
             The persisted assistant message.
@@ -182,17 +188,19 @@ class ChatService:
             QuotaExceededError: With code ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
             AIUnavailableError: If the AI service could not produce an answer.
         """
-        await self.check_can_ask(meeting, user_id)
+        if not question_saved:
+            await self.check_can_ask(meeting, user_id)
 
         chat_session = (
             await self.session.get(AgentConversationModel, conversation_id) if conversation_id else None
         ) or await self.get_or_create_session(meeting.id, user_id)
         if not chat_session.title:
             chat_session.title = derive_title(query)
-        self.session.add(
-            AgentMessageModel(conversation_id=chat_session.id, role="user", content=query, citations=[])
-        )
-        await self.session.flush()
+        if not question_saved:
+            self.session.add(
+                AgentMessageModel(conversation_id=chat_session.id, role="user", content=query, citations=[])
+            )
+            await self.session.flush()
         cutoff = await self.redaction_cutoff(meeting.id)
         history = await self._fetch_recent_history(chat_session.id, cutoff)
         await release_connection(self.session)

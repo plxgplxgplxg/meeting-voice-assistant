@@ -16,6 +16,8 @@ rectangle "Tài khoản và dự án" {
   usecase "Đổi vai trò, chuyển\nquyền, rời dự án" as D3
   usecase "Xóa, khôi phục,\nnhân bản dự án" as D4
 }
+usecase "Xác minh email" as V
+User -- V
 User -- A1
 User -- A3
 User -- A4

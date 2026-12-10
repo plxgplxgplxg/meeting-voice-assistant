@@ -13,9 +13,11 @@ import { UndoToast } from "@/components/ui/UndoToast";
 import { useAgentActions } from "@/hooks/useAgentActions";
 import { useAssistant } from "@/hooks/useAssistant";
 import { useChangeSets } from "@/hooks/useChangeSets";
+import { pendingConversation } from "@/hooks/useTurnStream";
+import { useAuth } from "@/lib/auth-context";
 import { useConversations } from "@/hooks/useConversations";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
-import { getErrorMessage } from "@/lib/api";
+import { getErrorMessage, isApiError } from "@/lib/api/client";
 import type { AssistantUiContext, Citation, Conversation } from "@/types/api";
 import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
 import { BatchProposalCard } from "./BatchProposalCard";
@@ -71,7 +73,10 @@ const TOOL_SUGGESTIONS = [
  * @returns The assistant pane.
  */
 export function AssistantPane(props: AssistantPaneProps) {
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const { user } = useAuth();
+  const [conversationId, setConversationId] = useState<string | null>(() =>
+    pendingConversation(user ? `assistant-retry:${user.id}:meeting:${props.meetingId}` : undefined)
+  );
   const [historyRequested, setHistoryRequested] = useState(false);
   const conversations = useConversations("meeting", props.meetingId, historyRequested);
 
@@ -132,7 +137,7 @@ function ConversationPane({
   const history = useChangeSets(meetingId, false);
   const [question, setQuestion] = useState("");
   const [applied, setApplied] = useState<AppliedChange | null>(null);
-  const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
+  const [cardError, setCardError] = useState<{ id: string; message: string; retryPrompt?: string } | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [dismissedFollowUps, setDismissedFollowUps] = useState<ReadonlySet<string>>(new Set());
 
@@ -155,6 +160,8 @@ function ConversationPane({
   };
 
   const approve = (actionId: string, edits?: Parameters<typeof actions.approve.mutate>[0]["edits"]): void => {
+    const source = actions.proposals.find((proposal) => proposal.id === actionId)?.payload.request_turn_id;
+    const retryPrompt = assistant.messages.find((message) => message.id === source && message.role === "user")?.content;
     setActiveAction(actionId);
     setCardError(null);
     actions.approve.mutate(
@@ -163,8 +170,14 @@ function ConversationPane({
         onSuccess: (action) => {
           setApplied({ changeSetId: action.change_set_id });
         },
-        onError: (error) =>
-          setCardError({ id: actionId, message: getErrorMessage(error, "Không thể áp dụng đề xuất.") }),
+        onError: (error) => {
+          const stale = isApiError(error) && ["PROPOSAL_STALE", "PROPOSAL_EXPIRED"].includes(error.code ?? "");
+          setCardError({
+            id: actionId,
+            message: getErrorMessage(error, "Không thể áp dụng đề xuất."),
+            retryPrompt: stale && retryPrompt && !retryPrompt.startsWith("[Nội dung trước khi che") ? retryPrompt : undefined,
+          });
+        },
         onSettled: () => setActiveAction(null),
       }
     );
@@ -244,7 +257,7 @@ function ConversationPane({
         )}
 
         {messages
-          .filter((message) => message.role !== "tool")
+          .filter((message) => message.role !== "tool" && message.id !== assistant.pendingTurnId)
           .map((message) => {
             const role = message.role === "user" ? "user" : "assistant";
             return (
@@ -260,7 +273,7 @@ function ConversationPane({
                   <AssistantCards cards={(message.blocks ?? []).filter((card) => message.content.includes(`[${card.label}]`))} />
                   <CitationChips citations={message.citations} onCitation={onCitation} />
                   {message.status === "cancelled" && (
-                    <p className="mt-1.5 text-xs text-ink-muted">Bạn đã dừng câu trả lời này.</p>
+                    <p className="mt-1.5 text-xs text-ink-muted">Câu trả lời đã bị gián đoạn.</p>
                   )}
                   {role === "assistant" && message.status === "ok" && (
                     <UngroundedNotice grounded={message.grounded} />
@@ -271,18 +284,26 @@ function ConversationPane({
             );
           })}
 
+        {assistant.recovered && (
+          <p role="status" className="text-sm text-ink-muted">Đã tải lại kết quả đã lưu của lượt này.</p>
+        )}
+
         {liveTurn && <LiveTurnView
             turn={liveTurn}
             onCitation={onCitation}
             onDismissError={assistant.dismissError}
-            onRetry={() => {
-              assistant.dismissError();
-              send(liveTurn.question);
-            }}
+            onRetry={assistant.retry}
           />}
 
         {cardError && !actions.proposals.some((proposal) => proposal.id === cardError.id) && (
-          <Alert action={<Button size="sm" onClick={() => setCardError(null)}>Đóng</Button>}>
+          <Alert action={
+            cardError.retryPrompt ? (
+              <Button size="sm" onClick={() => {
+                setQuestion(cardError.retryPrompt ?? "");
+                setCardError(null);
+              }}>Dùng lại yêu cầu</Button>
+            ) : <Button size="sm" onClick={() => setCardError(null)}>Đóng</Button>
+          }>
             {cardError.message}
           </Alert>
         )}

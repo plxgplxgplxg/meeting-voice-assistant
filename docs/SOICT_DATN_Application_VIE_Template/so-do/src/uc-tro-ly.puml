@@ -16,6 +16,11 @@ rectangle "Sử dụng trợ lý bản ghi" {
   usecase "Sinh và xuất tài liệu" as P6
   usecase "Chọn đoạn làm\nngữ cảnh cho trợ lý" as P7
 }
+actor "Người dùng đăng nhập" as Member
+rectangle "Trợ lý thư viện" {
+  usecase "Tra cứu thư viện và\nthùng rác cá nhân" as W
+}
+Member -- W
 Viewer -- Q1
 Viewer -- P7
 Pro -- P1

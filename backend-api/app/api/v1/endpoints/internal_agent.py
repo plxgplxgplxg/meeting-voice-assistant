@@ -5,6 +5,7 @@ from app.api.deps import (
     AgentActionServiceDep,
     AgentToolServiceDep,
     ArtifactServiceDep,
+    DbSession,
     QuotaServiceDep,
 )
 from app.api.internal_deps import ScopedAgent
@@ -21,6 +22,7 @@ from app.schemas.agent import (
     SearchHit,
     SearchRequest,
 )
+from app.services.assistant.turn_recovery import mark_tool_write
 
 router = APIRouter(prefix="/internal/agent/v1", tags=["Agent tools (internal)"])
 
@@ -75,13 +77,18 @@ async def get_summary(ctx: ScopedAgent, tools: AgentToolServiceDep) -> AgentSumm
     status_code=status.HTTP_201_CREATED,
 )
 async def propose_action(
-    payload: ProposalRequest, ctx: ScopedAgent, actions: AgentActionServiceDep
+    payload: ProposalRequest, ctx: ScopedAgent, actions: AgentActionServiceDep, db: DbSession
 ) -> AgentActionResponse:
     """Store a proposed change (transcript edit, action items, summary regeneration).
 
     Nothing is written to the meeting: the user must approve the proposal first.
     """
+    if ctx.turn_id and ctx.attempt:
+        await mark_tool_write(db, ctx.conversation_id, ctx.turn_id, ctx.attempt)
     action = await actions.propose(ctx.actor, ctx.conversation_id, ctx.meeting_id, payload)
+    if ctx.turn_id:
+        action.payload = {**action.payload, "request_turn_id": str(ctx.turn_id)}
+        await db.flush()
     return AgentActionResponse.model_validate(action)
 
 
@@ -96,10 +103,13 @@ async def create_artifact(
     artifacts: ArtifactServiceDep,
     policy: AccessPolicy,
     quota: QuotaServiceDep,
+    db: DbSession,
 ) -> ArtifactResponse:
     """Generate a document (minutes, email draft, subtitles). Non-destructive, so no approval."""
     meeting = await policy.require(ctx.actor, ctx.meeting_id, Permission.VIEW)
     await quota.assert_agent_allowed(ctx.user.id)
+    if ctx.turn_id and ctx.attempt:
+        await mark_tool_write(db, ctx.conversation_id, ctx.turn_id, ctx.attempt)
     artifact = await artifacts.create_from_request(meeting, ctx.user.id, payload)
     return ArtifactResponse.model_validate(artifact)
 

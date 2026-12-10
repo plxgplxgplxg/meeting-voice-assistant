@@ -24,7 +24,7 @@ Hình [[fig:package-backend]] là biểu đồ gói của dịch vụ nghiệp v
 
 Nhiệm vụ của từng gói như sau. Gói `api` gồm các endpoint REST công khai, endpoint công cụ nội bộ cho tác tử, endpoint WebSocket cho ghi âm trực tiếp và endpoint SSE, cùng các dependency dùng chung như lấy người dùng hiện tại, dựng tác nhân và kiểm tra quyền theo cuộc họp. Gói `workers` gồm cấu hình Celery, gốc tổng hợp (composition root) dựng các dịch vụ cho tiến trình nền và các tác vụ xử lý, chuyển tiếp outbox và dọn dẹp phiên ghi âm treo. Gói `services` được chia thành các gói con theo năng lực: phân quyền và biên tập transcript, xử lý nền (`processing`), ghi âm trực tiếp (`live`), truy hồi và hỏi đáp, trợ lý, xuất biên bản (`export`) và gói cước (`billing`). Gói `clients` chứa giao diện và bộ chuyển đổi HTTP tới dịch vụ AI. Gói `domain` chứa liệt kê quyền và trạng thái, lớp `Actor` và các sự kiện miền. Gói `models` chứa mô hình SQLAlchemy.
 
-Hình [[fig:package-ai-service]] là biểu đồ gói của dịch vụ AI. Gói `routers` cung cấp năm nhóm endpoint là âm thanh, vector nhúng, RAG, tác tử và nhận dạng trực tiếp. Gói `pipelines` chứa giao diện xử lý âm thanh và bộ chuyển đổi Gladia. Gói `rag` chứa bộ sinh tóm tắt, bộ sinh câu trả lời, ứng dụng khách LLM và ứng dụng khách vector nhúng. Gói `agent` chứa đồ thị LangGraph, mười ba công cụ, ứng dụng khách gọi ngược dịch vụ nghiệp vụ và bộ chạy lượt hội thoại. Gói `live_asr` bọc mô hình sherpa-onnx thành phiên nhận dạng streaming. Gói `core` chứa cấu hình, xác thực bằng `X-Service-Token` và lỗi. Tệp `deps.py` là nơi duy nhất tạo các đối tượng phụ thuộc cho router.
+Hình [[fig:package-ai-service]] là biểu đồ gói của dịch vụ AI. Gói `routers` cung cấp năm nhóm endpoint là âm thanh, vector nhúng, RAG, tác tử và nhận dạng trực tiếp. Gói `pipelines` chứa giao diện xử lý âm thanh và bộ chuyển đổi Gladia. Gói `rag` chứa bộ sinh tóm tắt, bộ sinh câu trả lời, ứng dụng khách LLM và ứng dụng khách vector nhúng. Gói `agent` chứa đồ thị LangGraph, các công cụ được chọn theo phạm vi hội thoại, ứng dụng khách gọi ngược dịch vụ nghiệp vụ và bộ chạy lượt hội thoại. Gói `live_asr` bọc mô hình sherpa-onnx thành phiên nhận dạng streaming. Gói `core` chứa cấu hình, xác thực bằng `X-Service-Token` và lỗi. Tệp `deps.py` là nơi duy nhất tạo các đối tượng phụ thuộc cho router.
 
 ![Biểu đồ phụ thuộc gói của dịch vụ AI](Hinhve/so-do/package-ai-service.png){#fig:package-ai-service width=0.95}
 
@@ -82,9 +82,13 @@ Hình [[fig:seq-de-xuat]] và Hình [[fig:seq-duyet-de-xuat]] là biểu đồ t
 
 ![Biểu đồ tuần tự duyệt đề xuất](Hinhve/so-do/seq-duyet-de-xuat.png){#fig:seq-duyet-de-xuat width=0.95}
 
+Hình [[fig:seq-thu-vien]] mô tả lượt tìm bản ghi đã xóa. Máy chủ kiểm tra chủ sở hữu hội thoại và hạn mức câu hỏi. Tác tử thư viện có sáu công cụ: tìm cuộc họp, tìm đoạn phiên âm, liệt kê đầu việc, thống kê, đọc tóm tắt và tìm trong thùng rác. Tác tử trong cuộc họp dùng được năm công cụ thư viện đầu tiên cùng các công cụ của bản ghi. Khi tìm ở cấp cuộc họp, dịch vụ có thể đối chiếu tiêu đề và dữ liệu tổng hợp trong `meeting_digests`, gồm chủ đề, phân loại, người nói và tóm tắt.
+
+![Biểu đồ tuần tự tìm bản ghi trong thùng rác từ hội thoại thư viện](Hinhve/so-do/seq-thu-vien.png){#fig:seq-thu-vien width=0.95}
+
 ### Thiết kế cơ sở dữ liệu {#sec:c4-2-3}
 
-Cơ sở dữ liệu được thiết kế theo mô hình thực thể liên kết [@chen] rồi ánh xạ sang lược đồ quan hệ trên PostgreSQL 16. Lược đồ gồm 32 bảng, chia thành bảy nhóm như Bảng [[tab:t4-1]]. Do số bảng lớn, biểu đồ thực thể liên kết được tách thành ba hình theo ký pháp chân chim.
+Cơ sở dữ liệu được thiết kế theo mô hình thực thể liên kết [@chen] rồi ánh xạ sang lược đồ quan hệ trên PostgreSQL 16. Lược đồ gồm 33 bảng, chia thành bảy nhóm như Bảng [[tab:t4-1]]. Do số bảng lớn, biểu đồ thực thể liên kết được tách thành ba hình theo ký pháp chân chim.
 
 | Nhóm | Bảng |
 |---|---|
@@ -93,7 +97,7 @@ Cơ sở dữ liệu được thiết kế theo mô hình thực thể liên k�
 | Cuộc họp và nội dung | `meetings`, `audio_files`, `transcript_segments`, `meeting_summaries`, `action_items`, `meeting_share_links` |
 | Ghi âm trực tiếp | `live_sessions`, `draft_segments` |
 | Lịch sử chỉnh sửa | `transcript_change_sets`, `transcript_segment_changes` |
-| Xử lý nền và truy hồi | `processing_jobs`, `outbox_events`, `transcript_chunks` |
+| Xử lý nền và truy hồi | `processing_jobs`, `outbox_events`, `transcript_chunks`, `meeting_digests` |
 | Trợ lý, gói cước và thanh toán | `agent_conversations`, `agent_messages`, `agent_actions`, `meeting_artifacts`, `plan_configs`, `subscriptions`, `meeting_quota_usage_events`, `payment_orders`, `sepay_webhook_events` |
 
 : Các nhóm bảng trong cơ sở dữ liệu {#tab:t4-1}
@@ -106,7 +110,7 @@ Hình [[fig:erd-ban-ghi]] trình bày nhóm cuộc họp, ghi âm trực tiếp,
 
 ![Biểu đồ thực thể liên kết nhóm cuộc họp, ghi âm trực tiếp và lịch sử chỉnh sửa](Hinhve/so-do/erd-ban-ghi.png){#fig:erd-ban-ghi width=0.95}
 
-Hình [[fig:erd-tro-ly-thanh-toan]] trình bày nhóm chia sẻ, trợ lý, gói cước và thanh toán. Hội thoại trợ lý là duy nhất theo cặp cuộc họp và người dùng; mỗi hội thoại có nhiều tin nhắn và nhiều đề xuất; một đề xuất khi được áp dụng tham chiếu tới change set tạo ra. Đơn thanh toán tham chiếu tới gói và người dùng, còn thông báo giao dịch của SePay được lưu riêng với khóa chống xử lý trùng.
+Hình [[fig:erd-tro-ly-thanh-toan]] trình bày nhóm chia sẻ, trợ lý, gói cước và thanh toán. Một người dùng có thể mở nhiều hội thoại cho cùng cuộc họp; mỗi hội thoại có nhiều tin nhắn và nhiều đề xuất; một đề xuất khi được áp dụng tham chiếu tới change set tạo ra. Đơn thanh toán tham chiếu tới gói và người dùng, còn thông báo giao dịch của SePay được lưu riêng với khóa chống xử lý trùng.
 
 ![Biểu đồ thực thể liên kết nhóm trợ lý, gói cước và thanh toán](Hinhve/so-do/erd-tro-ly-thanh-toan.png){#fig:erd-tro-ly-thanh-toan width=0.95}
 
@@ -163,7 +167,9 @@ Các quyết định thiết kế cơ sở dữ liệu đáng chú ý được t
 : Cấu trúc bảng `agent_actions` {#tab:t4-4}
 
 
-Lược đồ được quản lý bằng Alembic với 15 phiên bản di chuyển (`0001` tới `0015`), container `migrate` chạy `alembic upgrade head` trước khi dịch vụ nghiệp vụ khởi động và CI chạy `alembic check` để bảo đảm mô hình và lược đồ không lệch nhau. Mọi cột thời gian dùng kiểu `timestamptz`, tiền dùng `NUMERIC(12,2)`, các cột trạng thái có ràng buộc CHECK. Trạng thái hội thoại nội bộ của LangGraph được lưu ở lược đồ riêng `langgraph`, tách khỏi lược đồ nghiệp vụ.
+Bảng `agent_conversations` lưu phạm vi và tiêu đề hội thoại. Hội thoại thư viện có thể gắn với dự án và không cần khóa ngoại tới một cuộc họp. Với tài liệu tạo từ mẫu, `meeting_artifacts` lưu nguồn tạo, mã mẫu và dấu băm của nội dung nguồn. Người dùng có thể xuất danh sách đầu việc thành bảng tính hoặc tạo bản phiên âm dạng DOCX.
+
+Lược đồ được quản lý bằng Alembic với 19 phiên bản di chuyển (`0001` tới `0019`), container `migrate` chạy `alembic upgrade head` trước khi dịch vụ nghiệp vụ khởi động và CI chạy `alembic check` để bảo đảm mô hình và lược đồ không lệch nhau. Mọi cột thời gian dùng kiểu `timestamptz`, tiền dùng `NUMERIC(12,2)`, các cột trạng thái có ràng buộc CHECK. Trạng thái hội thoại nội bộ của LangGraph được lưu ở lược đồ riêng `langgraph`, tách khỏi lược đồ nghiệp vụ.
 
 ## Xây dựng ứng dụng {#sec:c4-3}
 
@@ -368,13 +374,13 @@ Cả ba mô hình đạt chỉ tiêu WER không quá 30% và RTF không quá 0,3
 
 ### Dữ liệu và chỉ số đánh giá chất lượng AI {#sec:c4-5-3}
 
-Để đo các chỉ tiêu ở mục [[sec:c2-4]], đồ án dùng ba bộ dữ liệu. Bộ thứ nhất là FLEURS tiếng Việt [@fleurs], tập test, lấy ngẫu nhiên 150 câu đọc (31,4 phút, 4.672 từ) kèm văn bản chuẩn do người gán nhãn. Bộ này là giọng người thật nhưng là câu đọc, không phải hội thoại, và toàn bộ người đọc là nam. Vì không có bộ dữ liệu cuộc họp tiếng Việt công khai có nhãn người nói, bộ thứ hai là một cuộc họp kịch bản do sinh viên viết: 95 lượt nói của năm người (2.039 từ) về tiến độ một dự án phần mềm, được đọc bằng năm giọng của dịch vụ tổng hợp tiếng nói OpenAI [@openai-tts] và ghép thành tệp dài 579 giây, trong đó có sáu chỗ nói chồng ngắn tổng cộng 2,7 giây. Lời, người nói và mốc thời gian của từng lượt được biết chính xác nhờ cách dựng, nên có thể tính WER, DER và gán nhãn bằng chứng cho câu hỏi. Hạn chế của bộ này là âm thanh sạch, giọng tổng hợp có âm sắc khác người thật và gần như không có nói chồng, nên DER đo được là con số lạc quan. Bộ thứ ba là transcript podcast thật của dự án, dùng cho 25 câu hỏi truy hồi viết tay.
+Để đo các chỉ tiêu ở mục [[sec:c2-4]], đồ án dùng ba bộ dữ liệu. Bộ thứ nhất là FLEURS tiếng Việt [@fleurs], tập test, lấy ngẫu nhiên 150 câu đọc (31,4 phút, 4.672 từ) kèm văn bản chuẩn do người gán nhãn. Bộ này là giọng người thật nhưng là câu đọc, không phải hội thoại, và toàn bộ người đọc là nam. Bộ thứ hai là một cuộc họp kịch bản do sinh viên viết: 95 lượt nói của năm người (2.039 từ) về tiến độ một dự án phần mềm, được đọc bằng năm giọng của dịch vụ tổng hợp tiếng nói OpenAI [@openai-tts] và ghép thành tệp dài 579 giây, trong đó có sáu chỗ nói chồng ngắn tổng cộng 2,7 giây. Lời, người nói và mốc thời gian của từng lượt được biết chính xác nhờ cách dựng, nên có thể tính WER, DER và gán nhãn bằng chứng cho câu hỏi. Hạn chế của bộ này là âm thanh sạch, giọng tổng hợp có âm sắc khác người thật và gần như không có nói chồng, nên DER đo được là con số lạc quan. Bộ thứ ba là transcript podcast thật của dự án, dùng cho 25 câu hỏi truy hồi viết tay.
 
-WER và CER được tính sau khi chuẩn hóa văn bản ở cả hai phía: chữ thường, đọc số thành chữ, thống nhất vị trí dấu thanh (hoà và hòa) và bỏ dấu câu. DER tính theo khung 10 ms với ánh xạ tối ưu một-một giữa nhãn người nói của hệ thống và nhãn chuẩn, bỏ qua khoảng 0,25 giây quanh ranh giới chuẩn theo quy ước của chương trình đánh giá NIST RT [@fiscus]. Với truy hồi dùng Recall@$k$ (tỷ lệ câu hỏi có ít nhất một khối vàng trong $k$ kết quả đầu), MRR và nDCG@5. Với hỏi đáp dùng độ chính xác trích dẫn (trích dẫn có trùng thời gian với lượt nói chứa đáp án), tỷ lệ trả lời đúng do giám khảo mô hình ngôn ngữ và do khớp từ khóa chấm, độ trung thực (câu trả lời có căn cứ trong đúng các đoạn được trích, theo tinh thần của khung RAGAS [@ragas] nhưng chấm theo cả câu chứ không theo từng khẳng định), và tỷ lệ từ chối đúng với 10 câu không có đáp án. Khoảng tin cậy 95% của tỷ lệ tính theo Wilson [@wilson]; của WER tính bằng bootstrap theo câu.
+WER và CER được tính sau khi chuẩn hóa văn bản ở cả hai phía: chữ thường, đọc số thành chữ, thống nhất vị trí dấu thanh (hoà và hòa) và bỏ dấu câu. DER tính theo khung 10 ms với ánh xạ tối ưu một-một giữa nhãn người nói của hệ thống và nhãn chuẩn, bỏ qua khoảng 0,25 giây quanh ranh giới chuẩn theo quy ước của chương trình đánh giá NIST RT [@fiscus]. Với truy hồi dùng Hit@$k$ (tỷ lệ câu hỏi tìm được ít nhất một khối chứa bằng chứng trong $k$ kết quả đầu), Recall@$k$ (tỷ lệ khối bằng chứng tìm được, lấy trung bình theo câu hỏi), MRR và nDCG@5. Với hỏi đáp dùng độ chính xác trích dẫn (trích dẫn có trùng thời gian với lượt nói chứa đáp án), tỷ lệ trả lời đúng do giám khảo mô hình ngôn ngữ và do khớp từ khóa chấm, độ trung thực (câu trả lời có căn cứ trong đúng các đoạn được trích, theo tinh thần của khung RAGAS [@ragas] nhưng chấm theo cả câu chứ không theo từng khẳng định), và tỷ lệ từ chối đúng với 10 câu không có đáp án. Khoảng tin cậy 95% của tỷ lệ tính theo Wilson [@wilson]; của WER tính bằng bootstrap theo câu.
 
 ### Chất lượng nhận dạng và phân tách người nói của Gladia {#sec:c4-5-4}
 
-Cả hai bộ được xử lý qua đúng bộ chuyển đổi Gladia của sản phẩm (mô hình Solaria-1, bật phân tách người nói). Bảng [[tab:t4-bench-asr]] cho kết quả. Cuộc họp tổng hợp được chạy ba lần độc lập trên cùng tệp.
+Số liệu dưới đây lấy từ đợt benchmark ngày 09/12/2026. Cả hai bộ được xử lý qua đúng bộ chuyển đổi Gladia của sản phẩm (mô hình Solaria-1, bật phân tách người nói). Bảng [[tab:t4-bench-asr]] cho kết quả. Cuộc họp tổng hợp được chạy ba lần độc lập trên cùng tệp.
 
 | Chỉ số | FLEURS (150 câu) | Cuộc họp tổng hợp (3 lần chạy) |
 |---|---|---|
@@ -386,20 +392,20 @@ Cả hai bộ được xử lý qua đúng bộ chuyển đổi Gladia của s�
 
 : Chất lượng nhận dạng và phân tách người nói của Gladia {#tab:t4-bench-asr}
 
-WER trên giọng thật là 8,6%, đạt chỉ tiêu không quá 20% (NFR-AIQ-01). Các câu sai nhiều nhất là câu chứa tên riêng nước ngoài ("Raju Khandelwal", "Northern Arizona University") bị phiên âm sai. Trên cuộc họp tổng hợp WER cao hơn chủ yếu vì Gladia bỏ hẳn hoặc nhận sai nặng một số lượt nói (124 từ bị xóa trên 2.039 từ), tập trung ở hai trong năm giọng (WER theo giọng từ 4,2% đến 32,1%), nên giá trị này phụ thuộc giọng tổng hợp và không nên đọc như WER trên cuộc họp thật. DER là 11,6%, trong đó 7,5% là tiếng nói bị bỏ sót, 3,7% là nhầm người và 0,4% là báo nhầm; hệ thống phát hiện đúng cả năm người nói. DER đạt chỉ tiêu không quá 25% (NFR-AIQ-02) nhưng chỉ trên dữ liệu sạch, gần như không nói chồng. Chỉ tiêu cho tập có nhiễu (không quá 30%) chưa được kiểm vì chưa có dữ liệu nhiễu.
+WER trên giọng thật là 8,6%, đạt chỉ tiêu không quá 20% (NFR-AIQ-01). Các câu sai nhiều nhất là câu chứa tên riêng nước ngoài ("Raju Khandelwal", "Northern Arizona University") bị phiên âm sai. Trên cuộc họp tổng hợp WER cao hơn chủ yếu vì Gladia bỏ hẳn hoặc nhận sai nặng một số lượt nói (124 từ bị xóa trên 2.039 từ), tập trung ở hai trong năm giọng (WER theo giọng từ 4,2% đến 32,1%), nên giá trị này phụ thuộc giọng tổng hợp và không nên đọc như WER trên cuộc họp thật. DER là 11,6%, trong đó 7,5% là tiếng nói bị bỏ sót, 3,7% là nhầm người và 0,4% là báo nhầm; hệ thống phát hiện đúng cả năm người nói. Mẫu năm người này nằm ngoài phạm vi hai đến bốn người của NFR-AIQ-02. Chỉ tiêu cho tập có nhiễu (không quá 30%) chưa được kiểm vì chưa có dữ liệu nhiễu.
 
 ### Chất lượng truy hồi {#sec:c4-5-5}
 
-Chỉ mục được dựng đúng như sản phẩm: chia khối theo lượt nói, embedding `text-embedding-3-small` 384 chiều, chỉ mục HNSW và GIN, truy vấn lai dùng nguyên câu SQL của sản phẩm với RRF $k=60$. Cuộc họp tổng hợp có 69 khối và 47 câu hỏi (ba câu bị loại vì lượt nói chứa đáp án không có trong transcript của Gladia); podcast có 50 khối và 25 câu hỏi. Mức ngẫu nhiên của Recall@5 lần lượt là 0,07 và 0,10. Bảng [[tab:t4-bench-ret]] cho kết quả với câu hỏi nguyên văn.
+Chỉ mục được dựng đúng như sản phẩm: chia khối theo lượt nói, embedding `text-embedding-3-small` 384 chiều, chỉ mục HNSW và GIN, truy vấn lai dùng nguyên câu SQL của sản phẩm với RRF $k=60$. Cuộc họp tổng hợp có 69 khối và 47 câu hỏi (ba câu bị loại vì lượt nói chứa đáp án không có trong transcript của Gladia); podcast có 50 khối và 25 câu hỏi. Bảng [[tab:t4-bench-ret]] cho kết quả với câu hỏi nguyên văn.
 
-| Bộ dữ liệu | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
+| Bộ dữ liệu | Hit@1 | Hit@3 | Hit@5 | MRR | nDCG@5 |
 |---|---|---|---|---|---|
 | Cuộc họp tổng hợp (47 câu) | 0,511 | 0,766 | 0,809 | 0,641 | 0,641 |
 | Podcast thật (25 câu) | 0,600 | 0,880 | 0,960 | 0,750 | 0,759 |
 
 : Chất lượng truy hồi lai với câu hỏi nguyên văn {#tab:t4-bench-ret}
 
-Recall@5 đạt chỉ tiêu 0,80 trên cả hai bộ (NFR-AIQ-03), với biên mỏng ở cuộc họp tổng hợp (khoảng tin cậy 95% từ 0,68 đến 0,92). Thực nghiệm cũng làm lộ một hạn chế của cài đặt hiện tại: luồng toàn văn dùng `websearch_to_tsquery` nối mọi từ bằng toán tử AND nên một câu hỏi đầy đủ gần như không bao giờ khớp, và với câu hỏi nguyên văn kết quả lai trùng hoàn toàn với kết quả chỉ dùng vector. Trong thực tế tác tử không truy vấn bằng nguyên câu hỏi mà tự sinh trung bình 1,68 lượt tìm kiếm, mỗi lượt vài từ khóa. Với các truy vấn này (cuộc họp tổng hợp), tỷ lệ trúng ở lượt tìm đầu tiên với 8 kết quả là 0,851 cho truy hồi lai, 0,809 cho chỉ dùng vector và 0,511 cho chỉ dùng toàn văn; nếu tính mọi lượt tìm của một câu hỏi thì lần lượt là 0,957, 0,894 và 0,745. Truy hồi lai tốt hơn từng luồng riêng với truy vấn ngắn, nhưng với 47 câu hỏi chênh lệch vài điểm phần trăm chưa đủ để kết luận có ý nghĩa thống kê.
+Khi tính đủ các khối bằng chứng của mỗi câu hỏi, Recall@5 là 0,752 trên cuộc họp tổng hợp và 0,900 trên podcast. Chỉ bộ podcast đạt ngưỡng 0,80 của NFR-AIQ-03. Thực nghiệm cũng làm lộ một hạn chế của cài đặt hiện tại: luồng toàn văn dùng `websearch_to_tsquery` nối mọi từ bằng toán tử AND nên một câu hỏi đầy đủ gần như không bao giờ khớp, và với câu hỏi nguyên văn kết quả lai trùng hoàn toàn với kết quả chỉ dùng vector. Trong thực tế tác tử không truy vấn bằng nguyên câu hỏi mà tự sinh trung bình 1,68 lượt tìm kiếm, mỗi lượt vài từ khóa. Với các truy vấn này (cuộc họp tổng hợp), tỷ lệ trúng ở lượt tìm đầu tiên với 8 kết quả là 0,851 cho truy hồi lai, 0,809 cho chỉ dùng vector và 0,511 cho chỉ dùng toàn văn; nếu tính mọi lượt tìm của một câu hỏi thì lần lượt là 0,957, 0,894 và 0,745. Truy hồi lai tốt hơn từng luồng riêng với truy vấn ngắn, nhưng với 47 câu hỏi chênh lệch vài điểm phần trăm chưa đủ để kết luận có ý nghĩa thống kê.
 
 ### Chất lượng hỏi đáp có trích dẫn {#sec:c4-5-6}
 
@@ -448,4 +454,4 @@ Với máy phát triển, kịch bản `scripts/run-local.sh` chỉ chạy Postg
 
 Tại thời điểm viết đồ án, cấu hình Compose đã được kiểm tra bằng `docker compose config` và toàn bộ hệ thống đã chạy đầu cuối trên máy phát triển với Gladia và các mô hình ngôn ngữ thật; hệ thống chưa được triển khai và đo tải trên máy chủ công khai.
 
-Chương này đã trình bày kiến trúc ba khối với nguyên tắc dịch vụ nghiệp vụ sở hữu dữ liệu và phân quyền, thiết kế gói theo tầng, thiết kế chi tiết các lớp chủ đạo, các biểu đồ tuần tự, thiết kế cơ sở dữ liệu 32 bảng, kết quả xây dựng, 1.067 ca kiểm thử tự động đạt, các thực nghiệm mô hình và mô hình triển khai. Một số thiết kế được nhắc tới ngắn gọn ở đây, như cơ chế đề xuất của trợ lý, mô hình phiên bản transcript, quy trình outbox, điểm phân quyền tập trung và giao thức ghi âm trực tiếp, sẽ được phân tích chi tiết như những đóng góp của đồ án trong Chương [[chapter:SolutionAndContribution]].
+Chương này đã trình bày kiến trúc ba khối với nguyên tắc dịch vụ nghiệp vụ sở hữu dữ liệu và phân quyền, thiết kế gói theo tầng, thiết kế chi tiết các lớp chủ đạo, các biểu đồ tuần tự, thiết kế cơ sở dữ liệu 33 bảng, kết quả xây dựng, 1.067 ca kiểm thử tự động đạt, các thực nghiệm mô hình và mô hình triển khai. Một số thiết kế được nhắc tới ngắn gọn ở đây, như cơ chế đề xuất của trợ lý, mô hình phiên bản transcript, quy trình outbox, điểm phân quyền tập trung và giao thức ghi âm trực tiếp, sẽ được phân tích chi tiết như những đóng góp của đồ án trong Chương [[chapter:SolutionAndContribution]].

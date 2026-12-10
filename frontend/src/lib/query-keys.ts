@@ -36,6 +36,7 @@ export const queryKeys = {
   liveSessions: ["live-sessions"] as const,
   conversationsAll: ["conversations"] as const,
   conversations: (scope: string, meetingId: string | null) => ["conversations", scope, meetingId] as const,
+  conversation: (conversationId: string) => ["conversations", "detail", conversationId] as const,
   conversationMessages: (conversationId: string) => ["conversation", conversationId, "messages"] as const,
   projects: (userId: string | null) => ["projects", userId] as const,
   projectDetail: (projectId: string) => ["project", projectId, "detail"] as const,

@@ -408,7 +408,7 @@ export type AssistantEvent =
   | { type: "proposal"; data: AgentAction }
   | { type: "citation"; data: Citation }
   | { type: "card"; data: AssistantCard }
-  | { type: "done"; data: { message_id: string; grounded?: boolean | null } }
+  | { type: "done"; data: { message_id: string; grounded?: boolean | null; recovered?: boolean } }
   | { type: "error"; data: { code: string; message: string } };
 
 export interface LiveSession {
@@ -568,6 +568,7 @@ export interface Conversation {
   title: string | null;
   meeting: { id: string; title: string } | null;
   project_id: string | null;
+  project_name: string | null;
   message_count: number;
   created_at: string;
   last_message_at: string;

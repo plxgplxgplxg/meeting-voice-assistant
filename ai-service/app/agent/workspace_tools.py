@@ -375,8 +375,8 @@ async def search_deleted_recordings(
         limit: Maximum number of recordings, between 1 and 20.
     """
     ctx = turn_context(config)
-    if ctx.scope != "workspace":
-        return "Chỉ có thể tìm trong thùng rác từ trợ lý toàn bộ bản ghi."
+    if ctx.scope != "workspace" or ctx.project_id is not None:
+        return "Hãy mở cuộc trò chuyện trên toàn bộ bản ghi để tra cứu thùng rác."
     body: dict[str, Any] = {"query": query, "limit": max(1, min(limit, 20))}
     if period:
         body["period"] = period

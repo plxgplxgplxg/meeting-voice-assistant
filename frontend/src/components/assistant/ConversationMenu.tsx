@@ -84,6 +84,7 @@ export function ConversationMenu({
                 <span className="w-full truncate">{conversation.title ?? "Cuộc trò chuyện mới"}</span>
                 <span className="w-full truncate text-xs text-ink-muted">
                   {showMeeting && conversation.meeting ? `${conversation.meeting.title} · ` : ""}
+                  {conversation.project_id ? `${conversation.project_name ?? "Dự án không còn truy cập được"} · ` : ""}
                   {formatWhen(conversation.last_message_at)}
                 </span>
               </MenuItem>

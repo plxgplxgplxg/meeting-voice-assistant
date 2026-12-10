@@ -48,7 +48,7 @@ Tiền điều kiện & Với đăng ký: email chưa tồn tại. Với đăng 
 
 \Needspace{18\baselineskip}
 {\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.083\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.200\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.697\textwidth-2\tabcolsep}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.082\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.197\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.701\textwidth-2\tabcolsep}|}
 \hline
 \textbf{STT} & \textbf{Thực hiện bởi} & \textbf{Hành động} \\ \hline
 \endfirsthead
@@ -60,7 +60,8 @@ Tiền điều kiện & Với đăng ký: email chưa tồn tại. Với đăng 
 2c & Hệ thống & Tài khoản bị khóa: báo lỗi (\texttt{ACCOUNT\_\allowbreak{}DISABLED}, 403). \\ \hline
 2d & Hệ thống & Vượt 10 yêu cầu đăng nhập hoặc đăng ký mỗi phút trên một địa chỉ: trả 429 kèm \texttt{Retry-\allowbreak{}After}. \\ \hline
 2e & Người dùng & Chọn "Đăng nhập bằng Google": hệ thống sinh \texttt{code\_\allowbreak{}verifier}, \texttt{code\_\allowbreak{}challenge} và trạng thái, chuyển người dùng tới Google; sau khi Google trả mã, hệ thống đổi mã kèm \texttt{code\_\allowbreak{}verifier} lấy hồ sơ, tạo hoặc liên kết tài khoản theo email rồi tiếp tục từ bước 3. Tùy chọn này chỉ hiển thị khi máy chủ được cấu hình khóa Google. \\ \hline
-2f & Người dùng & Quên mật khẩu: nhập email, nhận mã xác nhận qua thư có hiệu lực 10 phút, nhập mã và mật khẩu mới; mã sai nhiều lần hoặc hết hạn bị từ chối (\texttt{RESET\_\allowbreak{}CODE\_\allowbreak{}INVALID}). \\ \hline
+2g & Người dùng & Xác minh email bằng mã dùng một lần trước khi tạo liên kết chia sẻ, gửi lời mời thành viên qua email hoặc tạo đơn thanh toán VietQR. \\ \hline
+2f & Người dùng & Quên mật khẩu: nhập email, nhận mã xác nhận qua thư có hiệu lực 10 phút, xác minh mã để nhận token đặt lại, gửi token cùng mật khẩu mới và đăng xuất các thiết bị; mã sai nhiều lần hoặc hết hạn bị từ chối (\texttt{RESET\_\allowbreak{}CODE\_\allowbreak{}INVALID}). \\ \hline
 5a & Hệ thống & Refresh token đã dùng được gửi lại: thu hồi toàn bộ chuỗi token (\texttt{REFRESH\_\allowbreak{}TOKEN\_\allowbreak{}REUSED}), người dùng phải đăng nhập lại. \\ \hline
 5b & Người dùng & Mở màn hình bảo mật tài khoản, xem danh sách thiết bị đang đăng nhập và thu hồi một phiên hoặc tất cả phiên khác. \\ \hline
 \end{longtable}

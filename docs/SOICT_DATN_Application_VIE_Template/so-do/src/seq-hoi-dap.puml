@@ -32,8 +32,8 @@ AI -> LLM : embedding của câu hỏi
 LLM --> AI : vector
 AI --> RS : vector
 RS -> DB : tìm vector (HNSW) và toàn văn (GIN)
-DB --> RS : hai danh sách xếp hạng
-RS -> RS : hợp nhất bằng RRF (k = 60)
+DB -> DB : hợp nhất hai thứ hạng bằng RRF (k = 60)
+DB --> RS : kết quả đã xếp hạng
 RS --> CS : top 5 RetrievedChunk
 deactivate RS
 CS -> AI : POST /rag/answer (query, chunks, history)

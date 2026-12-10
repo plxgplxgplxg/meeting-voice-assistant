@@ -18,7 +18,7 @@ activate AS
 AS -> AS : create_agent_token(user, meeting, conversation)
 AS -> AG : POST /agent/turn (message, delegated_token, base_revision)
 activate AG
-loop tối đa 8 bước
+loop khi mô hình còn yêu cầu công cụ
   AG -> LLM : messages + công cụ
   LLM --> AG : tool_calls
   AG --> AS : sự kiện tool_start

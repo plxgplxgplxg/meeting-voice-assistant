@@ -67,6 +67,8 @@ Hình [[fig:uc-tro-ly]] phân rã use case "Sử dụng trợ lý bản ghi". M�
 
 ### Biểu đồ use case phân rã "Quản lý tài khoản và dự án" {#sec:c2-2-5}
 
+Từ thanh bên, người dùng có thể mở nhiều hội thoại, tìm theo tên, đổi tên hoặc xóa hội thoại. Trong một bản ghi, người dùng có quyền biên tập và gói phù hợp có thể duyệt đề xuất. Trong hội thoại toàn thư viện, trợ lý chỉ tra cứu. Khi được hỏi về bản ghi đã xóa, trợ lý tìm trong thùng rác của chính người hỏi theo thời điểm xóa và trả thẻ dẫn tới thùng rác. Với bản ghi đang hoạt động, người dùng có thể mở đoạn được trích ngay tại thời điểm phát tương ứng.
+
 Hình [[fig:uc-tai-khoan-du-an]] phân rã nhóm use case về tài khoản và dự án. Người dùng đăng ký, đăng nhập, đặt lại mật khẩu qua thư điện tử, xem và thu hồi các thiết bị đang đăng nhập, cập nhật hồ sơ, đổi mật khẩu hoặc xóa tài khoản. Đăng nhập bằng Google là chuyên biệt hóa của đăng nhập và có Google là tác nhân phụ. Người dùng tạo dự án và mời thành viên bằng thư điện tử hoặc liên kết mời; chủ sở hữu dự án là chuyên biệt hóa của Người dùng, được đổi vai trò thành viên, chuyển quyền sở hữu, và xóa, khôi phục hoặc nhân bản dự án.
 
 ![Biểu đồ use case phân rã "Quản lý tài khoản và dự án"](Hinhve/so-do/uc-tai-khoan-du-an.png){#fig:uc-tai-khoan-du-an width=0.9}
@@ -341,8 +343,8 @@ Các yêu cầu phi chức năng được phân loại theo các đặc tính c�
 | Khả dụng | NFR-USE-04 | Mọi thao tác thay đổi dữ liệu có phản hồi; thao tác của trợ lý có "Hoàn tác" | T | Đạt |
 | Tương thích | NFR-CMP-03 | Đổi nhà cung cấp LLM hoặc mô hình bằng biến môi trường, không sửa mã nghiệp vụ | I, T | Một phần |
 | Chất lượng AI | NFR-AIQ-01 | WER tiếng Việt của Gladia không quá 20% trên tập kiểm thử sạch | A | Đạt, 8,6% (FLEURS), 13,5% (cuộc họp tổng hợp) |
-| Chất lượng AI | NFR-AIQ-02 | DER không quá 25% với 2 đến 4 người nói | A | Đạt, 11,6% với 5 người trên dữ liệu tổng hợp |
-| Chất lượng AI | NFR-AIQ-03 | Recall@5 của truy hồi không thấp hơn 0,80 | A | Đạt, 0,81 và 0,96 |
+| Chất lượng AI | NFR-AIQ-02 | DER không quá 25% với 2 đến 4 người nói | A | Chưa kiểm trên 2 đến 4 người. Mẫu tổng hợp 5 người đạt 11,6% |
+| Chất lượng AI | NFR-AIQ-03 | Recall@5 của truy hồi không thấp hơn 0,80 | A | 0,752 trên cuộc họp tổng hợp và 0,900 trên podcast |
 | Chất lượng AI | NFR-AIQ-05 | Độ chính xác trích dẫn không thấp hơn 0,90 | A | Chưa đạt, 81,5% |
 | Chất lượng AI | NFR-AIQ-06 | Từ chối đúng khi câu hỏi không có trong cuộc họp, không thấp hơn 0,90 | A | Đạt, 10/10 |
 | Chất lượng AI | NFR-AIQ-11 | WER bản nháp cục bộ so với bản Gladia không quá 30% | A | Đạt, 13,8% trên một tệp thử |
@@ -351,5 +353,7 @@ Các yêu cầu phi chức năng được phân loại theo các đặc tính c�
 
 
 Bên cạnh các chỉ tiêu trên, hệ thống có các ràng buộc kỹ thuật sau. Toàn bộ phần tự vận hành phải chạy được trên một máy chủ CPU bằng Docker Compose, không yêu cầu GPU. Dữ liệu quan hệ và vector cùng nằm trong PostgreSQL để lọc theo cuộc họp bằng SQL. Giao diện bằng tiếng Việt, dùng được trên trình duyệt máy tính và đọc được trên màn hình điện thoại. Ghi âm bằng microphone ngoài `localhost` bắt buộc chạy qua HTTPS do chính sách của trình duyệt.
+
+Trong hồ sơ, người dùng có thể tải ảnh đại diện JPEG, PNG hoặc WebP tối đa 5 MiB. Máy chủ kiểm tra kích thước ảnh, thu nhỏ vừa khung 512 × 512 pixel và lưu bản PNG vào kho đối tượng riêng.
 
 Chương này đã xác định bốn tác nhân là người và ba hệ thống ngoài, sáu biểu đồ use case, ba quy trình nghiệp vụ và đặc tả chi tiết năm use case quan trọng. Hai yêu cầu có ảnh hưởng lớn nhất tới thiết kế là trợ lý chỉ được thay đổi dữ liệu qua bước duyệt của con người, và mọi chỉnh sửa transcript phải có phiên bản, truy vết được và hoàn tác được. Chương [[chapter:Methodology]] trình bày nền tảng lý thuyết và công nghệ dùng để đáp ứng các yêu cầu này.

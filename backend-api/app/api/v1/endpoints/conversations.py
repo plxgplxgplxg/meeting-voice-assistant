@@ -1,8 +1,10 @@
 import uuid
+from dataclasses import replace
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select
 
 from app.api.deps import (
     AccessPolicy,
@@ -10,12 +12,13 @@ from app.api.deps import (
     ChatServiceDep,
     ConversationServiceDep,
     CurrentUser,
+    DbSession,
 )
 from app.api.rate_limit import limit_assistant
 from app.api.v1.endpoints.assistant import SSE_HEADERS
 from app.domain.actor import Actor
 from app.domain.enums import Permission
-from app.models.agent import AgentConversationModel
+from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.schemas.agent import (
     ConversationCreateRequest,
     ConversationMeetingRef,
@@ -25,6 +28,7 @@ from app.schemas.agent import (
 )
 from app.schemas.chat import ChatMessageResponse
 from app.services.assistant.conversation_service import ConversationSummary
+from app.services.assistant.project_scope import get_visible_project, project_scope_stamp, require_project
 
 router = APIRouter(prefix="/assistant/conversations", tags=["Assistant conversations"])
 
@@ -34,13 +38,14 @@ def _response(summary: ConversationSummary) -> ConversationResponse:
     return ConversationResponse(
         id=conversation.id,
         scope=conversation.scope,
-        title=conversation.title,
+        title=conversation.title if conversation.project_id is None or summary.project_name else None,
         meeting=(
             ConversationMeetingRef(id=conversation.meeting_id, title=summary.meeting_title or "")
             if conversation.meeting_id
             else None
         ),
         project_id=conversation.project_id,
+        project_name=summary.project_name,
         message_count=summary.message_count,
         created_at=conversation.created_at,
         last_message_at=summary.last_message_at,
@@ -48,13 +53,18 @@ def _response(summary: ConversationSummary) -> ConversationResponse:
 
 
 async def _empty_summary(
-    conversation: AgentConversationModel, policy: AccessPolicy, user: CurrentUser
+    conversation: AgentConversationModel, policy: AccessPolicy, user: CurrentUser, db: DbSession
 ) -> ConversationSummary:
     title = None
     if conversation.meeting_id:
         meeting = await policy.require(Actor(user_id=user.id), conversation.meeting_id, Permission.VIEW)
         title = meeting.title
-    return ConversationSummary(conversation, title, conversation.created_at, 0)
+    project = (
+        await get_visible_project(db, user.id, conversation.project_id) if conversation.project_id else None
+    )
+    return ConversationSummary(
+        conversation, title, conversation.created_at, 0, project.name if project else None
+    )
 
 
 @router.get("", response_model=list[ConversationResponse])
@@ -78,12 +88,31 @@ async def create_conversation(
     user: CurrentUser,
     service: ConversationServiceDep,
     policy: AccessPolicy,
+    db: DbSession,
 ) -> ConversationResponse:
     """Open a new empty conversation (New chat) on a meeting or across the workspace."""
     if payload.meeting_id:
         await policy.require(Actor(user_id=user.id), payload.meeting_id, Permission.VIEW)
     conversation = await service.create(user.id, payload.scope, payload.meeting_id, payload.project_id)
-    return _response(await _empty_summary(conversation, policy, user))
+    return _response(await _empty_summary(conversation, policy, user, db))
+
+
+@router.get("/{conversation_id}", response_model=ConversationResponse)
+async def read_conversation(
+    conversation_id: uuid.UUID,
+    user: CurrentUser,
+    service: ConversationServiceDep,
+    policy: AccessPolicy,
+    db: DbSession,
+) -> ConversationResponse:
+    """Load the conversation's scope and current project name for the assistant panel."""
+    conversation = await service.get_owned(conversation_id, user.id)
+    summary = await _empty_summary(conversation, policy, user, db)
+    latest, count = (await db.execute(
+        select(func.max(AgentMessageModel.created_at), func.count(AgentMessageModel.id))
+        .where(AgentMessageModel.conversation_id == conversation.id)
+    )).one()
+    return _response(replace(summary, message_count=count, last_message_at=latest or conversation.created_at))
 
 
 @router.patch("/{conversation_id}", response_model=ConversationResponse)
@@ -93,10 +122,11 @@ async def rename_conversation(
     user: CurrentUser,
     service: ConversationServiceDep,
     policy: AccessPolicy,
+    db: DbSession,
 ) -> ConversationResponse:
     """Rename one of the caller's conversations."""
     conversation = await service.rename(await service.get_owned(conversation_id, user.id), payload.title)
-    return _response(await _empty_summary(conversation, policy, user))
+    return _response(await _empty_summary(conversation, policy, user, db))
 
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -114,14 +144,27 @@ async def list_conversation_messages(
     user: CurrentUser,
     service: ConversationServiceDep,
     chat: ChatServiceDep,
+    policy: AccessPolicy,
+    db: DbSession,
 ) -> list[ChatMessageResponse]:
     """Messages of one conversation; text written before a redaction of the meeting is hidden."""
     conversation = await service.get_owned(conversation_id, user.id)
+    if conversation.meeting_id:
+        await policy.require(Actor(user_id=user.id), conversation.meeting_id, Permission.VIEW)
+    stamp = None
+    if conversation.project_id:
+        await require_project(db, user.id, conversation.project_id)
+        stamp = await project_scope_stamp(db, policy, user.id, conversation.project_id)
     cutoff = await chat.redaction_cutoff(conversation.meeting_id) if conversation.meeting_id else None
     visible: list[ChatMessageResponse] = []
     for message in await chat.list_conversation_messages(conversation.id):
         response = ChatMessageResponse.model_validate(message)
-        if cutoff is not None and message.created_at <= cutoff:
+        if stamp is not None and message.role != "user" and message.project_scope_stamp != stamp:
+            response = response.model_copy(update={
+                "content": "[Phạm vi bản ghi đã thay đổi. Hãy hỏi lại để xem kết quả hiện tại.]",
+                "citations": [], "tool_calls": [], "blocks": [], "grounded": None,
+            })
+        elif cutoff is not None and message.created_at <= cutoff:
             response = response.model_copy(update={
                 "content": "[Nội dung trước khi che đã được ẩn]", "citations": [], "tool_calls": [],
                 "blocks": [], "grounded": None,
@@ -138,6 +181,7 @@ async def start_conversation_turn(
     conversations: ConversationServiceDep,
     assistant: AssistantServiceDep,
     policy: AccessPolicy,
+    db: DbSession,
 ) -> StreamingResponse:
     """Send a message to a conversation and stream the answer as Server-Sent Events.
 
@@ -146,13 +190,21 @@ async def start_conversation_turn(
     """
     conversation = await conversations.get_owned(conversation_id, user.id)
     if conversation.scope == "workspace":
-        prepared = await assistant.prepare_workspace_turn(user, conversation, payload.message)
+        stamp = None
+        if conversation.project_id:
+            await require_project(db, user.id, conversation.project_id)
+            stamp = await project_scope_stamp(db, policy, user.id, conversation.project_id)
+        prepared = await assistant.prepare_workspace_turn(
+            user, conversation, payload.message, payload.turn_id, project_stamp=stamp
+        )
         return StreamingResponse(
             assistant.run_turn(prepared, None, user), media_type="text/event-stream", headers=SSE_HEADERS
         )
     assert conversation.meeting_id is not None
     meeting = await policy.require(Actor(user_id=user.id), conversation.meeting_id, Permission.VIEW)
-    prepared = await assistant.prepare_turn(user, meeting, payload.message, payload.ui_context, conversation.id)
+    prepared = await assistant.prepare_turn(
+        user, meeting, payload.message, payload.ui_context, conversation.id, payload.turn_id
+    )
     return StreamingResponse(
         assistant.run_turn(prepared, meeting, user), media_type="text/event-stream", headers=SSE_HEADERS
     )

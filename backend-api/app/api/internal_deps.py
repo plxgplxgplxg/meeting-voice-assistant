@@ -13,6 +13,7 @@ from app.core.security import decode_agent_token
 from app.domain.actor import Actor
 from app.models.agent import AgentConversationModel
 from app.models.user import UserModel
+from app.services.assistant.project_scope import require_project
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,12 +25,18 @@ class AgentContext:
         actor: Authorization identity (``via="agent"``, never usable with share tokens).
         meeting_id: The one meeting the delegated token is scoped to, or None for a workspace thread.
         conversation_id: Conversation the turn belongs to.
+        turn_id: User message tracking retries, when supplied by the client.
+        attempt: Execution attempt authorized to use write tools.
+        project_id: Project fixed to a workspace conversation, if selected.
     """
 
     user: UserModel
     actor: Actor
     meeting_id: uuid.UUID | None
     conversation_id: uuid.UUID
+    turn_id: uuid.UUID | None = None
+    attempt: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
 
 
 async def get_agent_context(
@@ -67,6 +74,8 @@ async def get_agent_context(
     try:
         user_id = uuid.UUID(str(claims["sub"]))
         conversation_id = uuid.UUID(str(claims["conv"]))
+        turn_id = uuid.UUID(str(claims["turn"])) if "turn" in claims else None
+        attempt = uuid.UUID(str(claims["attempt"])) if "attempt" in claims else None
         scope = str(claims["scope"])
         meeting_id = None if scope == "workspace" else uuid.UUID(scope.removeprefix("meeting:"))
     except (KeyError, ValueError) as exc:
@@ -91,7 +100,10 @@ async def get_agent_context(
     )
     if conversation is None:
         raise invalid
-    return AgentContext(user, Actor(user_id=user.id, via="agent"), meeting_id, conversation_id)
+    return AgentContext(
+        user, Actor(user_id=user.id, via="agent"), meeting_id, conversation_id,
+        turn_id, attempt, conversation.project_id
+    )
 
 
 AgentCtx = Annotated[AgentContext, Depends(get_agent_context)]
@@ -118,3 +130,28 @@ async def agent_scope(meeting_id: uuid.UUID, ctx: AgentCtx) -> AgentContext:
 
 
 ScopedAgent = Annotated[AgentContext, Depends(agent_scope)]
+
+
+async def workspace_scope(ctx: AgentCtx, db: DbSession) -> AgentContext:
+    """Authorize a workspace tool and recheck project membership.
+
+    Args:
+        ctx: Validated agent identity and conversation.
+        db: Active database session.
+
+    Returns:
+        The context with the stored project filter.
+
+    Raises:
+        PermissionDeniedError: The token is meeting-scoped or the project is unavailable.
+    """
+    if ctx.meeting_id is not None:
+        raise PermissionDeniedError(
+            "Workspace tools need a workspace conversation.", code="AGENT_SCOPE_MISMATCH"
+        )
+    if ctx.project_id is not None:
+        await require_project(db, ctx.user.id, ctx.project_id)
+    return ctx
+
+
+WorkspaceAgent = Annotated[AgentContext, Depends(workspace_scope)]

@@ -109,6 +109,13 @@ entity meeting_summaries {
   * executive_summary : text
   * key_points : jsonb
 }
+entity meeting_digests {
+  * meeting_id : uuid <<PK, FK>>
+  * transcript_revision : int
+  * topics : jsonb
+  * category : varchar
+}
+meetings ||--o| meeting_digests
 entity action_items {
   * id : uuid <<PK>>
   --

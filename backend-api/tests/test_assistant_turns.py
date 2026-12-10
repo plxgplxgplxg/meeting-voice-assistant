@@ -419,3 +419,45 @@ async def test_the_assistant_message_is_committed_before_the_terminal_event_is_s
     await client.post(turn_url(meeting.id), headers=owner.headers, json={"message": "a"})
 
     assert order[-2:] == ["commit", outcome]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("commit_proposal", [False, True])
+async def test_turn_retry_does_not_repeat_a_committed_tool_write(
+    client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting,
+    db_session: AsyncSession, upgrade_to_pro: UpgradeToPro, fake_agent: FakeAgentClient,
+    commit_proposal: bool,
+) -> None:
+    """A retry can restart a failed read but must reuse a tool result already saved."""
+    owner, meeting, _ = await pro_world(client, register_user, make_meeting, db_session, upgrade_to_pro)
+    first_attempt = True
+
+    async def script(payload: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        nonlocal first_attempt
+        if first_attempt:
+            first_attempt = False
+            if commit_proposal:
+                saved = await propose(client, meeting.id, tool_headers(payload), {
+                    "kind": "transcript_ops", "base_revision": 0,
+                    "operations": [
+                        {"op": "rename_speaker", "old_label": "Speaker 1", "new_label": "Linh"},
+                    ],
+                })
+                assert saved.status_code == 201, saved.text
+            yield {"type": "error", "data": {"code": "AI_UNAVAILABLE", "message": "Disconnected"}}
+            return
+        yield {"type": "token", "data": {"text": "Đã nhận câu hỏi."}}
+        yield {"type": "done", "data": {}}
+
+    fake_agent.script = script
+    body = {"message": "Xử lý bản ghi", "turn_id": str(uuid.uuid4())}
+    first = await client.post(turn_url(meeting.id), headers=owner.headers, json=body)
+    retry = await client.post(turn_url(meeting.id), headers=owner.headers, json=body)
+
+    assert first.status_code == retry.status_code == 200
+    assert parse_sse(first)[-1][0] == "error"
+    assert parse_sse(retry)[-1][0] == "done"
+    assert len(fake_agent.payloads) == (1 if commit_proposal else 2)
+    assert await db_session.scalar(select(func.count()).select_from(AgentActionModel)) == int(commit_proposal)
+    messages = await client.get(f"/api/v1/meetings/{meeting.id}/chat/messages", headers=owner.headers)
+    assert sum(message["role"] == "user" for message in messages.json()) == 1

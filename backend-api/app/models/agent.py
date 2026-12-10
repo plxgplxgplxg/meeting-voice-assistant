@@ -48,8 +48,9 @@ class AgentConversationModel(Base):
         index=True,
         nullable=True,
     )
+    # A purged project must never turn its conversation into a library-wide conversation.
     project_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True), nullable=True
     )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
@@ -88,6 +89,11 @@ class AgentMessageModel(Base):
     blocks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="ok", nullable=False)
     grounded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    project_scope_stamp: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    turn_attempt: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    turn_started: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    turn_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    turn_wrote: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
     )

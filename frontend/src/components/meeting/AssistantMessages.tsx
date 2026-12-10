@@ -219,7 +219,7 @@ interface LiveTurnViewProps {
   turn: LiveTurn;
   onCitation: (citation: Citation) => void;
   onDismissError: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
 }
 
 /** The question being answered right now: tool activity, streamed text, citations or error. */
@@ -269,13 +269,16 @@ export function LiveTurnView({ turn, onCitation, onDismissError, onRetry }: Live
               {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
               {turn.error && (
                 <div className="mt-2 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className="min-h-6 text-xs font-medium underline underline-offset-2"
-                  >
-                    Thử lại
-                  </button>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      data-testid="retry-assistant-turn"
+                      onClick={onRetry}
+                      className="min-h-6 text-xs font-medium underline underline-offset-2"
+                    >
+                      Thử lại
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onDismissError}

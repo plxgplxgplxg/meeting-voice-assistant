@@ -1,7 +1,9 @@
 import asyncio
 import contextlib
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+
+import anyio
 
 KEEPALIVE_FRAME = ": keep-alive\n\n"
 
@@ -21,7 +23,7 @@ def format_event(event_type: str, data: object, event_id: str | None = None) -> 
     return f"{head}event: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-async def with_keepalive(frames: AsyncIterator[str], interval_seconds: float) -> AsyncIterator[str]:
+async def with_keepalive(frames: AsyncIterator[str], interval_seconds: float) -> AsyncGenerator[str, None]:
     """Pass SSE frames through, adding a comment frame whenever the source is quiet.
 
     Proxies close connections that carry no bytes for a while, and an assistant turn can
@@ -50,10 +52,11 @@ async def with_keepalive(frames: AsyncIterator[str], interval_seconds: float) ->
             yield frame
             pending = asyncio.ensure_future(iterator.__anext__())
     finally:
-        if not pending.done():
-            pending.cancel()
-        with contextlib.suppress(asyncio.CancelledError, StopAsyncIteration):
-            await pending
-        aclose = getattr(iterator, "aclose", None)
-        if aclose is not None:
-            await aclose()
+        with anyio.CancelScope(shield=True):
+            if not pending.done():
+                pending.cancel()
+            with contextlib.suppress(asyncio.CancelledError, StopAsyncIteration):
+                await pending
+            aclose = getattr(iterator, "aclose", None)
+            if aclose is not None:
+                await aclose()

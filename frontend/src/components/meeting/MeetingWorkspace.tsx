@@ -95,9 +95,13 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   const timelineRef = useRef<SpeakerTimelineHandle | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
-    parseMeetingTarget(searchParams).taskId ? "summary" : "details"
-  );
+  const taskId = parseMeetingTarget(searchParams).taskId;
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(taskId ? "summary" : "details");
+  const [lastTaskId, setLastTaskId] = useState(taskId);
+  if (lastTaskId !== taskId) {
+    setLastTaskId(taskId);
+    if (taskId) setActiveTab("summary");
+  }
   const [isPlaying, setIsPlaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(true);
@@ -377,6 +381,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
                   <MemoSummaryPanel
                     meetingId={meeting.id}
                     summaryStatus={meeting.summary_status}
+                    targetTaskId={taskId}
                     canEdit={canEdit}
                   />
                 )}

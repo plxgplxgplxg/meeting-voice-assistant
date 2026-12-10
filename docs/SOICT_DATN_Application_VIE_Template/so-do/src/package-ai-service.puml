@@ -6,7 +6,7 @@ package "app" {
     [audio, rag, embeddings,\nagent, live_asr] as RT
   }
   package "agent" as AG {
-    [runner, graph, tools,\nprompts, state] as AGC
+    [runner, graph, tools,\nprofiles, workspace_tools, prompts, state] as AGC
     [proofread, redaction_scan,\nspeakers, context] as AGH
     [backend_client] as BC
     [checkpoint] as CP

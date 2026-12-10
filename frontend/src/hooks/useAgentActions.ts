@@ -6,6 +6,7 @@ import {
   listAgentActions,
   rejectAgentAction,
 } from "@/lib/api/assistant";
+import { isApiError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query-keys";
 import { useShareToken } from "@/lib/share-token";
 import type { AgentAction, ApproveActionInput } from "@/types/api";
@@ -48,6 +49,7 @@ export function useAgentActions(meetingId: string, enabled = true) {
   const refreshMeetingData = (): Promise<unknown[]> =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: actionsKey }),
+      queryClient.invalidateQueries({ queryKey: [...actionsKey, "applied"] }),
       queryClient.invalidateQueries({ queryKey: queryKeys.transcript(meetingId, shareToken) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.summary(meetingId, shareToken) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.actionItems(meetingId, shareToken) }),
@@ -56,8 +58,19 @@ export function useAgentActions(meetingId: string, enabled = true) {
     ]);
 
   const approve = useMutation({
-    mutationFn: ({ actionId, edits }: ApproveInput) =>
-      approveAgentAction(meetingId, actionId, edits),
+    mutationFn: async ({ actionId, edits }: ApproveInput): Promise<AgentAction> => {
+      try {
+        return await approveAgentAction(meetingId, actionId, edits);
+      } catch (error) {
+        if (isApiError(error) && error.status !== 0 && error.status < 500 && error.code !== "ALREADY_DECIDED") {
+          throw error;
+        }
+        const saved = await listAgentActions(meetingId, "applied");
+        const appliedAction = saved.find((action) => action.id === actionId);
+        if (appliedAction) return appliedAction;
+        throw error;
+      }
+    },
     onSettled: refreshMeetingData,
   });
 

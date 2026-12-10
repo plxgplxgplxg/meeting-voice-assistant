@@ -96,6 +96,7 @@ class TurnRequest(BaseModel):
     """A message to the meeting assistant."""
 
     message: str = Field(min_length=1, max_length=4000)
+    turn_id: uuid.UUID | None = None
     ui_context: UiContext | None = None
     conversation_id: uuid.UUID | None = Field(
         default=None, description="Continue this thread; omitted means the latest thread of the meeting."
@@ -254,6 +255,7 @@ class ConversationResponse(BaseModel):
     title: str | None = None
     meeting: ConversationMeetingRef | None = None
     project_id: uuid.UUID | None = None
+    project_name: str | None = None
     message_count: int = 0
     created_at: datetime
     last_message_at: datetime

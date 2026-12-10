@@ -69,6 +69,9 @@ const MESSAGES_BY_CODE: Record<string, string> = {
   PROPOSAL_STALE:
     "Bản ghi đã thay đổi sau khi trợ lý đề xuất. Hãy yêu cầu trợ lý làm lại.",
   PROPOSAL_EXPIRED: "Đề xuất đã hết hạn. Hãy yêu cầu trợ lý tạo lại.",
+  ASSISTANT_PROJECT_UNAVAILABLE: "Bạn không còn quyền truy cập dự án này.",
+  TURN_IN_PROGRESS: "Trợ lý vẫn đang xử lý. Hãy thử lại để kiểm tra kết quả.",
+  TURN_MISMATCH: "Lượt này không khớp hội thoại hiện tại.",
   ALREADY_DECIDED: "Đề xuất này đã được xử lý.",
   ALREADY_REVERTED: "Thay đổi này đã được hoàn tác.",
   AI_UNAVAILABLE: "Dịch vụ AI tạm thời không khả dụng. Vui lòng thử lại sau.",

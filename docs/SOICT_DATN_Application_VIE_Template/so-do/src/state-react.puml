@@ -8,7 +8,7 @@ agent --> tools : [có tool_calls]
 tools --> agent : quan sát (kết quả công cụ)
 agent --> [*] : [không có tool_calls]\n/ trả câu trả lời
 note right of agent
-  Tối đa 8 bước mỗi lượt.
+  Mặc định tối đa 24 bước đồ thị mỗi lượt.
   Trạng thái hội thoại được lưu bằng
   checkpoint PostgreSQL theo thread_id.
 end note

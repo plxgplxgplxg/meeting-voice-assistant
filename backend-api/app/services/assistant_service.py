@@ -3,8 +3,10 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from hashlib import sha256
 from typing import Any
 
+import anyio
 import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +24,7 @@ from app.models.user import UserModel
 from app.schemas.agent import AgentActionResponse, UiContext
 from app.services.agent_actions import AgentActionService
 from app.services.assistant.conversation_service import ConversationService
+from app.services.assistant.turn_recovery import claim_turn, find_turn, finish_turn
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import AI_ERROR_MESSAGE, ChatService
 from app.services.redaction import visible_text
@@ -72,6 +75,9 @@ class PreparedTurn:
         ui_context: What the user was looking at, with ids checked against the meeting.
         scope: ``meeting`` or ``workspace``.
         project_id: Project filter of a workspace thread.
+        turn_id: Stable user message ID used to reconcile a retry.
+        attempt: Claimed execution attempt, or None when replaying a saved outcome.
+        project_stamp: Visibility of project recordings at the start of this turn.
     """
 
     message: str
@@ -83,6 +89,9 @@ class PreparedTurn:
     ui_context: dict[str, Any] | None = None
     scope: str = "meeting"
     project_id: uuid.UUID | None = None
+    turn_id: uuid.UUID | None = None
+    attempt: uuid.UUID | None = None
+    project_stamp: str | None = None
 
 
 class AssistantService:
@@ -128,6 +137,7 @@ class AssistantService:
         message: str,
         ui_context: UiContext | None = None,
         conversation_id: uuid.UUID | None = None,
+        turn_id: uuid.UUID | None = None,
     ) -> PreparedTurn:
         """Check limits and persist the user's message when the agent will run.
 
@@ -137,6 +147,7 @@ class AssistantService:
             message: The user's message.
             ui_context: Segment ids and tab the user had open; unknown ids are dropped.
             conversation_id: Thread to continue; omitted means the latest thread of the meeting.
+            turn_id: Client request ID reused on retry.
 
         Returns:
             A turn ready for :meth:`run_turn`.
@@ -147,43 +158,54 @@ class AssistantService:
             QuotaExceededError: ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
         """
         user_id = user.id if user else None
-        await self.chat.check_can_ask(meeting, user_id)
         conversation = None
         if user is not None and conversation_id is not None:
             conversation = await self.conversations.get_owned(conversation_id, user.id)
             if conversation.meeting_id != meeting.id:
                 raise NotFoundError("Conversation not found.", code="CONVERSATION_NOT_FOUND")
+        if conversation is None and turn_id:
+            conversation = await self.session.scalar(
+                select(AgentConversationModel)
+                .join(AgentMessageModel, AgentMessageModel.conversation_id == AgentConversationModel.id)
+                .where(
+                    AgentMessageModel.id == turn_id,
+                    AgentConversationModel.meeting_id == meeting.id,
+                    AgentConversationModel.user_id == user_id,
+                    AgentConversationModel.deleted_at.is_(None),
+                )
+            )
+        previous = (
+            await find_turn(self.session, conversation.id, turn_id, message)
+            if conversation and turn_id else None
+        )
+        if previous is not None and (previous.turn_complete or previous.turn_wrote):
+            await release_connection(self.session)
+            assert conversation is not None
+            return PreparedTurn(
+                message, False, user_id, conversation.id, None, meeting.transcript_revision, turn_id=turn_id
+            )
+        await self.chat.check_can_ask(meeting, user_id, check_quota=previous is None)
         use_agent = user is not None and await self.quota.agent_tools_enabled(user.id)
-        if not use_agent:
+        if not use_agent and turn_id is None:
             await release_connection(self.session)
             return PreparedTurn(
                 message, False, user_id, conversation.id if conversation else None, None,
                 meeting.transcript_revision,
             )
 
-        assert user is not None
-        resolved_context = await self._resolve_ui_context(meeting, ui_context)
+        resolved_context = await self._resolve_ui_context(meeting, ui_context) if use_agent else None
         if conversation is None:
-            conversation = await self.chat.get_or_create_session(meeting.id, user.id)
+            conversation = await self.chat.get_or_create_session(meeting.id, user_id)
         await self.conversations.ensure_title(conversation, message)
-        self.session.add(
-            AgentMessageModel(
-                conversation_id=conversation.id, role="user", content=message, citations=[]
-            )
-        )
-        await self.session.commit()
+        attempt = await self._save_question(conversation.id, message, turn_id)
         return PreparedTurn(
-            message,
-            True,
-            user.id,
-            conversation.id,
-            conversation.langgraph_thread_id,
-            meeting.transcript_revision,
-            resolved_context,
+            message, use_agent, user_id, conversation.id, conversation.langgraph_thread_id,
+            meeting.transcript_revision, resolved_context, turn_id=turn_id, attempt=attempt,
         )
 
     async def prepare_workspace_turn(
-        self, user: UserModel, conversation: AgentConversationModel, message: str
+        self, user: UserModel, conversation: AgentConversationModel, message: str,
+        turn_id: uuid.UUID | None = None, *, project_stamp: str | None = None,
     ) -> PreparedTurn:
         """Check limits and persist the user's message of a workspace thread.
 
@@ -194,6 +216,8 @@ class AssistantService:
             user: Asking user.
             conversation: Workspace thread owned by the user.
             message: The user's message.
+            turn_id: Client request ID reused on retry.
+            project_stamp: Visibility fingerprint for a project-scoped conversation.
 
         Returns:
             A turn ready for :meth:`run_turn` with ``meeting=None``.
@@ -201,16 +225,35 @@ class AssistantService:
         Raises:
             QuotaExceededError: ``RAG_QUESTION_LIMIT`` past the plan's monthly limit.
         """
-        await self.quota.assert_question_allowed(user.id)
+        previous = await find_turn(self.session, conversation.id, turn_id, message) if turn_id else None
+        if previous is None:
+            await self.quota.assert_question_allowed(user.id)
         await self.conversations.ensure_title(conversation, message)
-        self.session.add(
-            AgentMessageModel(conversation_id=conversation.id, role="user", content=message, citations=[])
-        )
-        await self.session.commit()
+        attempt = await self._save_question(conversation.id, message, turn_id)
+        thread_id = conversation.langgraph_thread_id
+        if project_stamp is not None:
+            thread_id = sha256(f"{thread_id}:{project_stamp}".encode()).hexdigest()
         return PreparedTurn(
-            message, True, user.id, conversation.id, conversation.langgraph_thread_id, 0,
-            scope="workspace", project_id=conversation.project_id,
+            message, True, user.id, conversation.id, thread_id, 0,
+            scope="workspace", project_id=conversation.project_id, turn_id=turn_id, attempt=attempt,
+            project_stamp=project_stamp,
         )
+
+    async def _save_question(
+        self, conversation_id: uuid.UUID, message: str, turn_id: uuid.UUID | None
+    ) -> uuid.UUID | None:
+        attempt = None
+        if turn_id is not None:
+            attempt = await claim_turn(self.session, conversation_id, turn_id, message)
+        else:
+            self.session.add(AgentMessageModel(conversation_id=conversation_id, role="user", content=message))
+        await self.session.commit()
+        return attempt
+
+    async def _finish(self, prepared: PreparedTurn, *, complete: bool) -> None:
+        if prepared.turn_id and prepared.attempt:
+            await finish_turn(self.session, prepared.turn_id, prepared.attempt, complete=complete)
+        await self.session.commit()
 
     async def run_turn(
         self, prepared: PreparedTurn, meeting: MeetingModel | None, user: UserModel | None
@@ -225,25 +268,39 @@ class AssistantService:
         Yields:
             SSE frames. Failures after streaming started arrive as an ``error`` event.
         """
+        if prepared.turn_id and prepared.attempt is None:
+            yield sse("done", {"message_id": str(prepared.turn_id), "grounded": None, "recovered": True})
+            return
         if prepared.use_agent and user is not None:
             frames = self._run_agent(prepared, meeting, user)
         else:
             assert meeting is not None
             frames = self._run_qa(prepared, meeting)
-        async for frame in with_keepalive(frames, settings.sse_keepalive_seconds):
-            yield frame
+        stream = with_keepalive(frames, settings.sse_keepalive_seconds)
+        try:
+            async for frame in stream:
+                yield frame
+        finally:
+            with anyio.CancelScope(shield=True):
+                await stream.aclose()
+                if prepared.turn_id and prepared.attempt:
+                    await self.session.rollback()
+                    await self._finish(prepared, complete=False)
 
     async def _run_qa(self, prepared: PreparedTurn, meeting: MeetingModel) -> AsyncIterator[str]:
         try:
             answer = await self.chat.ask_question(
-                meeting, prepared.user_id, prepared.message, prepared.conversation_id
+                meeting, prepared.user_id, prepared.message, prepared.conversation_id,
+                question_saved=prepared.turn_id is not None,
             )
         except AIUnavailableError as exc:
+            await self._finish(prepared, complete=False)
             yield sse("error", {"code": exc.code, "message": exc.message})
             return
         except DomainError as exc:
             yield sse("error", {"code": exc.code, "message": exc.message})
             return
+        await self._finish(prepared, complete=True)
         yield sse("token", {"text": answer.content})
         for citation in answer.citations:
             yield sse("citation", citation)
@@ -254,7 +311,8 @@ class AssistantService:
     ) -> AsyncIterator[str]:
         assert prepared.conversation_id is not None
         delegated_token = create_agent_token(
-            user.id, meeting.id if meeting else None, prepared.conversation_id, user.token_version
+            user.id, meeting.id if meeting else None, prepared.conversation_id, user.token_version,
+            prepared.turn_id, prepared.attempt,
         )
         payload = {
             "thread_id": prepared.thread_id,
@@ -275,6 +333,7 @@ class AssistantService:
         tool_calls: list[dict[str, Any]] = []
         cards: list[dict[str, Any]] = []
         failure: dict[str, str] | None = None
+        upstream_done = False
         try:
             async for event in self.agent_client.stream_turn(payload):
                 event_type, data = event["type"], event["data"]
@@ -303,13 +362,17 @@ class AssistantService:
                     }
                     break
                 elif event_type == "done":
+                    upstream_done = True
                     break
         except AIUnavailableError as exc:
             failure = {"code": exc.code, "message": exc.message}
         except (asyncio.CancelledError, GeneratorExit):
-            await asyncio.shield(self._save_cancelled(prepared, text_parts, citations, tool_calls, cards))
+            with anyio.CancelScope(shield=True):
+                await self._save_cancelled(prepared, text_parts, citations, tool_calls, cards)
             raise
 
+        if not upstream_done and failure is None:
+            failure = {"code": "AI_UNAVAILABLE", "message": AI_ERROR_MESSAGE}
         is_action_response = any(call.get("name") in ACTION_TOOLS for call in tool_calls)
         grounded = None if failure or is_action_response else bool(citations)
         message = AgentMessageModel(
@@ -319,11 +382,12 @@ class AssistantService:
             citations=citations,
             tool_calls=tool_calls,
             blocks=cards,
+            project_scope_stamp=prepared.project_stamp,
             status="error" if failure else "ok",
             grounded=grounded,
         )
         self.session.add(message)
-        await self.session.commit()
+        await self._finish(prepared, complete=not failure)
         if failure:
             logger.warning("assistant_turn_failed", **failure)
             yield sse("error", failure)
@@ -368,6 +432,7 @@ class AssistantService:
                 citations=citations,
                 tool_calls=tool_calls,
                 blocks=cards,
+                project_scope_stamp=prepared.project_stamp,
                 status="cancelled",
                 grounded=None,
             )

@@ -6,6 +6,7 @@ import { streamAssistantTurn, streamConversationTurn } from "@/lib/api/assistant
 import { listChatMessages } from "@/lib/api/chat";
 import { listConversationMessages } from "@/lib/api/conversations";
 import { queryKeys } from "@/lib/query-keys";
+import { useAuth } from "@/lib/auth-context";
 import { useShareToken } from "@/lib/share-token";
 import type { AssistantEvent, AssistantUiContext } from "@/types/api";
 import { useTurnStream } from "./useTurnStream";
@@ -25,6 +26,7 @@ import { useTurnStream } from "./useTurnStream";
 export function useAssistant(meetingId: string, conversationId: string | null = null) {
   const queryClient = useQueryClient();
   const shareToken = useShareToken();
+  const { user } = useAuth();
   const chatKey = conversationId
     ? queryKeys.conversationMessages(conversationId)
     : queryKeys.chat(meetingId, shareToken);
@@ -39,11 +41,12 @@ export function useAssistant(meetingId: string, conversationId: string | null = 
       message: string,
       onEvent: (event: AssistantEvent) => void,
       signal: AbortSignal,
+      turnId: string,
       uiContext?: AssistantUiContext
     ) =>
       conversationId
-        ? streamConversationTurn(conversationId, message, onEvent, signal, uiContext)
-        : streamAssistantTurn(meetingId, message, onEvent, signal, uiContext),
+        ? streamConversationTurn(conversationId, message, onEvent, signal, uiContext, turnId)
+        : streamAssistantTurn(meetingId, message, onEvent, signal, uiContext, turnId),
     [conversationId, meetingId]
   );
 
@@ -59,7 +62,14 @@ export function useAssistant(meetingId: string, conversationId: string | null = 
     [meetingId, queryClient, shareToken]
   );
 
-  const refreshAfterTurn = useMemo(() => [queryKeys.agentActions(meetingId, shareToken)], [meetingId, shareToken]);
+  const refreshAfterTurn = useMemo(
+    () => [queryKeys.agentActions(meetingId, shareToken), queryKeys.artifacts(meetingId, shareToken)],
+    [meetingId, shareToken]
+  );
 
-  return useTurnStream<AssistantUiContext>({ chatKey, load, stream, onEvent, refreshAfterTurn });
+  return useTurnStream<AssistantUiContext>({
+    chatKey, load, stream, onEvent, refreshAfterTurn,
+    pendingScope: user ? `assistant-retry:${user.id}:meeting:${meetingId}` : undefined,
+    storageKey: user ? `assistant-retry:${user.id}:meeting:${meetingId}:${conversationId ?? "latest"}` : undefined,
+  });
 }

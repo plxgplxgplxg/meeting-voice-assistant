@@ -225,7 +225,7 @@ class AgentActionService:
             ConflictError: If the proposal was already decided, expired, or is stale.
         """
         meeting = await self.policy.require(Actor(user_id=user.id), meeting_id, Permission.EDIT)
-        action = await self._load_owned(user, meeting_id, action_id)
+        action = await self._load_owned(user, meeting_id, action_id, lock=True)
         if action.status != "proposed":
             raise ConflictError("This proposal was already decided.", code="ALREADY_DECIDED")
         expected_revision = await self._reject_if_outdated(action, meeting)
@@ -292,7 +292,7 @@ class AgentActionService:
             ConflictError: If it was already decided.
         """
         await self.policy.require(Actor(user_id=user.id), meeting_id, Permission.VIEW)
-        action = await self._load_owned(user, meeting_id, action_id)
+        action = await self._load_owned(user, meeting_id, action_id, lock=True)
         if action.status != "proposed":
             raise ConflictError("This proposal was already decided.", code="ALREADY_DECIDED")
         action.status = "rejected"
@@ -374,13 +374,14 @@ class AgentActionService:
         )
 
     async def _load_owned(
-        self, user: UserModel, meeting_id: uuid.UUID, action_id: uuid.UUID
+        self, user: UserModel, meeting_id: uuid.UUID, action_id: uuid.UUID, *, lock: bool = False
     ) -> AgentActionModel:
-        action = await self.session.scalar(
-            select(AgentActionModel).where(
-                AgentActionModel.id == action_id, AgentActionModel.meeting_id == meeting_id
-            )
+        statement = select(AgentActionModel).where(
+            AgentActionModel.id == action_id, AgentActionModel.meeting_id == meeting_id
         )
+        if lock:
+            statement = statement.with_for_update().execution_options(populate_existing=True)
+        action = await self.session.scalar(statement)
         if action is None:
             raise NotFoundError("Proposal not found.", code="PROPOSAL_NOT_FOUND")
         if action.user_id != user.id:
@@ -404,7 +405,7 @@ class AgentActionService:
                 AgentActionModel.kind == "transcript_ops",
                 AgentActionModel.status == "proposed",
                 AgentActionModel.base_revision == meeting.transcript_revision,
-            )
+            ).with_for_update()
         )
         return target
 
