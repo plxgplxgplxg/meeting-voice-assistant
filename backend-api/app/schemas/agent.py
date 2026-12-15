@@ -5,9 +5,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.action_item_ops import MAX_ACTION_ITEM_OPERATIONS, ActionItemOperation
+from app.schemas.meeting_proposal import MeetingProposalData
 from app.schemas.transcript_ops import TranscriptOperation
 
-ActionKind = Literal["transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate"]
+ActionKind = Literal[
+    "transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate",
+    "task_create", "task_send", "email_follow_up", "meeting_create", "tags_set", "agenda_set",
+]
 ActionStatus = Literal["proposed", "approved", "rejected", "applied", "failed", "expired"]
 ArtifactKindLiteral = Literal[
     "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md",
@@ -30,6 +34,7 @@ class ProposalRequest(BaseModel):
     """A change the assistant wants to make, stored until the user decides."""
 
     kind: ActionKind
+    data: MeetingProposalData | None = None
     base_revision: int = Field(ge=0)
     operations: list[TranscriptOperation] | None = Field(default=None, max_length=MAX_BATCH_OPERATIONS)
     action_item_operations: list[ActionItemOperation] | None = Field(
@@ -65,7 +70,7 @@ class AgentActionResponse(BaseModel):
 
     id: uuid.UUID
     conversation_id: uuid.UUID
-    meeting_id: uuid.UUID
+    meeting_id: uuid.UUID | None
     kind: str
     status: str
     base_revision: int
@@ -97,6 +102,7 @@ class TurnRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=4000)
     turn_id: uuid.UUID | None = None
+    recipe_id: str | None = Field(default=None, max_length=64)
     ui_context: UiContext | None = None
     conversation_id: uuid.UUID | None = Field(
         default=None, description="Continue this thread; omitted means the latest thread of the meeting."
@@ -150,6 +156,7 @@ class AgentSegment(BaseModel):
     end_time: float
     text: str
     redacted: bool = False
+    segment_order: int | None = None
 
 
 class SearchHit(BaseModel):
@@ -162,6 +169,7 @@ class SearchHit(BaseModel):
     text: str
     segment_ids: list[uuid.UUID]
     score: float
+    segment_order: int | None = None
 
 
 class FindRequest(BaseModel):
@@ -229,7 +237,8 @@ class DocumentTemplateResponse(BaseModel):
 class ConversationCreateRequest(BaseModel):
     """Open a new assistant conversation."""
 
-    scope: Literal["meeting", "workspace"]
+    scope: Literal["meeting", "workspace", "live_meeting", "meeting_set"]
+    meeting_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=50)
     meeting_id: uuid.UUID | None = None
     project_id: uuid.UUID | None = None
 

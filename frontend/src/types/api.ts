@@ -72,6 +72,13 @@ export interface Meeting {
   transcript_revision: number;
   failure_stage: string | null;
   failure_reason: string | null;
+  phase?: "draft" | "scheduled" | "live" | "processing" | "ready" | "failed" | "cancelled";
+  scheduled_start?: string | null;
+  join_code?: string | null;
+  project?: { id: string; name: string } | null;
+  tags?: { id: string; name: string; label: string }[];
+  participants?: import("@/lib/api/meeting-centric").Participant[];
+  turns?: import("@/lib/api/meeting-centric").RecordingTurn[];
   is_demo: boolean;
   created_at: string;
   updated_at: string;
@@ -139,6 +146,7 @@ export interface TranscriptSegment {
   end_time: number;
   content: string;
   sequence_order: number;
+  turn_id?: string | null;
   version?: number;
   created_at: string;
 }
@@ -147,7 +155,10 @@ export interface Summary {
   id: string;
   meeting_id: string;
   executive_summary: string;
-  key_points: string[];
+  key_points: (string | { text: string; segment_order?: number | null })[];
+  decisions?: { text: string; segment_order?: number | null }[];
+  chapters?: { title: string; start?: number | null; segment_order?: number | null }[];
+  suggested_tags?: string[];
   created_at: string;
 }
 
@@ -157,11 +168,15 @@ export interface ActionItem {
   description: string;
   assignee: string;
   status: ActionItemStatus;
+  assignee_user_id?: string | null;
+  review_state?: "suggested" | "approved" | "dismissed";
+  links?: { id: string; provider: string; status: string; last_error?: string | null }[];
   due_date: string | null;
   created_at: string;
 }
 
 export interface Citation {
+  segment_order?: number | null;
   label?: string | null;
   segment_id?: string;
   /** Set when the passage came from another recording than the one open (workspace answers). */
@@ -276,7 +291,14 @@ export type AgentActionKind =
   | "transcript_ops"
   | "transcript_ops_batch"
   | "action_item_ops"
-  | "summary_regenerate";
+  | "summary_regenerate"
+  | "task_create"
+  | "task_send"
+  | "agenda_set"
+  | "tags_set"
+  | "email_follow_up"
+  | "email_remind"
+  | "meeting_create";
 export type AgentActionStatus =
   | "proposed"
   | "approved"
@@ -323,7 +345,7 @@ export interface AgentActionPreview {
 export interface AgentAction {
   id: string;
   conversation_id: string;
-  meeting_id: string;
+  meeting_id: string | null;
   kind: AgentActionKind;
   status: AgentActionStatus;
   base_revision: number;
@@ -560,7 +582,7 @@ export interface TaskCardData {
 
 export type AssistantCard = MeetingCardData | TaskCardData;
 
-export type ConversationScope = "meeting" | "workspace";
+export type ConversationScope = "meeting" | "workspace" | "meeting_set" | "live_meeting";
 
 export interface Conversation {
   id: string;

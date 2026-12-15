@@ -22,9 +22,9 @@ export function useWorkspaceAssistant(conversationId: string | null) {
     [conversationId]
   );
   const stream = useCallback(
-    (message: string, onEvent: (event: AssistantEvent) => void, signal: AbortSignal, turnId: string): Promise<void> => {
+    (message: string, onEvent: (event: AssistantEvent) => void, signal: AbortSignal, turnId: string, recipe?: string): Promise<void> => {
       if (!conversationId) return Promise.resolve();
-      return streamConversationTurn(conversationId, message, onEvent, signal, undefined, turnId);
+      return streamConversationTurn(conversationId, message, onEvent, signal, undefined, turnId, recipe);
     },
     [conversationId]
   );

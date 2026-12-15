@@ -70,6 +70,7 @@ class ConversationService:
         scope: str,
         meeting_id: uuid.UUID | None = None,
         project_id: uuid.UUID | None = None,
+        meeting_ids: list[uuid.UUID] | None = None,
     ) -> AgentConversationModel:
         """Open a new empty conversation.
 
@@ -86,13 +87,17 @@ class ConversationService:
             ValidationFailedError: If the recording and project do not agree with the scope.
             PermissionDeniedError: If the caller cannot access the selected project.
         """
-        if scope == "meeting" and meeting_id is None:
+        if scope in ("meeting", "live_meeting") and meeting_id is None:
             raise ValidationFailedError(
                 "A meeting conversation needs a meeting.", code="CONVERSATION_SCOPE_INVALID"
             )
-        if scope == "workspace" and meeting_id is not None:
+        if scope in ("workspace", "meeting_set") and meeting_id is not None:
             raise ValidationFailedError(
                 "A workspace conversation cannot belong to one meeting.", code="CONVERSATION_SCOPE_INVALID"
+            )
+        if (scope == "meeting_set") != bool(meeting_ids):
+            raise ValidationFailedError(
+                "Meeting set scope requires an explicit list.", code="CONVERSATION_SCOPE_INVALID"
             )
         if project_id is not None:
             if scope != "workspace":
@@ -102,7 +107,11 @@ class ConversationService:
                 )
             await require_project(self.session, user_id, project_id)
         conversation = AgentConversationModel(
-            scope=scope, meeting_id=meeting_id, project_id=project_id, user_id=user_id
+            scope=scope,
+            meeting_id=meeting_id,
+            project_id=project_id,
+            user_id=user_id,
+            meeting_ids=[str(mid) for mid in dict.fromkeys(meeting_ids)] if meeting_ids else None,
         )
         self.session.add(conversation)
         # Commit before answering: the client sends the first turn right after "New chat", and the
@@ -184,7 +193,11 @@ class ConversationService:
         )
         statement: Select = (
             select(
-                AgentConversationModel, MeetingModel.title, stats.c.last_at, stats.c.total, ProjectModel.name
+                AgentConversationModel,
+                MeetingModel.title,
+                stats.c.last_at,
+                stats.c.total,
+                ProjectModel.name,
             )
             .join(stats, stats.c.conversation_id == AgentConversationModel.id)
             .outerjoin(MeetingModel, MeetingModel.id == AgentConversationModel.meeting_id)

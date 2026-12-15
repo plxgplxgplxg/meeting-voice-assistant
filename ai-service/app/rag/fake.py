@@ -4,6 +4,8 @@ import math
 import re
 import unicodedata
 
+from app.rag.summary_schema import extract_line_orders
+
 EMBEDDING_DIMENSIONS = 384
 EMBEDDING_PREFIX = re.compile(r"^(passage|query): ")
 WORD = re.compile(r"\w+")
@@ -30,23 +32,40 @@ class FakeLLMClient:
         """
         system_prompt = messages[0]["content"] if messages else ""
         if "executive_summary" in system_prompt:
-            return json.dumps(
-                {
-                    "executive_summary": "Dữ liệu mẫu: cuộc họp rà soát tiến độ dự án.",
-                    "key_points": ["Dữ liệu mẫu: chuyển sang kiến trúc API-first."],
-                    "action_items": [
-                        {
-                            "description": "Dữ liệu mẫu: hoàn thiện tài liệu.",
-                            "assignee": "Chưa phân công",
-                            "status": "pending",
-                        }
-                    ],
-                    "topics": ["dữ liệu mẫu", "tiến độ dự án"],
-                    "category": "project_tech",
-                },
-                ensure_ascii=False,
-            )
+            return json.dumps(self._canned_summary(messages), ensure_ascii=False)
         return "Dữ liệu mẫu: nội dung được đề cập trong cuộc họp [S01]."
+
+
+    @staticmethod
+    def _canned_summary(messages: list[dict[str, str]]) -> dict[str, object]:
+        """Build a summary whose citations point at lines that exist in the transcript."""
+        transcript = messages[-1]["content"] if messages else ""
+        orders = sorted(extract_line_orders(transcript))
+        first = orders[0] if orders else None
+        middle = orders[len(orders) // 2] if orders else None
+        last = orders[-1] if orders else None
+        return {
+            "executive_summary": "Dữ liệu mẫu: cuộc họp rà soát tiến độ dự án.",
+            "key_points": [{"text": "Dữ liệu mẫu: chuyển sang kiến trúc API-first.", "segment_order": first}],
+            "decisions": [{"text": "Dữ liệu mẫu: chốt phạm vi phát hành đợt một.", "segment_order": middle}],
+            "chapters": [
+                {"title": "Mở đầu", "start": 0.0, "segment_order": first},
+                {"title": "Chốt việc", "start": None, "segment_order": last},
+            ],
+            "action_items": [
+                {
+                    "description": "Dữ liệu mẫu: hoàn thiện tài liệu.",
+                    "assignee": "Chưa phân công",
+                    "assignee_hint": None,
+                    "due_hint": "thứ sáu tuần này",
+                    "segment_order": last,
+                    "status": "pending",
+                }
+            ],
+            "topics": ["dữ liệu mẫu", "tiến độ dự án"],
+            "suggested_tags": ["tiến độ"],
+            "category": "project_tech",
+        }
 
 
 class FakeEmbeddingProvider:

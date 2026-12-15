@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./navigation";
 
@@ -22,6 +23,7 @@ interface NavLinksProps {
  */
 export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const isVertical = orientation === "vertical";
 
   return (
@@ -31,14 +33,14 @@ export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
         isVertical ? "flex-col" : "-mx-1 w-full items-center overflow-x-auto"
       )}
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon, matches }) => {
-        const active = matches(pathname);
+      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(href + "/");
         return (
           <Link
             key={href}
             href={href}
-            title={collapsed ? label : undefined}
-            aria-label={collapsed ? label : undefined}
+            title={t(label)}
+            aria-label={t(label)}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-9 items-center gap-2.5 whitespace-nowrap rounded-lg text-sm transition-colors",
@@ -48,7 +50,7 @@ export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
             )}
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>{label}</span>}
+            {!collapsed && <span className="hidden lg:inline">{t(label)}</span>}
           </Link>
         );
       })}

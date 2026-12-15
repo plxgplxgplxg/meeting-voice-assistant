@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useMemo, useState } from "react";
+import Link from "next/link";
 import { FileAudio, FolderPlus, Search, Trash2, UploadCloud, X } from "lucide-react";
 import { MeetingListSkeleton } from "@/components/dashboard/MeetingListSkeleton";
 import { MeetingRow } from "@/components/dashboard/MeetingRow";
@@ -22,10 +23,12 @@ import { useMeetingListParams } from "@/hooks/useMeetingListParams";
 import { useMeetingProgressStream } from "@/hooks/useMeetingProgressStream";
 import { useMeetings } from "@/hooks/useMeetings";
 import { useTrashMeetings } from "@/hooks/useMeetingTrash";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   buildListPage,
+  MEETING_PHASES,
   type SortKey,
   type StatusFilter,
 } from "@/lib/meeting-list";
@@ -71,8 +74,12 @@ function MeetingsDashboard() {
   const { isLoading: isAuthLoading } = useAuth();
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const meetingsQuery = useMeetings(selectedProjectId);
   const { params, update } = useMeetingListParams();
+  const meetingsQuery = useMeetings(selectedProjectId, params.phase, params.tag);
+  const { t, locale } = useI18n();
+  const phases = locale === "vi"
+    ? ["Bản nháp", "Đã lên lịch", "Đang họp", "Đang xử lý", "Đã xong", "Lỗi", "Đã hủy"]
+    : ["Draft", "Scheduled", "Live", "Processing", "Ready", "Failed", "Cancelled"];
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [trashed, setTrashed] = useState<{ ids: string[]; message: string } | null>(null);
@@ -89,7 +96,7 @@ function MeetingsDashboard() {
     [meetings]
   );
   useMeetingProgressStream(activeProcessingMeeting !== undefined);
-  const isFiltering = params.query !== "" || params.status !== "all";
+  const isFiltering = params.query !== "" || params.status !== "all" || !!params.phase || !!params.tag;
 
   const selectedIds = useMemo(
     () => meetings.filter((meeting) => selected.has(meeting.id)).map((meeting) => meeting.id),
@@ -110,7 +117,7 @@ function MeetingsDashboard() {
       trash.mutate(ids, {
         onSuccess: (result) => {
           setSelected(new Set());
-          setTrashed({ ids, message: `Đã chuyển ${result.affected} bản ghi vào thùng rác` });
+          setTrashed({ ids, message: `Đã chuyển ${result.affected} cuộc họp vào thùng rác` });
         },
         onError: (cause: unknown) => setTrashError(getErrorMessage(cause, "Không thể chuyển vào thùng rác.")),
       });
@@ -133,7 +140,7 @@ function MeetingsDashboard() {
     });
 
   const openUpload = (): void => setIsUploadOpen(true);
-  const clearFilters = (): void => update({ query: "", status: "all" });
+  const clearFilters = (): void => update({ query: "", status: "all", phase: undefined, tag: undefined });
 
   const uploadButton = (
     <Button variant="primary" onClick={openUpload}>
@@ -154,7 +161,7 @@ function MeetingsDashboard() {
             </Button>
           }
         >
-          {getErrorMessage(meetingsQuery.error, "Không thể tải danh sách bản ghi.")}
+          {getErrorMessage(meetingsQuery.error, "Không thể tải danh sách cuộc họp.")}
         </Alert>
       );
     }
@@ -163,14 +170,14 @@ function MeetingsDashboard() {
       return (
         <EmptyState
           icon={Search}
-          title="Không tìm thấy bản ghi phù hợp"
+          title="Không tìm thấy cuộc họp phù hợp"
           action={<Button onClick={clearFilters}>Xóa bộ lọc</Button>}
         />
       );
     }
 
     if (listPage.total === 0) {
-      return <EmptyState icon={FileAudio} title="Chưa có bản ghi" action={uploadButton} />;
+      return <EmptyState icon={FileAudio} title="Chưa có cuộc họp" action={uploadButton} />;
     }
 
     return (
@@ -186,7 +193,7 @@ function MeetingsDashboard() {
                   type="checkbox"
                   checked={pageFullySelected}
                   onChange={togglePage}
-                  aria-label="Chọn tất cả bản ghi trên trang"
+                  aria-label="Chọn tất cả cuộc họp trên trang"
                   className="h-4 w-4 cursor-pointer rounded border-line-strong accent-brand"
                 />
                 {selectedIds.length > 0 ? `Đã chọn ${selectedIds.length}` : "Chọn tất cả"}
@@ -250,13 +257,18 @@ function MeetingsDashboard() {
             }}
           />
         }
-        title={selectedProject ? selectedProject.name : "Tất Cả Bản Ghi"}
+        title={selectedProject ? selectedProject.name : t("nav_meetings")}
         meta={
           selectedProject?.description && (
             <p className="mt-0.5 text-sm text-ink-muted">{selectedProject.description}</p>
           )
         }
-        actions={uploadButton}
+        actions={<div className="flex flex-wrap gap-2">
+          <Link href="/home?new=1" className="self-center rounded-xl border border-line px-3 py-2 text-sm">
+            {t("new_meeting")}
+          </Link>
+          {uploadButton}
+        </div>}
       />
 
       <LibraryTabs active="meetings" />
@@ -277,6 +289,18 @@ function MeetingsDashboard() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <select aria-label={t("status")} value={params.phase ?? ""} className={SELECT_CLASS}
+              onChange={(event) => update({ phase: (event.target.value || undefined) as Meeting["phase"] })}>
+              <option value="">{locale === "vi" ? "Mọi giai đoạn" : "All phases"}</option>
+              {MEETING_PHASES.map((phase, index) => <option value={phase} key={phase}>{phases[index]}</option>)}
+            </select>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const tag = String(new FormData(event.currentTarget).get("tag") ?? "").trim();
+              update({ tag: tag || undefined });
+            }}>
+              <Input key={params.tag ?? ""} name="tag" aria-label={t("tags")} placeholder="#tag" defaultValue={params.tag} maxLength={60} />
+            </form>
             <SegmentedControl
               semantics="toggle"
               items={STATUS_FILTERS}
@@ -322,7 +346,7 @@ function MeetingsDashboard() {
           onAdded={(projectName, count) => {
             setIsAddToProjectOpen(false);
             setSelected(new Set());
-            setTrashed({ ids: [], message: `Đã thêm ${count} bản ghi vào dự án ${projectName}` });
+            setTrashed({ ids: [], message: `Đã thêm ${count} cuộc họp vào dự án ${projectName}` });
           }}
         />
       )}

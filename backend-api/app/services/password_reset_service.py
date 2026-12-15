@@ -64,7 +64,9 @@ class PasswordResetService:
         address = email.lower()
         await self.otp.verify(address, OtpPurpose.PASSWORD_RESET, code)
         if await self._find(address) is None:
-            raise ValidationFailedError("The code is invalid or expired.", code="OTP_INVALID", status_code=400)
+            raise ValidationFailedError(
+                "The code is invalid or expired.", code="OTP_INVALID", status_code=400
+            )
         token = await self.otp.issue_confirmation(address, OtpPurpose.PASSWORD_RESET)
         return token, settings.otp_confirmation_ttl_seconds
 

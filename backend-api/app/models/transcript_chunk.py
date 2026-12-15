@@ -28,6 +28,10 @@ class TranscriptChunkModel(Base):
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
         Index("ix_transcript_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index(
+            "ix_transcript_chunks_folded_trgm", "folded_text",
+            postgresql_using="gin", postgresql_ops={"folded_text": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -48,6 +52,7 @@ class TranscriptChunkModel(Base):
         ARRAY(UUID(as_uuid=True)), nullable=False
     )
     embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIMENSIONS), nullable=False)
+    folded_text: Mapped[str] = mapped_column(Text, Computed("f_fold(text)", persisted=True))
     tsv: Mapped[Any] = mapped_column(
         TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)
     )

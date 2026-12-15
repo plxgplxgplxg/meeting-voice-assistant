@@ -21,6 +21,7 @@ import type { MeetingEventsState } from "@/hooks/useMeetingEvents";
 import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { useTranscriptOperations } from "@/hooks/useTranscriptOperations";
 import { getErrorMessage } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useAuth } from "@/lib/auth-context";
 import type { AssistantUiContext, Citation, Meeting } from "@/types/api";
 import { ArtifactsPanel } from "./ArtifactsPanel";
@@ -93,6 +94,8 @@ function segmentContextLabel(segment: TimelineSegment): string {
  */
 export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWorkspaceProps) {
   const timelineRef = useRef<SpeakerTimelineHandle | null>(null);
+  const { locale } = useI18n();
+  const [turnFilter, setTurnFilter] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
   const searchParams = useSearchParams();
   const taskId = parseMeetingTarget(searchParams).taskId;
@@ -143,6 +146,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
     () =>
       streamed.final.map((segment) => ({
         id: segment.id,
+        sequence_order: segment.order,
         speaker_label: segment.speaker ?? "",
         start_time: segment.start,
         end_time: segment.end,
@@ -152,6 +156,10 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   );
   const useStreamedFinal = loadedSegments.length === 0 && streamedFinal.length > 0;
   const segments: TimelineSegment[] = useStreamedFinal ? streamedFinal : loadedSegments;
+  const visibleSegments = useMemo(
+    () => turnFilter ? segments.filter((segment) => segment.turn_id === turnFilter) : segments,
+    [segments, turnFilter],
+  );
   const speakerTones = useMemo(() => buildSpeakerTones(segments), [segments]);
   const handlePlayingChange = useCallback((playing: boolean): void => setIsPlaying(playing), []);
   const draftLines = useMemo(
@@ -181,24 +189,27 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
       ? segments.find((segment) => segment.id === citation.segment_id)
       : segments.find((segment) => citation.start_time >= segment.start_time && citation.start_time < segment.end_time);
     if (target) {
+      if (turnFilter && target.turn_id !== turnFilter) setTurnFilter("");
       timelineRef.current?.seekTo(citation.start_time);
       setCurrentTime(citation.start_time);
     }
     setCitationTarget((previous) => ({ citation, request: (previous?.request ?? 0) + 1 }));
   });
 
-  const deepLinkHandled = useRef(false);
+  const deepLinkHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (deepLinkHandled.current) return;
+    const location = searchParams.toString();
+    if (deepLinkHandled.current === location || segments.length === 0) return;
+    deepLinkHandled.current = location;
     const target = parseMeetingTarget(searchParams);
-    if (!target.segmentId && target.time === null) {
-      deepLinkHandled.current = true;
-      return;
+    const rawOrder = searchParams.get("line");
+    const linked = segments.find((segment) => target.segmentId
+      ? segment.id === target.segmentId
+      : rawOrder !== null && segment.sequence_order === Number(rawOrder));
+    if (linked || target.time !== null) {
+      handleCitation({ segment_id: linked?.id, start_time: target.time ?? linked?.start_time ?? 0 });
     }
-    if (segments.length === 0) return;
-    deepLinkHandled.current = true;
-    const linked = target.segmentId ? segments.find((segment) => segment.id === target.segmentId) : undefined;
-    handleCitation({ segment_id: target.segmentId ?? undefined, start_time: target.time ?? linked?.start_time ?? 0 });
+
   }, [searchParams, segments, handleCitation]);
 
   const existingIds = useMemo(() => new Set(segments.map((segment) => segment.id)), [segments]);
@@ -290,6 +301,16 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
       >
       <div ref={panelsRef} className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-0">
         <div className="flex h-[480px] min-w-0 flex-1 flex-col lg:h-auto">
+          {!!meeting.turns?.length && !showDraft && !useStreamedFinal && <label className="mb-3 flex items-center gap-2 text-sm">
+            {locale === "vi" ? "Lượt ghi" : "Recording turn"}
+            <select className="max-w-full rounded-lg border border-line bg-white px-2 py-1" value={turnFilter}
+              onChange={(event) => setTurnFilter(event.target.value)}>
+              <option value="">{locale === "vi" ? "Tất cả lượt" : "All turns"}</option>
+              {meeting.turns.map((turn) => <option key={turn.id} value={turn.id}>
+                {turn.label || formatDuration(turn.audio_offset_start)}
+              </option>)}
+            </select>
+          </label>}
           {transcript.isError ? (
             <Alert
               action={
@@ -305,7 +326,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
             <LiveTranscriptPanel lines={draftLines} partial="" available fill />
           ) : (
             <TranscriptFeed
-              segments={segments}
+              segments={visibleSegments}
               currentTime={currentTime}
               speakerTones={speakerTones}
               isPlaying={isPlaying}

@@ -73,7 +73,7 @@ async def test_llm_client_dependency_injection_summary() -> None:
 
     assert summary["executive_summary"] == "Tóm tắt từ mock LLM."
     assert len(summary["key_points"]) == 1
-    assert summary["key_points"][0] == "Điểm 1"
+    assert summary["key_points"][0] == {"text": "Điểm 1", "segment_order": None}
     assert len(summary["action_items"]) == 1
     assert summary["action_items"][0]["description"] == "Task 1"
 

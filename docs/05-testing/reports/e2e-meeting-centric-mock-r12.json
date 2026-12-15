@@ -1,0 +1,127 @@
+{
+  "run": {
+    "mode": "mock",
+    "round": 12,
+    "started_at": "2026-12-15T17:57:53.311644+00:00",
+    "git_sha": "6e3b4068284fc6d0e1c6562dd956ecdfd0b5046f",
+    "env": {
+      "environment": "development",
+      "mail_backend": "file",
+      "calendar_provider": "fake"
+    }
+  },
+  "cases": [
+    {
+      "case": "LIFE-02",
+      "pass": true,
+      "seconds": 0.144
+    },
+    {
+      "case": "ROOM-SMOKE",
+      "pass": true,
+      "seconds": 2.133
+    },
+    {
+      "case": "SRCH-SMOKE",
+      "pass": true,
+      "seconds": 0.139
+    },
+    {
+      "case": "ROOM-05",
+      "pass": true,
+      "seconds": 0.078
+    },
+    {
+      "case": "LIFE-06",
+      "pass": true,
+      "seconds": 0.049
+    },
+    {
+      "case": "TASK-SMOKE",
+      "pass": true,
+      "seconds": 1.562
+    },
+    {
+      "case": "AGT-SMOKE",
+      "pass": true,
+      "seconds": 0.168
+    },
+    {
+      "case": "POST-SMOKE",
+      "pass": true,
+      "seconds": 8.097
+    },
+    {
+      "case": "SEC-SMOKE",
+      "pass": true,
+      "seconds": 0.082
+    },
+    {
+      "case": "ONB-01",
+      "pass": true,
+      "seconds": 2.635
+    },
+    {
+      "case": "DEMO-SMOKE",
+      "pass": true,
+      "seconds": 0.067
+    },
+    {
+      "case": "UI-SMOKE",
+      "pass": true,
+      "seconds": 2.985
+    },
+    {
+      "case": "ROOM-15",
+      "pass": true,
+      "seconds": 37.193
+    },
+    {
+      "case": "ROOM-LATENCY",
+      "pass": true,
+      "seconds": 0.395
+    },
+    {
+      "case": "UI-01",
+      "pass": true,
+      "seconds": 14.317
+    }
+  ],
+  "metrics": {
+    "case_elapsed_seconds": {
+      "LIFE-02": 0.144,
+      "ROOM-SMOKE": 2.133,
+      "SRCH-SMOKE": 0.139,
+      "ROOM-05": 0.078,
+      "LIFE-06": 0.049,
+      "TASK-SMOKE": 1.562,
+      "AGT-SMOKE": 0.168,
+      "POST-SMOKE": 8.097,
+      "SEC-SMOKE": 0.082,
+      "ONB-01": 2.635,
+      "DEMO-SMOKE": 0.067,
+      "UI-SMOKE": 2.985,
+      "ROOM-15": 37.193,
+      "ROOM-LATENCY": 0.395,
+      "UI-01": 14.317
+    },
+    "realtime_ms": {
+      "offline_audio_seconds": {
+        "initial": 5.0,
+        "final": 35.300000000000004
+      },
+      "draft": {
+        "p50_ms": 19.53,
+        "p95_ms": 34.39
+      },
+      "chat": {
+        "p50_ms": 19.47,
+        "p95_ms": 22.38
+      },
+      "turn": {
+        "p50_ms": 11.62,
+        "p95_ms": 21.83
+      }
+    }
+  }
+}

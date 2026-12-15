@@ -53,6 +53,23 @@ class SummaryService:
             raise NotFoundError("Action item not found.", code="ACTION_ITEM_NOT_FOUND")
         return meeting_id
 
+    async def get_item_in_meeting(
+        self, meeting_id: uuid.UUID, action_item_id: uuid.UUID
+    ) -> ActionItemModel:
+        """Load an action item that must belong to the given meeting.
+
+        Raises:
+            NotFoundError: If the item does not exist in this meeting.
+        """
+        item = await self.session.scalar(
+            select(ActionItemModel).where(
+                ActionItemModel.id == action_item_id, ActionItemModel.meeting_id == meeting_id
+            )
+        )
+        if item is None:
+            raise NotFoundError("Action item not found.", code="ACTION_ITEM_NOT_FOUND")
+        return item
+
     async def update_action_item(
         self, meeting_id: uuid.UUID, action_item_id: uuid.UUID, payload: ActionItemUpdate
     ) -> ActionItemModel:

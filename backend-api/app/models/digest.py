@@ -32,4 +32,6 @@ class MeetingDigestModel(Base):
     topics: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
     category: Mapped[str] = mapped_column(String(40), default="other", nullable=False, index=True)
     embedding: Mapped[list[float] | None] = mapped_column(JSONB, nullable=True)
-    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

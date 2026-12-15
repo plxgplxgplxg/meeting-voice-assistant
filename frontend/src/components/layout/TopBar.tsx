@@ -1,19 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, LogIn, LogOut } from "lucide-react";
+import { ArrowLeft, LogIn, LogOut, Search, Sparkles } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { fetchApi } from "@/lib/api";
 import type { Meeting } from "@/types/api";
-import { getProject, listProjects } from "@/lib/api/projects";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { CommandPalette } from "@/components/meeting-centric/CommandPalette";
+import { LanguageToggle } from "./LanguageToggle";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { QuotaBadge } from "@/components/billing/QuotaBadge";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth-context";
 import { BrandLink } from "./BrandLink";
-import { NavLinks } from "./NavLinks";
 
 interface TopBarProps {
   /** Whether the sidebar is shown; without it the brand and nav live here. */
@@ -39,35 +40,51 @@ export function TopBar({ hasSidebar }: TopBarProps) {
     queryFn: () => fetchApi<Meeting>(`/meetings/${meetingId}`, { headers: shareToken ? { "X-Meeting-Share": shareToken } : {} }),
     enabled: Boolean(meetingId && (user || shareToken)),
   });
-  const project = useQuery({
-    queryKey: ["meeting-project", user?.id, meetingId],
-    queryFn: async () => {
-      const projects = await listProjects();
-      const details = await Promise.allSettled(projects.map((item) => getProject(item.id)));
-      return details.flatMap((item) => item.status === "fulfilled" ? [item.value] : [])
-        .find((item) => item.meetings.some((record) => record.id === meetingId))?.project ?? null;
-    },
-    enabled: Boolean(meetingId && user),
-  });
+  const project = meeting.data?.project;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { t } = useI18n();
+  useEffect(() => {
+    if (!user) return;
+    const open = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((current) => !current);
+      }
+    };
+    window.addEventListener("keydown", open);
+    return () => window.removeEventListener("keydown", open);
+  }, [user]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas">
       <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
-        <div className={hasSidebar ? "md:hidden" : undefined}>
+        <div className={hasSidebar ? "sm:hidden" : undefined}>
           <BrandLink compactOnMobile />
         </div>
 
         {meetingId && meeting.data && (
-          <nav aria-label="Vị trí bản ghi" className="flex min-w-0 items-center gap-2 text-sm text-ink">
-            <Link href={project.data ? `/projects/${project.data.id}` : "/meetings"} aria-label="Quay lại" className="shrink-0 rounded-full p-2 hover:bg-surface">
+          <nav aria-label="Vị trí cuộc họp" className="flex min-w-0 items-center gap-2 text-sm text-ink">
+            <Link href={project ? `/projects/${project.id}` : "/meetings"} aria-label="Quay lại" className="shrink-0 rounded-full p-2 hover:bg-surface">
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             </Link>
-            {project.data && <><Link href={`/projects/${project.data.id}`} className="max-w-40 truncate text-ink-muted hover:text-ink">{project.data.name}</Link><span aria-hidden="true">/</span></>}
+            {project && <><Link href={`/projects/${project.id}`} className="max-w-40 truncate text-ink-muted hover:text-ink">{project.name}</Link><span aria-hidden="true">/</span></>}
             <h1 className="max-w-48 truncate font-medium sm:max-w-72">{meeting.data.title}</h1>
           </nav>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <QuotaBadge />
+          {user && <>
+            <div className="flex items-center">
+              <Button variant="ghost" onClick={() => setSearchOpen(true)}
+                aria-label={t("search_ph")} aria-keyshortcuts="Control+K Meta+K">
+                <Search aria-hidden="true" className="h-4 w-4" />
+                <span className="hidden lg:inline">{t("search_ph")}</span>
+              </Button>
+              <kbd className="hidden pr-2 text-xs text-ink-muted lg:inline" aria-hidden="true">Ctrl K</kbd>
+            </div>
+            <Link href="/assistant" aria-label={t("nav_assistant")} className="rounded-lg p-2 sm:hidden"><Sparkles className="h-4 w-4" /></Link>
+            <div className="sm:hidden"><LanguageToggle /></div>
+          </>}
+          <div className="hidden xl:block"><QuotaBadge /></div>
           {user ? (
             <>
               <Link
@@ -93,11 +110,8 @@ export function TopBar({ hasSidebar }: TopBarProps) {
           )}
         </div>
 
-        {user && hasSidebar && (
-          <div className="order-last w-full md:hidden">
-            <NavLinks orientation="horizontal" />
-          </div>
-        )}
+        {user && searchOpen && <CommandPalette onClose={() => setSearchOpen(false)} />}
+
       </div>
     </header>
   );

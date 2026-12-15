@@ -15,8 +15,12 @@ import { downloadFile, fetchApi } from "./client";
  *
  * @returns Meetings sorted by the backend.
  */
-export function listMeetings(): Promise<Meeting[]> {
-  return fetchApi<Meeting[]>("/meetings");
+export function listMeetings(filters: { projectId?: string; phase?: string; tag?: string } = {}): Promise<Meeting[]> {
+  const params = new URLSearchParams();
+  if (filters.projectId) params.set("project_id", filters.projectId);
+  if (filters.phase) params.set("phase", filters.phase);
+  if (filters.tag) params.set("tag", filters.tag);
+  return fetchApi<Meeting[]>(`/meetings${params.size ? "?" + params : ""}`);
 }
 
 /**

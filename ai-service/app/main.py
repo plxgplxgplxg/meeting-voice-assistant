@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.agent.checkpoint import open_checkpointer
 from app.agent.graph import build_graph
 from app.agent.llm import build_chat_model
-from app.agent.profiles import MEETING_PROFILE, WORKSPACE_PROFILE
+from app.agent.profiles import LIVE_PROFILE, MEETING_PROFILE, WORKSPACE_PROFILE
 from app.agent.proofread import LlmProofreader
 from app.agent.redaction_scan import LlmRedactionScanner
 from app.agent.runner import AgentTurnRunner
@@ -58,6 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 LlmProofreader(model),
                 LlmRedactionScanner(model),
                 workspace_graph=workspace_graph,
+                live_graph=build_graph(model, LIVE_PROFILE.tools, checkpointer, LIVE_PROFILE.system_prompt),
             )
         except ProviderNotConfiguredError as exc:
             app.state.agent_error = exc.message
@@ -163,4 +164,5 @@ async def health_check(request: Request) -> dict[str, object]:
         "reasons": reasons,
         "llm_model": ai_settings.effective_llm_model,
         "agent_llm_model": ai_settings.effective_agent_model,
+        "audio_pipeline_engine": ai_settings.audio_pipeline_engine,
     }

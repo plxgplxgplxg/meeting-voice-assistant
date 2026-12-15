@@ -11,13 +11,17 @@ from app.core.database import Base
 from app.models.constraints import enum_check
 from app.models.types import UTCDateTime
 
-ACTION_KINDS = ("transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate")
+ACTION_KINDS = (
+    "transcript_ops", "transcript_ops_batch", "action_item_ops", "summary_regenerate",
+    "task_create", "task_send", "email_follow_up", "email_remind", "meeting_create",
+    "tags_set", "agenda_set",
+)
 ARTIFACT_KINDS = (
     "minutes_docx", "minutes_txt", "email_draft", "srt", "vtt", "json_export", "custom_md",
     "transcript_docx", "action_items_xlsx", "notes_md",
 )
 ARTIFACT_ORIGINS = ("agent", "template")
-CONVERSATION_SCOPES = ("meeting", "workspace")
+CONVERSATION_SCOPES = ("meeting", "workspace", "live_meeting", "meeting_set")
 ACTION_STATUSES = ("proposed", "approved", "rejected", "applied", "failed", "expired")
 
 
@@ -32,7 +36,9 @@ class AgentConversationModel(Base):
     __table_args__ = (
         enum_check("scope", CONVERSATION_SCOPES, "scope"),
         CheckConstraint(
-            "(scope = 'meeting' AND meeting_id IS NOT NULL) OR (scope = 'workspace' AND meeting_id IS NULL)",
+            "(scope IN ('meeting', 'live_meeting') AND meeting_id IS NOT NULL)"
+            " OR (scope = 'workspace' AND meeting_id IS NULL)"
+            " OR (scope = 'meeting_set' AND meeting_ids IS NOT NULL)",
             name="scope_meeting",
         ),
         Index("ix_agent_conversations_user_meeting", "user_id", "meeting_id"),
@@ -41,13 +47,16 @@ class AgentConversationModel(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    scope: Mapped[str] = mapped_column(String(20), default="meeting", server_default="meeting", nullable=False)
+    scope: Mapped[str] = mapped_column(
+        String(20), default="meeting", server_default="meeting", nullable=False
+    )
     meeting_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("meetings.id", ondelete="CASCADE"),
         index=True,
         nullable=True,
     )
+    meeting_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # A purged project must never turn its conversation into a library-wide conversation.
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
@@ -120,11 +129,11 @@ class AgentActionModel(Base):
         index=True,
         nullable=False,
     )
-    meeting_id: Mapped[uuid.UUID] = mapped_column(
+    meeting_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("meetings.id", ondelete="CASCADE"),
         index=True,
-        nullable=False,
+        nullable=True,
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -132,7 +141,7 @@ class AgentActionModel(Base):
     kind: Mapped[str] = mapped_column(String(30), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     preview: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
-    base_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    base_revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="proposed", nullable=False)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     change_set_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -180,3 +189,85 @@ class MeetingArtifactModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
     )
+
+
+RECIPE_GROUPS = ("before", "during", "after", "across")
+RECIPE_SCOPES = ("live", "one", "many")
+ROOM_CARD_KINDS = ("turn_recap", "memory", "open_questions")
+
+
+class AgentRecipeModel(Base):
+    """A reusable prompt shown as a one-tap action; built-in recipes have no owner."""
+
+    __tablename__ = "agent_recipes"
+    __table_args__ = (
+        enum_check("group_name", RECIPE_GROUPS, "group_name"),
+        enum_check("scope", RECIPE_SCOPES, "scope"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    key: Mapped[str | None] = mapped_column(String(40), unique=True, nullable=True)
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+    )
+    project_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    group_name: Mapped[str] = mapped_column(String(10), nullable=False)
+    scope: Mapped[str] = mapped_column(String(10), nullable=False)
+    label_vi: Mapped[str] = mapped_column(String(120), nullable=False)
+    label_en: Mapped[str] = mapped_column(String(120), nullable=False)
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    output_format: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
+    )
+
+
+class MeetingBriefModel(Base):
+    """Cached pre-meeting brief, regenerated only when its source hash changes."""
+
+    __tablename__ = "meeting_briefs"
+
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), primary_key=True
+    )
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
+
+
+class AgentRoomCardModel(Base):
+    """A proactive card the assistant posted into a live meeting room."""
+
+    __tablename__ = "agent_room_cards"
+    __table_args__ = (enum_check("kind", ROOM_CARD_KINDS, "kind"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("meetings.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("recording_turns.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, default=utc_now, server_default=func.now(), nullable=False
+    )
+
+
+class AgentCardDismissalModel(Base):
+    """A user hiding one room card, or muting a whole kind of card for themselves."""
+
+    __tablename__ = "agent_card_dismissals"
+
+    card_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_room_cards.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    muted_kind: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

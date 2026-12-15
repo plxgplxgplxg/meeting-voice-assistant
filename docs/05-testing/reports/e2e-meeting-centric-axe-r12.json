@@ -1,0 +1,82 @@
+[
+  {
+    "screen": "home",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "meetings",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "room",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "detail",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "projects",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "assistant",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "create",
+    "locale": "vi",
+    "violations": []
+  },
+  {
+    "screen": "home",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "meetings",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "room",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "detail",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "projects",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "assistant",
+    "locale": "en",
+    "violations": []
+  },
+  {
+    "screen": "create",
+    "locale": "en",
+    "violations": []
+  }
+]

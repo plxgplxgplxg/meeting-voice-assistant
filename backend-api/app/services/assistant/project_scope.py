@@ -44,9 +44,7 @@ async def get_visible_project(
     return await session.scalar(statement)
 
 
-async def require_project(
-    session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID
-) -> ProjectModel:
+async def require_project(session: AsyncSession, user_id: uuid.UUID, project_id: uuid.UUID) -> ProjectModel:
     """Resolve a live project through the user's current membership.
 
     Args:
@@ -93,4 +91,32 @@ async def project_scope_stamp(
         .order_by(MeetingModel.id)
     )
     rows = await session.execute(statement)
-    return sha256("|".join(f"{meeting_id}:{revision}" for meeting_id, revision in rows).encode()).hexdigest()
+    return sha256(
+        "|".join(f"{meeting_id}:{revision}" for meeting_id, revision in rows).encode()
+    ).hexdigest()
+
+
+async def meeting_set_stamp(
+    session: AsyncSession,
+    policy: MeetingAccessPolicy,
+    user_id: uuid.UUID,
+    meeting_ids: list[str],
+) -> str:
+    """Fingerprint current revision and access for each selected meeting."""
+    selected = {uuid.UUID(mid) for mid in meeting_ids}
+    rows = (
+        await session.execute(
+            select(MeetingModel.id, MeetingModel.transcript_revision).where(
+                MeetingModel.id.in_(selected),
+                MeetingModel.is_deleted.is_(False),
+                policy.visible_meetings_clause(user_id),
+            )
+        )
+    ).all()
+    if {row.id for row in rows} != selected:
+        raise PermissionDeniedError(
+            "A selected meeting is unavailable.", code="ASSISTANT_MEETING_SET_UNAVAILABLE"
+        )
+    return sha256(
+        "|".join(sorted(f"{row.id}:{row.transcript_revision}" for row in rows)).encode()
+    ).hexdigest()

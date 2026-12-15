@@ -35,6 +35,7 @@ export function createConversation(input: {
   scope: ConversationScope;
   meetingId?: string;
   projectId?: string;
+  meetingIds?: string[];
 }): Promise<Conversation> {
   return fetchApi<Conversation>("/assistant/conversations", {
     method: "POST",
@@ -42,6 +43,7 @@ export function createConversation(input: {
       scope: input.scope,
       meeting_id: input.meetingId ?? null,
       project_id: input.projectId ?? null,
+      meeting_ids: input.meetingIds ?? null,
     }),
   });
 }

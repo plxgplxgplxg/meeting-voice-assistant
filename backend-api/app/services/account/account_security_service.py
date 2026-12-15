@@ -86,7 +86,9 @@ class AccountSecurityService:
         if user.password_hash:
             self._check_current_password(user, current_password or "")
         if address == user.email.lower():
-            raise ValidationFailedError("This is already your email.", code="EMAIL_UNCHANGED", status_code=400)
+            raise ValidationFailedError(
+                "This is already your email.", code="EMAIL_UNCHANGED", status_code=400
+            )
         await self._assert_email_free(address)
         return await self.otp.issue(str(user.id), OtpPurpose.EMAIL_CHANGE, address, payload=address)
 

@@ -127,7 +127,9 @@ class SetPasswordRequest(BaseModel):
     """Create a password for an account that signed up through Google."""
 
     new_password: str = Field(min_length=6, max_length=128)
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for password_change.")
+    code: str = Field(
+        min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for password_change."
+    )
 
 
 class DeleteAccountRequest(BaseModel):
@@ -135,7 +137,9 @@ class DeleteAccountRequest(BaseModel):
 
     password: str | None = Field(default=None, max_length=128)
     confirm_email: EmailStr | None = None
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for account_deletion.")
+    code: str = Field(
+        min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for account_deletion."
+    )
 
 
 class DeleteAccountPreview(BaseModel):

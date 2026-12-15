@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Check, FileText, ListTodo, Pencil, RefreshCw, X } from "lucide-react";
+import { MeetingProposalCard, isMeetingProposal } from "@/components/meeting-centric/MeetingProposalCard";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +18,7 @@ import type {
 
 const VISIBLE_CHANGES = 6;
 
-const KIND_LABELS: Record<AgentAction["kind"], { label: string; icon: typeof FileText }> = {
+const KIND_LABELS = {
   transcript_ops: { label: "Sửa transcript", icon: FileText },
   transcript_ops_batch: { label: "Sửa transcript hàng loạt", icon: FileText },
   action_item_ops: { label: "Việc cần làm", icon: ListTodo },
@@ -30,6 +31,7 @@ interface ProposalCardProps {
   error: string | null;
   onApprove: (actionId: string, edits?: ApproveActionInput) => void;
   onReject: (actionId: string) => void;
+  onReview?: (itemIds: string[], channels: { email: boolean; gcal: boolean }) => void;
 }
 
 function isSegmentDiff(change: SegmentDiff | ActionItemDiff): change is SegmentDiff {
@@ -112,8 +114,16 @@ function ActionItemChange({ change }: { change: ActionItemDiff }) {
  * @param props - The proposal, its pending state and decision callbacks.
  * @returns The proposal card.
  */
-export function ProposalCard({ proposal, busy, error, onApprove, onReject }: ProposalCardProps) {
-  const { label, icon: Icon } = KIND_LABELS[proposal.kind];
+export function ProposalCard(props: ProposalCardProps) {
+  if (isMeetingProposal(props.proposal.kind)) {
+    return <MeetingProposalCard proposal={props.proposal} onReview={props.onReview} />;
+  }
+  return <TranscriptProposalCard {...props} />;
+}
+
+function TranscriptProposalCard({ proposal, busy, error, onApprove, onReject }: ProposalCardProps) {
+  const kind = isMeetingProposal(proposal.kind) ? "summary_regenerate" : proposal.kind;
+  const { label, icon: Icon } = KIND_LABELS[kind];
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});

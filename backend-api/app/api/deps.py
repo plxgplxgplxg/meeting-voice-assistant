@@ -39,24 +39,39 @@ from app.services.auth_service import AuthService
 from app.services.billing.plan_service import PlanService
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import ChatService
+from app.services.delivery.task_delivery_service import TaskDeliveryService
+from app.services.email_ledger import EmailLedger
 from app.services.event_bus import EventBus, build_event_bus
 from app.services.export.service import ExportService
 from app.services.google_oauth_service import GoogleClient, HttpGoogleClient
+from app.services.integrations.google_calendar_connect import GoogleCalendarConnector
+from app.services.invitations.calendar_scheduler import CalendarScheduler
+from app.services.invitations.invite_mailer import InviteMailer
 from app.services.live.session_service import LiveSessionService, PcmEncoder
+from app.services.live.turn_service import TurnService
 from app.services.mailer import Mailer, build_mailer
+from app.services.meeting_lifecycle_service import MeetingLifecycleService
 from app.services.meeting_service import MeetingService
 from app.services.meeting_trash_service import MeetingTrashService
 from app.services.otp.otp_service import OtpService
+from app.services.participant_service import ParticipantService
 from app.services.password_reset_service import PasswordResetService
 from app.services.processing.commands import ProcessingCommands
 from app.services.processing.jobs import JobService
+from app.services.processing.outbox import OutboxService
 from app.services.project_invite_service import ProjectInviteService
 from app.services.project_service import ProjectService
+from app.services.recap_service import RecapService
+from app.services.related_meetings import RelatedMeetingsService
 from app.services.retrieval_service import RetrievalService, TranscriptRetriever
+from app.services.room.room_events import RoomEvents
+from app.services.room.room_service import RoomService
 from app.services.session_service import SessionService
 from app.services.share_link_service import ShareLinkService
 from app.services.storage_service import StorageService
 from app.services.summary_service import SummaryService
+from app.services.tag_service import TagService
+from app.services.task_service import TaskService
 from app.services.transcript_editor import TranscriptEditor
 from app.services.transcript_service import TranscriptService
 from app.services.user_service import UserService
@@ -557,3 +572,104 @@ def get_project_invite_service(
 
 
 ProjectInviteServiceDep = Annotated[ProjectInviteService, Depends(get_project_invite_service)]
+
+
+def get_room_events(db: DbSession) -> RoomEvents:
+    """Provide the room event writer bound to the request transaction."""
+    return RoomEvents(db)
+
+
+RoomEventsDep = Annotated[RoomEvents, Depends(get_room_events)]
+
+
+def get_participant_service(db: DbSession, store: Ephemeral, events: RoomEventsDep) -> ParticipantService:
+    """Provide the participant service."""
+    return ParticipantService(db, store, events)
+
+
+def get_turn_service(db: DbSession, events: RoomEventsDep) -> TurnService:
+    """Provide the recording turn service."""
+    return TurnService(db, events)
+
+
+def get_tag_service(db: DbSession) -> TagService:
+    """Provide the tag service."""
+    return TagService(db)
+
+
+def get_email_ledger(db: DbSession, mailer: Annotated[Mailer, Depends(get_mailer)]) -> EmailLedger:
+    """Provide the idempotent email sender."""
+    return EmailLedger(db, mailer)
+
+
+ParticipantServiceDep = Annotated[ParticipantService, Depends(get_participant_service)]
+TurnServiceDep = Annotated[TurnService, Depends(get_turn_service)]
+TagServiceDep = Annotated[TagService, Depends(get_tag_service)]
+EmailLedgerDep = Annotated[EmailLedger, Depends(get_email_ledger)]
+
+
+def get_lifecycle_service(
+    db: DbSession,
+    participants: ParticipantServiceDep,
+    live: LiveSessionServiceDep,
+    turns: TurnServiceDep,
+    tags: TagServiceDep,
+    ledger: EmailLedgerDep,
+    events: RoomEventsDep,
+) -> MeetingLifecycleService:
+    """Provide the meeting lifecycle service."""
+    return MeetingLifecycleService(
+        db, participants, live, turns, tags, InviteMailer(ledger), events,
+        CalendarScheduler(GoogleCalendarConnector(db)),
+    )
+
+
+LifecycleServiceDep = Annotated[MeetingLifecycleService, Depends(get_lifecycle_service)]
+
+
+def get_room_service(db: DbSession, events: RoomEventsDep) -> RoomService:
+    """Provide the room service (chat, note, agenda, highlights)."""
+    return RoomService(db, events)
+
+
+def get_calendar_connector(db: DbSession) -> GoogleCalendarConnector:
+    """Provide the Google Calendar connection manager."""
+    return GoogleCalendarConnector(db)
+
+
+CalendarConnectorDep = Annotated[GoogleCalendarConnector, Depends(get_calendar_connector)]
+
+
+def get_task_delivery_service(
+    db: DbSession, connector: CalendarConnectorDep
+) -> TaskDeliveryService:
+    """Provide the service that schedules task deliveries."""
+    return TaskDeliveryService(db, OutboxService(db), connector)
+
+
+TaskDeliveryDep = Annotated[TaskDeliveryService, Depends(get_task_delivery_service)]
+
+
+def get_task_service(
+    db: DbSession, policy: AccessPolicy, events: RoomEventsDep, delivery: TaskDeliveryDep
+) -> TaskService:
+    """Provide the action item service, wired to keep deliveries in sync with edits."""
+    return TaskService(db, policy, events, on_changed=delivery.on_item_changed)
+
+
+def get_recap_service(db: DbSession, ledger: EmailLedgerDep) -> RecapService:
+    """Provide the post-meeting recap service."""
+    return RecapService(db, ledger, OutboxService(db))
+
+
+RecapServiceDep = Annotated[RecapService, Depends(get_recap_service)]
+
+
+def get_related_meetings_service(db: DbSession, policy: AccessPolicy) -> RelatedMeetingsService:
+    """Provide the related-meetings finder."""
+    return RelatedMeetingsService(db, policy)
+
+
+RelatedMeetingsDep = Annotated[RelatedMeetingsService, Depends(get_related_meetings_service)]
+RoomServiceDep = Annotated[RoomService, Depends(get_room_service)]
+TaskServiceDep = Annotated[TaskService, Depends(get_task_service)]

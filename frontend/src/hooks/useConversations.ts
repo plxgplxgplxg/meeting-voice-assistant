@@ -32,8 +32,10 @@ export function useConversations(scope: ConversationScope, meetingId: string | n
   });
 
   const create = useMutation({
-    mutationFn: (projectId?: string) =>
-      createConversation({ scope, meetingId: meetingId ?? undefined, projectId }),
+    mutationFn: (input?: string | { meetingIds: string[] }) =>
+      typeof input === "object"
+        ? createConversation({ scope: "meeting_set", meetingIds: input.meetingIds })
+        : createConversation({ scope, meetingId: meetingId ?? undefined, projectId: input }),
     onSuccess: refresh,
   });
   const rename = useMutation({

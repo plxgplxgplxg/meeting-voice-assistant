@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 import React from "react";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
@@ -27,11 +29,12 @@ interface SummaryPanelProps {
  * @returns The scrollable summary card.
  */
 export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }: SummaryPanelProps) {
+  const { t } = useI18n();
   const { data: summary, isLoading, isError, error } = useSummary(meetingId);
   const regenerate = useRegenerateSummary(meetingId);
   const { copiedKey, failed, copy } = useCopyToClipboard<"summary">();
   const summaryText = summary
-    ? [summary.executive_summary, ...summary.key_points.map((point) => `- ${point}`)].filter(Boolean).join("\n")
+    ? [summary.executive_summary, ...summary.key_points.map((point) => `- ${typeof point === "string" ? point : point.text}`)].filter(Boolean).join("\n")
     : "";
 
   return (
@@ -101,7 +104,7 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }
                 {summary.key_points.map((point, index) => (
                   <li key={index} className="flex items-start gap-2.5">
                     <i aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-                    <span>{point}</span>
+                    <span>{typeof point === "string" ? point : point.text}</span>
                   </li>
                 ))}
               </ul>
@@ -109,6 +112,19 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }
               <p className="text-sm text-ink-muted">Chưa có dữ liệu</p>
             )}
           </section>
+          {!!summary?.decisions?.length && <section>
+            <h3 className="mb-2 text-sm font-medium">{t("decisions")}</h3>
+            <ul className="space-y-2">{summary.decisions.map((decision, index) => <li key={index}>
+              {decision.text} {decision.segment_order != null &&
+                <Link className="text-sm underline" href={`?line=${decision.segment_order}`}>S{decision.segment_order}</Link>}
+            </li>)}</ul>
+          </section>}
+          {!!summary?.chapters?.length && <section>
+            <h3 className="mb-2 text-sm font-medium">{t("chapters")}</h3>
+            <ul className="space-y-2">{summary.chapters.map((chapter, index) => <li key={index}>
+              <Link className="underline" href={chapter.segment_order != null ? `?line=${chapter.segment_order}` : `?t=${chapter.start ?? 0}`}>{chapter.title}</Link>
+            </li>)}</ul>
+          </section>}
         </>
       )}
 

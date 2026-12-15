@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.agent.graph import build_graph
-from app.agent.profiles import MEETING_PROFILE, WORKSPACE_PROFILE
+from app.agent.profiles import LIVE_PROFILE, MEETING_PROFILE, WORKSPACE_PROFILE
 from app.agent.runner import AgentTurnRequest, AgentTurnRunner
 from tests.agent_fakes import (
     MEETING_A,
@@ -43,16 +43,26 @@ def of_type(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [e["data"] for e in events if e["type"] == kind]
 
 
-def test_workspace_profile_is_read_only() -> None:
+def test_workspace_profile_only_reads_or_proposes_reminders() -> None:
     names = {tool.name for tool in WORKSPACE_PROFILE.tools}
     assert names == {"search_meetings", "search_transcripts", "list_action_items", "aggregate_meetings",
-                     "get_meeting_summary", "search_deleted_recordings"}
-    assert not any(name.startswith(("propose", "export", "create", "request")) for name in names)
+                     "get_meeting_summary", "search_deleted_recordings", "propose_remind"}
+    assert {name for name in names if name.startswith(("propose", "export", "create", "request"))} == {
+        "propose_remind"
+    }
 
 
 def test_meeting_profile_keeps_write_tools_and_gains_read_only_library_tools() -> None:
     names = {tool.name for tool in MEETING_PROFILE.tools}
     assert {"propose_transcript_edits", "export_minutes", "search_meetings", "aggregate_meetings"} <= names
+
+
+def test_live_profile_does_not_offer_transcript_edits() -> None:
+    names = {tool.name for tool in LIVE_PROFILE.tools}
+    assert {"get_live_window", "get_room_state", "find_mentions", "search_transcript"} <= names
+    assert {name for name in names if name.startswith(("propose", "create", "export", "request"))} == {
+        "propose_agenda", "propose_tasks"
+    }
 
 
 @pytest.mark.asyncio

@@ -112,10 +112,12 @@ def cite_segment(ctx: TurnContext, segment: dict[str, Any]) -> str:
     line = segment_line(segment)
     if len(ctx.sources) >= SOURCES_PER_TURN:
         return line
-    label = f"S{ctx.label_base + len(ctx.sources) + 1}"
+    order = segment.get("segment_order")
+    label = f"S{order}" if ctx.scope == "live_meeting" and order is not None else f"S{ctx.label_base + len(ctx.sources) + 1}"
     ctx.sources[label] = {
         "label": label,
         "segment_id": segment["segment_id"],
+        **({"segment_order": order} if order is not None else {}),
         "speaker_label": segment["speaker_label"],
         "start_time": segment["start_time"],
         "end_time": segment["end_time"],
@@ -214,7 +216,11 @@ async def search_transcript(query: str, config: RunnableConfig, k: int = 8) -> s
     for hit in hits:
         if len(ctx.sources) >= SOURCES_PER_TURN:
             break
-        label = f"S{ctx.label_base + len(ctx.sources) + 1}"
+        order = hit.get("segment_order")
+        if ctx.scope == "live_meeting" and order is not None:
+            label = f"S{order}"
+        else:
+            label = f"S{ctx.label_base + len(ctx.sources) + 1}"
         line = f"[{label}] {hit['speaker_label']} ({mmss(hit['start_time'])}-{mmss(hit['end_time'])}): {hit['text']}"
         if length + len(line) + 1 > MAX_TOOL_OUTPUT_CHARS - 20:
             lines.append("[...truncated]")
@@ -223,6 +229,7 @@ async def search_transcript(query: str, config: RunnableConfig, k: int = 8) -> s
         ctx.sources[label] = {
             "label": label,
             "segment_id": first_segment,
+            **({"segment_order": order} if order is not None else {}),
             "speaker_label": hit["speaker_label"],
             "start_time": hit["start_time"],
             "end_time": hit["end_time"],

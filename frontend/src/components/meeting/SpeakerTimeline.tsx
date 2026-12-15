@@ -23,8 +23,8 @@ import type { TranscriptSegment } from "@/types/api";
 
 export type TimelineSegment = Pick<
   TranscriptSegment,
-  "id" | "speaker_label" | "speaker_id" | "start_time" | "end_time" | "content"
->;
+  "id" | "speaker_label" | "speaker_id" | "start_time" | "end_time" | "content" | "turn_id"
+> & { sequence_order?: number };
 
 export interface SpeakerTimelineHandle {
   seekTo: (seconds: number, options?: { play?: boolean }) => void;
@@ -339,7 +339,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
 
         {/* Legend outside the track: a label inside it would cover the first segments */}
         {showTracks && (
-        <div className="flex shrink-0 flex-wrap gap-1.5" aria-label="Người nói">
+        <div className="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="Người nói">
           {speakers.map((speaker) => (
             <span
               key={speaker}
@@ -355,7 +355,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
         </div>
         )}
 
-        <div className="max-h-60 min-h-0 flex-1 overflow-auto pb-1 lg:max-h-none">
+        <div tabIndex={0} role="region" aria-label="Dòng thời gian" className="max-h-60 min-h-0 flex-1 overflow-auto pb-1 lg:max-h-none">
           <div className="relative min-w-full select-none" style={{ width: `${zoom * 100}%` }}>
             <div
               data-seek-track

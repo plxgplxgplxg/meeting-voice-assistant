@@ -7,18 +7,27 @@ from typing import Any, TypeVar
 import httpx
 import structlog
 from celery.signals import worker_process_init, worker_process_shutdown
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import HttpAIServiceClient, HttpDraftTranscriptionClient
 from app.core.config import settings
 from app.core.database import async_session_factory, engine
-from app.domain.enums import JobKind
+from app.domain.enums import JobKind, MeetingStatus
+from app.models.agent import AgentActionModel
+from app.models.meeting import MeetingModel
 from app.models.processing_job import ProcessingJobModel
+from app.services.assistant.room_cards import RoomCardService
 from app.services.audio_normalizer import FfmpegAudioNormalizer
 from app.services.audio_probe import FfprobeAudioProbe
 from app.services.billing.quota_service import QuotaService
+from app.services.delivery.delivery_runner import DeliveryRunner
+from app.services.delivery.factory import build_delivery_providers
+from app.services.email_ledger import EmailLedger
 from app.services.event_bus import build_event_bus
 from app.services.live.session_service import LiveSessionService
+from app.services.live.turn_service import TurnService
+from app.services.mailer import OutgoingEmail, build_mailer
 from app.services.meeting_events import notify_meeting
 from app.services.meeting_trash_service import MeetingTrashService
 from app.services.processing.draft import DraftTranscriber
@@ -31,6 +40,7 @@ from app.services.processing.pipeline import (
     StepOutcome,
 )
 from app.services.processing.reaper import ReapResult, StaleJobReaper
+from app.services.recap_service import RecapService
 from app.services.retrieval_service import RetrievalService
 from app.services.storage_service import StorageService
 
@@ -250,10 +260,9 @@ async def reap_live_sessions() -> int:
         Number of sessions finished or discarded.
     """
     async with async_session_factory() as session:
-        service = LiveSessionService(
-            session, StorageService(), QuotaService(session), JobService(session)
-        )
+        service = LiveSessionService(session, StorageService(), QuotaService(session), JobService(session))
         handled = await service.reap(timedelta(minutes=settings.live_abandon_minutes))
+        handled += await TurnService(session).reap_idle()
         await session.commit()
         return handled
 
@@ -268,3 +277,86 @@ async def purge_expired_meetings() -> int:
         removed = await MeetingTrashService(session, StorageService()).purge_expired()
         await session.commit()
         return removed
+
+
+async def deliver_task(link_id: uuid.UUID) -> str | None:
+    """Perform one queued task delivery in its own transaction.
+
+    Args:
+        link_id: ``external_task_links`` row to deliver.
+
+    Returns:
+        The resulting link status, or None when the link no longer exists.
+    """
+    async with async_session_factory() as session:
+        runner = DeliveryRunner(
+            session, build_delivery_providers(session, build_mailer()), OutboxService(session)
+        )
+        link = await runner.run(link_id)
+        await session.commit()
+        return link.status if link else None
+
+
+async def send_recap(meeting_id: uuid.UUID, revision: int, force: bool = False) -> int:
+    """Send the post-meeting recap in its own transaction.
+
+    Args:
+        meeting_id: Meeting that finished processing.
+        revision: Transcript revision the job was queued for.
+        force: Send again even if this revision was already sent.
+
+    Returns:
+        Number of emails sent.
+    """
+    async with async_session_factory() as session:
+        service = RecapService(session, EmailLedger(session, build_mailer()), OutboxService(session))
+        sent = await service.send(meeting_id, revision, force)
+        await session.commit()
+        return sent
+
+
+async def generate_room_cards(meeting_id: uuid.UUID | None = None) -> int:
+    """Process one room or sweep rooms that are currently live."""
+    async with async_session_factory() as session:
+        ids = (
+            [meeting_id]
+            if meeting_id
+            else list(
+                await session.scalars(
+                    select(MeetingModel.id).where(
+                        MeetingModel.status == MeetingStatus.RECORDING,
+                        MeetingModel.is_deleted.is_(False),
+                        MeetingModel.ai_enabled.is_(True),
+                    )
+                )
+            )
+        )
+    count = 0
+    for room_id in ids:
+        async with async_session_factory() as session:
+            if await RoomCardService(session).tick(room_id):
+                count += 1
+            await session.commit()
+    return count
+
+
+async def send_assistant_email(action_id: uuid.UUID, to: str, subject: str, body: str) -> bool:
+    """Deliver a follow-up that an authorized user explicitly approved."""
+    async with async_session_factory() as session:
+        action = await session.get(AgentActionModel, action_id, with_for_update=True)
+        if (
+            action is None
+            or action.kind not in {"email_follow_up", "email_remind"}
+            or action.status != "applied"
+        ):
+            return False
+        ledger = EmailLedger(session, build_mailer())
+        sent = await ledger.send_once(
+            f"assistant-follow-up:{action.id}:{to}",
+            OutgoingEmail(
+                to, subject, body, kind="reminder" if action.kind == "email_remind" else "follow_up"
+            ),
+            action.meeting_id,
+        )
+        await session.commit()
+        return sent

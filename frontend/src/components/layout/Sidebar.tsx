@@ -5,6 +5,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { BrandLink } from "./BrandLink";
+import { LanguageToggle } from "./LanguageToggle";
 import { NavLinks } from "./NavLinks";
 
 interface SidebarProps {
@@ -24,11 +25,11 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-canvas py-4 transition-[width] duration-200 md:flex",
-        collapsed ? "w-[68px] items-center px-3" : "w-60 px-3"
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-canvas py-4 transition-[width] duration-200 sm:flex",
+        collapsed ? "w-16 items-center px-2" : "w-16 items-center px-2 lg:w-[236px] lg:items-stretch lg:px-3"
       )}
     >
-      <div className={cn("mb-6 flex items-center", collapsed ? "flex-col gap-3" : "h-9 justify-between px-2")}>
+      <div className={cn("hidden lg:flex", "mb-6 flex items-center", collapsed ? "flex-col gap-3" : "h-9 justify-between px-2")}>
         <BrandLink iconOnly={collapsed} />
         <Button
           variant="ghost"
@@ -47,6 +48,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </div>
 
       <NavLinks orientation="vertical" collapsed={collapsed} />
+      <div className="mt-auto"><LanguageToggle /></div>
     </aside>
   );
 }

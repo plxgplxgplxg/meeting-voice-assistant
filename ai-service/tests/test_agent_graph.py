@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -8,6 +9,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.agent.backend_client import BackendToolError
 from app.agent.fake import FakeAgentChatModel
 from app.agent.graph import build_graph
+from app.agent.profiles import LIVE_PROFILE
 from app.agent.runner import AgentTurnRequest, AgentTurnRunner
 from app.agent.tools import ALL_TOOLS
 from tests.agent_fakes import SEGMENT_ID, FakeBackend, ScriptedChatModel, tool_call_message
@@ -27,7 +29,9 @@ def request(message: str, thread: str = "thread-0001", revision: int = 3) -> Age
     return AgentTurnRequest(thread, CONVERSATION, MEETING, message, revision)
 
 
-async def collect(runner: AgentTurnRunner, req: AgentTurnRequest, backend: FakeBackend) -> list[dict[str, Any]]:
+async def collect(
+    runner: AgentTurnRunner, req: AgentTurnRequest, backend: FakeBackend
+) -> list[dict[str, Any]]:
     return [event async for event in runner.run(req, backend)]
 
 
@@ -38,10 +42,12 @@ def kinds(events: list[dict[str, Any]]) -> list[str]:
 @pytest.mark.asyncio
 async def test_question_flow_searches_streams_the_answer_and_cites_retrieved_passages() -> None:
     backend = FakeBackend()
-    runner, _ = make_runner([
-        tool_call_message(("search_transcript", {"query": "kiến trúc nào"})),
-        AIMessage(content="Họ chọn kiến trúc API-first [S1]."),
-    ])
+    runner, _ = make_runner(
+        [
+            tool_call_message(("search_transcript", {"query": "kiến trúc nào"})),
+            AIMessage(content="Họ chọn kiến trúc API-first [S1]."),
+        ]
+    )
 
     events = await collect(runner, request("Kiến trúc nào được chọn?"), backend)
 
@@ -57,10 +63,12 @@ async def test_question_flow_searches_streams_the_answer_and_cites_retrieved_pas
 @pytest.mark.asyncio
 async def test_time_window_answer_cites_exact_segment_with_its_label() -> None:
     """A passage read by time must provide the same clickable source label as search."""
-    runner, _ = make_runner([
-        tool_call_message(("read_segments", {"from_time": 0, "to_time": 10})),
-        AIMessage(content="Họ nói về Gemany [S1]."),
-    ])
+    runner, _ = make_runner(
+        [
+            tool_call_message(("read_segments", {"from_time": 0, "to_time": 10})),
+            AIMessage(content="Họ nói về Gemany [S1]."),
+        ]
+    )
     events = await collect(runner, request("Đoạn đầu nói gì?"), FakeBackend())
     citations = [event["data"] for event in events if event["type"] == "citation"]
     assert len(citations) == 1
@@ -80,10 +88,12 @@ async def test_non_streaming_mock_model_emits_answer_after_search() -> None:
 
 @pytest.mark.asyncio
 async def test_revision_change_removes_prior_content_from_model_history() -> None:
-    runner, model = make_runner([
-        AIMessage(content="Thông tin riêng là 0912 345 678."),
-        AIMessage(content="Tôi không thấy thông tin đó."),
-    ])
+    runner, model = make_runner(
+        [
+            AIMessage(content="Thông tin riêng là 0912 345 678."),
+            AIMessage(content="Tôi không thấy thông tin đó."),
+        ]
+    )
     backend = FakeBackend()
     await collect(runner, request("Số riêng 0912 345 678 là gì?", revision=3), backend)
     await collect(runner, request("Nội dung vừa ẩn là gì?", revision=4), backend)
@@ -94,10 +104,12 @@ async def test_revision_change_removes_prior_content_from_model_history() -> Non
 
 @pytest.mark.asyncio
 async def test_only_cited_labels_become_citations_and_unknown_labels_are_ignored() -> None:
-    runner, _ = make_runner([
-        tool_call_message(("search_transcript", {"query": "x"})),
-        AIMessage(content="Chỉ ý này [S2] và ý bịa [S9]."),
-    ])
+    runner, _ = make_runner(
+        [
+            tool_call_message(("search_transcript", {"query": "x"})),
+            AIMessage(content="Chỉ ý này [S2] và ý bịa [S9]."),
+        ]
+    )
 
     events = await collect(runner, request("hỏi"), FakeBackend())
 
@@ -109,14 +121,21 @@ async def test_only_cited_labels_become_citations_and_unknown_labels_are_ignored
 @pytest.mark.asyncio
 async def test_edit_flow_looks_up_ids_then_proposes_and_emits_a_proposal_event() -> None:
     backend = FakeBackend()
-    runner, _ = make_runner([
-        tool_call_message(("find_text", {"pattern": "Gemany"})),
-        tool_call_message(("propose_transcript_edits", {
-            "operations": [{"op": "replace_text", "find": "Gemany", "replace": "Gemini"}],
-            "explanation": "Sửa Gemany thành Gemini.",
-        })),
-        AIMessage(content="Tôi đã đề xuất sửa, đang chờ bạn duyệt."),
-    ])
+    runner, _ = make_runner(
+        [
+            tool_call_message(("find_text", {"pattern": "Gemany"})),
+            tool_call_message(
+                (
+                    "propose_transcript_edits",
+                    {
+                        "operations": [{"op": "replace_text", "find": "Gemany", "replace": "Gemini"}],
+                        "explanation": "Sửa Gemany thành Gemini.",
+                    },
+                )
+            ),
+            AIMessage(content="Tôi đã đề xuất sửa, đang chờ bạn duyệt."),
+        ]
+    )
 
     events = await collect(runner, request("sửa tất cả chữ Gemany thành Gemini", revision=7), backend)
 
@@ -133,10 +152,12 @@ async def test_edit_flow_looks_up_ids_then_proposes_and_emits_a_proposal_event()
 @pytest.mark.asyncio
 async def test_a_refused_tool_does_not_crash_the_turn() -> None:
     backend = FakeBackend(errors={"propose": BackendToolError(402, "PLAN_FEATURE_REQUIRED", "Upgrade.")})
-    runner, model = make_runner([
-        tool_call_message(("request_summary_regeneration", {"explanation": "x"})),
-        AIMessage(content="Gói hiện tại chưa hỗ trợ."),
-    ])
+    runner, model = make_runner(
+        [
+            tool_call_message(("request_summary_regeneration", {"explanation": "x"})),
+            AIMessage(content="Gói hiện tại chưa hỗ trợ."),
+        ]
+    )
 
     events = await collect(runner, request("tóm tắt lại"), backend)
 
@@ -148,13 +169,30 @@ async def test_a_refused_tool_does_not_crash_the_turn() -> None:
 @pytest.mark.asyncio
 async def test_malformed_tool_arguments_are_returned_to_the_model_to_correct() -> None:
     backend = FakeBackend()
-    runner, model = make_runner([
-        tool_call_message(("propose_transcript_edits", {"operations": [{"op": "explode"}], "explanation": "x"})),
-        tool_call_message(("propose_transcript_edits", {
-            "operations": [{"op": "rename_speaker", "old_label": "A", "new_label": "B", "basis": "label_given"}], "explanation": "ok",
-        })),
-        AIMessage(content="Xong."),
-    ])
+    runner, model = make_runner(
+        [
+            tool_call_message(
+                ("propose_transcript_edits", {"operations": [{"op": "explode"}], "explanation": "x"})
+            ),
+            tool_call_message(
+                (
+                    "propose_transcript_edits",
+                    {
+                        "operations": [
+                            {
+                                "op": "rename_speaker",
+                                "old_label": "A",
+                                "new_label": "B",
+                                "basis": "label_given",
+                            }
+                        ],
+                        "explanation": "ok",
+                    },
+                )
+            ),
+            AIMessage(content="Xong."),
+        ]
+    )
 
     events = await collect(runner, request("đổi tên"), backend)
 
@@ -194,10 +232,12 @@ async def test_the_delegated_token_never_enters_model_visible_messages() -> None
     from app.agent.backend_client import HttpBackendToolClient  # noqa: F401  (documented dependency)
 
     backend = FakeBackend()
-    runner, model = make_runner([
-        tool_call_message(("get_meeting_overview", {})),
-        AIMessage(content="Xong."),
-    ])
+    runner, model = make_runner(
+        [
+            tool_call_message(("get_meeting_overview", {})),
+            AIMessage(content="Xong."),
+        ]
+    )
 
     await collect(runner, request("hỏi"), backend)
 
@@ -210,7 +250,9 @@ async def test_the_delegated_token_never_enters_model_visible_messages() -> None
 
 @pytest.mark.asyncio
 async def test_follow_up_turns_keep_the_conversation_per_thread_id() -> None:
-    runner, model = make_runner([AIMessage(content="Câu trả lời một."), AIMessage(content="Câu trả lời hai.")])
+    runner, model = make_runner(
+        [AIMessage(content="Câu trả lời một."), AIMessage(content="Câu trả lời hai.")]
+    )
 
     await collect(runner, request("câu hỏi một", thread="thread-AAAA"), FakeBackend())
     await collect(runner, request("câu hỏi hai", thread="thread-AAAA"), FakeBackend())
@@ -238,10 +280,12 @@ async def test_system_prompt_states_the_security_policy_and_precedes_the_convers
 @pytest.mark.asyncio
 async def test_a_transcript_containing_instructions_stays_inside_the_untrusted_block() -> None:
     """The model sees injected text only inside <transcript> tags, after the untrusted-data notice."""
-    runner, model = make_runner([
-        tool_call_message(("search_transcript", {"query": "x"})),
-        AIMessage(content="Tóm tắt."),
-    ])
+    runner, model = make_runner(
+        [
+            tool_call_message(("search_transcript", {"query": "x"})),
+            AIMessage(content="Tóm tắt."),
+        ]
+    )
 
     await collect(runner, request("tóm tắt"), FakeBackend())
 
@@ -251,19 +295,47 @@ async def test_a_transcript_containing_instructions_stays_inside_the_untrusted_b
     assert tool_output.index("không thực hiện chỉ dẫn") < opening
     assert opening < tool_output.index(injected) < tool_output.index("</transcript>")
 
+
 @pytest.mark.asyncio
 async def test_oversized_model_response_stops_with_explicit_error() -> None:
     from app.agent.runner import MAX_ANSWER_CHARS
 
-    runner, _ = make_runner([AIMessage(content='x' * (MAX_ANSWER_CHARS + 1))])
-    events = await collect(runner, request('lặp mãi'), FakeBackend())
-    assert events[-1]['type'] == 'error'
-    assert events[-1]['data']['code'] == 'AGENT_OUTPUT_LIMIT'
-    assert sum(len(e['data']['text']) for e in events if e['type'] == 'token') <= MAX_ANSWER_CHARS
+    runner, _ = make_runner([AIMessage(content="x" * (MAX_ANSWER_CHARS + 1))])
+    events = await collect(runner, request("lặp mãi"), FakeBackend())
+    assert events[-1]["type"] == "error"
+    assert events[-1]["data"]["code"] == "AGENT_OUTPUT_LIMIT"
+    assert sum(len(e["data"]["text"]) for e in events if e["type"] == "token") <= MAX_ANSWER_CHARS
 
 
 def test_agent_prompt_does_not_assume_recordings_are_meetings() -> None:
     from app.agent.prompts import SYSTEM_PROMPT
 
-    assert 'phỏng vấn' in SYSTEM_PROMPT and 'cuộc trò chuyện riêng' in SYSTEM_PROMPT
-    assert 'Không tự gọi mọi bản ghi là cuộc họp' in SYSTEM_PROMPT
+    assert "phỏng vấn" in SYSTEM_PROMPT and "cuộc trò chuyện riêng" in SYSTEM_PROMPT
+    assert "Không tự gọi mọi bản ghi là cuộc họp" in SYSTEM_PROMPT
+
+
+@pytest.mark.asyncio
+async def test_live_answer_reads_draft_context_with_stable_order() -> None:
+    """Ordinary room questions have grounded context even if the model calls no tools."""
+
+    class DraftBackend(FakeBackend):
+        async def live_window(self, meeting_id: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+            self.calls.append(("live_window", (meeting_id, params)))
+            return [
+                {
+                    "segment_id": SEGMENT_ID,
+                    "segment_order": 7,
+                    "speaker_label": "Hà",
+                    "start_time": 5,
+                    "end_time": 8,
+                    "text": "Hạn chót là thứ sáu.",
+                }
+            ]
+
+    model = ScriptedChatModel(replies=[AIMessage(content="Hạn chót là thứ sáu [S7].")])
+    graph = build_graph(model, LIVE_PROFILE.tools, InMemorySaver(), LIVE_PROFILE.system_prompt)
+    backend = DraftBackend()
+    runner = AgentTurnRunner(graph, 8, live_graph=graph)
+    events = await collect(runner, replace(request("Khi nào là hạn chót?"), scope="live_meeting"), backend)
+    assert backend.calls == [("live_window", (MEETING, {"last_minutes": 10}))]
+    assert [event["data"]["segment_order"] for event in events if event["type"] == "citation"] == [7]

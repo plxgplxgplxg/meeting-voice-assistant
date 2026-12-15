@@ -42,7 +42,7 @@ async def test_summary_parses_fenced_json() -> None:
     generator = MeetingSummaryGenerator(llm_client=ScriptedLLM(f"```json\n{payload}\n```"))
     result = await generator.generate_summary("text")
     assert result["executive_summary"] == "Tóm tắt"
-    assert result["key_points"] == ["a"]
+    assert result["key_points"] == [{"text": "a", "segment_order": None}]
 
 
 @pytest.mark.asyncio
@@ -68,7 +68,8 @@ async def test_unknown_keys_are_ignored_and_missing_optional_fields_default() ->
     result = await MeetingSummaryGenerator(llm_client=llm).generate_summary("text")
 
     assert result == {
-        "executive_summary": "Tóm tắt", "key_points": [], "action_items": [], "topics": [], "category": "other",
+        "executive_summary": "Tóm tắt", "key_points": [], "decisions": [], "chapters": [], "action_items": [],
+        "topics": [], "suggested_tags": [], "category": "other",
     }
 
 
@@ -80,8 +81,8 @@ async def test_action_items_are_validated_and_keep_a_null_assignee() -> None:
     result = await MeetingSummaryGenerator(llm_client=llm).generate_summary("text")
 
     assert result["action_items"] == [
-        {"description": "Gửi lịch", "assignee": None, "status": "pending"},
-        {"description": "Viết báo cáo", "assignee": "Linh", "status": "pending"},
+        {"description": "Gửi lịch", "assignee": None, "assignee_hint": None, "due_hint": None, "segment_order": None, "status": "pending"},
+        {"description": "Viết báo cáo", "assignee": "Linh", "assignee_hint": None, "due_hint": None, "segment_order": None, "status": "pending"},
     ]
 
 
@@ -147,3 +148,56 @@ async def test_a_short_transcript_uses_a_single_call() -> None:
     await MeetingSummaryGenerator(llm_client=llm, max_input_chars=10_000).generate_summary("ngắn")
 
     assert len(llm.calls) == 1
+
+
+TRANSCRIPT = "[1] Hà: mở đầu\n[2] Minh: gửi thiết kế trước thứ sáu\n[3] Hà: chốt dùng xanh đậm"
+
+
+@pytest.mark.asyncio
+async def test_entries_citing_a_missing_line_are_dropped_and_valid_ones_kept() -> None:
+    payload = json.dumps(
+        {
+            "executive_summary": "Tóm tắt",
+            "key_points": [{"text": "đúng", "segment_order": 2}, {"text": "sai", "segment_order": 99}],
+            "decisions": [{"text": "chốt", "segment_order": 3}, {"text": "bịa", "segment_order": 40}],
+            "chapters": [{"title": "Mở đầu", "start": 0, "segment_order": 1}, {"title": "Ma", "segment_order": 7}],
+            "action_items": [
+                {"description": "Gửi thiết kế", "segment_order": 2, "due_hint": "thứ sáu"},
+                {"description": "Việc ma", "segment_order": 55},
+                {"description": "Việc không dòng"},
+            ],
+        },
+        ensure_ascii=False,
+    )
+
+    result = await MeetingSummaryGenerator(llm_client=ScriptedLLM(payload)).generate_summary(TRANSCRIPT)
+
+    assert [p["text"] for p in result["key_points"]] == ["đúng"]
+    assert [d["text"] for d in result["decisions"]] == ["chốt"]
+    assert [c["title"] for c in result["chapters"]] == ["Mở đầu"]
+    assert [a["description"] for a in result["action_items"]] == ["Gửi thiết kế", "Việc không dòng"]
+
+
+@pytest.mark.asyncio
+async def test_references_are_cleared_when_the_transcript_has_no_line_markers() -> None:
+    payload = json.dumps(
+        {"executive_summary": "Tóm tắt", "key_points": [{"text": "x", "segment_order": 3}]}
+    )
+
+    result = await MeetingSummaryGenerator(llm_client=ScriptedLLM(payload)).generate_summary("không đánh số")
+
+    assert result["key_points"] == [{"text": "x", "segment_order": None}]
+
+
+@pytest.mark.asyncio
+async def test_fake_client_cites_only_lines_that_exist() -> None:
+    from app.rag.fake import FakeLLMClient
+
+    generator = MeetingSummaryGenerator(llm_client=FakeLLMClient())
+
+    result = await generator.generate_summary(TRANSCRIPT)
+
+    orders = [p["segment_order"] for p in result["key_points"] + result["decisions"] + result["chapters"]]
+    assert orders and all(o in (1, 2, 3) for o in orders)
+    assert result["action_items"][0]["segment_order"] == 3
+    assert result["suggested_tags"] == ["tiến độ"]

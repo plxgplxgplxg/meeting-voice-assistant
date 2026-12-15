@@ -24,6 +24,7 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     broker_transport_options={"visibility_timeout": settings.celery_visibility_timeout_seconds},
     beat_schedule={
+        "room-cards-tick": {"task": "room_cards_tick", "schedule": 30.0},
         "dispatch-outbox": {"task": "dispatch_outbox", "schedule": 2.0},
         "reap-live-sessions": {
             "task": "reap_live_sessions",

@@ -9,6 +9,7 @@ from app.api.deps import (
     MeetingForView,
     TranscriptEditorDep,
     TranscriptServiceDep,
+    TurnServiceDep,
 )
 from app.core.errors import ValidationFailedError
 from app.domain.enums import PERMISSION_RANK, Permission
@@ -35,6 +36,7 @@ from app.schemas.transcript_ops import (
     TranscriptDiffResponse,
     UpdateText,
 )
+from app.services.live.turn_mapping import TurnSpan, assign_turns
 from app.services.redaction import mask_snapshot
 
 router = APIRouter(tags=["Transcripts"])
@@ -90,11 +92,20 @@ async def update_one_segment(
 @router.get("/meetings/{meeting_id}/transcript", response_model=list[TranscriptSegmentResponse])
 @legacy_router.get("/{meeting_id}", response_model=list[TranscriptSegmentResponse])
 async def get_segments(
-    meeting: MeetingForView, service: TranscriptServiceDep
+    meeting: MeetingForView, service: TranscriptServiceDep, turns: TurnServiceDep
 ) -> list[TranscriptSegmentResponse]:
-    """List chronological transcript segments for a meeting."""
+    """List chronological transcript segments, each tagged with the recording turn it belongs to."""
     segments = await service.get_segments_by_meeting(meeting.id)
-    return [TranscriptSegmentResponse.model_validate(s) for s in segments]
+    spans = [
+        TurnSpan(t.id, t.audio_offset_start, t.audio_offset_end) for t in await turns.list_turns(meeting.id)
+    ]
+    owners = assign_turns({s.sequence_order: s.start_time for s in segments}, spans) if spans else {}
+    return [
+        TranscriptSegmentResponse.model_validate(s).model_copy(
+            update={"turn_id": owners.get(s.sequence_order)}
+        )
+        for s in segments
+    ]
 
 
 @router.patch(

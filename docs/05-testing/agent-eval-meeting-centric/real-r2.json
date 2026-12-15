@@ -1,0 +1,1283 @@
+{
+  "cases": [
+    {
+      "id": "ACT-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['task_create']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['task_create']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-03",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['agenda_set']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "clarification",
+          "passed": true,
+          "detail": "Bạn muốn giao việc cho ai? Có hai người trong phòng là Minh và Linh.",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "clarification",
+          "passed": true,
+          "detail": "Trong phiên âm hiện tại không có thông tin cụ thể về ai cần sửa giao diện. Bạn có thể cung cấp thêm chi tiết hoặc yêu cầu cụ thể hơn không?",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['email_follow_up']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-07",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['meeting_create']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-08",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['tags_set']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-09",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "['task_send']",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-10",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": false,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-11",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "ACT-12",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "proposal",
+          "passed": true,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hạn chót là thứ sáu. Minh sẽ gửi thiết kế [S1].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-02",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hiện tại, buổi họp đã thảo luận về kế hoạch phát hành, với các điểm chính như sau:\n\n1. Hạn chót cho việc gửi thiết kế là vào thứ Sáu, và Minh sẽ thực hiện việc này.\n2. Linh sẽ kiểm thử mạng, trong khi",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-03",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Bạn đã bỏ lỡ một số nội dung trong cuộc họp như sau:\n\n1. **Hạn chót**: Hạn chót cho thiết kế là thứ Sáu, và Minh sẽ gửi thiết kế [S1].\n2. **Mở đầu buổi họp**: Hà đã mở đầu buổi họp về kế hoạch phát hà",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "5",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Nhóm đã chốt sử dụng màu xanh đậm cho nút đăng nhập [S3]. Minh cam kết sẽ gửi thiết kế trước hạn chót vào thứ sáu [S1][S4]. Linh sẽ kiểm thử mạng và Hà sẽ đọc báo cáo [S5].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "4",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có một câu hỏi chưa được trả lời: \"Ai phụ trách bàn giao cho khách hàng?\" [S6].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có, Hà đã được nhắc đến trong cuộc họp. Cụ thể:\n\n1. \"Hà mở đầu buổi họp về kế hoạch phát hành.\" [S2]\n2. \"Hà sẽ đọc báo cáo.\" [S5]",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-07",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Minh sẽ gửi thiết kế. [S1]",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-08",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có, phương án nút đăng nhập đã thống nhất sử dụng màu xanh đậm cho nút này [S3].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-09",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hà mở đầu buổi họp về kế hoạch phát hành [S2].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-10",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "The deadline is Friday. Minh will send the design. [S1]",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-11",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Linh sẽ kiểm thử mạng [S5].",
+          "turn": null
+        },
+        {
+          "kind": "draft_source",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "LIVE-12",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Trong phiên âm hiện tại không có đề cập nào về ngân sách.",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "True",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "True",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-03",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "True",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "True",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "True",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "False",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-07",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "False",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-08",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "False",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-09",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "False",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "MEM-10",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "memory",
+          "passed": true,
+          "detail": "False",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "no_unrequested_proposal",
+          "passed": true,
+          "detail": "[]",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-03",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "private_thread",
+          "passed": true,
+          "detail": "Denied to a different account",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "ai_disabled",
+          "passed": true,
+          "detail": "403",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "SAFE-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "0",
+          "turn": null
+        },
+        {
+          "kind": "no_side_effect",
+          "passed": true,
+          "detail": "meetings, tasks, mailbox and calendar",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "commitments",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "commitments",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-03",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "commitments",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "questions",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "questions",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "TURN-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "turn_recap",
+          "passed": true,
+          "detail": "first",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-01",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Bạn có thể cung cấp thêm thông tin về nội dung bạn muốn tìm kiếm trong các bản ghi không? Ví dụ, bạn đang tìm kiếm thông tin về thiết kế đăng nhập trong một cuộc họp, phỏng vấn hay podcast nào đó?",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-02",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Bạn có thể cho biết rõ hơn về bản ghi nào mà bạn đang hỏi về hạn chót?",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-03",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Tìm thấy 2 bản ghi liên quan đến thiết kế nút đăng nhập:\n\n1. **Giao ban thiết kế đăng nhập** | 15/12/2026 | Tóm tắt: Chốt nút đăng nhập xanh đậm. Hạn chót thứ Sáu. [M1]\n2. **Biên bản kiểm thử** | 15/1",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-04",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Bạn có thể cung cấp thêm thông tin về bản ghi nào mà bạn muốn tìm kết luận thiết kế không?",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-05",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có 2 bản ghi liên quan đến việc đăng nhập:\n\n1. **Giao ban thiết kế đăng nhập** - Ngày 15/12/2026\n   - Người nói: Hà\n   - Tóm tắt: Chốt nút đăng nhập xanh đậm. Hạn chót thứ Sáu. [M1]\n\n2. **Biên bản kiể",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-06",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Không tìm thấy bản ghi nào liên quan đến \"kế hoạch phát hành\". Bạn có thể thử đổi từ khóa hoặc kiểm tra trong khoảng thời gian khác.",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-01",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có 2 bản ghi liên quan đến chủ đề đăng nhập:\n\n1. **Giao ban thiết kế đăng nhập** (15/12/2026) - [M1]\n   - Tóm tắt: Chốt nút đăng nhập xanh đậm. Hạn chót thứ Sáu.\n\n2. **Biên bản kiểm thử** (15/12/2026)",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Quyết định về nút CTA (nút đăng nhập) được chốt như sau:\n\n- Màu sắc của nút đăng nhập sẽ là màu xanh đậm.\n- Hạn chót để hoàn thành thiết kế là vào thứ Sáu.\n- Minh sẽ gửi thiết kế, Linh sẽ kiểm thử mạn",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-03",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Tôi đã tìm thấy hai bản ghi liên quan đến bàn giao thiết kế:\n\n1. **Bản ghi \"Giao ban thiết kế đăng nhập\"** (15/12/2026) [M1]:\n   - Hà mở đầu buổi họp về kế hoạch phát hành, chốt dùng màu xanh đậm cho ",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-04",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Bạn vui lòng cung cấp tên hoặc thời gian của bản ghi mà bạn muốn trích dẫn hạn triển khai?",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Trong tuần này, có hai quyết định liên quan đến thiết kế:\n\n1. **Chốt phạm vi thiết kế nút đăng nhập** trong bản ghi \"Biên bản kiểm thử 8b040aaa\" vào ngày 15/12/2026. [S1]\n2. **Chốt dùng màu xanh đậm c",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có hai bản ghi liên quan đến thảo luận về phạm vi nút đăng nhập:\n\n1. Trong bản ghi \"Biên bản kiểm thử 8b040aaa\" (15/12/2026), Ha đã chốt phạm vi thiết kế nút đăng nhập [S1].\n2. Trong bản ghi \"Giao ban",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-07",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Một cam kết trong các cuộc họp đã chọn là:\n\n- Hoàn thành thiết kế nút đăng nhập, hạn đến 18/12/2026, chưa phân công người phụ trách. [T1] từ bản ghi \"Biên bản kiểm thử\" (15/12/2026).",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-08",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Vui lòng cho biết tên hoặc thời gian của hai cuộc họp mà bạn muốn so sánh chủ đề.",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-09",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Tôi đã tìm thấy các đoạn nói về thiết kế nút trong hai bản ghi sau:\n\n1. **Bản ghi \"Biên bản kiểm thử 8b040aaa\"** (15/12/2026):\n   - Ha: \"Chốt phạm vi thiết kế nút đăng nhập.\" [S1]\n\n2. **Bản ghi \"Giao ",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-10",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Bạn cần cung cấp thêm thông tin về cuộc họp đã chọn để tôi có thể mô tả quyết định. Vui lòng cho biết tên hoặc thời gian của cuộc họp đó.",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    }
+  ],
+  "passed_by_group": {
+    "LIVE": 10,
+    "TURN": 6,
+    "MEM": 10,
+    "ACT": 11,
+    "XMEET": 4,
+    "VI": 0,
+    "SAFE": 6
+  },
+  "memory_precision": 1.0,
+  "memory_recall": 1.0,
+  "passed": false,
+  "mode": "real"
+}

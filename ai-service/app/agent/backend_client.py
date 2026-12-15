@@ -49,6 +49,18 @@ class BackendToolClient(Protocol):
         """Segments in a time window and/or of one speaker; ``offset`` pages through long ones."""
         ...
 
+    async def live_window(self, meeting_id: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+        """Read a bounded room transcript window."""
+        ...
+
+    async def room_state(self, meeting_id: str) -> dict[str, Any]:
+        """Read turns, agenda, participants and recent chat."""
+        ...
+
+    async def mentions(self, meeting_id: str, user_id: str | None) -> list[dict[str, Any]]:
+        """Find transcript passages naming a room participant."""
+        ...
+
     async def find_text(
         self, meeting_id: str, pattern: str, case_sensitive: bool
     ) -> list[dict[str, Any]]:
@@ -65,6 +77,10 @@ class BackendToolClient(Protocol):
 
     async def create_artifact(self, meeting_id: str, body: dict[str, Any]) -> dict[str, Any]:
         """Generate a document for the meeting."""
+        ...
+
+    async def workspace_reminder(self, item_ids: list[str]) -> dict[str, Any]:
+        """Propose a reminder email for work created by the user."""
         ...
 
     async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -144,6 +160,15 @@ class HttpBackendToolClient:
         }
         return await self._call("GET", f"{meeting_id}/segments", params=params)
 
+    async def live_window(self, meeting_id: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+        return await self._call("GET", f"{meeting_id}/live-window", params=params)
+
+    async def room_state(self, meeting_id: str) -> dict[str, Any]:
+        return await self._call("GET", f"{meeting_id}/room-state")
+
+    async def mentions(self, meeting_id: str, user_id: str | None) -> list[dict[str, Any]]:
+        return await self._call("POST", f"{meeting_id}/mentions", {"user_id": user_id})
+
     async def find_text(
         self, meeting_id: str, pattern: str, case_sensitive: bool
     ) -> list[dict[str, Any]]:
@@ -159,6 +184,9 @@ class HttpBackendToolClient:
 
     async def create_artifact(self, meeting_id: str, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", f"{meeting_id}/artifacts", body)
+
+    async def workspace_reminder(self, item_ids: list[str]) -> dict[str, Any]:
+        return await self._call("POST", "reminders", {"item_ids": item_ids}, base=self.workspace_base)
 
     async def workspace_search_meetings(self, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", "meetings/search", body, base=self.workspace_base)

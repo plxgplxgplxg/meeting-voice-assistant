@@ -11,12 +11,12 @@ export interface SpeakerTone {
 }
 
 const TONES: readonly SpeakerTone[] = [
-  { dot: "bg-blue-500", solid: "bg-blue-500 text-white", chip: "bg-blue-50 text-blue-700" },
-  { dot: "bg-emerald-500", solid: "bg-emerald-500 text-white", chip: "bg-emerald-50 text-emerald-700" },
-  { dot: "bg-violet-500", solid: "bg-violet-500 text-white", chip: "bg-violet-50 text-violet-700" },
-  { dot: "bg-amber-500", solid: "bg-amber-500 text-white", chip: "bg-amber-50 text-amber-700" },
-  { dot: "bg-rose-500", solid: "bg-rose-500 text-white", chip: "bg-rose-50 text-rose-700" },
-  { dot: "bg-cyan-600", solid: "bg-cyan-600 text-white", chip: "bg-cyan-50 text-cyan-700" },
+  { dot: "bg-blue-500", solid: "bg-blue-700 text-white", chip: "bg-blue-50 text-blue-700" },
+  { dot: "bg-emerald-500", solid: "bg-emerald-700 text-white", chip: "bg-emerald-50 text-emerald-700" },
+  { dot: "bg-violet-500", solid: "bg-violet-700 text-white", chip: "bg-violet-50 text-violet-700" },
+  { dot: "bg-amber-500", solid: "bg-amber-700 text-white", chip: "bg-amber-50 text-amber-700" },
+  { dot: "bg-rose-500", solid: "bg-rose-700 text-white", chip: "bg-rose-50 text-rose-700" },
+  { dot: "bg-cyan-600", solid: "bg-cyan-700 text-white", chip: "bg-cyan-50 text-cyan-700" },
 ];
 
 /**

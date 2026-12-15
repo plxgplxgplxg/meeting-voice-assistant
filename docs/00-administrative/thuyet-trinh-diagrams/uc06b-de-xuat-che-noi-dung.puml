@@ -1,0 +1,84 @@
+@startuml uc06b-de-xuat-che-noi-dung
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-06 (2/3) — Agent tạo proposal: "Che các phần người nói yêu cầu không ghi vào biên bản" (chưa đổi dữ liệu)
+
+actor User
+boundary "AssistantPane\nProposalCard" as UI
+control AssistantService as AS
+control "Agent\n(ai-service, LangGraph)" as AG
+actor "LLM\n(OpenAI / Gemini)" as LLM <<hệ thống ngoài>>
+boundary "internal_agent\n/internal/agent/v1" as TOOL
+control AgentActionService as AAS
+control TranscriptEditor as ED
+entity AgentActionModel as EA
+entity "MeetingModel\nTranscriptSegmentModel" as EM
+database PostgreSQL as PG
+
+User -> UI : "che mấy đoạn ng nói bảo ko ghi biên bản nhé"
+UI -> AS : POST /assistant/turns (như phần 1)
+AS -> AG : POST /agent/turn {message, base_revision, token}
+activate AG
+AG -> LLM : SYSTEM_PROMPT (guardrails), history, tool schemas
+LLM --> AG : tool_call propose_redaction_scan(instruction)
+AG --> UI : SSE tool_start
+
+group tool propose_redaction_scan (ai-service)
+  AG -> AG : _ambiguous_segment_reference(instruction)\n"đoạn này" mơ hồ → hỏi lại 1 câu
+  AG -> TOOL : GET /segments (read_segments, phân trang)
+  TOOL --> AG : segments (phần đã che vẫn bị ẩn)
+  AG -> AG : giới hạn 5.000 segments
+  loop từng chunk segment chồng lấn
+    AG -> LLM : LlmRedactionScanner.scan(instruction, chunk)
+    LLM --> AG : [(segment_id, span | whole_segment)]
+    AG -> AG : span phải nằm đúng trong segment nguồn;\nsai thì huỷ cả lượt, KHÔNG tạo proposal
+  end
+  AG -> TOOL : POST /agent-actions\n{kind = transcript_ops, redact(segment_ids, spans),\nbase_revision}
+end
+
+group Backend lưu proposal — không ghi vào transcript
+  TOOL -> TOOL : get_agent_context()\nverify 2 token, meeting scope
+  TOOL -> AAS : propose(meeting, user, payload)
+  activate AAS
+  AAS -> AAS : assert_agent_allowed()\nquyền EDIT + plan có agent
+  alt plan Free hoặc viewer
+    AAS --> AG : 402 / 403
+  end
+  AAS -> AAS : ≤ 200 operations\nrevision == base_revision hoặc _can_rebase()
+  alt transcript đã đổi
+    AAS --> AG : 409 TRANSCRIPT_REVISION_CONFLICT
+  end
+  AAS -> ED : preview(meeting, ops) — chỉ tính, không ghi
+  ED -> EM : _plan(ops)
+  ED --> AAS : TranscriptDiff (trước/sau)
+  AAS -> EA : AgentActionModel(status = proposed,\npayload, preview, base_revision)
+  AAS -> PG : COMMIT
+  AAS --> AG : action_id
+  deactivate AAS
+end
+
+AG --> LLM : ToolMessage("proposal CHỜ duyệt, chưa áp dụng")
+LLM --> AG : câu giải thích ngắn
+AG --> AS : SSE proposal {action_id}, token, done
+deactivate AG
+AS -> EA : _proposal_frame(action_id)\nđọc lại từ DB, retry ≤ 8 × 0,1 giây
+note right of AS : không tin proposal do ai-service gửi;\nchỉ chuyển cho client bản đọc từ DB
+AS --> UI : SSE proposal (kind, TranscriptDiff), done
+UI --> User : ProposalCard + diff\n[Duyệt] [Sửa] [Từ chối]
+@enduml

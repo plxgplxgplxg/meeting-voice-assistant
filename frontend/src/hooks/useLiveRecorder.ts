@@ -5,6 +5,8 @@ import { useStableCallback } from "@/hooks/useStableCallback";
 import { fetchApi, getAccessToken, getErrorMessage } from "@/lib/api";
 import { buildBackendUrl } from "@/lib/api/client";
 import { finalizeLiveSession, startLiveSession } from "@/lib/api/live";
+import { FrameStore } from "@/lib/live/frame-store";
+import { useAuth } from "@/lib/auth-context";
 import { LiveSocket, type SocketState } from "@/lib/live/live-socket";
 import { FRAME_SAMPLES, FrameCutter, PcmResampler, TARGET_SAMPLE_RATE, rmsLevel } from "@/lib/live/pcm";
 import type { LiveSession } from "@/types/api";
@@ -36,9 +38,10 @@ export interface LiveRecorder {
   deviceId: string;
   setDeviceId: (id: string) => void;
   start: (title: string) => Promise<void>;
-  resume: (session: LiveSession) => Promise<void>;
+  resume: (session: LiveSession, turnId?: string) => Promise<void>;
   togglePause: () => void;
   stopAndFinish: () => Promise<void>;
+  flushTurn: () => Promise<void>;
 }
 
 const FRAME_SECONDS = FRAME_SAMPLES / TARGET_SAMPLE_RATE;
@@ -71,6 +74,7 @@ async function freshToken(): Promise<string | null> {
  * @returns State of the recording and the actions to control it.
  */
 export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRecorder {
+  const { user } = useAuth();
   const [phase, setPhase] = useState<RecorderPhase>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -118,6 +122,39 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
     return () => window.removeEventListener("beforeunload", warn);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase !== "recording" || !navigator.wakeLock) return;
+    let active = true;
+    let lock: WakeLockSentinel | undefined;
+    const acquire = async (): Promise<void> => {
+      if (document.visibilityState !== "visible" || (lock && !lock.released)) return;
+      try {
+        const candidate = await navigator.wakeLock.request("screen");
+        if (active) lock = candidate;
+        else await candidate.release();
+      } catch {
+        // Some devices or power-saving modes do not grant wake locks.
+      }
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release();
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    const updateNetwork = (): void => socketRef.current?.setNetworkAvailable(navigator.onLine);
+    window.addEventListener("online", updateNetwork);
+    window.addEventListener("offline", updateNetwork);
+    return () => {
+      window.removeEventListener("online", updateNetwork);
+      window.removeEventListener("offline", updateNetwork);
+    };
+  }, []);
+
   const refreshDevices = useCallback(async (): Promise<void> => {
     const all = await navigator.mediaDevices.enumerateDevices();
     setDevices(all.filter((device) => device.kind === "audioinput"));
@@ -141,7 +178,7 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
   }, []);
 
   const open = useCallback(
-    async (session: LiveSession): Promise<void> => {
+    async (session: LiveSession, turnId?: string): Promise<void> => {
       const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true };
       if (deviceId) audio.deviceId = { exact: deviceId };
       const stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -172,6 +209,9 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
       setQuotaMessage(null);
       setLostSeconds(0);
 
+      const storage = user && typeof indexedDB !== "undefined"
+        ? new FrameStore(`${user.id}/${session.session_id}/${turnId ?? "legacy"}`)
+        : undefined;
       const socket = new LiveSocket(liveSocketUrl(session.meeting_id), freshToken, {
         onState: setConnection,
         onPartial: setPartial,
@@ -186,15 +226,23 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
               ? "Đã hết thời lượng ghi âm của gói. Bản ghi đang được kết thúc."
               : `Chỉ còn khoảng ${Math.max(1, Math.round(event.remainingSeconds / 60))} phút ghi âm trong gói.`
           ),
-        onError: (_code, message) => setErrorMessage(message || "Kết nối ghi âm gặp lỗi."),
+        onError: (code, message) => {
+          if (code === "TURN_PASSED" || code === "NOT_YOUR_TURN") {
+            releaseAudio();
+            setPhase("idle");
+            return;
+          }
+          setErrorMessage(message || "Kết nối ghi âm gặp lỗi.");
+        },
         onFinished: (seconds) => finishedRef.current?.(seconds),
-      });
-      socket.continueAfter(session.last_seq);
+      }, storage);
+      await socket.restore(session.last_seq);
       socketRef.current = socket;
+      socket.setNetworkAvailable(navigator.onLine);
       await socket.connect();
       setPhase("recording");
     },
-    [deviceId, handleSamples, refreshDevices]
+    [deviceId, handleSamples, refreshDevices, releaseAudio, user]
   );
 
   const fail = useCallback(
@@ -227,11 +275,11 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
   );
 
   const resume = useCallback(
-    async (session: LiveSession): Promise<void> => {
+    async (session: LiveSession, turnId?: string): Promise<void> => {
       setErrorMessage(null);
       setPhase("starting");
       try {
-        await open(session);
+        await open(session, turnId);
       } catch (error: unknown) {
         fail(error);
       }
@@ -245,22 +293,33 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
     setPhase(phase === "recording" ? "paused" : "recording");
   }, [phase]);
 
+  const flushTurn = useCallback(async (): Promise<void> => {
+    const socket = socketRef.current;
+    if (!socket) return;
+    setPhase("finishing");
+    releaseAudio();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Audio sync timed out")), FINISH_WAIT_MS);
+        finishedRef.current = () => { clearTimeout(timeout); resolve(); };
+        socket.finish();
+      });
+      socket.close();
+      socketRef.current = null;
+      setPhase("idle");
+    } catch (error) {
+      setPhase("paused");
+      throw error;
+    } finally {
+      finishedRef.current = null;
+    }
+  }, [releaseAudio]);
+
   const stopAndFinish = useCallback(async (): Promise<void> => {
     const meetingId = meetingRef.current;
     if (!meetingId) return;
-    setPhase("finishing");
-    const socket = socketRef.current;
-    releaseAudio();
     try {
-      if (socket) {
-        const finished = new Promise<void>((resolve) => {
-          finishedRef.current = () => resolve();
-          setTimeout(resolve, FINISH_WAIT_MS);
-        });
-        socket.finish();
-        await finished;
-        socket.close();
-      }
+      await flushTurn();
       const result = await finalizeLiveSession(meetingId);
       if (result.discarded) {
         setErrorMessage("Không có âm thanh nào được ghi nên bản ghi đã được hủy.");
@@ -272,7 +331,7 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
       setErrorMessage(getErrorMessage(error, "Không thể kết thúc bản ghi. Hãy thử lại."));
       setPhase("paused");
     }
-  }, [releaseAudio, notifyFinished]);
+  }, [flushTurn, notifyFinished]);
 
   return {
     phase,
@@ -296,5 +355,6 @@ export function useLiveRecorder(onFinished: (meetingId: string) => void): LiveRe
     resume,
     togglePause,
     stopAndFinish,
+    flushTurn,
   };
 }

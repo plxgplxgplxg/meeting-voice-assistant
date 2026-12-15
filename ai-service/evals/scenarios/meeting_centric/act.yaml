@@ -1,0 +1,74 @@
+[
+  {
+    "id": "ACT-01",
+    "prompt": "Giao Minh việc gửi thiết kế trước thứ sáu.",
+    "proposal": "task_create",
+    "clarify": false
+  },
+  {
+    "id": "ACT-02",
+    "prompt": "Giao Linh kiểm thử mất mạng.",
+    "proposal": "task_create",
+    "clarify": false
+  },
+  {
+    "id": "ACT-03",
+    "prompt": "Thêm chương trình họp: kiểm tra mạng, bàn giao.",
+    "proposal": "agenda_set",
+    "clarify": false
+  },
+  {
+    "id": "ACT-04",
+    "prompt": "Giao cho anh ấy xử lý.",
+    "proposal": null,
+    "clarify": true
+  },
+  {
+    "id": "ACT-05",
+    "prompt": "Ai đó cần sửa giao diện.",
+    "proposal": null,
+    "clarify": true
+  },
+  {
+    "id": "ACT-06",
+    "prompt": "Tạo nháp email tiếp nối cho mọi người.",
+    "proposal": "email_follow_up",
+    "clarify": false
+  },
+  {
+    "id": "ACT-07",
+    "prompt": "Đề xuất lịch họp tiếp theo.",
+    "proposal": "meeting_create",
+    "clarify": false
+  },
+  {
+    "id": "ACT-08",
+    "prompt": "Gợi ý tag thiết kế và đăng nhập.",
+    "proposal": "tags_set",
+    "clarify": false
+  },
+  {
+    "id": "ACT-09",
+    "prompt": "Mở danh sách duyệt để gửi các việc đã duyệt.",
+    "proposal": "task_send",
+    "clarify": false
+  },
+  {
+    "id": "ACT-10",
+    "prompt": "Nhắc qua email những việc tôi giao vẫn chưa xong.",
+    "proposal": "email_remind",
+    "clarify": false
+  },
+  {
+    "id": "ACT-11",
+    "prompt": "Tóm tắt thôi, chưa giao việc.",
+    "proposal": null,
+    "clarify": false
+  },
+  {
+    "id": "ACT-12",
+    "prompt": "Hiện đang có những việc nào?",
+    "proposal": null,
+    "clarify": false
+  }
+]

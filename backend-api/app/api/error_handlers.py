@@ -24,6 +24,7 @@ def error_response(
     code: str,
     message: str,
     headers: dict[str, str] | None = None,
+    extra: dict[str, object] | None = None,
 ) -> JSONResponse:
     """Build the standard error envelope.
 
@@ -33,6 +34,7 @@ def error_response(
         code: Stable machine-readable error code.
         message: Human-readable explanation.
         headers: Optional extra response headers.
+        extra: Optional machine-readable fields merged into the error object.
 
     Returns:
         JSON response shaped ``{"error": {code, message, path, request_id}}``.
@@ -46,6 +48,7 @@ def error_response(
                 "message": message,
                 "path": request.url.path,
                 "request_id": getattr(request.state, "request_id", None),
+                **(extra or {}),
             }
         },
     )
@@ -61,7 +64,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
         headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
-        return error_response(request, exc.status_code, exc.code, exc.message, headers)
+        return error_response(request, exc.status_code, exc.code, exc.message, headers, exc.extra)
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(

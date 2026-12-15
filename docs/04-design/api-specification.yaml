@@ -1,15 +1,62 @@
 components:
   schemas:
+    ActionItemCreate:
+      description: Schema for adding an action item by hand or from a transcript line.
+      properties:
+        assignee_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Assignee User Id
+        description:
+          maxLength: 2000
+          minLength: 1
+          title: Description
+          type: string
+        due_date:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Due Date
+        source_segment_order:
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          title: Source Segment Order
+      required:
+      - description
+      title: ActionItemCreate
+      type: object
     ActionItemResponse:
       description: Schema representing an action item checklist task.
       properties:
         assignee:
           title: Assignee
           type: string
+        assignee_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Email
+        assignee_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Assignee User Id
         created_at:
           format: date-time
           title: Created At
           type: string
+        created_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By
         description:
           title: Description
           type: string
@@ -23,17 +70,37 @@ components:
           format: uuid
           title: Id
           type: string
+        links:
+          items:
+            $ref: '#/components/schemas/DeliveryLinkResponse'
+          title: Links
+          type: array
         meeting_id:
           format: uuid
           title: Meeting Id
+          type: string
+        review_state:
+          default: approved
+          title: Review State
           type: string
         source:
           default: user
           title: Source
           type: string
+        source_segment_order:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Segment Order
         status:
           title: Status
           type: string
+        updated_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Updated At
       required:
       - id
       - meeting_id
@@ -44,18 +111,36 @@ components:
       title: ActionItemResponse
       type: object
     ActionItemUpdate:
-      description: Schema for updating an action item status or assignee.
+      description: Schema for updating an action item; fields left out are not changed.
       properties:
         assignee:
           anyOf:
           - type: string
           - type: 'null'
           title: Assignee
+        assignee_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Assignee User Id
         description:
           anyOf:
           - type: string
           - type: 'null'
           title: Description
+        due_date:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Due Date
+        review_state:
+          anyOf:
+          - pattern: ^(suggested|approved|dismissed)$
+            type: string
+          - type: 'null'
+          title: Review State
         status:
           anyOf:
           - pattern: ^(pending|completed)$
@@ -79,6 +164,86 @@ components:
       required:
       - email
       title: AddProjectMemberRequest
+      type: object
+    AgendaItemIn:
+      description: One agenda line sent by the client.
+      properties:
+        owner_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Owner User Id
+        source:
+          default: user
+          enum:
+          - user
+          - brief
+          - agent
+          title: Source
+          type: string
+        state:
+          default: next
+          enum:
+          - next
+          - now
+          - done
+          title: State
+          type: string
+        title:
+          maxLength: 300
+          minLength: 1
+          title: Title
+          type: string
+      required:
+      - title
+      title: AgendaItemIn
+      type: object
+    AgendaItemResponse:
+      description: One agenda line.
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        owner_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Owner User Id
+        position:
+          title: Position
+          type: integer
+        source:
+          title: Source
+          type: string
+        state:
+          title: State
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - id
+      - position
+      - title
+      - state
+      - source
+      title: AgendaItemResponse
+      type: object
+    AgendaUpdate:
+      description: Replace the whole agenda.
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AgendaItemIn'
+          maxItems: 100
+          title: Items
+          type: array
+      required:
+      - items
+      title: AgendaUpdate
       type: object
     AgentActionResponse:
       description: A proposal and its outcome.
@@ -114,9 +279,11 @@ components:
           title: Kind
           type: string
         meeting_id:
-          format: uuid
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
           title: Meeting Id
-          type: string
         payload:
           additionalProperties: true
           title: Payload
@@ -384,6 +551,16 @@ components:
       - google
       title: AuthProvidersResponse
       type: object
+    AuthUrlResponse:
+      description: URL the browser must open to grant calendar access.
+      properties:
+        auth_url:
+          title: Auth Url
+          type: string
+      required:
+      - auth_url
+      title: AuthUrlResponse
+      type: object
     Body_upload_audio_file_api_v1_audio_upload_post:
       properties:
         file:
@@ -486,6 +663,31 @@ components:
       - old_speaker_label
       - new_speaker_label
       title: BulkRenameSpeakerRequest
+      type: object
+    CardResponse:
+      description: One proactive card visible to the caller.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        kind:
+          title: Kind
+          type: string
+        payload:
+          additionalProperties: true
+          title: Payload
+          type: object
+      required:
+      - id
+      - kind
+      - payload
+      - created_at
+      title: CardResponse
       type: object
     ChangeEmailRequest:
       description: Start changing the account email; the code goes to the new address.
@@ -800,6 +1002,16 @@ components:
             type: string
           - type: 'null'
           title: Meeting Id
+        meeting_ids:
+          anyOf:
+          - items:
+              format: uuid
+              type: string
+            maxItems: 50
+            minItems: 1
+            type: array
+          - type: 'null'
+          title: Meeting Ids
         project_id:
           anyOf:
           - format: uuid
@@ -810,6 +1022,8 @@ components:
           enum:
           - meeting
           - workspace
+          - live_meeting
+          - meeting_set
           title: Scope
           type: string
       required:
@@ -872,6 +1086,11 @@ components:
             type: string
           - type: 'null'
           title: Project Id
+        project_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project Name
         scope:
           title: Scope
           type: string
@@ -1098,6 +1317,53 @@ components:
       - purge_at
       title: DeletedProjectResponse
       type: object
+    DeliveryChannels:
+      description: Channels to deliver tasks through; email is always on.
+      properties:
+        email:
+          default: true
+          title: Email
+          type: boolean
+        gcal:
+          default: false
+          title: Gcal
+          type: boolean
+      title: DeliveryChannels
+      type: object
+    DeliveryLinkResponse:
+      description: Where an action item was delivered and whether it worked.
+      properties:
+        attempts:
+          default: 0
+          title: Attempts
+          type: integer
+        id:
+          format: uuid
+          title: Id
+          type: string
+        last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Error
+        provider:
+          title: Provider
+          type: string
+        status:
+          title: Status
+          type: string
+        synced_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Synced At
+      required:
+      - id
+      - provider
+      - status
+      title: DeliveryLinkResponse
+      type: object
     DependencyStatus:
       description: State of one dependency.
       properties:
@@ -1110,6 +1376,15 @@ components:
       - status
       - latency_ms
       title: DependencyStatus
+      type: object
+    DismissRequest:
+      description: Dismiss a card or mute its kind for this room.
+      properties:
+        mute_kind:
+          default: false
+          title: Mute Kind
+          type: boolean
+      title: DismissRequest
       type: object
     DocumentTemplateResponse:
       description: A built-in document template as offered for one meeting.
@@ -1170,6 +1445,19 @@ components:
       - content
       title: DraftSegmentResponse
       type: object
+    FinalScriptRequest:
+      description: Segments the mock pipeline uses instead of the provider's output.
+      properties:
+        segments:
+          items:
+            $ref: '#/components/schemas/ScriptSegment'
+          minItems: 1
+          title: Segments
+          type: array
+      required:
+      - segments
+      title: FinalScriptRequest
+      type: object
     ForgotPasswordRequest:
       description: Start a password reset.
       properties:
@@ -1190,6 +1478,21 @@ components:
       required:
       - url
       title: GoogleAuthorizeResponse
+      type: object
+    GoogleCalendarStatus:
+      description: Whether the user's Google Calendar is connected.
+      properties:
+        account_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Account Email
+        connected:
+          title: Connected
+          type: boolean
+      required:
+      - connected
+      title: GoogleCalendarStatus
       type: object
     GoogleExchangeRequest:
       description: One-time code handed to the frontend after Google sign-in.
@@ -1212,6 +1515,157 @@ components:
           type: array
       title: HTTPValidationError
       type: object
+    HighlightCreate:
+      description: Mark or comment on a transcript line.
+      properties:
+        body:
+          anyOf:
+          - maxLength: 1000
+            type: string
+          - type: 'null'
+          title: Body
+        kind:
+          default: highlight
+          enum:
+          - highlight
+          - comment
+          title: Kind
+          type: string
+        segment_order:
+          minimum: 0.0
+          title: Segment Order
+          type: integer
+      required:
+      - segment_order
+      title: HighlightCreate
+      type: object
+    HighlightResponse:
+      description: A highlight or comment.
+      properties:
+        author_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Author Id
+        body:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Body
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        kind:
+          title: Kind
+          type: string
+        segment_order:
+          title: Segment Order
+          type: integer
+      required:
+      - id
+      - segment_order
+      - kind
+      - created_at
+      title: HighlightResponse
+      type: object
+    HomeOverview:
+      description: Rooms, scheduled meetings, recently changed meetings and assigned deadlines.
+      properties:
+        due_tasks:
+          items:
+            $ref: '#/components/schemas/MyActionItemResponse'
+          title: Due Tasks
+          type: array
+        live:
+          items:
+            $ref: '#/components/schemas/MeetingDetailResponse'
+          title: Live
+          type: array
+        recent:
+          items:
+            $ref: '#/components/schemas/MeetingDetailResponse'
+          title: Recent
+          type: array
+        upcoming:
+          items:
+            $ref: '#/components/schemas/MeetingDetailResponse'
+          title: Upcoming
+          type: array
+      required:
+      - live
+      - upcoming
+      - recent
+      - due_tasks
+      title: HomeOverview
+      type: object
+    IntegrationsResponse:
+      description: Connection state of every external integration.
+      properties:
+        calendar_provider:
+          title: Calendar Provider
+          type: string
+        google_calendar:
+          $ref: '#/components/schemas/GoogleCalendarStatus'
+      required:
+      - google_calendar
+      - calendar_provider
+      title: IntegrationsResponse
+      type: object
+    InviteParticipantsRequest:
+      description: Add people to an existing meeting.
+      properties:
+        emails:
+          items:
+            format: email
+            type: string
+          maxItems: 50
+          minItems: 1
+          title: Emails
+          type: array
+        role:
+          default: member
+          enum:
+          - member
+          - viewer
+          title: Role
+          type: string
+      required:
+      - emails
+      title: InviteParticipantsRequest
+      type: object
+    JoinPreviewResponse:
+      description: What the join screen may show before the user agrees to be recorded.
+      properties:
+        host_name:
+          title: Host Name
+          type: string
+        lobby_enabled:
+          title: Lobby Enabled
+          type: boolean
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        phase:
+          title: Phase
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - meeting_id
+      - title
+      - host_name
+      - phase
+      - lobby_enabled
+      title: JoinPreviewResponse
+      type: object
     JoinProjectRequest:
       description: Token from an invitation email or a join link.
       properties:
@@ -1223,6 +1677,40 @@ components:
       required:
       - token
       title: JoinProjectRequest
+      type: object
+    JoinRequest:
+      description: Code typed on the join screen.
+      properties:
+        code:
+          maxLength: 32
+          minLength: 4
+          title: Code
+          type: string
+      required:
+      - code
+      title: JoinRequest
+      type: object
+    JoinResponse:
+      description: Result of entering a join code.
+      properties:
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        status:
+          enum:
+          - joined
+          - requested
+          title: Status
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - meeting_id
+      - status
+      - title
+      title: JoinResponse
       type: object
     JoinedProjectResponse:
       description: The project a person has just joined.
@@ -1400,8 +1888,70 @@ components:
       title: MeetingBatchResult
       type: object
     MeetingCreate:
-      description: Schema for initializing a new meeting.
+      description: Schema for creating a meeting, optionally scheduled, with people, tags and agenda.
       properties:
+        agenda:
+          items:
+            type: string
+          maxItems: 50
+          title: Agenda
+          type: array
+        description:
+          anyOf:
+          - maxLength: 5000
+            type: string
+          - type: 'null'
+          title: Description
+        follows_meeting_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Follows Meeting Id
+        location:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Location
+        participants:
+          items:
+            $ref: '#/components/schemas/ParticipantInvite'
+          maxItems: 50
+          title: Participants
+          type: array
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+        scheduled_end:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Scheduled End
+        scheduled_start:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Scheduled Start
+        send_invites:
+          default: true
+          title: Send Invites
+          type: boolean
+        start_now:
+          default: false
+          title: Start Now
+          type: boolean
+        tags:
+          items:
+            type: string
+          maxItems: 10
+          title: Tags
+          type: array
         title:
           maxLength: 255
           minLength: 1
@@ -1419,9 +1969,19 @@ components:
 
         fields instead of guessing from whether the user is signed in.'
       properties:
+        ai_enabled:
+          default: true
+          title: Ai Enabled
+          type: boolean
         can_use_agent_tools:
           title: Can Use Agent Tools
           type: boolean
+        cancelled_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Cancelled At
         created_at:
           format: date-time
           title: Created At
@@ -1432,9 +1992,20 @@ components:
             type: string
           - type: 'null'
           title: Created By
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
         duration_seconds:
           title: Duration Seconds
           type: number
+        ended_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Ended At
         failure_reason:
           anyOf:
           - type: string
@@ -1445,6 +2016,18 @@ components:
           - type: string
           - type: 'null'
           title: Failure Stage
+        follows_meeting_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Follows Meeting Id
+        host_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Host Id
         id:
           format: uuid
           title: Id
@@ -1461,6 +2044,20 @@ components:
           default: false
           title: Is Demo
           type: boolean
+        join_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Join Code
+        lobby_enabled:
+          default: true
+          title: Lobby Enabled
+          type: boolean
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
         my_permission:
           enum:
           - view
@@ -1468,10 +2065,41 @@ components:
           - manage
           title: My Permission
           type: string
+        participants:
+          items:
+            $ref: '#/components/schemas/ParticipantResponse'
+          title: Participants
+          type: array
+        phase:
+          default: draft
+          title: Phase
+          type: string
         progress:
           anyOf:
           - $ref: '#/components/schemas/ProcessingProgressResponse'
           - type: 'null'
+        project:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectRef'
+          - type: 'null'
+        scheduled_end:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Scheduled End
+        scheduled_start:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Scheduled Start
+        started_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Started At
         status:
           title: Status
           type: string
@@ -1479,6 +2107,11 @@ components:
           default: none
           title: Summary Status
           type: string
+        tags:
+          items:
+            $ref: '#/components/schemas/TagRef'
+          title: Tags
+          type: array
         title:
           maxLength: 255
           minLength: 1
@@ -1488,6 +2121,11 @@ components:
           default: 0
           title: Transcript Revision
           type: integer
+        turns:
+          items:
+            $ref: '#/components/schemas/TurnResponse'
+          title: Turns
+          type: array
         updated_at:
           format: date-time
           title: Updated At
@@ -1555,9 +2193,45 @@ components:
       - share_permission
       title: MeetingShareLinkResponse
       type: object
+    MeetingTags:
+      description: Complete tag selection for a meeting.
+      properties:
+        tag_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 10
+          title: Tag Ids
+          type: array
+      required:
+      - tag_ids
+      title: MeetingTags
+      type: object
     MeetingUpdate:
       description: Schema for updating meeting attributes.
       properties:
+        ai_enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Ai Enabled
+        description:
+          anyOf:
+          - maxLength: 5000
+            type: string
+          - type: 'null'
+          title: Description
+        lobby_enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Lobby Enabled
+        location:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: Location
         title:
           anyOf:
           - maxLength: 255
@@ -1566,6 +2240,33 @@ components:
           - type: 'null'
           title: Title
       title: MeetingUpdate
+      type: object
+    MembershipResponse:
+      description: The caller's own standing in a meeting, readable even while waiting in the lobby.
+      properties:
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        status:
+          enum:
+          - invited
+          - requested
+          - joined
+          - left
+          - declined
+          - none
+          title: Status
+          type: string
+      required:
+      - meeting_id
+      - status
+      title: MembershipResponse
       type: object
     MergeSegments:
       description: Merge adjacent segments of one speaker into the first of them.
@@ -1585,6 +2286,230 @@ components:
       required:
       - segment_ids
       title: MergeSegments
+      type: object
+    MessageCreate:
+      description: Post a chat message, optionally quoting a transcript line.
+      properties:
+        body:
+          maxLength: 2000
+          minLength: 1
+          title: Body
+          type: string
+        quote_segment_order:
+          anyOf:
+          - minimum: 0.0
+            type: integer
+          - type: 'null'
+          title: Quote Segment Order
+      required:
+      - body
+      title: MessageCreate
+      type: object
+    MessageResponse:
+      description: A chat message of the room.
+      properties:
+        asked_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Asked By
+        asked_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Asked By Name
+        author_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
+        body:
+          title: Body
+          type: string
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        kind:
+          enum:
+          - user
+          - ai
+          title: Kind
+          type: string
+        quote_segment_order:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Quote Segment Order
+        quote_text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Quote Text
+      required:
+      - id
+      - kind
+      - body
+      - created_at
+      title: MessageResponse
+      type: object
+    MyActionItemResponse:
+      description: An action item with the meeting and project it came from, for the tasks page.
+      properties:
+        assignee:
+          title: Assignee
+          type: string
+        assignee_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Email
+        assignee_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Name
+        assignee_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Assignee User Id
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        created_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Created By
+        created_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Created By Name
+        description:
+          title: Description
+          type: string
+        due_date:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Due Date
+        id:
+          format: uuid
+          title: Id
+          type: string
+        links:
+          items:
+            $ref: '#/components/schemas/DeliveryLinkResponse'
+          title: Links
+          type: array
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        meeting_title:
+          title: Meeting Title
+          type: string
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+        project_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project Name
+        review_state:
+          default: approved
+          title: Review State
+          type: string
+        source:
+          default: user
+          title: Source
+          type: string
+        source_segment_order:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Segment Order
+        status:
+          title: Status
+          type: string
+        updated_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Updated At
+      required:
+      - id
+      - meeting_id
+      - description
+      - assignee
+      - status
+      - created_at
+      - meeting_title
+      title: MyActionItemResponse
+      type: object
+    NoteResponse:
+      description: The shared note of a meeting.
+      properties:
+        content:
+          title: Content
+          type: string
+        updated_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Updated At
+        updated_by:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Updated By
+        version:
+          title: Version
+          type: integer
+      required:
+      - content
+      - version
+      title: NoteResponse
+      type: object
+    NoteUpdate:
+      description: Replace the shared note; ``version`` is the one the client edited from.
+      properties:
+        content:
+          maxLength: 100000
+          title: Content
+          type: string
+        version:
+          minimum: 0.0
+          title: Version
+          type: integer
+      required:
+      - content
+      - version
+      title: NoteUpdate
       type: object
     OperationsPreviewRequest:
       description: Batch of transcript operations to preview without writing.
@@ -1714,6 +2639,90 @@ components:
       - expires_in
       - retry_after
       title: OtpSendResponse
+      type: object
+    ParticipantInvite:
+      description: One person to invite when creating a meeting or adding participants.
+      properties:
+        email:
+          format: email
+          title: Email
+          type: string
+        role:
+          default: member
+          enum:
+          - member
+          - viewer
+          title: Role
+          type: string
+      required:
+      - email
+      title: ParticipantInvite
+      type: object
+    ParticipantResponse:
+      description: A person of a meeting with their attendance state.
+      properties:
+        consent_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Consent At
+        display_name:
+          title: Display Name
+          type: string
+        email:
+          title: Email
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        joined_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Joined At
+        online:
+          default: false
+          title: Online
+          type: boolean
+        role:
+          enum:
+          - host
+          - member
+          - viewer
+          title: Role
+          type: string
+        status:
+          title: Status
+          type: string
+        user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: User Id
+      required:
+      - id
+      - email
+      - display_name
+      - role
+      - status
+      title: ParticipantResponse
+      type: object
+    ParticipantUpdateRequest:
+      description: Change a participant's role.
+      properties:
+        role:
+          enum:
+          - member
+          - viewer
+          title: Role
+          type: string
+      required:
+      - role
+      title: ParticipantUpdateRequest
       type: object
     PlanResponse:
       description: Schema representing an available subscription plan tier.
@@ -1984,6 +2993,21 @@ components:
       - created_at
       title: ProjectMemberResponse
       type: object
+    ProjectRef:
+      description: Project a meeting belongs to.
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        name:
+          title: Name
+          type: string
+      required:
+      - id
+      - name
+      title: ProjectRef
+      type: object
     ProjectResponse:
       description: Schema for workspace project summary.
       properties:
@@ -2102,6 +3126,36 @@ components:
       - segment_ids
       title: ReassignSpeaker
       type: object
+    Recipe:
+      description: Localized shortcut and its trusted model instruction.
+      properties:
+        group:
+          title: Group
+          type: string
+        id:
+          title: Id
+          type: string
+        label_en:
+          title: Label En
+          type: string
+        label_vi:
+          title: Label Vi
+          type: string
+        prompt:
+          title: Prompt
+          type: string
+        scope:
+          title: Scope
+          type: string
+      required:
+      - id
+      - scope
+      - group
+      - label_vi
+      - label_en
+      - prompt
+      title: Recipe
+      type: object
     Redact:
       description: 'Hide content from summaries, search, exports, sharing and the assistant (BR-13).
 
@@ -2183,6 +3237,43 @@ components:
       required:
       - refresh_token
       title: RefreshTokenRequest
+      type: object
+    RelatedMeetingResponse:
+      description: A meeting related to the one being viewed, with the reason it was picked.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        phase:
+          title: Phase
+          type: string
+        score:
+          title: Score
+          type: number
+        title:
+          title: Title
+          type: string
+        why:
+          enum:
+          - same_series
+          - same_project
+          - same_tag
+          - similar
+          title: Why
+          type: string
+      required:
+      - id
+      - title
+      - phase
+      - why
+      - score
+      - created_at
+      title: RelatedMeetingResponse
       type: object
     RenameSpeaker:
       description: 'Rename a speaker; only the display name changes, so two speakers may share a name.
@@ -2354,6 +3445,238 @@ components:
       - revoked
       title: RevokeResult
       type: object
+    RoomSnapshot:
+      description: Everything a client needs to render the room before opening the event stream.
+      properties:
+        agenda:
+          items:
+            $ref: '#/components/schemas/AgendaItemResponse'
+          title: Agenda
+          type: array
+        ai_enabled:
+          title: Ai Enabled
+          type: boolean
+        highlights:
+          items:
+            $ref: '#/components/schemas/HighlightResponse'
+          title: Highlights
+          type: array
+        last_event_id:
+          title: Last Event Id
+          type: integer
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        open_turn:
+          anyOf:
+          - $ref: '#/components/schemas/TurnResponse'
+          - type: 'null'
+        participants:
+          items:
+            $ref: '#/components/schemas/ParticipantResponse'
+          title: Participants
+          type: array
+        pending_requests:
+          items:
+            $ref: '#/components/schemas/TurnRequestResponse'
+          title: Pending Requests
+          type: array
+        phase:
+          title: Phase
+          type: string
+        server_time:
+          format: date-time
+          title: Server Time
+          type: string
+        turns:
+          items:
+            $ref: '#/components/schemas/TurnResponse'
+          title: Turns
+          type: array
+      required:
+      - meeting_id
+      - phase
+      - ai_enabled
+      - participants
+      - open_turn
+      - turns
+      - pending_requests
+      - agenda
+      - highlights
+      - last_event_id
+      - server_time
+      title: RoomSnapshot
+      type: object
+    ScriptSegment:
+      description: One line of a scripted official transcript.
+      properties:
+        end:
+          minimum: 0.0
+          title: End
+          type: number
+        speaker:
+          title: Speaker
+          type: string
+        start:
+          minimum: 0.0
+          title: Start
+          type: number
+        text:
+          title: Text
+          type: string
+      required:
+      - speaker
+      - text
+      - start
+      - end
+      title: ScriptSegment
+      type: object
+    SearchFilters:
+      description: Recognized search terms and filters.
+      properties:
+        people:
+          items:
+            type: string
+          title: People
+          type: array
+        period:
+          anyOf:
+          - maxItems: 2
+            minItems: 2
+            prefixItems:
+            - format: date-time
+              type: string
+            - format: date-time
+              type: string
+            type: array
+          - type: 'null'
+          title: Period
+        period_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Period Key
+        project_ids:
+          items:
+            format: uuid
+            type: string
+          title: Project Ids
+          type: array
+        project_labels:
+          items:
+            type: string
+          title: Project Labels
+          type: array
+        tags:
+          items:
+            type: string
+          title: Tags
+          type: array
+        terms:
+          items:
+            type: string
+          title: Terms
+          type: array
+      required:
+      - terms
+      - period_key
+      - period
+      - tags
+      - people
+      - project_ids
+      - project_labels
+      title: SearchFilters
+      type: object
+    SearchGroups:
+      description: Results grouped by entity type.
+      properties:
+        meetings:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          title: Meetings
+          type: array
+        moments:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          title: Moments
+          type: array
+        tasks:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          title: Tasks
+          type: array
+      required:
+      - meetings
+      - moments
+      - tasks
+      title: SearchGroups
+      type: object
+    SearchHit:
+      description: A matching meeting, transcript moment, or task.
+      properties:
+        meeting_id:
+          format: uuid
+          title: Meeting Id
+          type: string
+        meeting_title:
+          title: Meeting Title
+          type: string
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+        project_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project Name
+        result_id:
+          format: uuid
+          title: Result Id
+          type: string
+        score:
+          title: Score
+          type: number
+        start_time:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Start Time
+        text:
+          title: Text
+          type: string
+      required:
+      - result_id
+      - meeting_id
+      - meeting_title
+      - text
+      - start_time
+      - project_id
+      - project_name
+      - score
+      title: SearchHit
+      type: object
+    SearchResponse:
+      description: Search results, recognized filters and measured timings.
+      properties:
+        groups:
+          $ref: '#/components/schemas/SearchGroups'
+        parsed:
+          $ref: '#/components/schemas/SearchFilters'
+        took_ms:
+          additionalProperties:
+            type: number
+          title: Took Ms
+          type: object
+      required:
+      - parsed
+      - groups
+      - took_ms
+      title: SearchResponse
+      type: object
     SegmentDiffResponse:
       description: Before and after state of one segment in a change set or preview.
       properties:
@@ -2401,6 +3724,42 @@ components:
       required:
       - purpose
       title: SendAccountOtpRequest
+      type: object
+    SendTasksRequest:
+      description: Approve and deliver action items.
+      properties:
+        channels:
+          $ref: '#/components/schemas/DeliveryChannels'
+        item_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          minItems: 1
+          title: Item Ids
+          type: array
+      required:
+      - item_ids
+      title: SendTasksRequest
+      type: object
+    SendTasksResponse:
+      description: Outcome of a delivery request.
+      properties:
+        sent:
+          items:
+            format: uuid
+            type: string
+          title: Sent
+          type: array
+        skipped:
+          items:
+            $ref: '#/components/schemas/SkippedItem'
+          title: Skipped
+          type: array
+      required:
+      - sent
+      - skipped
+      title: SendTasksResponse
       type: object
     SessionResponse:
       description: A signed-in device of the current user.
@@ -2507,6 +3866,32 @@ components:
       - created_at
       title: ShareLinkInfo
       type: object
+    ShareRequest:
+      description: Identify the caller's private assistant answer to share.
+      properties:
+        message_id:
+          format: uuid
+          title: Message Id
+          type: string
+      required:
+      - message_id
+      title: ShareRequest
+      type: object
+    SkippedItem:
+      description: An item or channel left out of a delivery, with the reason.
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        reason:
+          title: Reason
+          type: string
+      required:
+      - id
+      - reason
+      title: SkippedItem
+      type: object
     SplitSegment:
       description: Split one segment into two at a character offset and a time.
       properties:
@@ -2576,10 +3961,22 @@ components:
     SummaryResponse:
       description: Schema representing AI meeting summary.
       properties:
+        chapters:
+          items:
+            additionalProperties: true
+            type: object
+          title: Chapters
+          type: array
         created_at:
           format: date-time
           title: Created At
           type: string
+        decisions:
+          items:
+            additionalProperties: true
+            type: object
+          title: Decisions
+          type: array
         executive_summary:
           title: Executive Summary
           type: string
@@ -2595,6 +3992,11 @@ components:
           format: uuid
           title: Meeting Id
           type: string
+        suggested_tags:
+          items:
+            type: string
+          title: Suggested Tags
+          type: array
       required:
       - id
       - meeting_id
@@ -2602,6 +4004,60 @@ components:
       - key_points
       - created_at
       title: SummaryResponse
+      type: object
+    TagCreate:
+      description: A tag with its optional project scope.
+      properties:
+        label:
+          maxLength: 80
+          minLength: 1
+          title: Label
+          type: string
+        project_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+      required:
+      - label
+      title: TagCreate
+      type: object
+    TagName:
+      description: A user-facing tag label.
+      properties:
+        label:
+          maxLength: 80
+          minLength: 1
+          title: Label
+          type: string
+      required:
+      - label
+      title: TagName
+      type: object
+    TagRef:
+      description: Tag attached to a meeting.
+      properties:
+        color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Color
+        id:
+          format: uuid
+          title: Id
+          type: string
+        label:
+          title: Label
+          type: string
+        name:
+          title: Name
+          type: string
+      required:
+      - id
+      - name
+      - label
+      title: TagRef
       type: object
     TokenResponse:
       description: Schema for returning JWT tokens after successful authentication.
@@ -2682,6 +4138,12 @@ components:
         start_time:
           title: Start Time
           type: number
+        turn_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Turn Id
         version:
           default: 1
           title: Version
@@ -2772,6 +4234,12 @@ components:
         transcript_revision:
           title: Transcript Revision
           type: integer
+        turn_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Turn Id
         version:
           default: 1
           title: Version
@@ -2800,6 +4268,33 @@ components:
       - user_id
       title: TransferOwnershipRequest
       type: object
+    TurnOpenRequest:
+      description: Start recording a named part of the meeting.
+      properties:
+        label:
+          default: ''
+          maxLength: 120
+          title: Label
+          type: string
+      title: TurnOpenRequest
+      type: object
+    TurnPassRequest:
+      description: Hand the recording to another participant.
+      properties:
+        label:
+          anyOf:
+          - maxLength: 120
+            type: string
+          - type: 'null'
+          title: Label
+        to_user_id:
+          format: uuid
+          title: To User Id
+          type: string
+      required:
+      - to_user_id
+      title: TurnPassRequest
+      type: object
     TurnRequest:
       description: A message to the meeting assistant.
       properties:
@@ -2815,6 +4310,18 @@ components:
           minLength: 1
           title: Message
           type: string
+        recipe_id:
+          anyOf:
+          - maxLength: 64
+            type: string
+          - type: 'null'
+          title: Recipe Id
+        turn_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Turn Id
         ui_context:
           anyOf:
           - $ref: '#/components/schemas/UiContext'
@@ -2822,6 +4329,73 @@ components:
       required:
       - message
       title: TurnRequest
+      type: object
+    TurnRequestResponse:
+      description: A pending request for the next turn.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          format: uuid
+          title: Id
+          type: string
+        user_id:
+          format: uuid
+          title: User Id
+          type: string
+      required:
+      - id
+      - user_id
+      - created_at
+      title: TurnRequestResponse
+      type: object
+    TurnResponse:
+      description: One recording turn.
+      properties:
+        audio_offset_end:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Audio Offset End
+        audio_offset_start:
+          title: Audio Offset Start
+          type: number
+        ended_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Ended At
+        ended_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ended Reason
+        id:
+          format: uuid
+          title: Id
+          type: string
+        label:
+          title: Label
+          type: string
+        recorder_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Recorder User Id
+        started_at:
+          format: date-time
+          title: Started At
+          type: string
+      required:
+      - id
+      - label
+      - started_at
+      - audio_offset_start
+      title: TurnResponse
       type: object
     UiContext:
       description: 'What the user was looking at when they sent the message (FR-AGENT-13).
@@ -3090,6 +4664,54 @@ components:
           title: Phone Number
       title: UserUpdateRequest
       type: object
+    UtteranceRequest:
+      description: One scripted sentence appended to the live draft transcript.
+      properties:
+        at_seconds:
+          anyOf:
+          - minimum: 0.0
+            type: number
+          - type: 'null'
+          title: At Seconds
+        duration_seconds:
+          default: 3.0
+          exclusiveMinimum: 0.0
+          maximum: 60.0
+          title: Duration Seconds
+          type: number
+        speaker_user_id:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Speaker User Id
+        text:
+          maxLength: 2000
+          minLength: 1
+          title: Text
+          type: string
+      required:
+      - text
+      title: UtteranceRequest
+      type: object
+    UtteranceResponse:
+      description: The draft segment that was stored.
+      properties:
+        end_time:
+          title: End Time
+          type: number
+        sequence_order:
+          title: Sequence Order
+          type: integer
+        start_time:
+          title: Start Time
+          type: number
+      required:
+      - sequence_order
+      - start_time
+      - end_time
+      title: UtteranceResponse
+      type: object
     ValidationError:
       properties:
         ctx:
@@ -3143,6 +4765,217 @@ info:
   version: 1.0.0
 openapi: 3.1.0
 paths:
+  /api/v1/action-items/{action_item_id}:
+    patch:
+      description: 'Change an action item: assignees mark it done, the creator or host edits everything.'
+      operationId: patch_action_item_api_v1_action_items__action_item_id__patch
+      parameters:
+      - in: path
+        name: action_item_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Item Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionItemUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionItemResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Patch Action Item
+      tags:
+      - Tasks
+  /api/v1/action-items/{action_item_id}/links/{link_id}:retry:
+    post:
+      description: Try a failed delivery again.
+      operationId: retry_delivery_api_v1_action_items__action_item_id__links__link_id__retry_post
+      parameters:
+      - in: path
+        name: action_item_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Item Id
+          type: string
+      - in: path
+        name: link_id
+        required: true
+        schema:
+          format: uuid
+          title: Link Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryLinkResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Retry Delivery
+      tags:
+      - Tasks
+  /api/v1/agent-actions/{action_id}:apply:
+    post:
+      description: Apply an owned meeting proposal by ID.
+      operationId: apply_proposal_api_v1_agent_actions__action_id__apply_post
+      parameters:
+      - in: path
+        name: action_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/ApproveRequest'
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Apply Proposal
+      tags:
+      - Assistant
+  /api/v1/agent-actions/{action_id}:discard:
+    post:
+      description: Discard an owned meeting proposal by ID.
+      operationId: discard_proposal_api_v1_agent_actions__action_id__discard_post
+      parameters:
+      - in: path
+        name: action_id
+        required: true
+        schema:
+          format: uuid
+          title: Action Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Discard Proposal
+      tags:
+      - Assistant
+  /api/v1/agent/recipes:
+    get:
+      description: List the available bilingual recipe shortcuts.
+      operationId: list_recipes_api_v1_agent_recipes_get
+      parameters:
+      - in: query
+        name: scope
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - live
+            - one
+            - many
+            type: string
+          - type: 'null'
+          title: Scope
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Recipe'
+                title: Response List Recipes Api V1 Agent Recipes Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Recipes
+      tags:
+      - Assistant recipes
   /api/v1/assistant/conversations:
     get:
       description: List the caller's conversations that hold messages, most recently active first.
@@ -3156,6 +4989,8 @@ paths:
           - enum:
             - meeting
             - workspace
+            - live_meeting
+            - meeting_set
             type: string
           - type: 'null'
           title: Scope
@@ -3268,6 +5103,35 @@ paths:
       summary: Delete Conversation
       tags:
       - Assistant conversations
+    get:
+      description: Load the conversation's scope and current project name for the assistant panel.
+      operationId: read_conversation_api_v1_assistant_conversations__conversation_id__get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Conversation
+      tags:
+      - Assistant conversations
     patch:
       description: Rename one of the caller's conversations.
       operationId: rename_conversation_api_v1_assistant_conversations__conversation_id__patch
@@ -3335,6 +5199,40 @@ paths:
       security:
       - HTTPBearer: []
       summary: List Conversation Messages
+      tags:
+      - Assistant conversations
+  /api/v1/assistant/conversations/{conversation_id}/proposals:
+    get:
+      description: List the signed-in owner's pending reminder proposals on this thread.
+      operationId: list_conversation_proposals_api_v1_assistant_conversations__conversation_id__proposals_get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentActionResponse'
+                title: Response List Conversation Proposals Api V1 Assistant Conversations  Conversation
+                  Id  Proposals Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Conversation Proposals
       tags:
       - Assistant conversations
   /api/v1/assistant/conversations/{conversation_id}/turns:
@@ -4119,6 +6017,515 @@ paths:
       summary: List Chat Messages
       tags:
       - Chat (deprecated paths)
+  /api/v1/conversations:
+    get:
+      description: List the caller's conversations that hold messages, most recently active first.
+      operationId: list_conversations_api_v1_conversations_get
+      parameters:
+      - in: query
+        name: scope
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - meeting
+            - workspace
+            - live_meeting
+            - meeting_set
+            type: string
+          - type: 'null'
+          title: Scope
+      - in: query
+        name: meeting_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Meeting Id
+      - in: query
+        name: q
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 100
+            type: string
+          - type: 'null'
+          title: Q
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 30
+          maximum: 50
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ConversationResponse'
+                title: Response List Conversations Api V1 Conversations Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Conversations
+      tags:
+      - Assistant conversations
+    post:
+      description: Open a new empty conversation (New chat) on a meeting or across the workspace.
+      operationId: create_conversation_api_v1_conversations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Create Conversation
+      tags:
+      - Assistant conversations
+  /api/v1/conversations/{conversation_id}:
+    delete:
+      description: Hide one of the caller's conversations.
+      operationId: delete_conversation_api_v1_conversations__conversation_id__delete
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Delete Conversation
+      tags:
+      - Assistant conversations
+    get:
+      description: Load the conversation's scope and current project name for the assistant panel.
+      operationId: read_conversation_api_v1_conversations__conversation_id__get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Conversation
+      tags:
+      - Assistant conversations
+    patch:
+      description: Rename one of the caller's conversations.
+      operationId: rename_conversation_api_v1_conversations__conversation_id__patch
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationRenameRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Rename Conversation
+      tags:
+      - Assistant conversations
+  /api/v1/conversations/{conversation_id}/messages:
+    get:
+      description: Messages of one conversation; text written before a redaction of the meeting is hidden.
+      operationId: list_conversation_messages_api_v1_conversations__conversation_id__messages_get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ChatMessageResponse'
+                title: Response List Conversation Messages Api V1 Conversations  Conversation Id  Messages
+                  Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Conversation Messages
+      tags:
+      - Assistant conversations
+  /api/v1/conversations/{conversation_id}/proposals:
+    get:
+      description: List the signed-in owner's pending reminder proposals on this thread.
+      operationId: list_conversation_proposals_api_v1_conversations__conversation_id__proposals_get
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgentActionResponse'
+                title: Response List Conversation Proposals Api V1 Conversations  Conversation Id  Proposals
+                  Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Conversation Proposals
+      tags:
+      - Assistant conversations
+  /api/v1/conversations/{conversation_id}/turns:
+    post:
+      description: 'Send a message to a conversation and stream the answer as Server-Sent Events.
+
+
+        Meeting threads behave like the per-meeting endpoint. Workspace threads search every
+
+        meeting the caller can see and never modify anything; events add ``card`` frames.'
+      operationId: start_conversation_turn_api_v1_conversations__conversation_id__turns_post
+      parameters:
+      - in: path
+        name: conversation_id
+        required: true
+        schema:
+          format: uuid
+          title: Conversation Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {}
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Start Conversation Turn
+      tags:
+      - Assistant conversations
+  /api/v1/dev/config:
+    get:
+      description: The settings an end-to-end run depends on, so the harness can refuse a wrong setup.
+      operationId: dev_config_api_v1_dev_config_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Dev Config Api V1 Dev Config Get
+                type: object
+          description: Successful Response
+      summary: Dev Config
+      tags:
+      - Development
+  /api/v1/dev/fake-calendar/events:
+    get:
+      description: Events written by the fake calendar client, optionally for one attendee.
+      operationId: read_fake_calendar_api_v1_dev_fake_calendar_events_get
+      parameters:
+      - in: query
+        name: attendee
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Attendee
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                title: Response Read Fake Calendar Api V1 Dev Fake Calendar Events Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Fake Calendar
+      tags:
+      - Development
+  /api/v1/dev/mailbox:
+    delete:
+      description: Remove every stored email.
+      operationId: clear_mailbox_api_v1_dev_mailbox_delete
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Clear Mailbox
+      tags:
+      - Development
+    get:
+      description: Emails written by the file mailer, newest last, with their attachments' names and text.
+      operationId: read_mailbox_api_v1_dev_mailbox_get
+      parameters:
+      - in: query
+        name: to
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To
+      - in: query
+        name: kind
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Kind
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                title: Response Read Mailbox Api V1 Dev Mailbox Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Mailbox
+      tags:
+      - Development
+  /api/v1/dev/meetings/{meeting_id}/final-script:
+    post:
+      description: Make the mock pipeline use these segments as the official transcript.
+      operationId: set_final_script_api_v1_dev_meetings__meeting_id__final_script_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalScriptRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Set Final Script
+      tags:
+      - Development
+  /api/v1/dev/meetings/{meeting_id}/utterances:
+    post:
+      description: 'Append a scripted sentence to the draft transcript and move the audio clock forward.
+
+
+        Without real audio the live session never advances, so the clock is advanced here; turns
+
+        opened afterwards then start at a consistent offset.'
+      operationId: add_utterance_api_v1_dev_meetings__meeting_id__utterances_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UtteranceRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UtteranceResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Add Utterance
+      tags:
+      - Development
   /api/v1/exports/{meeting_id}/{format}:
     get:
       deprecated: true
@@ -4171,6 +6578,88 @@ paths:
       summary: Export Meeting Document
       tags:
       - Exports (deprecated paths)
+  /api/v1/home/overview:
+    get:
+      description: Return the dashboard for the signed-in user, enforcing meeting visibility.
+      operationId: overview_api_v1_home_overview_get
+      parameters:
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeOverview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Overview
+      tags:
+      - Home
+  /api/v1/integrations:
+    get:
+      description: Connection state of the caller's integrations.
+      operationId: list_integrations_api_v1_integrations_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationsResponse'
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List Integrations
+      tags:
+      - Integrations
+  /api/v1/integrations/google-calendar:
+    delete:
+      description: Revoke and forget the Google Calendar connection.
+      operationId: disconnect_google_calendar_api_v1_integrations_google_calendar_delete
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Disconnect Google Calendar
+      tags:
+      - Integrations
+    post:
+      description: Start connecting Google Calendar; the client navigates to the returned URL.
+      operationId: connect_google_calendar_api_v1_integrations_google_calendar_post
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUrlResponse'
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: Connect Google Calendar
+      tags:
+      - Integrations
   /api/v1/live/sessions:
     get:
       description: Recordings of the caller that can still be continued or finished (FR-REC-07).
@@ -4217,6 +6706,88 @@ paths:
       summary: Start Live Session
       tags:
       - Live recording
+  /api/v1/me/action-items:
+    get:
+      description: Action items assigned to the caller, or created by them, across their meetings.
+      operationId: my_action_items_api_v1_me_action_items_get
+      parameters:
+      - in: query
+        name: view
+        required: false
+        schema:
+          default: assigned
+          enum:
+          - assigned
+          - created
+          title: View
+          type: string
+      - in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - pending
+            - completed
+            type: string
+          - type: 'null'
+          title: Status
+      - in: query
+        name: project_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+      - in: query
+        name: due_before
+        required: false
+        schema:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Due Before
+      - in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          title: Page
+          type: integer
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          default: 50
+          maximum: 200
+          minimum: 1
+          title: Page Size
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MyActionItemResponse'
+                title: Response My Action Items Api V1 Me Action Items Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: My Action Items
+      tags:
+      - Tasks
   /api/v1/meeting-progress/events:
     get:
       description: 'Follow the processing progress of every meeting the caller can see (for the meeting
@@ -4244,7 +6815,8 @@ paths:
       - Meeting events
   /api/v1/meetings:
     get:
-      description: List the meetings visible to the authenticated user.
+      description: List the meetings visible to the authenticated user, optionally by phase, project or
+        tag.
       operationId: list_meetings_api_v1_meetings_get
       parameters:
       - in: query
@@ -4263,6 +6835,31 @@ paths:
           - type: string
           - type: 'null'
           title: Status
+      - in: query
+        name: phase
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Phase
+      - in: query
+        name: project_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Project Id
+      - in: query
+        name: tag
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tag
       - in: query
         name: share
         required: false
@@ -4301,7 +6898,7 @@ paths:
       tags:
       - Meetings
     post:
-      description: Create a new meeting owned by the authenticated user.
+      description: 'Create a meeting: start it now, schedule it with invitations, or leave it as a draft.'
       operationId: create_meeting_api_v1_meetings_post
       parameters:
       - in: query
@@ -4363,6 +6960,104 @@ paths:
       summary: List Deleted Meetings
       tags:
       - Meetings
+  /api/v1/meetings/demo:
+    post:
+      description: Open a private sample transcript for onboarding.
+      operationId: create_sample_meeting_api_v1_meetings_demo_post
+      parameters:
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Create Sample Meeting
+      tags:
+      - Meetings
+  /api/v1/meetings/join:
+    post:
+      description: Enter a meeting with its join code; outsiders may wait in the lobby for the host.
+      operationId: join_meeting_api_v1_meetings_join_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Join Meeting
+      tags:
+      - Participants
+  /api/v1/meetings/join-preview:
+    get:
+      description: Show the title and host behind a code so the user can agree to be recorded first.
+      operationId: preview_join_api_v1_meetings_join_preview_get
+      parameters:
+      - in: query
+        name: code
+        required: true
+        schema:
+          maxLength: 32
+          minLength: 4
+          title: Code
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinPreviewResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Preview Join
+      tags:
+      - Participants
   /api/v1/meetings/purge:
     post:
       description: Delete meetings in the trash for good, with their recordings and generated files.
@@ -4535,7 +7230,7 @@ paths:
       tags:
       - Meetings
     patch:
-      description: Update the meeting title (requires edit access).
+      description: Update the meeting; switching the assistant or the lobby needs manage access.
       operationId: update_meeting_api_v1_meetings__meeting_id__patch
       parameters:
       - in: path
@@ -4634,9 +7329,63 @@ paths:
       summary: List Action Items
       tags:
       - Summaries
+    post:
+      description: Add an action item, for example from a transcript line, assigned to a participant.
+      operationId: create_action_item_api_v1_meetings__meeting_id__action_items_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionItemCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionItemResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Create Action Item
+      tags:
+      - Tasks
   /api/v1/meetings/{meeting_id}/action-items/{action_item_id}:
     patch:
-      description: Update status, assignee, or description of an action item.
+      description: 'Update status, assignee, deadline or description of an action item.
+
+
+        Share-link editors have no account, so they use the basic update without role checks.'
       operationId: update_action_item_api_v1_meetings__meeting_id__action_items__action_item_id__patch
       parameters:
       - in: path
@@ -4693,6 +7442,161 @@ paths:
       summary: Update Action Item
       tags:
       - Summaries
+  /api/v1/meetings/{meeting_id}/action-items:send:
+    post:
+      description: Approve action items and deliver them by email and, when connected, Google Calendar.
+      operationId: send_action_items_api_v1_meetings__meeting_id__action_items_send_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendTasksRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendTasksResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Send Action Items
+      tags:
+      - Tasks
+  /api/v1/meetings/{meeting_id}/agenda:
+    get:
+      description: Agenda lines in order.
+      operationId: get_agenda_api_v1_meetings__meeting_id__agenda_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgendaItemResponse'
+                title: Response Get Agenda Api V1 Meetings  Meeting Id  Agenda Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Get Agenda
+      tags:
+      - Meeting room
+    put:
+      description: Replace the agenda.
+      operationId: put_agenda_api_v1_meetings__meeting_id__agenda_put
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgendaUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgendaItemResponse'
+                title: Response Put Agenda Api V1 Meetings  Meeting Id  Agenda Put
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Put Agenda
+      tags:
+      - Meeting room
   /api/v1/meetings/{meeting_id}/agent-actions:
     get:
       description: List the caller's own assistant proposals for a meeting.
@@ -5398,6 +8302,155 @@ paths:
       summary: Get Audio Stream Url
       tags:
       - Audio
+  /api/v1/meetings/{meeting_id}/brief:
+    get:
+      description: Get a brief based on earlier meetings that the requester can view.
+      operationId: read_brief_api_v1_meetings__meeting_id__brief_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Read Brief Api V1 Meetings  Meeting Id  Brief Get
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Brief
+      tags:
+      - Meeting brief
+  /api/v1/meetings/{meeting_id}/brief:apply-agenda:
+    post:
+      description: Append approved brief suggestions to the room agenda.
+      operationId: apply_brief_agenda_api_v1_meetings__meeting_id__brief_apply_agenda_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgendaUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AgendaItemResponse'
+                title: Response Apply Brief Agenda Api V1 Meetings  Meeting Id  Brief Apply Agenda Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Apply Brief Agenda
+      tags:
+      - Meeting brief
+  /api/v1/meetings/{meeting_id}/cancel:
+    post:
+      description: Cancel a scheduled meeting and notify the invitees (host only).
+      operationId: cancel_meeting_api_v1_meetings__meeting_id__cancel_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Cancel Meeting
+      tags:
+      - Meetings
   /api/v1/meetings/{meeting_id}/chat:
     post:
       description: Ask a question about a meeting and receive an answer with citations.
@@ -5499,6 +8552,52 @@ paths:
       summary: List Chat Messages
       tags:
       - Chat
+  /api/v1/meetings/{meeting_id}/consent:
+    post:
+      description: Record that the caller agreed to be recorded and enter the room.
+      operationId: record_consent_api_v1_meetings__meeting_id__consent_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Record Consent
+      tags:
+      - Participants
   /api/v1/meetings/{meeting_id}/document-templates:
     get:
       description: List the built-in document templates; locked ones need a paid plan on the meeting owner.
@@ -5652,6 +8751,52 @@ paths:
       summary: Draft Transcript
       tags:
       - Meeting events
+  /api/v1/meetings/{meeting_id}/end:
+    post:
+      description: End a live meeting and start processing its recording (host only).
+      operationId: end_meeting_api_v1_meetings__meeting_id__end_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: End Meeting
+      tags:
+      - Meetings
   /api/v1/meetings/{meeting_id}/events:
     get:
       description: 'Follow a meeting as Server-Sent Events (FR-PROC-08..10).
@@ -5662,11 +8807,13 @@ paths:
 
         meeting is processed), ``segment`` (a batch of up to 50 ``draft`` or ``final`` segments),
 
-        ``transcript.replaced`` and ``gone``. A client that connects
+        ``room`` (appended room events: participants, turns, chat, cards), ``transcript.replaced`` and
 
-        in the middle receives everything that exists first, then follows changes. Send the token in the
+        ``gone``. A client that connects in the middle receives everything that exists first, then
 
-        ``Authorization`` header (or ``X-Meeting-Share``), never in the URL.'
+        follows changes. Send the token in the ``Authorization`` header (or ``X-Meeting-Share``),
+
+        never in the URL.'
       operationId: meeting_events_api_v1_meetings__meeting_id__events_get
       parameters:
       - in: path
@@ -5817,6 +8964,104 @@ paths:
       summary: Export Meeting Document
       tags:
       - Exports
+  /api/v1/meetings/{meeting_id}/highlights:
+    post:
+      description: Mark or comment on a transcript line.
+      operationId: create_highlight_api_v1_meetings__meeting_id__highlights_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HighlightCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Create Highlight
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/live-session:
+    get:
+      description: Return the current recorder's session and last acknowledged frame.
+      operationId: read_recording_session_api_v1_meetings__meeting_id__live_session_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSessionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Read Recording Session
+      tags:
+      - Live recording
   /api/v1/meetings/{meeting_id}/live:finalize:
     post:
       description: 'Finish a recording: join the stored audio and start official processing.
@@ -5866,6 +9111,666 @@ paths:
       summary: Finalize Live Session
       tags:
       - Live recording
+  /api/v1/meetings/{meeting_id}/membership:
+    get:
+      description: The caller's own participation state, used by the lobby screen to poll for admission.
+      operationId: my_membership_api_v1_meetings__meeting_id__membership_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: My Membership
+      tags:
+      - Participants
+  /api/v1/meetings/{meeting_id}/messages:
+    get:
+      description: Chat messages, oldest first within the page.
+      operationId: list_messages_api_v1_meetings__meeting_id__messages_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: before_id
+        required: false
+        schema:
+          anyOf:
+          - format: uuid
+            type: string
+          - type: 'null'
+          title: Before Id
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 100
+          minimum: 1
+          title: Limit
+          type: integer
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MessageResponse'
+                title: Response List Messages Api V1 Meetings  Meeting Id  Messages Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Messages
+      tags:
+      - Meeting room
+    post:
+      description: Send a chat message, optionally quoting a transcript line.
+      operationId: post_message_api_v1_meetings__meeting_id__messages_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Post Message
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/messages/{message_id}:
+    delete:
+      description: Delete a chat message (its author, or the host).
+      operationId: delete_message_api_v1_meetings__meeting_id__messages__message_id__delete
+      parameters:
+      - in: path
+        name: message_id
+        required: true
+        schema:
+          format: uuid
+          title: Message Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Delete Message
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/notes:
+    get:
+      description: The shared note (empty with version 0 before the first edit).
+      operationId: get_notes_api_v1_meetings__meeting_id__notes_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Get Notes
+      tags:
+      - Meeting room
+    put:
+      description: Save the shared note; a stale ``version`` fails with NOTE_VERSION_CONFLICT and the
+        current note.
+      operationId: put_notes_api_v1_meetings__meeting_id__notes_put
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Put Notes
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/participants:
+    get:
+      description: People of a meeting with their attendance state.
+      operationId: list_participants_api_v1_meetings__meeting_id__participants_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ParticipantResponse'
+                title: Response List Participants Api V1 Meetings  Meeting Id  Participants Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Participants
+      tags:
+      - Participants
+    post:
+      description: Invite people by email and send the scheduled or live room link.
+      operationId: invite_participants_api_v1_meetings__meeting_id__participants_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteParticipantsRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ParticipantResponse'
+                title: Response Invite Participants Api V1 Meetings  Meeting Id  Participants Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Invite Participants
+      tags:
+      - Participants
+  /api/v1/meetings/{meeting_id}/participants/{participant_id}:
+    delete:
+      description: Remove a participant (host only).
+      operationId: remove_participant_api_v1_meetings__meeting_id__participants__participant_id__delete
+      parameters:
+      - in: path
+        name: participant_id
+        required: true
+        schema:
+          format: uuid
+          title: Participant Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Remove Participant
+      tags:
+      - Participants
+    patch:
+      description: Change a participant's role (host only).
+      operationId: update_participant_api_v1_meetings__meeting_id__participants__participant_id__patch
+      parameters:
+      - in: path
+        name: participant_id
+        required: true
+        schema:
+          format: uuid
+          title: Participant Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantUpdateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Update Participant
+      tags:
+      - Participants
+  /api/v1/meetings/{meeting_id}/participants/{participant_id}:admit:
+    post:
+      description: Let a person waiting in the lobby in (host only).
+      operationId: admit_participant_api_v1_meetings__meeting_id__participants__participant_id__admit_post
+      parameters:
+      - in: path
+        name: participant_id
+        required: true
+        schema:
+          format: uuid
+          title: Participant Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Admit Participant
+      tags:
+      - Participants
+  /api/v1/meetings/{meeting_id}/participants/{participant_id}:deny:
+    post:
+      description: Refuse a person waiting in the lobby (host only).
+      operationId: deny_participant_api_v1_meetings__meeting_id__participants__participant_id__deny_post
+      parameters:
+      - in: path
+        name: participant_id
+        required: true
+        schema:
+          format: uuid
+          title: Participant Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Deny Participant
+      tags:
+      - Participants
+  /api/v1/meetings/{meeting_id}/recap:send:
+    post:
+      description: Queue the recap email for every participant again.
+      operationId: send_recap_api_v1_meetings__meeting_id__recap_send_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                title: Response Send Recap Api V1 Meetings  Meeting Id  Recap Send Post
+                type: object
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Send Recap
+      tags:
+      - Tasks
   /api/v1/meetings/{meeting_id}/reindex:
     post:
       description: Queue a rebuild of the retrieval index used for question answering.
@@ -5915,6 +9820,55 @@ paths:
       summary: Reindex Meeting
       tags:
       - Processing
+  /api/v1/meetings/{meeting_id}/related:
+    get:
+      description: Up to five meetings related by series, project, tag or similar content.
+      operationId: list_related_meetings_api_v1_meetings__meeting_id__related_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RelatedMeetingResponse'
+                title: Response List Related Meetings Api V1 Meetings  Meeting Id  Related Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Related Meetings
+      tags:
+      - Meetings
   /api/v1/meetings/{meeting_id}/reprocess:
     post:
       description: Re-run processing for the latest recording, e.g. after a failure.
@@ -5961,6 +9915,262 @@ paths:
       summary: Reprocess Meeting
       tags:
       - Audio
+  /api/v1/meetings/{meeting_id}/room:
+    get:
+      description: Everything needed to render the room; open the event stream with ``last_event_id``
+        afterwards.
+      operationId: room_snapshot_api_v1_meetings__meeting_id__room_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomSnapshot'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Room Snapshot
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/room/ai:share:
+    post:
+      description: Share an answer from the caller's room-only conversation.
+      operationId: share_answer_api_v1_meetings__meeting_id__room_ai_share_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Share Answer
+      tags:
+      - Room assistant
+  /api/v1/meetings/{meeting_id}/room/cards:
+    get:
+      description: List proactive cards the caller can see.
+      operationId: list_cards_api_v1_meetings__meeting_id__room_cards_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CardResponse'
+                title: Response List Cards Api V1 Meetings  Meeting Id  Room Cards Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Cards
+      tags:
+      - Room assistant
+  /api/v1/meetings/{meeting_id}/room/cards/{card_id}:dismiss:
+    post:
+      description: Hide a single card or mute future cards of its kind.
+      operationId: dismiss_card_api_v1_meetings__meeting_id__room_cards__card_id__dismiss_post
+      parameters:
+      - in: path
+        name: card_id
+        required: true
+        schema:
+          format: uuid
+          title: Card Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DismissRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Dismiss Card
+      tags:
+      - Room assistant
+  /api/v1/meetings/{meeting_id}/room/cards/{card_id}:propose-tasks:
+    post:
+      description: Preview recorded commitments as tasks with transcript references before applying.
+      operationId: propose_card_tasks_api_v1_meetings__meeting_id__room_cards__card_id__propose_tasks_post
+      parameters:
+      - in: path
+        name: card_id
+        required: true
+        schema:
+          format: uuid
+          title: Card Id
+          type: string
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentActionResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Propose Card Tasks
+      tags:
+      - Room assistant
   /api/v1/meetings/{meeting_id}/share:
     post:
       description: 'Issue a new share link with its own token (creator only).
@@ -6128,6 +10338,52 @@ paths:
       summary: Revoke Share Link
       tags:
       - Meetings
+  /api/v1/meetings/{meeting_id}/start:
+    post:
+      description: Open the room of a draft or scheduled meeting (host only).
+      operationId: start_meeting_api_v1_meetings__meeting_id__start_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Start Meeting
+      tags:
+      - Meetings
   /api/v1/meetings/{meeting_id}/summary:
     get:
       description: Retrieve the AI generated summary for a meeting.
@@ -6226,9 +10482,115 @@ paths:
       summary: Regenerate Summary
       tags:
       - Processing
+  /api/v1/meetings/{meeting_id}/tags:
+    put:
+      description: Replace the meeting's tags within the caller's scope.
+      operationId: replace_tags_api_v1_meetings__meeting_id__tags_put
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTags'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TagRef'
+                title: Response Replace Tags Api V1 Meetings  Meeting Id  Tags Put
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Replace Tags
+      tags:
+      - Tags
+  /api/v1/meetings/{meeting_id}/tags:apply-suggested:
+    post:
+      description: Attach the latest summary's suggestions while retaining manually added tags.
+      operationId: apply_suggested_tags_api_v1_meetings__meeting_id__tags_apply_suggested_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TagRef'
+                title: Response Apply Suggested Tags Api V1 Meetings  Meeting Id  Tags Apply Suggested
+                  Post
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Apply Suggested Tags
+      tags:
+      - Tags
   /api/v1/meetings/{meeting_id}/transcript:
     get:
-      description: List chronological transcript segments for a meeting.
+      description: List chronological transcript segments, each tagged with the recording turn it belongs
+        to.
       operationId: get_segments_api_v1_meetings__meeting_id__transcript_get
       parameters:
       - in: path
@@ -6700,6 +11062,338 @@ paths:
       summary: Update Segment
       tags:
       - Transcripts
+  /api/v1/meetings/{meeting_id}/turns:
+    get:
+      description: Recording turns of a meeting in order.
+      operationId: list_turns_api_v1_meetings__meeting_id__turns_get
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TurnResponse'
+                title: Response List Turns Api V1 Meetings  Meeting Id  Turns Get
+                type: array
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: List Turns
+      tags:
+      - Meeting room
+    post:
+      description: Start recording a part of the meeting; fails with TURN_ALREADY_OPEN if someone else
+        records.
+      operationId: open_turn_api_v1_meetings__meeting_id__turns_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnOpenRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Open Turn
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/turns:pass:
+    post:
+      description: Hand the recording to another participant (the recorder or the host).
+      operationId: pass_turn_api_v1_meetings__meeting_id__turns_pass_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnPassRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Pass Turn
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/turns:request:
+    delete:
+      description: Withdraw the caller's request for the next turn.
+      operationId: cancel_turn_request_api_v1_meetings__meeting_id__turns_request_delete
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Cancel Turn Request
+      tags:
+      - Meeting room
+    post:
+      description: Ask for the next recording turn.
+      operationId: request_turn_api_v1_meetings__meeting_id__turns_request_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnRequestResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Request Turn
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/turns:revoke:
+    post:
+      description: Take the recording away from whoever holds it (host only).
+      operationId: revoke_turn_api_v1_meetings__meeting_id__turns_revoke_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Revoke Turn
+      tags:
+      - Meeting room
+  /api/v1/meetings/{meeting_id}/turns:stop:
+    post:
+      description: Stop the open turn (the recorder, or the host).
+      operationId: stop_turn_api_v1_meetings__meeting_id__turns_stop_post
+      parameters:
+      - in: path
+        name: meeting_id
+        required: true
+        schema:
+          format: uuid
+          title: Meeting Id
+          type: string
+      - in: query
+        name: share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Share
+      - in: header
+        name: X-Meeting-Share
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Meeting-Share
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Stop Turn
+      tags:
+      - Meeting room
   /api/v1/payments/checkout:
     post:
       description: Create a new payment order and return VietQR bank transfer instructions.
@@ -7617,6 +12311,64 @@ paths:
       summary: Transfer Project Ownership
       tags:
       - Projects
+  /api/v1/search:
+    get:
+      description: Search meetings, transcript moments, and tasks visible to the caller.
+      operationId: search_workspace_api_v1_search_get
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          default: ''
+          maxLength: 300
+          title: Q
+          type: string
+      - in: query
+        name: scope
+        required: false
+        schema:
+          default: all
+          maxLength: 64
+          title: Scope
+          type: string
+      - in: query
+        name: mode
+        required: false
+        schema:
+          default: hybrid
+          enum:
+          - lexical
+          - hybrid
+          title: Mode
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          default: 10
+          maximum: 20
+          minimum: 1
+          title: Limit
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Search Workspace
+      tags:
+      - Search
   /api/v1/summaries/action-items/{action_item_id}:
     patch:
       deprecated: true
@@ -7770,6 +12522,113 @@ paths:
       summary: List Action Items
       tags:
       - Summaries (deprecated paths)
+  /api/v1/tags:
+    get:
+      description: List tags available to the caller.
+      operationId: list_tags_api_v1_tags_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TagRef'
+                title: Response List Tags Api V1 Tags Get
+                type: array
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+      summary: List Tags
+      tags:
+      - Tags
+    post:
+      description: Create a workspace or project tag.
+      operationId: create_tag_api_v1_tags_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagCreate'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRef'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Create Tag
+      tags:
+      - Tags
+  /api/v1/tags/{tag_id}:
+    delete:
+      description: Delete a tag owned by the caller.
+      operationId: delete_tag_api_v1_tags__tag_id__delete
+      parameters:
+      - in: path
+        name: tag_id
+        required: true
+        schema:
+          format: uuid
+          title: Tag Id
+          type: string
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Delete Tag
+      tags:
+      - Tags
+    patch:
+      description: Rename a tag owned by the caller.
+      operationId: rename_tag_api_v1_tags__tag_id__patch
+      parameters:
+      - in: path
+        name: tag_id
+        required: true
+        schema:
+          format: uuid
+          title: Tag Id
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagName'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRef'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - HTTPBearer: []
+      summary: Rename Tag
+      tags:
+      - Tags
   /api/v1/transcripts/segments/{segment_id}:
     patch:
       deprecated: true
@@ -7826,7 +12685,8 @@ paths:
   /api/v1/transcripts/{meeting_id}:
     get:
       deprecated: true
-      description: List chronological transcript segments for a meeting.
+      description: List chronological transcript segments, each tagged with the recording turn it belongs
+        to.
       operationId: get_segments_api_v1_transcripts__meeting_id__get
       parameters:
       - in: path

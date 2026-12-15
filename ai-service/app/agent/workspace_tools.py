@@ -238,7 +238,8 @@ async def search_transcripts(
     for hit in hits:
         if len(ctx.sources) >= SOURCES_PER_TURN:
             break
-        label = f"S{ctx.label_base + len(ctx.sources) + 1}"
+        offset = 1_000_000_000 if ctx.scope == "live_meeting" else ctx.label_base
+        label = f"S{offset + len(ctx.sources) + 1}"
         ctx.sources[label] = {
             "label": label,
             "segment_id": hit.get("segment_id") or hit["chunk_id"],
@@ -264,6 +265,7 @@ async def list_action_items(
     status: Literal["pending", "completed", "any"] = "any",
     overdue: bool = False,
     category: Category | None = None,
+    created_by_me: bool = False,
 ) -> str:
     """List action items (việc cần làm) across all recordings, with the recording each belongs to.
 
@@ -277,9 +279,12 @@ async def list_action_items(
         status: pending (cần làm), completed (đã xong) or any.
         overdue: Only pending items whose due date has passed.
         category: Only recordings of this category.
+        created_by_me: Only tasks the caller created.
     """
     ctx = turn_context(config)
     body = {**_filters(period, category, None, ctx), "status": status, "overdue": overdue}
+    if created_by_me:
+        body["created_by_me"] = True
     if assignee:
         body["assignee"] = assignee
     try:
@@ -296,7 +301,7 @@ async def list_action_items(
         tag = f"[{label}] " if label else ""
         flag = " QUÁ HẠN" if item["overdue"] else ""
         lines.append(
-            f"{tag}[{item['status']}] {item['description']} (phụ trách: {item['assignee']}; "
+            f"{tag}[{item['status']}] {item['description']} (id={item['id']}; phụ trách: {item['assignee']}; "
             f"hạn: {format_date(item['due_date'])}{flag}) - bản ghi \"{item['meeting_title']}\" "
             f"({format_date(item['meeting_date'])})"
         )

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "TURN-01",
+    "utterance": "Minh sẽ gửi thiết kế vào thứ sáu.",
+    "card_field": "commitments"
+  },
+  {
+    "id": "TURN-02",
+    "utterance": "Hà sẽ xác nhận thời gian họp.",
+    "card_field": "commitments"
+  },
+  {
+    "id": "TURN-03",
+    "utterance": "Linh chuẩn bị dữ liệu kiểm thử.",
+    "card_field": "commitments"
+  },
+  {
+    "id": "TURN-04",
+    "utterance": "Chúng ta bàn giao cho ai?",
+    "card_field": "questions"
+  },
+  {
+    "id": "TURN-05",
+    "utterance": "Ai kiểm tra thiết kế?",
+    "card_field": "questions"
+  },
+  {
+    "id": "TURN-06",
+    "utterance": "Giao diện đã có bản nháp.",
+    "card_field": "first"
+  }
+]

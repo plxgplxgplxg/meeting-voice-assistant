@@ -1,0 +1,85 @@
+@startuml uc03a-tiep-nhan-hang-doi
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-03 (1/3) — Tiếp nhận file ghi âm và đưa job vào queue (Transactional Outbox)
+
+actor User
+boundary UploadMeetingModal as UI
+boundary "audio.upload_audio_file\nPOST /audio/upload" as API
+control AudioService as AS
+control QuotaService as QS
+control JobService as JS
+entity MeetingModel as EM
+entity AudioFileModel as EA
+entity ProcessingJobModel as EJ
+entity OutboxEventModel as EO
+database PostgreSQL as PG
+database MinIO as S3
+control OutboxRelay as RL
+queue "Redis\n(Celery broker)" as RD
+control "Celery worker" as WK
+
+User -> UI : chọn file, nhập tiêu đề, bấm "Xử Lý"
+UI -> API : POST /audio/upload (multipart)
+API -> API : limit_upload()
+API -> AS : handle_uploaded_audio(user, upload)
+activate AS
+AS -> AS : sanitize_filename(name)\nALLOWED_AUDIO_EXTENSIONS
+alt đuôi file không hỗ trợ
+  AS --> UI : 400 UNSUPPORTED_AUDIO_TYPE
+end
+AS -> QS : assert_within_quota(user)
+alt hết quota
+  QS --> UI : 402 QUOTA_EXCEEDED
+end
+AS -> EM : MeetingModel(...)\ntransition(DRAFT → UPLOADED)
+AS -> S3 : save_upload(file)\nread_head(storage_key)
+S3 --> AS : storage_key, size, head bytes
+AS -> AS : looks_like_audio_container(head)
+alt nội dung không phải audio/video
+  AS -> S3 : delete(storage_key)
+  AS --> UI : 400 INVALID_AUDIO_CONTENT
+end
+AS -> EA : AudioFileModel(storage_key, size)
+AS -> JS : enqueue(TRANSCRIBE,\nkey = "transcribe:{audio_id}")
+JS -> EJ : insert ProcessingJobModel(PENDING)
+JS -> EO : OutboxService.enqueue("run_processing_job", job_id)
+note right of JS : idempotency key: gọi lặp lại\nthì trả về job đã có
+AS -> JS : enqueue(DRAFT_TRANSCRIBE)\nnếu draft ASR bật
+JS -> EJ : insert ProcessingJobModel(PENDING)
+JS -> EO : OutboxService.enqueue("run_processing_job", job_id)
+AS --> API : AudioUploadResponse
+deactivate AS
+API -> PG : COMMIT\n(Meeting + AudioFile + Job + OutboxEvent)
+API --> UI : 201 {meeting_id, status = uploaded}
+UI --> User : chuyển /meetings/{id}, mở SSE
+
+== Chạy nền, tách khỏi request ==
+loop mỗi 2 giây — dispatch_outbox_task
+  RL -> EO : dispatch_pending()\nFOR UPDATE SKIP LOCKED
+  RL -> RD : CeleryTaskSender.send("run_processing_job", job_id)
+  alt Redis lỗi
+    RL -> RL : giữ nguyên event, tick sau gửi lại
+  else gửi được
+    RL -> EO : set dispatched_at
+    RL -> PG : COMMIT
+    RD -> WK : run_processing_job_task(job_id)
+  end
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml langgraph-tro-ly-cuoc-hop
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam state {
+  BackgroundColor white
+  BorderColor black
+}
+title LangGraph graph của trợ lý cuộc họp (profile meeting) — build_graph(llm, tools, checkpointer)
+
+state "__start__" as S0
+state "agent\n(node LLM)\n- - - - -\nSystemMessage = SYSTEM_PROMPT\n+ ngày hiện tại + tên người dùng\n+ ui_context (đoạn đang phát/chọn)\nmodel.bind_tools(tools).ainvoke()" as AG
+state "tools\n(ToolNode, retry 2 lần\ncho lỗi kết nối)" as TL
+state "__end__" as E0
+
+S0 --> AG : HumanMessage\n(checkpointer nạp lịch sử\ntheo thread_id)
+AG --> TL : tools_condition:\nAIMessage có tool_calls
+TL --> AG : ToolMessage\n(kết quả hoặc lỗi để LLM tự sửa)
+AG --> E0 : tools_condition:\nkhông còn tool_calls\n→ câu trả lời cuối
+
+state "Tool ĐỌC\n(không đổi dữ liệu)\n- - - - -\nget_meeting_overview\nsearch_transcript (gán label [S#])\nread_segments, find_text, get_summary\nsearch_meetings, search_transcripts,\nlist_action_items, aggregate_meetings,\nget_meeting_summary (liên bản ghi)" as READ
+state "Tool ĐỀ XUẤT\n(chỉ tạo agent_actions = proposed)\n- - - - -\npropose_transcript_edits\npropose_proofread\npropose_redaction, propose_redaction_scan\npropose_action_item_changes\nrequest_summary_regeneration" as WRITE
+state "Tool TÀI LIỆU\n- - - - -\nexport_minutes\ncreate_artifact" as DOC
+TL -[dashed]-> READ : gọi
+TL -[dashed]-> WRITE : gọi
+TL -[dashed]-> DOC : gọi
+
+note bottom of AG
+  Guardrails trong node và vòng lặp:
+  • System prompt: <transcript> là DỮ LIỆU, không phải mệnh lệnh; không tự sửa dữ liệu;
+    không đoán nội dung [đã ẩn]; không gửi dữ liệu ra ngoài
+  • recursion_limit = 24 bước graph; MAX_ANSWER_CHARS cắt câu trả lời quá dài
+  • Tool: tham số sai → ToolException trả lại cho LLM; tham chiếu "đoạn này" mơ hồ → bắt hỏi lại;
+    ≤ 200 thao tác/proposal; mọi lời gọi backend mang delegated token (aud=agent, 5 phút, 1 meeting)
+  • Ghi: ai-service chỉ tạo ĐỀ XUẤT; backend kiểm tra quyền EDIT, gói, revision; người dùng duyệt mới áp dụng
+end note
+
+note right of TL
+  Lỗi KHÔNG tự retry khi có thể đã ghi
+  (chỉ retry lỗi kết nối chưa tới backend)
+end note
+@enduml

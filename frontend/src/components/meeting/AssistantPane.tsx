@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ReviewTasksDialog } from "@/components/meeting-centric/ReviewTasksDialog";
 import { Bot, Plus, Send, Sparkles, Square, X } from "lucide-react";
 import { AssistantCards } from "@/components/assistant/AssistantCards";
 import { ConversationMenu } from "@/components/assistant/ConversationMenu";
@@ -17,8 +19,8 @@ import { pendingConversation } from "@/hooks/useTurnStream";
 import { useAuth } from "@/lib/auth-context";
 import { useConversations } from "@/hooks/useConversations";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
-import { getErrorMessage, isApiError } from "@/lib/api/client";
-import type { AssistantUiContext, Citation, Conversation } from "@/types/api";
+import { fetchApi, getErrorMessage, isApiError } from "@/lib/api/client";
+import type { AssistantUiContext, Citation, Conversation, Meeting } from "@/types/api";
 import { Avatar, Bubble, CitationChips, CitationText, LiveTurnView, UngroundedNotice } from "./AssistantMessages";
 import { BatchProposalCard } from "./BatchProposalCard";
 import { ContinueProofreadCard } from "./ContinueProofreadCard";
@@ -136,6 +138,12 @@ function ConversationPane({
     : QUESTION_SUGGESTIONS;
   const history = useChangeSets(meetingId, false);
   const [question, setQuestion] = useState("");
+  const [review, setReview] = useState<{ ids: string[]; gcal: boolean }>();
+  const reviewMeeting = useQuery({
+    queryKey: ["review-task-meeting", meetingId],
+    queryFn: () => fetchApi<Meeting>(`/meetings/${meetingId}`),
+    enabled: !!review,
+  });
   const [applied, setApplied] = useState<AppliedChange | null>(null);
   const [cardError, setCardError] = useState<{ id: string; message: string; retryPrompt?: string } | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
@@ -332,6 +340,7 @@ function ConversationPane({
                   error={cardError?.id === proposal.id ? cardError.message : null}
                   onApprove={approve}
                   onReject={reject}
+                  onReview={(ids, channels) => setReview({ ids, gcal: channels.gcal })}
                 />
               )
             )}
@@ -350,6 +359,9 @@ function ConversationPane({
           />
         )}
       </div>
+
+      {review && <ReviewTasksDialog meetingId={meetingId} participants={reviewMeeting.data?.participants ?? []}
+        focusIds={review.ids} initialCalendar={review.gcal} onClose={() => setReview(undefined)} />}
 
       {selection.length > 0 && (
         <div

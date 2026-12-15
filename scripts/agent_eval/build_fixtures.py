@@ -232,8 +232,8 @@ ROLES_TAIL: list[tuple[str, str, dict[str, Any]]] = [
 ]
 
 ROLES_ACTION_ITEMS: list[dict[str, Any]] = [
-    {"description": "Làm slide báo cáo", "assignee": "Nam", "status": "pending", "due": "thu_sau", "source": "ai"},
-    {"description": "Liên hệ nhà tài trợ để chốt lịch quay", "assignee": "Hoa", "status": "pending", "due": "thu_tu", "source": "ai"},
+    {"description": "Làm slide báo cáo", "assignee": "Nam", "status": "pending", "due": "2026-12-18", "source": "ai"},
+    {"description": "Liên hệ nhà tài trợ để chốt lịch quay", "assignee": "Hoa", "status": "pending", "due": "2026-12-16", "source": "ai"},
     {"description": "Hoàn thành bản dựng đầu tiên", "assignee": "Bình", "status": "pending", "due": None, "source": "user"},
     {"description": "Theo dõi ngân sách hai buổi gặp mặt", "assignee": "Hoa", "status": "completed", "due": None, "source": "ai"},
 ]

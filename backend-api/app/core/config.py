@@ -54,6 +54,25 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "no-reply@localhost"
     smtp_starttls: bool = True
+    # Mail backend: smtp, log or file (file writes .eml messages to mail_outbox_dir, used by E2E).
+    mail_backend: Literal["auto", "smtp", "log", "file"] = "auto"
+    mail_outbox_dir: str = ".local-run/mail"
+    # Calendar delivery: google (real API) or fake (JSON events in fake_calendar_dir).
+    calendar_provider: Literal["google", "fake"] = "google"
+    fake_calendar_dir: str = ".local-run/fake-calendar"
+    fake_calendar_fail: bool = False
+    integration_token_key: str = ""
+    google_calendar_redirect_uri: str = (
+        "http://localhost:8000/api/v1/integrations/google-calendar/callback"
+    )
+    # Dev-only endpoints (/dev/*) that inject scripted utterances and read the fake mailbox.
+    enable_dev_endpoints: bool = False
+    recap_delay_seconds: int = Field(default=120, ge=0)
+    room_card_min_interval_seconds: int = Field(default=120, ge=0)
+    memory_card_threshold: float = Field(default=0.82, ge=0, le=1)
+    search_hybrid_enabled: bool = True
+    turn_idle_timeout_seconds: int = Field(default=90, ge=5)
+    join_code_attempts_per_minute: int = Field(default=10, ge=1)
     # One-time email codes (verification, reset, password change, email change, account deletion).
     agent_clock_override: datetime | None = None
     otp_ttl_seconds: int = Field(default=600, ge=60)
@@ -205,6 +224,10 @@ class Settings(BaseSettings):
             raise ValueError("Refusing to start in production with AGENT_CLOCK_OVERRIDE set.")
         if self.otp_fixed_code:
             raise ValueError("Refusing to start in production with OTP_FIXED_CODE set.")
+        if self.enable_dev_endpoints:
+            raise ValueError("Refusing to start in production with ENABLE_DEV_ENDPOINTS set.")
+        if self.calendar_provider == "fake" or self.mail_backend in ("file", "log"):
+            raise ValueError("Refusing to start in production with a fake calendar or file mailer.")
         if self.debug:
             raise ValueError("Refusing to start in production with APP_DEBUG enabled.")
         if self.sql_echo:

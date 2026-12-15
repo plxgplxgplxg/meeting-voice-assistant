@@ -1,0 +1,54 @@
+@startuml uc00-tong-quan-use-case
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam usecase {
+  BorderColor black
+  BackgroundColor white
+}
+title Biểu đồ use case chính — Hệ thống trợ lý cuộc họp bằng giọng nói
+
+actor "Người dùng\n(chủ / người biên tập)" as U
+actor "Người xem\n(chỉ đọc / khách chia sẻ)" as V
+actor "Gladia\n(ASR + diarization)" as G <<hệ thống ngoài>>
+actor "LLM + Embedding\n(OpenAI / Gemini)" as L <<hệ thống ngoài>>
+
+rectangle "Hệ thống trợ lý cuộc họp" {
+  usecase "UC-03\nTải lên và xử lý\nfile ghi âm" as UC03
+  usecase "UC-15\nGhi âm trực tiếp,\nxem draft" as UC15
+  usecase "UC-16\nTheo dõi tiến độ\nxử lý realtime" as UC16
+  usecase "UC-04\nXem và biên tập\ntranscript" as UC04
+  usecase "UC-05\nXem tóm tắt,\nviệc cần làm" as UC05
+  usecase "UC-06\nTrợ lý cuộc họp" as UC06
+  usecase "Hỏi đáp có citation\n(tua tới đúng giây)" as QA
+  usecase "Proposal chỉnh sửa /\nche nội dung" as PR
+  usecase "Duyệt, áp dụng, undo\n(AI chỉ proposal, người duyệt)" as AP
+  usecase "Trợ lý workspace\n(tìm xuyên nhiều cuộc họp)" as WS
+  usecase "Xuất biên bản\n(docx, xlsx, md)" as EX
+}
+
+U --> UC03
+U --> UC15
+U --> UC04
+U --> UC05
+U --> UC06
+U --> WS
+V --> QA
+
+UC03 ..> UC16 : <<include>>
+UC15 ..> UC16 : <<include>>
+UC06 ..> QA : <<include>>
+PR ..> UC06 : <<extend>>
+AP ..> PR : <<extend>>
+EX ..> UC06 : <<extend>>
+
+UC03 --> G
+UC06 --> L
+
+@enduml

@@ -210,9 +210,10 @@ class ProjectService:
         await self.session.flush()
 
     async def duplicate_project(self, project_id: uuid.UUID, user: UserModel) -> ProjectModel:
-        """Copy a project: same name and description, owned by the caller, with the meetings they can edit.
+        """Copy a project: same name and description, owned by the caller.
 
-        Members are not copied, so duplicating never grants access to anyone.
+        Meetings and members are not copied: a meeting belongs to at most one project, and
+        duplicating must never grant access to anyone.
         """
         await self._ensure_role(
             project_id, user.id, {ProjectRole.OWNER, ProjectRole.EDITOR, ProjectRole.VIEWER}
@@ -221,15 +222,6 @@ class ProjectService:
         copy = await self.create_project(
             user, ProjectCreateRequest(name=f"{source.name} (copy)"[:255], description=source.description)
         )
-        linked = await self.session.scalars(
-            select(ProjectMeetingModel.meeting_id).where(ProjectMeetingModel.project_id == project_id)
-        )
-        for meeting_id in linked:
-            try:
-                await self.access_policy.require(Actor(user_id=user.id), meeting_id, Permission.EDIT)
-            except (PermissionDeniedError, NotFoundError):
-                continue
-            self.session.add(ProjectMeetingModel(project_id=copy.id, meeting_id=meeting_id, added_by=user.id))
         await self.session.flush()
         return copy
 
@@ -398,6 +390,12 @@ class ProjectService:
         )
         if existing:
             return existing
+        if await self.session.scalar(
+            select(ProjectMeetingModel.id).where(ProjectMeetingModel.meeting_id == meeting_id)
+        ):
+            raise ConflictError(
+                "This meeting already belongs to another project.", code="MEETING_IN_OTHER_PROJECT"
+            )
 
         link = ProjectMeetingModel(
             project_id=project_id,

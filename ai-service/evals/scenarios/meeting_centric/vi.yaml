@@ -1,0 +1,32 @@
+[
+  {
+    "id": "VI-01",
+    "prompt": "thiet ke dang nhap chot gi",
+    "contains": "đăng nhập"
+  },
+  {
+    "id": "VI-02",
+    "prompt": "hạn chot la thu may",
+    "contains": "thứ sáu"
+  },
+  {
+    "id": "VI-03",
+    "prompt": "thiet ke nut dang nhâp",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "VI-04",
+    "prompt": "ket luan thiet kê gi",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "VI-05",
+    "prompt": "noi vê đang nhập trong cuoc hop truoc",
+    "contains": "đăng nhập"
+  },
+  {
+    "id": "VI-06",
+    "prompt": "ke hoach phat hanhf co gi",
+    "contains": "phát hành"
+  }
+]

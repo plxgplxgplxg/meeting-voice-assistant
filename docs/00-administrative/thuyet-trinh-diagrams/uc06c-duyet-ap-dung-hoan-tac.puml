@@ -1,0 +1,95 @@
+@startuml uc06c-duyet-ap-dung-hoan-tac
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-06 (3/3) — Người dùng duyệt, áp dụng đúng một lần, undo (human-in-the-loop)
+
+actor User
+boundary ProposalCard as UI
+boundary "assistant.approve_agent_action\nPOST …/agent-actions/{id}:approve" as API
+control AgentActionService as AAS
+control TranscriptEditor as ED
+control TranscriptEventHandlers as EV
+control JobService as JS
+entity AgentActionModel as EA
+entity "MeetingModel\nTranscriptSegmentModel" as EM
+entity TranscriptChangeSetModel as ECS
+entity "SummaryModel\nTranscriptChunkModel" as EDER
+database PostgreSQL as PG
+
+User -> UI : xem diff, bấm "Duyệt"
+UI -> API : POST :approve (có thể kèm phần đã sửa)
+API -> AAS : approve(meeting_id, action_id, user, edited_payload)
+activate AAS
+AAS -> AAS : assert quyền EDIT
+AAS -> EA : _load_owned(action_id)\nSELECT … FOR UPDATE
+alt người khác duyệt
+  AAS --> UI : 403 PROPOSAL_FORBIDDEN
+end
+alt đã được quyết định
+  AAS --> UI : 409 ALREADY_DECIDED
+end
+AAS -> AAS : _reject_if_outdated(action)
+alt quá 30 phút
+  AAS -> EA : status = expired
+  AAS --> UI : 409 PROPOSAL_EXPIRED
+else transcript đã đổi, không rebase được
+  AAS -> EA : status = expired
+  AAS --> UI : 409 PROPOSAL_STALE
+end
+
+AAS -> ED : apply(meeting, ops, via = "agent",\nexpected_revision, agent_run_id)
+activate ED
+ED -> ED : assert quyền EDIT; agent bắt buộc có revision
+ED -> EM : lock meeting — SELECT … FOR UPDATE
+ED -> ED : _check_revision(expected_revision)
+alt lệch revision
+  ED --> AAS : 409 TRANSCRIPT_REVISION_CONFLICT
+end
+ED -> EM : _plan(ops)
+ED -> ECS : insert TranscriptChangeSetModel\n(actor_type = agent, before/after)
+ED -> EM : update segments, redacted_spans\ntranscript_revision += 1
+ED -> EV : emit TranscriptEdited(hides_content = true)
+activate EV
+EV -> EDER : _scrub_summary(); delete old chunks\n— không để lộ nội dung đã che
+EV -> JS : enqueue(INDEX, delay, key theo revision)
+JS --> EV : job + OutboxEvent (chạy như UC-03)
+deactivate EV
+ED --> AAS : change_set_id, revision, affected segments
+deactivate ED
+AAS -> EA : status = applied, change_set_id, result, decided_at
+AAS -> PG : COMMIT\n(segments, change set, proposal, job INDEX)
+AAS --> API : AgentActionResponse
+deactivate AAS
+API --> UI : 200 {status = applied, revision}
+UI --> User : "Đã áp dụng" + nút Undo (15 giây);\nvùng che hiện [đã ẩn]; summary dựng lại từ bản đã che
+
+== Undo trong 15 giây ==
+User -> UI : bấm "Undo"
+UI -> ED : POST /transcript/change-sets/{id}/revert\nrevert(change_set_id)
+ED -> ECS : insert change set đảo ngược\n(reverts_change_set_id)
+ED -> EM : restore nội dung, revision += 1
+ED -> PG : COMMIT (history giữ cả hai change set)
+ED --> UI : 200
+
+== Từ chối ==
+User -> UI : bấm "Từ chối"
+UI -> AAS : reject(meeting_id, action_id, user)
+AAS -> EA : status = rejected (transcript không đổi)
+AAS -> PG : COMMIT
+@enduml

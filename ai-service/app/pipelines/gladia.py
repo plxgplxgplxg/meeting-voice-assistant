@@ -6,13 +6,14 @@ import structlog
 
 from app.core.config import ai_settings
 from app.core.errors import ProviderError, ProviderNotConfiguredError
+from app.pipelines.audio_compress import compress_for_upload, discard
 from app.pipelines.protocols import AudioProcessorProtocol, TranscriptionResult
 from app.pipelines.turns import merge_adjacent_turns
 
 logger = structlog.get_logger(__name__)
 
 CONNECT_TIMEOUT_SECONDS = 10.0
-WRITE_TIMEOUT_SECONDS = 30.0
+WRITE_TIMEOUT_SECONDS = 120.0
 
 
 class GladiaAudioPipeline(AudioProcessorProtocol):
@@ -72,8 +73,10 @@ class GladiaAudioPipeline(AudioProcessorProtocol):
         """
         if not self.api_key:
             raise ProviderNotConfiguredError("ASR provider not configured")
+        compressed_path: str | None = None
         try:
-            audio_url = await self.upload_audio(audio_path)
+            compressed_path = await compress_for_upload(audio_path)
+            audio_url = await self.upload_audio(compressed_path or audio_path)
             return await self.create_transcription_job(
                 audio_url, language, min_speakers, max_speakers
             )
@@ -82,6 +85,9 @@ class GladiaAudioPipeline(AudioProcessorProtocol):
             logger.error("gladia_submit_failed", error_type=error_type, error=str(exc))
             detail = f"{error_type}: {exc}" if str(exc) else error_type
             raise ProviderError(f"ASR provider failed: {detail}") from exc
+        finally:
+            if compressed_path:
+                discard(compressed_path)
 
     async def get_result(self, provider_job_id: str) -> TranscriptionResult:
         """Check the job state once.

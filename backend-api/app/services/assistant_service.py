@@ -19,11 +19,14 @@ from app.core.errors import AIUnavailableError, DomainError, NotFoundError
 from app.core.security import create_agent_token
 from app.models.agent import AgentConversationModel, AgentMessageModel
 from app.models.meeting import MeetingModel
+from app.models.project import ProjectMeetingModel
 from app.models.transcript import TranscriptSegmentModel
 from app.models.user import UserModel
 from app.schemas.agent import AgentActionResponse, UiContext
+from app.services.access_policy import MeetingAccessPolicy
 from app.services.agent_actions import AgentActionService
 from app.services.assistant.conversation_service import ConversationService
+from app.services.assistant.project_scope import get_visible_project, project_scope_stamp
 from app.services.assistant.turn_recovery import claim_turn, find_turn, finish_turn
 from app.services.billing.quota_service import QuotaService
 from app.services.chat_service import AI_ERROR_MESSAGE, ChatService
@@ -36,15 +39,24 @@ logger = structlog.get_logger(__name__)
 PROPOSAL_LOOKUP_ATTEMPTS = 8
 PROPOSAL_LOOKUP_DELAY_SECONDS = 0.1
 
-ACTION_TOOLS = frozenset({
-    "propose_transcript_edits",
-    "propose_action_item_changes",
-    "request_summary_regeneration",
-    "create_artifact",
-    "propose_redaction",
-    "propose_proofread",
-    "export_minutes",
-})
+ACTION_TOOLS = frozenset(
+    {
+        "propose_transcript_edits",
+        "propose_action_item_changes",
+        "request_summary_regeneration",
+        "create_artifact",
+        "propose_redaction",
+        "propose_proofread",
+        "export_minutes",
+        "propose_tasks",
+        "propose_send_tasks",
+        "propose_follow_up_email",
+        "propose_follow_up_meeting",
+        "propose_tags",
+        "propose_agenda",
+        "propose_remind",
+    }
+)
 
 
 def sse(event_type: str, data: dict[str, Any]) -> str:
@@ -92,6 +104,7 @@ class PreparedTurn:
     turn_id: uuid.UUID | None = None
     attempt: uuid.UUID | None = None
     project_stamp: str | None = None
+    recipe: str | None = None
 
 
 class AssistantService:
@@ -176,7 +189,8 @@ class AssistantService:
             )
         previous = (
             await find_turn(self.session, conversation.id, turn_id, message)
-            if conversation and turn_id else None
+            if conversation and turn_id
+            else None
         )
         if previous is not None and (previous.turn_complete or previous.turn_wrote):
             await release_connection(self.session)
@@ -189,7 +203,11 @@ class AssistantService:
         if not use_agent and turn_id is None:
             await release_connection(self.session)
             return PreparedTurn(
-                message, False, user_id, conversation.id if conversation else None, None,
+                message,
+                False,
+                user_id,
+                conversation.id if conversation else None,
+                None,
                 meeting.transcript_revision,
             )
 
@@ -199,13 +217,26 @@ class AssistantService:
         await self.conversations.ensure_title(conversation, message)
         attempt = await self._save_question(conversation.id, message, turn_id)
         return PreparedTurn(
-            message, use_agent, user_id, conversation.id, conversation.langgraph_thread_id,
-            meeting.transcript_revision, resolved_context, turn_id=turn_id, attempt=attempt,
+            message,
+            use_agent,
+            user_id,
+            conversation.id,
+            conversation.langgraph_thread_id,
+            meeting.transcript_revision,
+            resolved_context,
+            turn_id=turn_id,
+            attempt=attempt,
         )
 
     async def prepare_workspace_turn(
-        self, user: UserModel, conversation: AgentConversationModel, message: str,
-        turn_id: uuid.UUID | None = None, *, project_stamp: str | None = None,
+        self,
+        user: UserModel,
+        conversation: AgentConversationModel,
+        message: str,
+        turn_id: uuid.UUID | None = None,
+        *,
+        project_stamp: str | None = None,
+        recipe: str | None = None,
     ) -> PreparedTurn:
         """Check limits and persist the user's message of a workspace thread.
 
@@ -234,9 +265,59 @@ class AssistantService:
         if project_stamp is not None:
             thread_id = sha256(f"{thread_id}:{project_stamp}".encode()).hexdigest()
         return PreparedTurn(
-            message, True, user.id, conversation.id, thread_id, 0,
-            scope="workspace", project_id=conversation.project_id, turn_id=turn_id, attempt=attempt,
+            message,
+            True,
+            user.id,
+            conversation.id,
+            thread_id,
+            0,
+            scope=conversation.scope,
+            project_id=conversation.project_id,
+            turn_id=turn_id,
+            attempt=attempt,
             project_stamp=project_stamp,
+            recipe=recipe,
+        )
+
+    async def prepare_live_turn(
+        self,
+        user: UserModel,
+        meeting: MeetingModel,
+        conversation: AgentConversationModel,
+        message: str,
+        turn_id: uuid.UUID | None,
+        recipe: str | None,
+    ) -> PreparedTurn:
+        """Prepare a private room assistant turn without requiring a final transcript index."""
+        previous = await find_turn(self.session, conversation.id, turn_id, message) if turn_id else None
+        if previous is None:
+            await self.quota.assert_question_allowed(user.id)
+        await self.conversations.ensure_title(conversation, message)
+        attempt = await self._save_question(conversation.id, message, turn_id)
+        project_id = await self.session.scalar(
+            select(ProjectMeetingModel.project_id).where(ProjectMeetingModel.meeting_id == meeting.id)
+        )
+        if project_id is not None and not await get_visible_project(self.session, user.id, project_id):
+            project_id = None
+        stamp = "room-only"
+        if project_id is not None:
+            stamp = await project_scope_stamp(
+                self.session, MeetingAccessPolicy(self.session), user.id, project_id
+            )
+        thread_id = sha256(f"{conversation.langgraph_thread_id}:{stamp}".encode()).hexdigest()
+        return PreparedTurn(
+            message,
+            True,
+            user.id,
+            conversation.id,
+            thread_id,
+            meeting.transcript_revision,
+            scope="live_meeting",
+            project_id=project_id,
+            project_stamp=stamp,
+            turn_id=turn_id,
+            attempt=attempt,
+            recipe=recipe,
         )
 
     async def _save_question(
@@ -246,7 +327,9 @@ class AssistantService:
         if turn_id is not None:
             attempt = await claim_turn(self.session, conversation_id, turn_id, message)
         else:
-            self.session.add(AgentMessageModel(conversation_id=conversation_id, role="user", content=message))
+            self.session.add(
+                AgentMessageModel(conversation_id=conversation_id, role="user", content=message)
+            )
         await self.session.commit()
         return attempt
 
@@ -290,7 +373,10 @@ class AssistantService:
     async def _run_qa(self, prepared: PreparedTurn, meeting: MeetingModel) -> AsyncIterator[str]:
         try:
             answer = await self.chat.ask_question(
-                meeting, prepared.user_id, prepared.message, prepared.conversation_id,
+                meeting,
+                prepared.user_id,
+                prepared.message,
+                prepared.conversation_id,
                 question_saved=prepared.turn_id is not None,
             )
         except AIUnavailableError as exc:
@@ -311,8 +397,12 @@ class AssistantService:
     ) -> AsyncIterator[str]:
         assert prepared.conversation_id is not None
         delegated_token = create_agent_token(
-            user.id, meeting.id if meeting else None, prepared.conversation_id, user.token_version,
-            prepared.turn_id, prepared.attempt,
+            user.id,
+            meeting.id if meeting else None,
+            prepared.conversation_id,
+            user.token_version,
+            prepared.turn_id,
+            prepared.attempt,
         )
         payload = {
             "thread_id": prepared.thread_id,
@@ -323,6 +413,7 @@ class AssistantService:
             "now": agent_now().isoformat(),
             "user_name": user.full_name,
             "message": prepared.message,
+            "recipe": prepared.recipe,
             "delegated_token": delegated_token,
             "base_revision": prepared.base_revision,
             "ui_context": prepared.ui_context,
@@ -410,9 +501,7 @@ class AssistantService:
                 await asyncio.sleep(PROPOSAL_LOOKUP_DELAY_SECONDS)
         if action is None:
             return None
-        return sse(
-            "proposal", AgentActionResponse.model_validate(action).model_dump(mode="json")
-        )
+        return sse("proposal", AgentActionResponse.model_validate(action).model_dump(mode="json"))
 
     async def _save_cancelled(
         self,

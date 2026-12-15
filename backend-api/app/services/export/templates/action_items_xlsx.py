@@ -92,7 +92,9 @@ class ActionItemsXlsxTemplate:
         sheet.append(["Người nói", "Số lượt", "Thời lượng nói (giây)", "Tỉ lệ"])
         seconds: dict[str, float] = {}
         for segment in doc.segments:
-            seconds[segment.speaker] = seconds.get(segment.speaker, 0.0) + max(segment.end - segment.start, 0.0)
+            seconds[segment.speaker] = seconds.get(segment.speaker, 0.0) + max(
+                segment.end - segment.start, 0.0
+            )
         total = sum(seconds.values()) or 1.0
         for stat in count_speakers(doc):
             share = seconds[stat.name] / total

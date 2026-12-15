@@ -19,6 +19,7 @@ async def test_health_reports_degraded_with_reasons_when_providers_are_missing()
 
 @pytest.mark.asyncio
 async def test_health_is_healthy_when_everything_is_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_settings, "audio_pipeline_engine", "gladia")
     monkeypatch.setattr(ai_settings, "gladia_api_key", "key")
     monkeypatch.setattr(ai_settings, "llm_provider", "openai")
     monkeypatch.setattr(ai_settings, "openai_api_key", "key")
@@ -30,6 +31,7 @@ async def test_health_is_healthy_when_everything_is_configured(monkeypatch: pyte
         "reasons": [],
         "llm_model": "gpt-4o-mini",
         "agent_llm_model": "gpt-4o-mini",
+        "audio_pipeline_engine": "gladia",
     }
 
 

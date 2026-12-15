@@ -9,21 +9,40 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AIServiceClient
 from app.core.clock import utc_now
+from app.core.config import settings as app_settings
 from app.core.errors import AIUnavailableError, DomainError, ValidationFailedError
-from app.domain.enums import IndexStatus, JobKind, JobStatus, MeetingStatus, SummaryStatus
+from app.domain.enums import (
+    IndexStatus,
+    JobKind,
+    JobStatus,
+    MeetingStatus,
+    ReviewState,
+    SummaryStatus,
+)
 from app.domain.events import TranscriptReplaced
 from app.models.audio_file import AudioFileModel
 from app.models.meeting import MeetingModel
+from app.models.participant import MeetingParticipantModel
 from app.models.processing_job import ProcessingJobModel
 from app.models.summary import ActionItemModel, SummaryModel
 from app.models.transcript import TranscriptSegmentModel
+from app.models.user import UserModel
 from app.services.audio_normalizer import AudioNormalizer
 from app.services.audio_probe import AudioMetadata, AudioProbe, UnknownDurationError
 from app.services.billing.quota_service import QuotaService
+from app.services.dev_script import load_final_script
 from app.services.draft_service import DraftSegmentService
 from app.services.event_bus import EventBus
+from app.services.processing.outbox import OutboxService
 from app.services.processing.state import transition
-from app.services.redaction import visible_text
+from app.services.processing.summary_mapper import (
+    PersonRef,
+    clean_points,
+    clean_tags,
+    format_transcript,
+    match_assignee,
+    resolve_due_hint,
+)
 from app.services.retrieval_service import TranscriptIndexer
 from app.services.storage_service import StorageService
 from app.services.workspace_search.digest_indexer import DigestIndexer
@@ -213,6 +232,10 @@ class MeetingProcessingPipeline:
             if problem:
                 return await self._fail_transcription(job, meeting, "probe", problem)
 
+        scripted = load_final_script(meeting.id)
+        if scripted is not None:
+            return await self._complete_transcription(meeting, audio, scripted, is_demo=False)
+
         if job.provider_job_id is None:
             job.provider_job_id = await self.ai_client.submit_transcription(
                 str(meeting.id), audio.storage_key
@@ -231,8 +254,14 @@ class MeetingProcessingPipeline:
             reason = result.error or "No speech was detected in the recording."
             return await self._fail_transcription(job, meeting, "transcribe", reason)
 
-        await self._replace_segments(meeting, result.segments)
-        meeting.is_demo = result.is_demo
+        return await self._complete_transcription(meeting, audio, result.segments, result.is_demo)
+
+    async def _complete_transcription(
+        self, meeting: MeetingModel, audio: AudioFileModel, segments: list[dict], is_demo: bool
+    ) -> StepOutcome:
+        """Store the official transcript and move on to summarizing."""
+        await self._replace_segments(meeting, segments)
+        meeting.is_demo = is_demo
         meeting.duration_seconds = audio.duration_seconds
         transition(meeting, MeetingStatus.SUMMARIZING)
         await self.events.publish(
@@ -291,10 +320,7 @@ class MeetingProcessingPipeline:
             await self._finish_if_complete(meeting, job)
             return StepOutcome()
 
-        transcript = "\n".join(
-            f"{s.speaker_label}: {visible_text(s.content, s.redacted_spans)}" for s in segments
-        )
-        result = await self.ai_client.summarize(str(meeting.id), transcript)
+        result = await self.ai_client.summarize(str(meeting.id), format_transcript(segments))
 
         summary = await self.session.scalar(
             select(SummaryModel).where(SummaryModel.meeting_id == meeting.id)
@@ -303,29 +329,69 @@ class MeetingProcessingPipeline:
             summary = SummaryModel(meeting_id=meeting.id, executive_summary="", key_points=[])
             self.session.add(summary)
         summary.executive_summary = str(result.get("executive_summary", ""))
-        summary.key_points = list(result.get("key_points", []))
+        summary.key_points = clean_points(result.get("key_points", []))
+        summary.decisions = clean_points(result.get("decisions", []))
+        summary.chapters = clean_points(result.get("chapters", []), "title")
+        summary.suggested_tags = clean_tags(result.get("suggested_tags", []))
         summary.topics = [str(t) for t in result.get("topics", []) if str(t).strip()][:8]
         summary.category = normalize_category(result.get("category"))
         await self.digests.upsert(meeting, summary)
 
         await self.session.execute(
             delete(ActionItemModel).where(
-                ActionItemModel.meeting_id == meeting.id, ActionItemModel.source == SOURCE_AI
+                ActionItemModel.meeting_id == meeting.id, ActionItemModel.source == SOURCE_AI,
+                ActionItemModel.review_state == ReviewState.SUGGESTED,
             )
         )
+        people = await self._load_people(meeting)
+        reference = meeting.ended_at or self.clock()
         for item in result.get("action_items", []):
-            self.session.add(
-                ActionItemModel(
-                    meeting_id=meeting.id,
-                    description=str(item.get("description", "")).strip() or "Untitled task",
-                    assignee=str(item.get("assignee") or "Unassigned"),
-                    status="pending",
-                    source=SOURCE_AI,
-                )
-            )
+            self.session.add(self._build_action_item(meeting, item, people, reference))
         meeting.summary_status = SummaryStatus.READY
         await self._finish_if_complete(meeting, job)
         return StepOutcome()
+
+    def _build_action_item(
+        self, meeting: MeetingModel, item: dict, people: list[PersonRef], reference: datetime
+    ) -> ActionItemModel:
+        """Turn one summarizer task into a suggested item, resolving the assignee and deadline."""
+        person = match_assignee(item.get("assignee_hint"), people) or match_assignee(
+            item.get("assignee"), people
+        )
+        spoken = str(item.get("assignee") or "").strip()
+        return ActionItemModel(
+            meeting_id=meeting.id,
+            description=str(item.get("description", "")).strip() or "Untitled task",
+            assignee=person.name if person else (spoken or "Unassigned"),
+            assignee_user_id=person.user_id if person else None,
+            assignee_email=person.email if person else None,
+            due_date=resolve_due_hint(item.get("due_hint"), reference),
+            source_segment_order=item.get("segment_order"),
+            review_state=ReviewState.SUGGESTED,
+            status="pending",
+            source=SOURCE_AI,
+        )
+
+    async def _load_people(self, meeting: MeetingModel) -> list[PersonRef]:
+        """Members an AI-suggested task can be assigned to: the host and every participant."""
+        rows = await self.session.execute(
+            select(
+                MeetingParticipantModel.user_id,
+                MeetingParticipantModel.email,
+                MeetingParticipantModel.display_name,
+                UserModel.full_name,
+            )
+            .outerjoin(UserModel, UserModel.id == MeetingParticipantModel.user_id)
+            .where(MeetingParticipantModel.meeting_id == meeting.id)
+        )
+        people = [
+            PersonRef(user_id, email.lower(), (full_name or display_name or email).strip())
+            for user_id, email, display_name, full_name in rows
+        ]
+        host = await self.session.get(UserModel, meeting.host_id or meeting.created_by)
+        if host is not None and all(p.user_id != host.id for p in people):
+            people.append(PersonRef(host.id, host.email.lower(), host.full_name))
+        return people
 
     async def _index(self, job: ProcessingJobModel, meeting: MeetingModel) -> StepOutcome:
         if meeting.index_status == IndexStatus.READY:
@@ -385,6 +451,11 @@ class MeetingProcessingPipeline:
         if still_pending or meeting.status != MeetingStatus.SUMMARIZING:
             return
         transition(meeting, MeetingStatus.READY)
+        await OutboxService(self.session).enqueue(
+            "send_recap",
+            [str(meeting.id), meeting.transcript_revision],
+            delay_seconds=app_settings.recap_delay_seconds,
+        )
         if meeting.created_by is not None and job.audio_file_id is not None:
             audio = await self.session.get(AudioFileModel, job.audio_file_id)
             if audio is not None:

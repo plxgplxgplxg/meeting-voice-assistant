@@ -100,6 +100,10 @@ class AIServiceClient(Protocol):
         """
         ...
 
+    async def brief(self, facts: dict[str, Any]) -> str:
+        """Generate a short introduction from authorized pre-meeting facts."""
+        ...
+
     async def embed(self, texts: list[str], kind: Literal["passage", "query"]) -> list[list[float]]:
         """Compute embedding vectors.
 
@@ -175,6 +179,11 @@ class HttpAIServiceClient:
             SUMMARY_TIMEOUT_SECONDS,
             {"meeting_id": meeting_id, "full_transcript": transcript},
         )
+
+    async def brief(self, facts: dict[str, Any]) -> str:
+        """Request a short introduction from the AI service."""
+        result = await self._request("POST", "/rag/brief", ANSWER_TIMEOUT_SECONDS, {"facts": facts})
+        return str(result.get("introduction", ""))
 
     async def embed(self, texts: list[str], kind: Literal["passage", "query"]) -> list[list[float]]:
         data = await self._request(

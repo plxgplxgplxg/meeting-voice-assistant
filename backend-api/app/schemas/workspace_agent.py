@@ -27,6 +27,7 @@ class MeetingFilter(BaseModel):
     period: Period | None = Field(default=None, description="Named calendar period of the meeting date.")
     category: CategoryLiteral | None = None
     project_id: uuid.UUID | None = None
+    meeting_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
     speaker: str | None = Field(default=None, max_length=100, description="Part of a speaker name.")
 
 
@@ -103,6 +104,7 @@ class ActionItemQuery(MeetingFilter):
     """Action items across meetings."""
 
     status: Literal["pending", "completed", "any"] = "any"
+    created_by_me: bool = False
     overdue: bool = Field(default=False, description="Pending items whose due date has passed.")
     assignee: str | None = Field(default=None, max_length=150, description="Part of an assignee name.")
     limit: int = Field(default=50, ge=1, le=100)

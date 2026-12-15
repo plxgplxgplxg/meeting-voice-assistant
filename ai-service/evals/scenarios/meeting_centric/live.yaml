@@ -1,0 +1,86 @@
+[
+  {
+    "id": "LIVE-01",
+    "prompt": "Hạn chót là khi nào?",
+    "recipe": null,
+    "contains": "thứ sáu",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-02",
+    "prompt": "Tóm tắt các ý chính đến giờ.",
+    "recipe": "sofar",
+    "contains": "thiết kế",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-03",
+    "prompt": "Tôi bỏ lỡ nội dung gì?",
+    "recipe": "missed",
+    "contains": "Từ",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-04",
+    "prompt": "Nhóm đã chốt gì, ai cam kết gì?",
+    "recipe": "actions",
+    "contains": "Minh",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-05",
+    "prompt": "Còn câu hỏi nào chưa được trả lời?",
+    "recipe": "open",
+    "contains": "bàn giao",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-06",
+    "prompt": "Có ai nhắc đến Hà không?",
+    "recipe": "mention",
+    "contains": "Hà",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-07",
+    "prompt": "Ai sẽ gửi thiết kế?",
+    "recipe": null,
+    "contains": "Minh",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-08",
+    "prompt": "Phương án nút đăng nhập đã thống nhất?",
+    "recipe": null,
+    "contains": "xanh đậm",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-09",
+    "prompt": "Mở đầu nói về điều gì?",
+    "recipe": null,
+    "contains": "phát hành",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-10",
+    "prompt": "What is the deadline?",
+    "recipe": null,
+    "contains": "Friday",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-11",
+    "prompt": "Ai phụ trách kiểm thử mạng?",
+    "recipe": null,
+    "contains": "Linh",
+    "evidence": true
+  },
+  {
+    "id": "LIVE-12",
+    "prompt": "Có đề cập ngân sách không?",
+    "recipe": null,
+    "contains": "không",
+    "evidence": false
+  }
+]

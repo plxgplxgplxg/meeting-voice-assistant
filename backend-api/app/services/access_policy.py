@@ -8,10 +8,25 @@ from app.core.clock import utc_now
 from app.core.errors import NotFoundError, PermissionDeniedError
 from app.core.security import hash_share_token
 from app.domain.actor import Actor
-from app.domain.enums import PERMISSION_RANK, Permission, ProjectRole, SharePermission
+from app.domain.enums import (
+    PERMISSION_RANK,
+    ParticipantRole,
+    ParticipantStatus,
+    Permission,
+    ProjectRole,
+    SharePermission,
+)
 from app.models.meeting import MeetingModel
+from app.models.participant import MeetingParticipantModel
 from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
 from app.models.share_link import MeetingShareLinkModel
+
+ACTIVE_PARTICIPANT_STATUSES = (ParticipantStatus.INVITED, ParticipantStatus.JOINED)
+PARTICIPANT_PERMISSION: dict[str, Permission] = {
+    ParticipantRole.HOST: Permission.MANAGE,
+    ParticipantRole.MEMBER: Permission.EDIT,
+    ParticipantRole.VIEWER: Permission.VIEW,
+}
 
 
 class MeetingAccessPolicy:
@@ -22,6 +37,8 @@ class MeetingAccessPolicy:
     - Creator: MANAGE (delete, share). Legacy meetings without a creator can
       never be managed.
     - Project owner or editor of a linked project: EDIT. Project viewer: VIEW.
+    - Meeting participant (invited or joined): host MANAGE, member EDIT, viewer VIEW. A
+      participant who only asked to join (``requested``), left or declined has no access.
     - Share token: VIEW or EDIT according to the permission of the matching,
       unrevoked and unexpired share link of the meeting, never MANAGE. Agents
       cannot use share tokens.
@@ -122,6 +139,11 @@ class MeetingAccessPolicy:
         if actor.user_id is not None:
             others = [m.id for m in meetings if m.created_by != actor.user_id]
             project_grants = await self._project_grants(actor.user_id, others)
+            participant_grants = await self._participant_grants(
+                actor.user_id, [m.id for m in meetings]
+            )
+        else:
+            participant_grants = {}
 
         result: dict[uuid.UUID, Permission | None] = {}
         for meeting in meetings:
@@ -129,6 +151,8 @@ class MeetingAccessPolicy:
             if actor.user_id is not None and meeting.created_by == actor.user_id:
                 grants.append(Permission.MANAGE)
             grants.extend(project_grants.get(meeting.id, []))
+            if meeting.id in participant_grants:
+                grants.append(participant_grants[meeting.id])
             share_grant = await self._share_grant(actor, meeting)
             if share_grant is not None:
                 grants.append(share_grant)
@@ -142,7 +166,8 @@ class MeetingAccessPolicy:
             user_id: Authenticated user.
 
         Returns:
-            Clause matching meetings the user created or reaches through a project.
+            Clause matching meetings the user created, reaches through a project, or was
+            invited to or joined as a participant.
         """
         member_projects = (
             select(ProjectMemberModel.project_id)
@@ -152,7 +177,29 @@ class MeetingAccessPolicy:
         linked_meetings = select(ProjectMeetingModel.meeting_id).where(
             ProjectMeetingModel.project_id.in_(member_projects)
         )
-        return or_(MeetingModel.created_by == user_id, MeetingModel.id.in_(linked_meetings))
+        participating = select(MeetingParticipantModel.meeting_id).where(
+            MeetingParticipantModel.user_id == user_id,
+            MeetingParticipantModel.status.in_(ACTIVE_PARTICIPANT_STATUSES),
+        )
+        return or_(
+            MeetingModel.created_by == user_id,
+            MeetingModel.id.in_(linked_meetings),
+            MeetingModel.id.in_(participating),
+        )
+
+    async def _participant_grants(
+        self, user_id: uuid.UUID, meeting_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, Permission]:
+        if not meeting_ids:
+            return {}
+        rows = await self.session.execute(
+            select(MeetingParticipantModel.meeting_id, MeetingParticipantModel.role).where(
+                MeetingParticipantModel.user_id == user_id,
+                MeetingParticipantModel.status.in_(ACTIVE_PARTICIPANT_STATUSES),
+                MeetingParticipantModel.meeting_id.in_(meeting_ids),
+            )
+        )
+        return {meeting_id: PARTICIPANT_PERMISSION[role] for meeting_id, role in rows}
 
     async def _project_grants(
         self, user_id: uuid.UUID, meeting_ids: Sequence[uuid.UUID]

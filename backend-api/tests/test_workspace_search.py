@@ -324,7 +324,7 @@ async def test_trash_search_only_returns_owner_recoverable_items_and_filters_del
 ) -> None:
     from app.core.clock import utc_now
 
-    owner, other, meetings = world["owner"], world["other"], world["meetings"]
+    owner, meetings = world["owner"], world["meetings"]
     now = utc_now()
     meetings["trash"].deleted_at = now - timedelta(days=1)
     meetings["foreign"].is_deleted = True

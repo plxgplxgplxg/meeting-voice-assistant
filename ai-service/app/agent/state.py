@@ -52,6 +52,7 @@ class TurnContext:
         project_id: str | None = None,
         now: datetime | None = None,
         user_name: str | None = None,
+        recipe: str | None = None,
     ) -> None:
         """Initialize the context.
 
@@ -87,6 +88,7 @@ class TurnContext:
         self.project_id = project_id
         self.now = now
         self.user_name = user_name
+        self.recipe = recipe
         self.cards: dict[str, dict[str, Any]] = {}
         self.sources: dict[str, dict[str, Any]] = {}
         self.proposals: list[dict[str, Any]] = []

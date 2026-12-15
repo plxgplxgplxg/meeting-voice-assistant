@@ -107,17 +107,38 @@ class LiveSessionService:
         Raises:
             QuotaExceededError: If the user has no recording quota left.
         """
-        await self.quota.assert_within_quota(user)
         meeting = MeetingModel(
-            title=(title or DEFAULT_TITLE).strip()[:255], status=MeetingStatus.DRAFT, created_by=user.id
+            title=(title or DEFAULT_TITLE).strip()[:255],
+            status=MeetingStatus.DRAFT,
+            created_by=user.id,
+            host_id=user.id,
         )
         self.session.add(meeting)
         await self.session.flush()
+        live = await self.start_for(meeting, user)
+        return meeting, live
+
+    async def start_for(self, meeting: MeetingModel, user: UserModel) -> LiveSessionModel:
+        """Move an existing draft meeting to ``recording`` and open its live session.
+
+        Args:
+            meeting: Draft meeting created or scheduled earlier.
+            user: Host starting the recording.
+
+        Returns:
+            The new live session.
+
+        Raises:
+            QuotaExceededError: If the user has no recording quota left.
+            InvalidStateError: If the meeting is not a draft.
+        """
+        await self.quota.assert_within_quota(user)
         transition(meeting, MeetingStatus.RECORDING)
+        meeting.started_at = self.clock()
         live = LiveSessionModel(meeting_id=meeting.id, user_id=user.id, last_seen_at=self.clock())
         self.session.add(live)
         await self.session.flush()
-        return meeting, live
+        return live
 
     async def get(self, meeting_id: uuid.UUID) -> LiveSessionModel:
         """Live session of a meeting.

@@ -1,0 +1,38 @@
+{
+  "run": {
+    "mode": "mock",
+    "round": 13,
+    "started_at": "2026-12-15T18:02:57.710683+00:00",
+    "git_sha": "6e3b4068284fc6d0e1c6562dd956ecdfd0b5046f",
+    "env": {
+      "environment": "development",
+      "mail_backend": "file",
+      "calendar_provider": "fake"
+    }
+  },
+  "cases": [
+    {
+      "case": "LIFE-02",
+      "pass": true,
+      "seconds": 0.135
+    },
+    {
+      "case": "SRCH-SMOKE",
+      "pass": true,
+      "seconds": 0.103
+    },
+    {
+      "case": "SRCH-04",
+      "pass": true,
+      "seconds": 2.991
+    }
+  ],
+  "metrics": {
+    "case_elapsed_seconds": {
+      "LIFE-02": 0.135,
+      "SRCH-SMOKE": 0.103,
+      "SRCH-04": 2.991
+    },
+    "realtime_ms": {}
+  }
+}

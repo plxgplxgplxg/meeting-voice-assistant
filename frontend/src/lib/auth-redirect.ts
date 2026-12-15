@@ -1,7 +1,7 @@
 export const LOGIN_PATH = "/login";
 
 /** Page opened after signing in when no destination was requested. */
-export const HOME_PATH = "/meetings";
+export const HOME_PATH = "/home";
 
 const MEETING_PATH = /^\/meetings\/[^/]+\/?$/;
 

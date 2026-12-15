@@ -19,7 +19,7 @@ export function EmptyState({ icon: Icon, title, action }: EmptyStateProps) {
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
         <Icon aria-hidden="true" className="h-5 w-5" />
       </span>
-      <h3 className="text-sm font-medium text-ink">{title}</h3>
+      <h2 className="text-sm font-medium text-ink">{title}</h2>
       {action}
     </div>
   );

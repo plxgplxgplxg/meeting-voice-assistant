@@ -64,6 +64,7 @@ class TranscriptSegmentResponse(BaseModel):
     version: int = 1
     created_at: datetime
     redacted: bool = False
+    turn_id: uuid.UUID | None = None
 
     @model_validator(mode="before")
     @classmethod

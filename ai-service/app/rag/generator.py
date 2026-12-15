@@ -15,7 +15,11 @@ from app.core.messages import (
 )
 from app.rag.llm_client import OpenAICompatibleLLMClient
 from app.rag.protocols import LLMClientProtocol
-from app.rag.summary_schema import MeetingSummaryPayload
+from app.rag.summary_schema import (
+    MeetingSummaryPayload,
+    drop_invalid_references,
+    extract_line_orders,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -26,21 +30,32 @@ Chỉ gọi là cuộc họp nếu nội dung chứng minh điều đó. Không 
 nếu không có việc cần làm cụ thể, trả về action_items là danh sách rỗng.
 
 YÊU CẦU ĐẦU RA BẮT BUỘC:
+Mỗi dòng bản ghi có dạng "[số thứ tự] Người nói: nội dung". Mọi ý có trường segment_order phải trỏ tới số thứ tự có thật
+trong bản ghi; nếu không chắc, để segment_order là null. Không bịa số thứ tự.
 Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ (không kèm markdown ```json bọc ngoài), tuân thủ định dạng sau:
 {
   "executive_summary": "Đoạn văn tóm tắt ngắn gọn nội dung cốt lõi của bản ghi (3-5 câu).",
   "key_points": [
-    "Ý chính thứ nhất đã thảo luận hoặc thống nhất",
-    "Ý chính thứ hai..."
+    {"text": "Ý chính thứ nhất đã thảo luận hoặc thống nhất", "segment_order": 12}
+  ],
+  "decisions": [
+    {"text": "Quyết định đã được chốt (chỉ khi có người nói rõ là chốt/thống nhất)", "segment_order": 20}
+  ],
+  "chapters": [
+    {"title": "Tên phần thảo luận", "start": 0.0, "segment_order": 1}
   ],
   "action_items": [
     {
       "description": "Nhiệm vụ hoặc đầu việc cụ thể cần thực hiện",
       "assignee": "Tên người chịu trách nhiệm hoặc 'Chưa phân công'",
+      "assignee_hint": "Tên hoặc email người nhận việc nếu bản ghi nói rõ, ngược lại null",
+      "due_hint": "Cụm từ hạn chót đúng như đã nói, ví dụ 'thứ sáu tuần này', ngược lại null",
+      "segment_order": 31,
       "status": "pending"
     }
   ],
   "topics": ["3-6 cụm từ ngắn (1-4 từ) nêu chủ đề, tên dự án, khách hàng hoặc đối tác chính"],
+  "suggested_tags": ["tối đa 5 nhãn ngắn (1-2 từ) dùng để phân loại cuộc họp"],
   "category": "đúng MỘT giá trị trong: internal_ops, project_tech, sales_customer, hr_recruiting, training_education, finance, entertainment_personal, other"
 }
 
@@ -132,7 +147,8 @@ class MeetingSummaryGenerator:
             full_transcript: Full meeting text transcript.
 
         Returns:
-            Dictionary containing executive_summary, key_points, and action_items.
+            Dictionary with executive_summary, key_points, decisions, chapters, action_items,
+            topics, suggested_tags and category. Entries citing a missing line are dropped.
 
         Raises:
             ProviderNotConfiguredError: If the LLM provider has no credentials.
@@ -140,12 +156,16 @@ class MeetingSummaryGenerator:
                 No placeholder summary is ever produced.
         """
         if len(full_transcript) <= self.max_input_chars:
-            return (await self._summarize(full_transcript)).model_dump()
-
-        parts = split_transcript(full_transcript, self.max_input_chars)
-        logger.info("summary_map_reduce", parts=len(parts), chars=len(full_transcript))
-        partials = [await self._summarize(part) for part in parts]
-        return (await self._merge(partials)).model_dump()
+            summary = await self._summarize(full_transcript)
+        else:
+            parts = split_transcript(full_transcript, self.max_input_chars)
+            logger.info("summary_map_reduce", parts=len(parts), chars=len(full_transcript))
+            partials = [await self._summarize(part) for part in parts]
+            summary = await self._merge(partials)
+        cleaned, dropped = drop_invalid_references(summary, extract_line_orders(full_transcript))
+        if dropped:
+            logger.warning("summary_dropped_invalid_references", dropped=dropped)
+        return cleaned.model_dump()
 
     async def _summarize(self, transcript: str) -> MeetingSummaryPayload:
         messages = [

@@ -1,0 +1,106 @@
+@startuml uc03b-phien-am
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-03 (2/3) — Transcription và speaker diarization (poll, không giữ worker)
+
+control "Celery worker\nrun_processing_job_task" as WK
+control MeetingProcessingPipeline as PL
+control AIServiceClient as AIC
+boundary "ai-service\nPOST /audio/transcribe" as AI
+control GladiaAudioPipeline as GP
+actor Gladia <<hệ thống ngoài>>
+database MinIO as S3
+entity MeetingModel as EM
+entity ProcessingJobModel as EJ
+entity TranscriptSegmentModel as ES
+entity DraftSegmentModel as ED
+control TranscriptEventHandlers as EV
+database PostgreSQL as PG
+queue "Redis pub/sub" as RD
+
+WK -> PL : run_job(job_id)
+activate PL
+PL -> EJ : lock job, status = RUNNING\nSELECT … FOR UPDATE
+note right of PL : job đã SUCCEEDED / FAILED thì bỏ qua\n(Celery có thể giao lặp)
+PL -> EM : transition(UPLOADED → TRANSCRIBING)\n_transcribe(meeting)
+opt chưa biết thời lượng
+  PL -> PL : _probe_audio() — ffprobe
+  alt không có audio / quá dài so với plan
+    PL -> EM : status = FAILED, failure_stage = "probe"
+  end
+end
+
+== Lần chạy 1: gửi sang provider ==
+PL -> AIC : submit_transcription(storage_key, language)
+AIC -> AI : POST /audio/transcribe
+AI -> S3 : download_storage_key(storage_key)
+AI -> GP : submit(audio_path, language = "vi")
+GP -> Gladia : upload_audio()\ncreate_transcription_job()
+Gladia --> GP : provider_job_id
+GP --> PL : provider_job_id
+PL -> EJ : save provider_job_id
+PL --> WK : StepOutcome(retry_in = poll_seconds)
+deactivate PL
+WK -> WK : self.retry(countdown) — giải phóng worker
+
+== Các lần chạy sau: polling ==
+loop tới khi done / error / quá max_wait_seconds
+  WK -> PL : run_job(job_id)
+  activate PL
+  PL -> AIC : get_transcription(provider_job_id)
+  AIC -> AI : GET /audio/transcribe/{id}
+  AI -> GP : get_result(provider_job_id)
+  GP -> Gladia : GET /v2/pre-recorded/{id}
+  Gladia --> GP : status
+  alt đang xử lý
+    PL --> WK : StepOutcome(retry_in)
+  else lỗi hoặc không có lời nói
+    PL -> EM : _fail_transcription() → FAILED
+  else hoàn tất
+    GP -> GP : parse_utterances_to_segments()\nmerge_adjacent_turns()
+    GP --> PL : segments (speaker, start, end, text)
+    PL -> ES : _replace_segments(segments)\ndelete drafts, transcript_revision += 1
+    PL -> EM : transition(TRANSCRIBING → SUMMARIZING)
+    PL -> EV : emit TranscriptReplaced(meeting_id, revision)
+    EV -> EM : on_replaced()\nsummary_status = PENDING, index_status = PENDING
+    EV -> EJ : JobService.enqueue(SUMMARIZE), enqueue(INDEX)\n+ OutboxService.enqueue(...)
+    PL -> PG : COMMIT
+    PL -> RD : notify_meeting(meeting_id)
+    PL --> WK : done
+  end
+  deactivate PL
+end
+
+== Lỗi tạm thời từ ai-service ==
+PL -> PL : _handle_ai_failure()\nattempts += 1
+alt retryable và attempts < max_attempts
+  PL --> WK : retry sau retry_base × 2^(attempts − 1)\n(exponential backoff)
+else hết lượt retry
+  PL -> EM : job FAILED, meeting FAILED (failure_reason)
+end
+
+== Song song: draft bằng ASR local (không chờ Gladia) ==
+WK -> PL : run_job(DRAFT_TRANSCRIBE)\nDraftTranscriber.run()
+PL -> AI : stream_draft(storage_key) — Sherpa-ONNX
+loop mỗi câu draft
+  AI --> PL : {text, start, end}
+  PL -> ED : DraftSegmentService.append(segment)
+  PL -> RD : notify_meeting() — SSE segment(kind = draft)
+end
+@enduml

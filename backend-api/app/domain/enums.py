@@ -122,3 +122,77 @@ class LiveSessionStatus(StrEnum):
     INTERRUPTED = "interrupted"
     FINALIZED = "finalized"
     ABANDONED = "abandoned"
+
+
+class MeetingPhase(StrEnum):
+    """User-facing phase of a meeting, derived from its status and schedule (never stored)."""
+
+    DRAFT = "draft"
+    SCHEDULED = "scheduled"
+    LIVE = "live"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class ParticipantRole(StrEnum):
+    """Role of a person inside one meeting."""
+
+    HOST = "host"
+    MEMBER = "member"
+    VIEWER = "viewer"
+
+
+class ParticipantStatus(StrEnum):
+    """Attendance state of a meeting participant."""
+
+    INVITED = "invited"
+    REQUESTED = "requested"
+    JOINED = "joined"
+    LEFT = "left"
+    DECLINED = "declined"
+
+
+class TurnEndReason(StrEnum):
+    """Why a recording turn was closed."""
+
+    PASSED = "passed"
+    STOPPED = "stopped"
+    REVOKED = "revoked"
+    MEETING_ENDED = "meeting_ended"
+    TIMEOUT = "timeout"
+
+
+class TurnRequestStatus(StrEnum):
+    """State of a request to take the recording turn."""
+
+    PENDING = "pending"
+    GRANTED = "granted"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+
+
+class ReviewState(StrEnum):
+    """Review state of an action item before it is sent to its assignee."""
+
+    SUGGESTED = "suggested"
+    APPROVED = "approved"
+    DISMISSED = "dismissed"
+
+
+class DeliveryProvider(StrEnum):
+    """Channel an action item is delivered through."""
+
+    EMAIL = "email"
+    GCAL = "gcal"
+    JIRA = "jira"
+
+
+class DeliveryStatus(StrEnum):
+    """State of one delivery of an action item."""
+
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
+    CANCELLED = "cancelled"

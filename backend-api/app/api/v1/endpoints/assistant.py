@@ -10,12 +10,16 @@ from app.api.deps import (
     ArtifactServiceDep,
     AssistantServiceDep,
     CurrentUser,
+    DbSession,
+    LifecycleServiceDep,
     MeetingForManage,
     MeetingForView,
     OptionalUser,
     QuotaServiceDep,
 )
 from app.api.rate_limit import limit_assistant
+from app.core.errors import NotFoundError
+from app.models.agent import AgentActionModel
 from app.schemas.agent import (
     AgentActionResponse,
     ApproveRequest,
@@ -99,13 +103,14 @@ async def approve_agent_action(
     user: CurrentUser,
     meeting: MeetingForView,
     actions: AgentActionServiceDep,
+    lifecycle: LifecycleServiceDep,
     payload: ApproveRequest | None = None,
 ) -> AgentActionResponse:
     """Apply a proposal, optionally with edited operations.
 
     Fails with 409 when the proposal expired or the transcript changed since it was made.
     """
-    action = await actions.approve(user, meeting.id, action_id, payload)
+    action = await actions.approve(user, meeting.id, action_id, payload, lifecycle)
     return await actions.response_for_user(user, meeting, action)
 
 
@@ -122,9 +127,7 @@ async def reject_agent_action(
 
 
 @router.get("/meetings/{meeting_id}/artifacts", response_model=list[ArtifactResponse])
-async def list_artifacts(
-    meeting: MeetingForView, artifacts: ArtifactServiceDep
-) -> list[ArtifactResponse]:
+async def list_artifacts(meeting: MeetingForView, artifacts: ArtifactServiceDep) -> list[ArtifactResponse]:
     """List generated documents of a meeting."""
     return [ArtifactResponse.model_validate(a) for a in await artifacts.list(meeting.id)]
 
@@ -195,9 +198,7 @@ async def download_artifact(
     )
 
 
-@router.delete(
-    "/meetings/{meeting_id}/artifacts/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@router.delete("/meetings/{meeting_id}/artifacts/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_artifact(
     artifact_id: uuid.UUID, meeting: MeetingForManage, artifacts: ArtifactServiceDep
 ) -> None:
@@ -205,3 +206,41 @@ async def delete_artifact(
     artifact = await artifacts.get(meeting.id, artifact_id)
     await artifacts.delete(artifact)
 
+
+@router.post("/agent-actions/{action_id}:apply", response_model=AgentActionResponse)
+async def apply_proposal(
+    action_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    actions: AgentActionServiceDep,
+    lifecycle: LifecycleServiceDep,
+    payload: ApproveRequest | None = None,
+) -> AgentActionResponse:
+    """Apply an owned meeting proposal by ID."""
+    action = await db.get(AgentActionModel, action_id)
+    if action is None or action.user_id != user.id:
+        raise NotFoundError("Proposal not found.", code="PROPOSAL_NOT_FOUND")
+    if action.meeting_id is None:
+        return AgentActionResponse.model_validate(
+            await actions.decide_reminder(user, action_id, approve=True)
+        )
+    applied = await actions.approve(user, action.meeting_id, action_id, payload, lifecycle)
+    return AgentActionResponse.model_validate(applied)
+
+
+@router.post("/agent-actions/{action_id}:discard", response_model=AgentActionResponse)
+async def discard_proposal(
+    action_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    actions: AgentActionServiceDep,
+) -> AgentActionResponse:
+    """Discard an owned meeting proposal by ID."""
+    action = await db.get(AgentActionModel, action_id)
+    if action is None or action.user_id != user.id:
+        raise NotFoundError("Proposal not found.", code="PROPOSAL_NOT_FOUND")
+    if action.meeting_id is None:
+        return AgentActionResponse.model_validate(
+            await actions.decide_reminder(user, action_id, approve=False)
+        )
+    return AgentActionResponse.model_validate(await actions.reject(user, action.meeting_id, action_id))

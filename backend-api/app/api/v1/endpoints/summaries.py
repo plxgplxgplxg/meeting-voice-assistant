@@ -7,7 +7,9 @@ from app.api.deps import (
     ActorDep,
     MeetingForEdit,
     MeetingForView,
+    OptionalUser,
     SummaryServiceDep,
+    TaskServiceDep,
 )
 from app.domain.enums import Permission
 from app.schemas.summary import ActionItemResponse, ActionItemUpdate, SummaryResponse
@@ -31,11 +33,11 @@ async def get_meeting_summary(
 @router.get("/meetings/{meeting_id}/action-items", response_model=list[ActionItemResponse])
 @legacy_router.get("/{meeting_id}/action-items", response_model=list[ActionItemResponse])
 async def list_action_items(
-    meeting: MeetingForView, service: SummaryServiceDep
+    meeting: MeetingForView, service: SummaryServiceDep, tasks: TaskServiceDep
 ) -> list[ActionItemResponse]:
     """Retrieve action items associated with a meeting."""
     items = await service.list_action_items(meeting.id)
-    return [ActionItemResponse.model_validate(i) for i in items]
+    return await tasks.describe(items)
 
 
 @router.patch(
@@ -45,11 +47,20 @@ async def update_action_item(
     action_item_id: uuid.UUID,
     payload: ActionItemUpdate,
     meeting: MeetingForEdit,
-    service: SummaryServiceDep,
+    user: OptionalUser,
+    summaries: SummaryServiceDep,
+    tasks: TaskServiceDep,
 ) -> ActionItemResponse:
-    """Update status, assignee, or description of an action item."""
-    item = await service.update_action_item(meeting.id, action_item_id, payload)
-    return ActionItemResponse.model_validate(item)
+    """Update status, assignee, deadline or description of an action item.
+
+    Share-link editors have no account, so they use the basic update without role checks.
+    """
+    if user is None:
+        guest_item = await summaries.update_action_item(meeting.id, action_item_id, payload)
+        return (await tasks.describe([guest_item]))[0]
+    item = await summaries.get_item_in_meeting(meeting.id, action_item_id)
+    updated = await tasks.update(item, user, payload)
+    return (await tasks.describe([updated]))[0]
 
 
 @legacy_router.patch("/action-items/{action_item_id}", response_model=ActionItemResponse)

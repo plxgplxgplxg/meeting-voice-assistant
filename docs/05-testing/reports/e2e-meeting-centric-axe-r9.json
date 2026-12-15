@@ -1,0 +1,269 @@
+[
+  {
+    "screen": "home",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "meetings",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".hover\\:bg-black\\/5.px-4.bg-transparent:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "room",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".px-4.h-9.text-sm:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "detail",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "targets": [
+          [
+            ".rounded-xl.bg-surface.overflow-hidden:nth-child(1) > .bottom-1.top-1.transition-\\[filter\\]:nth-child(1) > .truncate"
+          ],
+          [
+            ".bottom-1.top-1.transition-\\[filter\\]:nth-child(2) > .truncate"
+          ],
+          [
+            ".rounded-xl.bg-surface.overflow-hidden:nth-child(2) > .bottom-1.top-1.transition-\\[filter\\] > .truncate"
+          ],
+          [
+            ".rounded-xl.bg-surface.overflow-hidden:nth-child(3) > .bottom-1.top-1.transition-\\[filter\\] > .truncate"
+          ]
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".px-4.hover\\:bg-black\\/5.bg-transparent:nth-child(1)"
+          ]
+        ]
+      },
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "targets": [
+          [
+            ".max-h-60"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "tasks",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "projects",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "assistant",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.px-4.hover\\:bg-black\\/5:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "create",
+    "locale": "vi",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "home",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "meetings",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".hover\\:bg-black\\/5.px-4.bg-transparent:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "room",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".px-4.h-9.text-sm:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "detail",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.hover\\:bg-black\\/5.px-4:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "tasks",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "projects",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "assistant",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.px-4.hover\\:bg-black\\/5:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "screen": "create",
+    "locale": "en",
+    "violations": [
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "targets": [
+          [
+            ".bg-transparent.select-none.transition-\\[background-color\\,box-shadow\\,opacity\\,transform\\]:nth-child(1)"
+          ]
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,90 @@
+@startuml uc03c-tom-tat-chi-muc-hoan-tat
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-03 (3/3) — Summarize, indexing song song, hoàn tất và cập nhật realtime
+
+actor User
+boundary "MeetingPage\nuseMeetingEvents" as UI
+boundary "events.stream_meeting_events\nGET /meetings/{id}/events" as SSE
+control "Celery worker" as WK
+control MeetingProcessingPipeline as PL
+control AIServiceClient as AIC
+actor "LLM + Embedding\n(OpenAI / Gemini)" as LLM <<hệ thống ngoài>>
+control RetrievalService as RS
+control DigestIndexer as DI
+control QuotaService as QS
+entity MeetingModel as EM
+entity "SummaryModel\nActionItemModel\nMeetingDigestModel" as ESU
+entity TranscriptChunkModel as EC
+database "PostgreSQL\n(pgvector)" as PG
+queue "Redis pub/sub" as RD
+
+UI -> SSE : GET /events (Authorization, Last-Event-ID)
+SSE --> UI : snapshot, segments (batch 50), status
+
+par job SUMMARIZE
+  WK -> PL : run_job(job_id) → _summarize(meeting)
+  PL -> ESU : visible_text(segments)\n— nội dung đã che không gửi LLM
+  PL -> AIC : summarize(transcript)
+  AIC -> LLM : prompt + transcript (structured output)
+  LLM --> PL : executive_summary, key_points, topics,\nmeeting_type, action_items
+  PL -> ESU : save SummaryModel
+  PL -> DI : upsert(meeting)
+  DI -> LLM : embed(digest)
+  DI -> ESU : save MeetingDigestModel + vector
+  PL -> ESU : replace ActionItemModel(source = "ai")\ngiữ source = "user"
+  PL -> EM : summary_status = READY
+  PL -> PL : _finish_if_complete()
+else job INDEX
+  WK -> PL : run_job(job_id) → _index(meeting)
+  PL -> RS : rebuild_index(meeting_id)
+  RS -> RS : build_chunks(segments)
+  RS -> AIC : embed(chunks, "document")
+  AIC -> LLM : embeddings
+  LLM --> RS : vectors
+  RS -> EC : delete old chunks, insert new\n(content, embedding, tsvector)
+  PL -> EM : index_status = READY
+  PL -> PL : _finish_if_complete()
+end
+
+group _finish_if_complete — job nào xong SAU CÙNG sẽ đóng meeting
+  PL -> EM : còn job PENDING?
+  alt còn job chưa xong
+    PL --> WK : return
+  else cả hai đã xong
+    PL -> EM : transition(SUMMARIZING → READY)
+    PL -> QS : record_usage(user, duration)\n— chỉ trừ quota khi thành công
+    PL -> PG : COMMIT
+    PL -> RD : notify_meeting(meeting_id)
+  end
+end
+
+alt LLM lỗi hết lượt retry
+  PL -> EM : summary_status = FAILED\n(meeting vẫn READY)
+end
+
+RD --> SSE : wake up
+SSE --> UI : status = ready, transcript.replaced
+UI --> User : hiện transcript, summary, action items, audio
+
+note over UI, SSE
+  Mất kết nối: reconnect với Last-Event-ID (backoff tối đa 30 giây);
+  sau 3 lần thất bại thì polling mỗi 4 giây.
+end note
+@enduml

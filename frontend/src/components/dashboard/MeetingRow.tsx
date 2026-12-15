@@ -55,7 +55,7 @@ export const MeetingRow = memo(function MeetingRow({ meeting, selected = false, 
         </span>
 
         <div className="min-w-0 flex-1 basis-48">
-          <h3 title={meeting.title} className="truncate text-sm font-medium text-ink">{meeting.title}</h3>
+          <h2 title={meeting.title} className="truncate text-sm font-medium text-ink">{meeting.title}</h2>
           {meeting.progress ? (
             <div className="mt-1.5 flex items-center gap-2" data-testid="row-progress">
               <ProgressBar percent={meeting.progress.percent} label={`Tiến độ ${meeting.title}`} className="max-w-56 flex-1" />

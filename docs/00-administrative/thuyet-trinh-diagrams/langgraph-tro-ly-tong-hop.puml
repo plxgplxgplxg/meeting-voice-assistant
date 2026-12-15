@@ -1,0 +1,64 @@
+@startuml langgraph-tro-ly-tong-hop
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam state {
+  BackgroundColor white
+  BorderColor black
+}
+title LangGraph graph duy nhất của trợ lý AI (ai-service) — thiết kế đích: input guard, orchestrator, tools, output guard
+
+state "__start__" as S0
+state "input_guard\n(node kiểm tra, thiết kế đích)\n- - - - -\n1. Phạm vi: scope + meeting_id/project_id hợp lệ\n2. Injection: yêu cầu đổi/bỏ quy tắc, «từ giờ luôn...»\n3. Gửi dữ liệu ra ngoài (email, URL)\n4. Nội dung xúc phạm, quấy rối\n5. UUID bản ghi khác khi đang ở scope meeting" as IG
+state "reject\n(trả lời từ chối ngắn,\nkhông gọi tool)" as RJ
+state "orchestrator\n(node LLM, hiện là node agent)\n- - - - -\nSystemMessage = prompt theo profile\n+ ngày hiện tại + tên người dùng\n+ ui_context (đoạn đang chọn/đang phát)\n+ phạm vi dự án (nếu có)\nmodel.bind_tools(tools) → chọn tool_calls" as OR
+state "tools\n(ToolNode, retry 2 lần\ncho lỗi kết nối)" as TL
+state "output_guard\n(node kiểm tra, thiết kế đích)\n- - - - -\n1. Mọi [S#] [M#] [T#] phải có trong nguồn đã đọc\n2. Không lộ nội dung [đã ẩn]\n3. Không khẳng định đã áp dụng thay đổi\n4. Độ dài ≤ 12000 ký tự\n5. Có dữ kiện mà không có trích dẫn → cờ ungrounded" as OG
+state "stream_events\n(AgentTurnRunner)\n- - - - -\ntoken, tool_start, tool_end,\nproposal, citation, card, done" as SE
+state "__end__" as E0
+
+S0 --> IG : HumanMessage\n(checkpointer nạp lịch sử\ntheo thread_id)
+IG --> RJ : vi phạm
+RJ --> E0
+IG --> OR : hợp lệ
+OR --> TL : tools_condition:\nAIMessage có tool_calls
+TL --> OR : ToolMessage\n(kết quả hoặc lỗi để LLM tự sửa)
+OR --> OG : không còn tool_calls\n→ câu trả lời nháp
+OG --> OR : sai trích dẫn / lộ nội dung ẩn\n(sửa lại tối đa 1 lần)
+OG --> SE : đạt
+SE --> E0
+
+state "Nhóm 1 — Hỏi đáp trong bản ghi (ĐỌC)\nKhi: hỏi nội dung, mốc thời gian, người nói, việc cần làm\n- - - - -\nget_meeting_overview: ai nói, bao nhiêu người, thời lượng\nsearch_transcript: hỏi theo ý, từ khoá 1-3 từ, gán [S#]\nread_segments: nêu phút/giây hoặc đoạn đang chọn\nfind_text: tìm đúng chuỗi, lấy segment_id trước khi sửa\nget_summary: tóm tắt, ý chính, việc cần làm, hạn" as G1
+state "Nhóm 2 — Tìm xuyên bản ghi (ĐỌC)\nKhi: người dùng nói «buổi trước», «tuần trước», «tất cả bản ghi»\n(profile workspace: luôn dùng nhóm này)\n- - - - -\nsearch_meetings: chọn bản ghi theo chủ đề/nhóm/người/ngày\nsearch_transcripts: tìm câu nói trong nhiều bản ghi\nlist_action_items: việc cần làm theo người, hạn, quá hạn\naggregate_meetings: đếm, tổng giờ, nhóm theo category\nget_meeting_summary: đọc tóm tắt một bản ghi\nsearch_deleted_recordings: thùng rác (chỉ workspace)" as G2
+state "Nhóm 3 — Đề xuất sửa (chỉ profile meeting)\nKhi: yêu cầu sửa, che, đổi tên, chuẩn hoá. Phải tra find_text/read_segments trước\n- - - - -\npropose_transcript_edits: sửa chữ, đổi tên người nói (≤ 200 thao tác)\npropose_proofread: chuẩn hoá chính tả, dấu câu, viết hoa\npropose_redaction: che đoạn người nói yêu cầu không ghi\npropose_redaction_scan: che mọi chỗ phù hợp trong cả bản ghi\npropose_action_item_changes: thêm/sửa/xoá việc cần làm\nrequest_summary_regeneration: tóm tắt lại" as G3
+state "Nhóm 4 — Tài liệu (chỉ profile meeting)\nKhi: xin biên bản, email, tài liệu\n- - - - -\nexport_minutes: biên bản docx/pdf/md (mặc định docx)\ncreate_artifact: email hoặc tài liệu tự soạn từ dữ liệu đã tra" as G4
+
+TL -[dashed]-> G1
+TL -[dashed]-> G2
+TL -[dashed]-> G3
+TL -[dashed]-> G4
+
+note right of OR
+  Orchestrator chọn tool bằng function calling:
+  • LLM nhận schema + mô tả của từng tool trong bộ tool của profile
+    (profile quyết định tool nào TỒN TẠI; workspace không có nhóm 3, 4)
+  • Quy tắc trong prompt:
+    – mặc định làm việc trên bản ghi đang mở → nhóm 1
+    – chỉ khi nói rõ bản ghi khác/nhiều bản ghi → nhóm 2
+    – muốn sửa: tra cứu (find_text/read_segments) → rồi mới propose_*
+    – mơ hồ ("đoạn này", "cái hạn đó") → hỏi lại 1 câu, không gọi tool
+  • Một lượt có thể gọi nhiều tool nối tiếp; dừng khi đủ dữ kiện hoặc chạm recursion_limit = 24
+  • propose_* chỉ tạo proposal; người dùng duyệt ở backend, ai-service không ghi
+end note
+
+note right of TL
+  Tool trả lỗi tham số → ToolException trả lại LLM tự sửa
+  Lỗi có thể đã ghi → KHÔNG tự retry
+end note
+@enduml

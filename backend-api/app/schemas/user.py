@@ -33,4 +33,6 @@ class ChangePasswordRequest(BaseModel):
     """Schema for changing a user's password."""
     old_password: str
     new_password: str = Field(min_length=6, max_length=128)
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for password_change.")
+    code: str = Field(
+        min_length=6, max_length=6, pattern=r"^\d{6}$", description="Code emailed for password_change."
+    )

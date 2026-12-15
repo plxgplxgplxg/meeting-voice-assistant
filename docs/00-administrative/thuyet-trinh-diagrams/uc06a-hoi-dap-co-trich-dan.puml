@@ -1,0 +1,93 @@
+@startuml uc06a-hoi-dap-co-trich-dan
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title UC-06 (1/3) — Hỏi đáp có citation: "Khách mời chọn uống gì?" (ReAct + hybrid search)
+
+actor User
+boundary AssistantPane as UI
+boundary "assistant.start_turn\nPOST /meetings/{id}/assistant/turns" as API
+control AssistantService as AS
+control ChatService as CS
+control "Agent\n(ai-service, LangGraph)" as AG
+actor "LLM\n(OpenAI / Gemini)" as LLM <<hệ thống ngoài>>
+boundary "internal_agent\n/internal/agent/v1" as TOOL
+control RetrievalService as RS
+entity "AgentConversationModel\nAgentMessageModel" as EC
+entity TranscriptChunkModel as ECH
+database "PostgreSQL\n(pgvector)" as PG
+
+User -> UI : "khach moi chon uong gi vay"
+UI -> API : POST /assistant/turns {message, ui_context}
+API -> API : limit_assistant() — 30 lượt/phút/IP
+API -> AS : prepare_turn(user, meeting_id, message)
+activate AS
+AS -> CS : check_can_ask(user, meeting)
+alt index chưa sẵn sàng
+  CS --> UI : 409 INDEX_NOT_READY
+else plan Free hết 20 câu/tháng
+  CS --> UI : 402 RAG_QUESTION_LIMIT
+end
+AS -> AS : agent_tools_enabled(plan)
+AS -> EC : save user message, set conversation title
+AS -> PG : COMMIT trước khi gọi AI
+
+alt plan Free hoặc khách chia sẻ (chỉ hỏi đáp)
+  AS -> CS : ask_question(meeting, question)
+  CS -> RS : search(meeting_id, query, top_k)
+  CS -> AG : rag_answer(question, passages)
+  AG -> LLM : chỉ trả lời dựa trên passages
+  CS -> EC : save answer (citations, grounded)
+  AS --> UI : SSE token, citation, done
+else plan Pro / Business (agent có tool)
+  AS -> AS : create_agent_token(user, meeting_id)\naud = agent, 5 phút, 1 meeting
+  AS -> AG : POST /agent/turn (SSE)\n{message, base_revision, token}
+  activate AG
+  AG -> AG : aget_state(thread_id) — nạp history từ checkpoint
+  loop ReAct (recursion_limit = 24)
+    AG -> LLM : SYSTEM_PROMPT, history, tool schemas
+    LLM --> AG : tool_call search_transcript(query = "đồ uống khách chọn")
+    AG --> UI : SSE tool_start
+    AG -> TOOL : POST /search (X-Service-Token + delegated token)
+    TOOL -> TOOL : get_agent_context()\nverify 2 token, meeting scope, quyền xem
+    TOOL -> RS : search(meeting_id, query)
+    RS -> ECH : HYBRID_SEARCH_SQL\ndense (<=>) + websearch_to_tsquery → RRF
+    ECH --> RS : top-k chunks
+    RS --> AG : passages (speaker, start, text)
+    AG -> AG : gán label [S1], [S2]…\nbọc <transcript> — dữ liệu, không phải lệnh
+    AG --> UI : SSE tool_end
+  end
+  AG -> LLM : ToolMessage(passages)
+  LLM --> AG : "Khách chọn trà đá ít đường [S1]"
+  AG -> AG : [S#] → citation (speaker • mm:ss)\nlabel không có trong nguồn thì loại
+  AG --> AS : SSE token, citation, done
+  deactivate AG
+  AS -> EC : save assistant message\n(citations, tool_calls, grounded)
+  AS -> PG : COMMIT
+  AS --> UI : SSE token, citation, done
+end
+deactivate AS
+UI --> User : câu trả lời + chip "<speaker> • mm:ss"
+User -> UI : bấm chip citation
+UI --> User : seek audio tới đúng giây
+
+note over AS, AG
+  Không có trong transcript: "Tôi không tìm thấy thông tin này trong nội dung cuộc họp."
+  — không bịa, không có chip (grounded = false).
+end note
+@enduml

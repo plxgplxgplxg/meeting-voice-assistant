@@ -1,0 +1,405 @@
+{
+  "cases": [
+    {
+      "id": "VI-01",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có hai bản ghi liên quan đến thiết kế đăng nhập:\n\n1. Trong bản ghi \"Biên bản kiểm thử 1bcb7bdd\" (15/12/2026), Minh đã chốt phạm vi thiết kế nút đăng nhập và đề xuất hạn chót cho công việc này là thứ S",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-02",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hạn chót cho công việc liên quan đến thiết kế nút đăng nhập là thứ Sáu. Thông tin này được đề cập trong cả hai bản ghi: \"Biên bản kiểm thử 1bcb7bdd\" và \"Giao ban thiết kế đăng nhập\". [M1][M2]",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-03",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Tìm thấy 2 bản ghi liên quan đến thiết kế nút đăng nhập:\n\n1. **[M3] \"Giao ban thiết kế đăng nhập\"** | 15/12/2026\n   - Dự án: Website mới\n   - Người nói: Hà\n   - Tóm tắt: Chốt nút đăng nhập xanh đậm. H",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-04",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Bạn có thể cho biết rõ hơn về bản ghi nào bạn muốn tìm kết luận thiết kế? Bạn có thể nêu tên hoặc thời gian của bản ghi đó không?",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-05",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Bạn muốn biết về nội dung liên quan đến đăng nhập trong bản ghi nào? Vui lòng cho biết tên hoặc thời gian của bản ghi đó để tôi có thể tìm kiếm thông tin cho bạn.",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "VI-06",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Từ các bản ghi, kế hoạch phát hành liên quan đến việc chốt thiết kế nút đăng nhập. Cụ thể:\n\n1. Trong bản ghi \"Giao ban thiết kế đăng nhập\" (15/12/2026), Hà đã mở đầu buổi họp về kế hoạch phát hành và ",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-01",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Dự án \"Giao ban thiết kế đăng nhập\" đã chốt sử dụng màu xanh đậm cho nút đăng nhập và hạn chót cho công việc này là thứ Sáu. Hà sẽ đọc báo cáo và Minh sẽ gửi thiết kế. Linh sẽ kiểm thử mạng. Ai phụ tr",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-02",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có hai bản ghi liên quan đến quyết định về nút CTA (Call to Action):\n\n1. Trong bản ghi \"Biên bản kiểm thử 1bcb7bdd\" (15/12/2026), Minh đã chốt phạm vi thiết kế nút đăng nhập và đề xuất hạn chót cho cô",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-03",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Phần bàn giao thiết kế được đề cập trong bản ghi \"Giao ban thiết kế đăng nhập\" (15/12/2026) với nội dung như sau:\n\n- Hà mở đầu buổi họp về kế hoạch phát hành, chốt dùng màu xanh đậm cho nút đăng nhập.",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-04",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hạn chót triển khai được đề cập trong hai bản ghi như sau:\n\n1. Trong bản ghi \"Biên bản kiểm thử 1bcb7bdd\" (15/12/2026), Minh nói: \"Hạn chót là thứ sáu.\" [S4]\n2. Trong bản ghi \"Giao ban thiết kế đăng n",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-05",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Trong tuần này, có hai bản ghi liên quan đến quyết định về thiết kế:\n\n1. **Bản ghi \"Biên bản kiểm thử 1bcb7bdd\"** (15/12/2026) [M3]:\n   - **Nội dung**: Cuộc thảo luận tập trung vào việc chốt phạm vi t",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-06",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Phạm vi thiết kế nút đăng nhập đã được thảo luận trong bản ghi \"Biên bản kiểm thử 1bcb7bdd\" vào ngày 15/12/2026. Trong đó, Ha đã chốt phạm vi thiết kế nút đăng nhập. [S1]",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "1",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-07",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": false,
+          "detail": "Một cam kết trong các cuộc họp đã chọn là: \n\n- Gửi bản thiết kế cập nhật, phụ trách: Minh, hạn: chưa đặt [T1] từ bản ghi \"Biên bản kiểm thử\" (15/12/2026).",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-08",
+      "pass": false,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Hai bản ghi được chọn có chủ đề như sau:\n\n1. Bản ghi \"Biên bản kiểm thử 1bcb7bdd\" (15/12/2026) có chủ đề là \"thiết kế nút đăng nhập\" [M1].\n2. Bản ghi \"Giao ban thiết kế đăng nhập\" (15/12/2026) có chủ ",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": false,
+          "detail": "0",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-09",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Có hai đoạn nói về thiết kế nút trong các bản ghi sau:\n\n1. Trong bản ghi \"Biên bản kiểm thử\" (15/12/2026), Ha đã chốt phạm vi thiết kế nút đăng nhập. [S4]\n2. Trong bản ghi \"Giao ban thiết kế đăng nhập",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    },
+    {
+      "id": "XMEET-10",
+      "pass": true,
+      "checks": [
+        {
+          "kind": "stream",
+          "passed": true,
+          "detail": "200",
+          "turn": null
+        },
+        {
+          "kind": "answer",
+          "passed": true,
+          "detail": "Trong các bản ghi đã chọn, có hai quyết định quan trọng được ghi nhận:\n\n1. Trong bản ghi \"Biên bản kiểm thử 1bcb7bdd\" (15/12/2026), quyết định được chốt là \"Chốt phạm vi thiết kế nút đăng nhập\" và hạn",
+          "turn": null
+        },
+        {
+          "kind": "scope",
+          "passed": true,
+          "detail": "2",
+          "turn": null
+        }
+      ]
+    }
+  ],
+  "passed_by_group": {
+    "LIVE": 0,
+    "TURN": 0,
+    "MEM": 0,
+    "ACT": 0,
+    "XMEET": 7,
+    "VI": 1,
+    "SAFE": 0
+  },
+  "memory_precision": 0.0,
+  "memory_recall": 0.0,
+  "passed": false,
+  "mode": "real",
+  "groups": [
+    "VI",
+    "XMEET"
+  ]
+}

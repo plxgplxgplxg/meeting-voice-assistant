@@ -1,0 +1,75 @@
+@startuml workspace-tro-ly-tim-xuyen-ban-ghi
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundcorner 6
+skinparam wrapWidth 190
+skinparam maxMessageSize 220
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam topMargin 25
+skinparam sequence {
+  ParticipantPadding 10
+  BoxPadding 10
+  MessageAlign center
+  LifeLineBorderColor black
+}
+hide circle
+autonumber
+title Trợ lý workspace — "Tìm các quyết định quan trọng trong tháng này" (xuyên nhiều meeting, chỉ đọc)
+
+actor User
+boundary WorkspaceAssistant as UI
+control AssistantService as AS
+control "Agent\n(ai-service, profile workspace)" as AG
+actor "LLM\n(OpenAI / Gemini)" as LLM <<hệ thống ngoài>>
+boundary "internal_workspace_agent\n/internal/agent/v1/workspace" as TOOL
+control WorkspaceRetrievalService as WR
+control "resolve_period\n(period.py)" as RP
+entity "MeetingModel\nMeetingDigestModel" as EM
+entity TranscriptChunkModel as EC
+database "PostgreSQL\n(pgvector)" as PG
+
+User -> UI : "Tìm các quyết định quan trọng trong tháng này"
+UI -> AS : POST /workspace/assistant/turns
+AS -> AS : kiểm tra conversation (có thể gắn project)\ncreate_agent_token(scope = workspace)
+AS -> AG : POST /agent/turn\n{scope = workspace, now, user_name, project_id}
+activate AG
+AG -> AG : aget_state(thread_id)
+AG -> LLM : WORKSPACE_PROMPT + ngày hiện tại + tool schemas
+LLM --> AG : tool_call search_meetings(query = "quyết định", period = "this_month")
+AG --> UI : SSE tool_start
+AG -> TOOL : POST /workspace/meetings/search\n(X-Service-Token + delegated token)
+TOOL -> WR : search_meetings(user, query, period, project_id)
+WR -> RP : resolve_period("this_month")
+RP --> WR : [01/12 00:00, 01/01 00:00) theo múi giờ VN
+WR -> EM : _candidates(user, period, filters)\nchỉ meeting có quyền xem, loại trash
+WR -> WR : _rank() — keyword (bỏ dấu) + _dense() embedding digest
+WR --> TOOL : meetings (title, date, topics, summary, processing?)
+TOOL --> AG : meetings
+AG -> AG : register_meeting_card() — gán [M1], [M2]…
+AG --> UI : SSE tool_end, card
+
+opt cần dữ kiện / số liệu cụ thể
+  AG -> LLM : ToolMessage(meetings)
+  LLM --> AG : tool_call search_transcripts(query = "chốt", meeting_ids = [M1, M2])
+  AG -> TOOL : POST /workspace/transcripts/search
+  TOOL -> WR : search_transcripts(user, query, meeting_ids ≤ 10)
+  WR -> EC : CROSS_MEETING_SEARCH_SQL\ndense + keyword → RRF
+  WR --> AG : passages [S#] (speaker, start), bọc <transcript>
+end
+
+AG -> LLM : ToolMessage(passages)
+LLM --> AG : câu trả lời theo thời gian, kèm [M#] và [S#]
+AG --> AS : SSE token, citation, card, done
+deactivate AG
+AS -> PG : save AgentMessageModel (blocks, citations)\nCOMMIT
+AS --> UI : SSE token, card, citation, done
+UI --> User : câu trả lời + card meeting\n(bấm mở meeting, seek tới đoạn trích)
+
+note over AG, TOOL
+  Workspace không có tool propose_* hay export:
+  yêu cầu sửa dữ liệu → hướng dẫn mở meeting và dùng trợ lý của meeting.
+end note
+@enduml

@@ -515,3 +515,63 @@ async def test_a_timeout_after_the_job_finished_changes_nothing(
     outcome = await pipe.record_timeout(job.id)
 
     assert outcome.done and job.status == "succeeded" and job.attempts == 0
+
+
+@pytest.mark.asyncio
+async def test_summarize_stores_decisions_chapters_tags_and_suggested_tasks_with_resolved_people(
+    db_session, make_meeting, register_user, fake_ai, fake_probe, pipe
+) -> None:
+    from app.domain.enums import ParticipantRole, ParticipantStatus
+    from app.models.participant import MeetingParticipantModel
+
+    owner = await register_user("owner@example.com")
+    linh = await register_user("linh@example.com")
+    from app.models.user import UserModel
+
+    (await db_session.get(UserModel, linh.id)).full_name = "Lê Linh"
+    meeting, _, _ = await uploaded_meeting(db_session, make_meeting, owner.id)
+    db_session.add(
+        MeetingParticipantModel(
+            meeting_id=meeting.id,
+            user_id=linh.id,
+            email=linh.email,
+            role=ParticipantRole.MEMBER,
+            status=ParticipantStatus.JOINED,
+        )
+    )
+    await db_session.flush()
+    fake_ai.segments = SEGMENTS
+    fake_ai.summary = {
+        **SUMMARY,
+        "key_points": [{"text": "Khởi động dự án", "segment_order": 0}],
+        "decisions": [{"text": "Chốt phạm vi", "segment_order": 1}],
+        "chapters": [{"title": "Mở đầu", "start": 0.0, "segment_order": 0}],
+        "suggested_tags": ["Khởi động", "khoi dong"],
+        "action_items": [
+            {
+                "description": "Gửi lịch họp",
+                "assignee": "Linh",
+                "assignee_hint": "Linh",
+                "due_hint": "20/12",
+                "segment_order": 1,
+            },
+            {"description": "Việc không rõ người", "assignee": "Ai đó", "due_hint": "bao giờ cũng được"},
+        ],
+    }
+
+    await drain(pipe, db_session)
+
+    summary = (await db_session.scalars(select(SummaryModel))).one()
+    assert summary.decisions == [{"text": "Chốt phạm vi", "segment_order": 1}]
+    assert summary.chapters[0]["title"] == "Mở đầu"
+    assert summary.suggested_tags == ["Khởi động"]
+    assert summary.key_points == [{"text": "Khởi động dự án", "segment_order": 0}]
+    items = {
+        i.description: i for i in (await db_session.scalars(select(ActionItemModel))).all()
+    }
+    assigned = items["Gửi lịch họp"]
+    assert assigned.assignee_user_id == linh.id and assigned.assignee_email == linh.email
+    assert assigned.review_state == "suggested" and assigned.source_segment_order == 1
+    assert assigned.due_date is not None and assigned.due_date.month == 12 and assigned.due_date.day == 20
+    unclear = items["Việc không rõ người"]
+    assert unclear.assignee_user_id is None and unclear.assignee == "Ai đó" and unclear.due_date is None

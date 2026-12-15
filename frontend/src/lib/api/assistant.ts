@@ -49,7 +49,8 @@ export async function streamConversationTurn(
   onEvent: (event: AssistantEvent) => void,
   signal?: AbortSignal,
   uiContext?: AssistantUiContext,
-  turnId?: string
+  turnId?: string,
+  recipeId?: string,
 ): Promise<void> {
   await streamTurnRequest(
     `/assistant/conversations/${conversationId}/turns`,
@@ -57,7 +58,8 @@ export async function streamConversationTurn(
     onEvent,
     signal,
     uiContext,
-    turnId
+    turnId,
+    recipeId
   );
 }
 
@@ -67,11 +69,12 @@ async function streamTurnRequest(
   onEvent: (event: AssistantEvent) => void,
   signal?: AbortSignal,
   uiContext?: AssistantUiContext,
-  turnId?: string
+  turnId?: string,
+  recipeId?: string,
 ): Promise<void> {
   const response = await fetchStream(path, {
     method: "POST",
-    body: JSON.stringify({ message, ui_context: uiContext, turn_id: turnId }),
+    body: JSON.stringify({ message, ui_context: uiContext, turn_id: turnId, recipe_id: recipeId }),
     headers: { Accept: "text/event-stream" },
     signal,
   });

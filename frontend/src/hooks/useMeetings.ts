@@ -7,7 +7,6 @@ import {
   uploadNewMeeting,
   uploadMeetingAudio,
 } from "@/lib/api/meetings";
-import { getProject } from "@/lib/api/projects";
 import { useAuth } from "@/lib/auth-context";
 import { queryKeys } from "@/lib/query-keys";
 import type { Meeting } from "@/types/api";
@@ -30,14 +29,13 @@ interface UploadRecordingInput {
  * @param projectId - Project to scope to, or null for all meetings.
  * @returns Meetings query, disabled while signed out.
  */
-export function useMeetings(projectId: string | null) {
+export function useMeetings(projectId: string | null, phase = "", tag = "") {
   const { user } = useAuth();
   const userId = user?.id ?? null;
 
   return useQuery({
-    queryKey: queryKeys.meetingList(userId, projectId),
-    queryFn: async (): Promise<Meeting[]> =>
-      projectId ? (await getProject(projectId)).meetings : listMeetings(),
+    queryKey: [...queryKeys.meetingList(userId, projectId), phase, tag],
+    queryFn: (): Promise<Meeting[]> => listMeetings({ projectId: projectId ?? undefined, phase, tag }),
     enabled: userId !== null,
     staleTime: 0,
   });

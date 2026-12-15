@@ -79,7 +79,10 @@ class ProjectMeetingModel(Base):
     """Database model associating a meeting to a project."""
 
     __tablename__ = "project_meetings"
-    __table_args__ = (UniqueConstraint("project_id", "meeting_id"),)
+    __table_args__ = (
+        UniqueConstraint("project_id", "meeting_id"),
+        UniqueConstraint("meeting_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id: Mapped[uuid.UUID] = mapped_column(

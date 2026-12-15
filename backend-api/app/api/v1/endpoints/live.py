@@ -15,19 +15,22 @@ from app.api.deps import (
     SessionFactory,
     SessionFactoryDep,
     Storage,
+    TurnServiceDep,
     authenticate_access_token,
     get_live_connector,
     get_live_encoder,
 )
 from app.clients.live_asr_client import LiveAsrConnector
-from app.core.errors import DomainError
+from app.core.errors import DomainError, PermissionDeniedError
 from app.domain.actor import Actor
 from app.domain.enums import Permission
+from app.models.live import LiveSessionModel
 from app.schemas.live import LiveFinalizeResponse, LiveSessionResponse, LiveSessionStartRequest
 from app.services.access_policy import MeetingAccessPolicy
 from app.services.billing.quota_service import QuotaService
 from app.services.live.ingest import LiveIngest, remaining_plan_seconds
 from app.services.live.session_service import LiveSessionService, PcmEncoder
+from app.services.live.turn_service import TurnService
 from app.services.meeting_events import notify_meeting
 from app.services.processing.jobs import JobService
 
@@ -38,6 +41,7 @@ router = APIRouter(tags=["Live recording"])
 AUTH_TIMEOUT_SECONDS = 10.0
 CLOSE_POLICY = 1008
 CLOSE_REPLACED = 4409
+CLOSE_NOT_YOUR_TURN = 4403
 
 
 def connection_registry(websocket: WebSocket) -> dict[uuid.UUID, WebSocket]:
@@ -48,7 +52,7 @@ def connection_registry(websocket: WebSocket) -> dict[uuid.UUID, WebSocket]:
     return state.live_connections
 
 
-def to_response(live, title: str) -> LiveSessionResponse:
+def to_response(live: LiveSessionModel, title: str) -> LiveSessionResponse:
     """Map a live session row to its API representation."""
     return LiveSessionResponse(
         meeting_id=live.meeting_id,
@@ -77,6 +81,22 @@ async def list_open_live_sessions(
 ) -> list[LiveSessionResponse]:
     """Recordings of the caller that can still be continued or finished (FR-REC-07)."""
     return [to_response(live, meeting.title) for live, meeting in await service.open_sessions(user)]
+
+
+@router.get("/meetings/{meeting_id}/live-session", response_model=LiveSessionResponse)
+async def read_recording_session(
+    meeting: MeetingForEdit,
+    user: CurrentUser,
+    service: LiveSessionServiceDep,
+    turns: TurnServiceDep,
+) -> LiveSessionResponse:
+    """Return the current recorder's session and last acknowledged frame."""
+    live = await service.get(meeting.id)
+    turn = await turns.current(meeting.id)
+    holder = turn.recorder_user_id if turn else (live.user_id if meeting.join_code is None else None)
+    if holder != user.id:
+        raise PermissionDeniedError("It is not your turn to record.", code="NOT_YOUR_TURN")
+    return to_response(live, meeting.title)
 
 
 @router.post("/meetings/{meeting_id}/live:finalize", response_model=LiveFinalizeResponse)
@@ -134,12 +154,23 @@ async def authorize_socket(
             meeting = await MeetingAccessPolicy(db).require(
                 Actor(user_id=user.id), meeting_id, Permission.EDIT
             )
-            await service_for(db).attach(meeting)
+            live_service = service_for(db)
+            live = await live_service.get(meeting.id)
+            current = await TurnService(db).current(meeting.id)
+            holder = (
+                current.recorder_user_id
+                if current
+                else (live.user_id if meeting.join_code is None else None)
+            )
+            if holder != user.id:
+                raise PermissionDeniedError("It is not your turn to record.", code="NOT_YOUR_TURN")
+            await live_service.attach(meeting)
             await db.commit()
             return user.id
         except DomainError as exc:
             await websocket.send_json({"type": "error", "code": exc.code, "message": exc.message})
-            await websocket.close(code=CLOSE_POLICY)
+            denied = isinstance(exc, PermissionDeniedError)
+            await websocket.close(code=CLOSE_NOT_YOUR_TURN if denied else CLOSE_POLICY)
             return None
 
 
@@ -165,6 +196,7 @@ async def live_socket(
     user_id = await authorize_socket(websocket, meeting_id, factory, service_for)
     if user_id is None:
         return
+    websocket.state.user_id = user_id
     registry = connection_registry(websocket)
     previous = registry.get(meeting_id)
     registry[meeting_id] = websocket
@@ -173,7 +205,12 @@ async def live_socket(
             await previous.close(code=CLOSE_REPLACED)
 
     ingest = LiveIngest(
-        meeting_id, user_id, factory, service_for, remaining_plan_seconds, connector,
+        meeting_id,
+        user_id,
+        factory,
+        service_for,
+        remaining_plan_seconds,
+        connector,
         still_owner=lambda: registry.get(meeting_id) is websocket,
     )
     try:

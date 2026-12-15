@@ -15,6 +15,7 @@ class DomainError(Exception):
 
     default_code = "DOMAIN_ERROR"
     default_status = 400
+    extra: dict[str, object] | None = None
 
     def __init__(
         self,
@@ -116,3 +117,10 @@ class AIUnavailableError(DomainError):
         """
         super().__init__(message, code, status_code, commit_changes)
         self.retryable = retryable
+
+
+class RateLimitedError(DomainError):
+    """The caller repeated an operation too often."""
+
+    default_code = "RATE_LIMITED"
+    default_status = 429

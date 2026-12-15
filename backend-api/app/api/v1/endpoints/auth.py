@@ -57,10 +57,12 @@ async def register_user(
     payload: UserRegisterRequest,
     request: Request,
     service: AuthServiceDep,
+    db: DbSession,
     verification: EmailVerificationServiceDep,
 ) -> dict:
     """Register a new user account with default Free quota and email it a verification code."""
     user, tokens = await service.register(payload, device_from_request(request))
+    await db.commit()
     code_sent = True
     try:
         await verification.send(user)
@@ -76,9 +78,12 @@ async def register_user(
 
 
 @router.post("/login", response_model=TokenResponse, dependencies=[Depends(limit_login)])
-async def login_user(payload: UserLoginRequest, request: Request, service: AuthServiceDep) -> TokenResponse:
+async def login_user(
+    payload: UserLoginRequest, request: Request, service: AuthServiceDep, db: DbSession,
+) -> TokenResponse:
     """Authenticate credentials and obtain JWT tokens."""
     _, tokens = await service.login(payload, device_from_request(request))
+    await db.commit()
     return tokens
 
 
@@ -158,7 +163,9 @@ async def forgot_password(payload: ForgotPasswordRequest, resets: PasswordResetS
     response_model=ResetTokenResponse,
     dependencies=[Depends(limit_password_reset)],
 )
-async def verify_reset_otp(payload: VerifyResetOtpRequest, resets: PasswordResetServiceDep) -> ResetTokenResponse:
+async def verify_reset_otp(
+    payload: VerifyResetOtpRequest, resets: PasswordResetServiceDep
+) -> ResetTokenResponse:
     """Check the emailed code and return a one-time token that authorizes the new password."""
     token, expires_in = await resets.verify_code(payload.email, payload.code)
     return ResetTokenResponse(reset_token=token, expires_in=expires_in)
@@ -180,7 +187,9 @@ async def reset_password(payload: ResetPasswordRequest, resets: PasswordResetSer
     return {"message": "Password has been reset. Please sign in."}
 
 
-@router.post("/email/verify/send", response_model=OtpSendResponse, dependencies=[Depends(limit_password_reset)])
+@router.post(
+    "/email/verify/send", response_model=OtpSendResponse, dependencies=[Depends(limit_password_reset)]
+)
 async def send_email_verification(
     current_user: CurrentUser, verification: EmailVerificationServiceDep
 ) -> OtpSendResponse:

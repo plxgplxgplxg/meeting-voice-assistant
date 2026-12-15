@@ -3,7 +3,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.ai_service_client import AIServiceClient
@@ -15,6 +15,7 @@ from app.models.digest import MeetingDigestModel
 from app.models.meeting import MeetingModel
 from app.models.project import ProjectMeetingModel, ProjectMemberModel, ProjectModel
 from app.models.summary import ActionItemModel
+from app.models.transcript import TranscriptSegmentModel
 from app.schemas.workspace_agent import (
     ActionItemHit,
     ActionItemQuery,
@@ -37,6 +38,7 @@ from app.services.access_policy import MeetingAccessPolicy
 from app.services.agent_tools import AgentToolService
 from app.services.assistant.project_scope import visible_project
 from app.services.meeting_trash_service import TRASH_RETENTION
+from app.services.redaction import visible_text
 from app.services.retrieval_service import TranscriptRetriever
 from app.services.workspace_search.digest_indexer import digest_text
 from app.services.workspace_search.period import resolve_period
@@ -45,6 +47,7 @@ from app.services.workspace_search.ranking import (
     dense_rank,
     fold,
     reciprocal_rank_fusion,
+    tokenize,
 )
 from app.services.workspace_search.taxonomy import CATEGORY_LABELS
 
@@ -130,9 +133,7 @@ class WorkspaceRetrievalService:
         self.tools = tools
         self.clock = clock
 
-    async def search_meetings(
-        self, actor: Actor, request: MeetingSearchRequest
-    ) -> MeetingSearchResponse:
+    async def search_meetings(self, actor: Actor, request: MeetingSearchRequest) -> MeetingSearchResponse:
         """Rank meetings against a query, or list the most recent when the query is empty.
 
         Args:
@@ -184,21 +185,38 @@ class WorkspaceRetrievalService:
             .limit(MAX_CANDIDATES)
         )
         if window:
-            statement = statement.where(MeetingModel.deleted_at >= window.start, MeetingModel.deleted_at < window.end)
-        candidates = [Candidate(meeting, digest) for meeting, digest in (await self.session.execute(statement)).all()]
-        ranked = await self._rank(candidates, request.query) if request.query.strip() else [(c, None) for c in candidates]
+            statement = statement.where(
+                MeetingModel.deleted_at >= window.start, MeetingModel.deleted_at < window.end
+            )
+        candidates = [
+            Candidate(meeting, digest) for meeting, digest in (await self.session.execute(statement)).all()
+        ]
+        ranked = (
+            await self._rank(candidates, request.query)
+            if request.query.strip()
+            else [(c, None) for c in candidates]
+        )
         # Recent deletions remain first even when searching for a topic.
         matches = {candidate.meeting.id for candidate, _ in ranked}
         selected = [candidate for candidate in candidates if candidate.meeting.id in matches]
-        hits = [TrashMeetingHit(
-            meeting_id=c.meeting.id, title=c.meeting.title, meeting_date=c.meeting.created_at.date(),
-            deleted_at=c.meeting.deleted_at, purge_at=c.meeting.deleted_at + TRASH_RETENTION,
-            summary_snippet=(c.digest.executive_summary if c.digest else "")[:SNIPPET_CHARS],
-            category_label=CATEGORY_LABELS.get(c.category, c.category),
-        ) for c in selected[:request.limit]]
+        hits = [
+            TrashMeetingHit(
+                meeting_id=c.meeting.id,
+                title=c.meeting.title,
+                meeting_date=c.meeting.created_at.date(),
+                deleted_at=c.meeting.deleted_at,
+                purge_at=c.meeting.deleted_at + TRASH_RETENTION,
+                summary_snippet=(c.digest.executive_summary if c.digest else "")[:SNIPPET_CHARS],
+                category_label=CATEGORY_LABELS.get(c.category, c.category),
+            )
+            for c in selected[: request.limit]
+        ]
         return TrashSearchResponse(
-            meetings=hits, total_matched=len(selected),
-            period_start=window.first_day if window else None, period_end=window.last_day if window else None, as_of=now,
+            meetings=hits,
+            total_matched=len(selected),
+            period_start=window.first_day if window else None,
+            period_end=window.last_day if window else None,
+            as_of=now,
         )
 
     async def search_transcripts(
@@ -244,6 +262,8 @@ class WorkspaceRetrievalService:
             for chunk in chunks
             if chunk.meeting_id in by_id
         ]
+        if explicit and not hits and selected:
+            hits = await self._selected_passages(selected, request)
         return TranscriptSearchResponse(
             hits=hits,
             searched_meeting_ids=ids,
@@ -251,6 +271,50 @@ class WorkspaceRetrievalService:
             period_end=window.last_day if window else None,
             as_of=now,
         )
+
+    async def _selected_passages(
+        self, selected: list[Candidate], request: TranscriptSearchRequest
+    ) -> list[TranscriptHit]:
+        names = {candidate.meeting.id: candidate.meeting for candidate in selected}
+        segment = TranscriptSegmentModel
+        position = (
+            func.row_number()
+            .over(partition_by=segment.meeting_id, order_by=segment.sequence_order)
+            .label("position")
+        )
+        rows = select(segment.id, position).where(segment.meeting_id.in_(names))
+        if request.speaker:
+            rows = rows.where(segment.speaker_label.ilike(f"%{request.speaker}%"))
+        candidates = rows.subquery()
+        excerpt = await self.session.scalars(
+            select(segment)
+            .join(candidates, candidates.c.id == segment.id)
+            .where(candidates.c.position <= 30)
+            .order_by(candidates.c.position, segment.meeting_id)
+        )
+        terms = set(tokenize(request.query, drop_stopwords=True))
+        ranked = []
+        for item in excerpt:
+            text = visible_text(item.content, item.redacted_spans)
+            score = len(terms & set(tokenize(text))) / max(1, len(terms))
+            if text:
+                ranked.append((score, item, text))
+        ranked.sort(key=lambda item: -item[0])
+        return [
+            TranscriptHit(
+                meeting_id=item.meeting_id,
+                meeting_title=names[item.meeting_id].title,
+                meeting_date=names[item.meeting_id].created_at.date(),
+                chunk_id=item.id,
+                segment_id=item.id,
+                speaker_label=item.speaker_label,
+                start_time=item.start_time,
+                end_time=item.end_time,
+                text=text[:800],
+                score=score,
+            )
+            for score, item, text in ranked[: request.k]
+        ]
 
     async def list_action_items(self, actor: Actor, query: ActionItemQuery) -> ActionItemsResponse:
         """List action items of visible meetings.
@@ -272,17 +336,20 @@ class WorkspaceRetrievalService:
         by_id = {c.meeting.id: c for c in candidates}
         if not by_id:
             return ActionItemsResponse(
-                items=[], total=0, as_of=now,
+                items=[],
+                total=0,
+                as_of=now,
                 period_start=window.first_day if window else None,
                 period_end=window.last_day if window else None,
             )
-        rows = (
-            await self.session.scalars(
-                select(ActionItemModel)
-                .where(ActionItemModel.meeting_id.in_(by_id))
-                .order_by(ActionItemModel.created_at, ActionItemModel.id)
-            )
-        ).all()
+        statement = (
+            select(ActionItemModel)
+            .where(ActionItemModel.meeting_id.in_(by_id), ActionItemModel.review_state != "dismissed")
+            .order_by(ActionItemModel.created_at, ActionItemModel.id)
+        )
+        if query.created_by_me:
+            statement = statement.where(ActionItemModel.created_by == actor.user_id)
+        rows = (await self.session.scalars(statement)).all()
         assignee = fold(query.assignee) if query.assignee else None
         matched: list[ActionItemHit] = []
         for item in rows:
@@ -376,7 +443,8 @@ class WorkspaceRetrievalService:
         if project_id is not None:
             linked = await self.session.scalar(
                 select(ProjectMeetingModel.id).where(
-                    ProjectMeetingModel.project_id == project_id, ProjectMeetingModel.meeting_id == meeting_id
+                    ProjectMeetingModel.project_id == project_id,
+                    ProjectMeetingModel.meeting_id == meeting_id,
                 )
             )
             if linked is None:
@@ -434,6 +502,8 @@ class WorkspaceRetrievalService:
             statement = statement.where(
                 MeetingModel.created_at >= window.start, MeetingModel.created_at < window.end
             )
+        if flt.meeting_ids is not None:
+            statement = statement.where(MeetingModel.id.in_(flt.meeting_ids))
         if flt.category:
             statement = statement.where(
                 or_(MeetingDigestModel.category == flt.category, MeetingDigestModel.meeting_id.is_(None))
@@ -462,18 +532,14 @@ class WorkspaceRetrievalService:
         if not query.strip():
             return [(c, None) for c in candidates]
         by_id = {str(c.meeting.id): c for c in candidates}
-        documents = {
-            key: self._document(c) for key, c in by_id.items()
-        }
+        documents = {key: self._document(c) for key, c in by_id.items()}
         lexical = bm25_rank(query, documents)
         dense = await self._dense(query, by_id)
         fused = reciprocal_rank_fusion([lexical, dense])
         return [(by_id[key], round(score, 4)) for key, score in fused]
 
     async def _dense(self, query: str, by_id: dict[str, Candidate]) -> list[str]:
-        vectors = {
-            key: c.digest.embedding for key, c in by_id.items() if c.digest and c.digest.embedding
-        }
+        vectors = {key: c.digest.embedding for key, c in by_id.items() if c.digest and c.digest.embedding}
         if not vectors:
             return []
         try:
@@ -488,7 +554,11 @@ class WorkspaceRetrievalService:
         if digest is None:
             return candidate.meeting.title
         base = digest_text(
-            candidate.meeting.title, digest.executive_summary, digest.key_points, digest.topics, digest.category
+            candidate.meeting.title,
+            digest.executive_summary,
+            digest.key_points,
+            digest.topics,
+            digest.category,
         )
         return f"{base}\n{' '.join(digest.speakers)}"
 

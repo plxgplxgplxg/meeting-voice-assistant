@@ -1,5 +1,10 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { MeetingProposalCard } from "@/components/meeting-centric/MeetingProposalCard";
+import { fetchApi } from "@/lib/api";
+import { filterRecipes, type AssistantRecipe } from "@/lib/assistant-recipes";
+import type { AgentAction } from "@/types/api";
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,15 +38,29 @@ const LIBRARY_SCOPE = "Tất cả bản ghi có quyền xem";
 const PROJECT_UNAVAILABLE = "Bạn không còn quyền truy cập dự án này.";
 
 function Thread({
-  conversationId, projectName, onNew,
+  conversationId, projectName, onNew, initialQuestion = "",
 }: {
   conversationId: string;
   projectName: string | null;
   onNew: () => void;
+  initialQuestion?: string;
 }): React.JSX.Element {
   const router = useRouter();
+  const { locale } = useI18n();
   const assistant = useWorkspaceAssistant(conversationId);
-  const [question, setQuestion] = useState("");
+  const proposals = useQuery({
+    queryKey: ["workspace-proposals", conversationId],
+    queryFn: () => fetchApi<AgentAction[]>(`/conversations/${conversationId}/proposals`),
+  });
+  const queries = useQueryClient();
+  useEffect(() => {
+    if (!assistant.isStreaming) void queries.invalidateQueries({ queryKey: ["workspace-proposals", conversationId] });
+  }, [queries, conversationId, assistant.isStreaming]);
+  const recipes = useQuery({
+    queryKey: ["recipes", "many"],
+    queryFn: () => fetchApi<AssistantRecipe[]>("/agent/recipes?scope=many"),
+  });
+  const [question, setQuestion] = useState(initialQuestion);
   const { ref: scrollRef, onScroll, pin } = useStickToBottom<HTMLDivElement>([
     assistant.messages.length,
     assistant.liveTurn,
@@ -52,16 +71,19 @@ function Thread({
     if (href) router.push(href);
   };
 
-  const send = (text: string): void => {
+  const send = (text: string, recipe?: AssistantRecipe): void => {
     const trimmed = text.trim();
     if (!trimmed || assistant.isStreaming) return;
     setQuestion("");
     pin();
-    void assistant.send(trimmed);
+    void assistant.send(trimmed, recipe?.id);
   };
 
   const { messages, liveTurn, isLoadingHistory, historyError } = assistant;
   const isEmpty = !isLoadingHistory && messages.length === 0 && !liveTurn;
+  const menuItems = recipes.data && (question.startsWith("/")
+    ? filterRecipes(recipes.data, question) : isEmpty ? recipes.data : []);
+  const recipeLabel = (recipe: AssistantRecipe) => locale === "vi" ? recipe.label_vi : recipe.label_en;
   if (isApiError(historyError) && historyError.code === "ASSISTANT_PROJECT_UNAVAILABLE") {
     return (
       <div className="space-y-3 px-4 py-5">
@@ -109,6 +131,9 @@ function Thread({
             </div>
           </div>
         )}
+        {!!menuItems?.length && <ul className="flex flex-wrap gap-2">{menuItems.map((recipe) =>
+          <li key={recipe.id}><Button variant="secondary" size="sm" type="button"
+            onClick={() => send(recipeLabel(recipe), recipe)}>{recipeLabel(recipe)}</Button></li>)}</ul>}
         {messages
           .filter((message) => message.role !== "tool" && message.id !== assistant.pendingTurnId)
           .map((message) => {
@@ -135,6 +160,7 @@ function Thread({
               </div>
             );
           })}
+        {proposals.data?.map((proposal) => <MeetingProposalCard key={proposal.id} proposal={proposal} />)}
         {assistant.recovered && (
           <p role="status" className="text-sm text-ink-muted">Đã tải lại kết quả đã lưu của lượt này.</p>
         )}
@@ -151,7 +177,9 @@ function Thread({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          send(question);
+          const selected = question.startsWith("/") ? menuItems?.[0] : undefined;
+          if (selected) send(recipeLabel(selected), selected);
+          else send(question);
         }}
         className="flex items-center gap-2 border-t border-line p-3"
       >
@@ -182,10 +210,14 @@ function Thread({
  * @param props - ``onClose`` adds a close button to the header, for use inside the floating popup.
  * @returns The workspace assistant panel, filling its container.
  */
-export function WorkspaceAssistant({ onClose }: { onClose?: () => void }): React.JSX.Element {
+export function WorkspaceAssistant({ onClose, initialQuestion, meetingIds, initialProject, standalone = false }: {
+  onClose?: () => void; initialQuestion?: string; meetingIds?: string[]; initialProject?: string; standalone?: boolean;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const Heading = standalone ? "h1" : "h2";
   const { user } = useAuth();
   const [conversationId, setConversationId] = useState<string | null>(() =>
-    pendingConversation(user ? `assistant-retry:${user.id}:workspace` : undefined)
+    meetingIds?.length || initialProject ? null : pendingConversation(user ? `assistant-retry:${user.id}:workspace` : undefined)
   );
   const [historyRequested, setHistoryRequested] = useState(false);
   const conversations = useConversations("workspace", null, historyRequested);
@@ -217,7 +249,8 @@ export function WorkspaceAssistant({ onClose }: { onClose?: () => void }): React
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    createChat();
+    if (meetingIds?.length) conversations.create.mutate({ meetingIds }, { onSuccess: openConversation });
+    else createChat(initialProject);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const remove = (conversation: Conversation): void => {
@@ -235,7 +268,7 @@ export function WorkspaceAssistant({ onClose }: { onClose?: () => void }): React
     <Card padded={false} className="flex h-full flex-col overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-line px-5 py-3">
         <Sparkles aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <h2 className="flex-1 text-sm font-medium text-ink">Trợ Lý Không Gian Làm Việc</h2>
+        <Heading className="flex-1 text-sm font-medium text-ink">{t("nav_assistant")}</Heading>
         <ConversationMenu
           conversations={conversations.conversations}
           isLoading={conversations.isLoading}
@@ -291,7 +324,7 @@ export function WorkspaceAssistant({ onClose }: { onClose?: () => void }): React
           <Button onClick={openScopePicker}>Cuộc trò chuyện mới</Button>
         </div>
       ) : active ? (
-        <Thread key={active.id} conversationId={active.id} projectName={active.project_name} onNew={openScopePicker} />
+        <Thread key={active.id} conversationId={active.id} projectName={active.scope === "meeting_set" ? "Các cuộc họp được chọn" : active.project_name} onNew={openScopePicker} initialQuestion={initialQuestion} />
       ) : (
         <div className="flex flex-1 items-center justify-center text-ink-muted">
           <Spinner className="h-5 w-5" />

@@ -84,7 +84,9 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
     return dot / norm if norm else 0.0
 
 
-def dense_rank(query_vector: Sequence[float], vectors: dict[str, Sequence[float]], minimum: float = 0.3) -> list[str]:
+def dense_rank(
+    query_vector: Sequence[float], vectors: dict[str, Sequence[float]], minimum: float = 0.3
+) -> list[str]:
     """Rank documents by embedding similarity, dropping those below ``minimum``.
 
     Args:

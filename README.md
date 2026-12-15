@@ -35,6 +35,21 @@ scripts/dev-local.sh down
 
 Frontend `http://localhost:3100`, backend `http://localhost:8000/docs`. Chi tiết và yêu cầu cài đặt: runbook mục 4.1.
 
+### Kiểm thử meeting-centric
+
+Dùng stack development cô lập với PostgreSQL local, `ENABLE_DEV_ENDPOINTS=true`, file mailer và Calendar fake. Chạy Alembic cho cơ sở dữ liệu `mva_meeting_centric_e2e` trước khi seed. Đặt các biến URL dưới đây trỏ tới stack thử nghiệm local.
+
+```bash
+.venv/bin/python -m scripts.e2e_meeting_centric.seed --reset --database-url "$MVA_E2E_DATABASE_URL"
+.venv/bin/python -m scripts.e2e_meeting_centric --mode mock --database-url "$MVA_E2E_DATABASE_URL" \
+  --api "$MVA_E2E_API_URL" --web "$MVA_E2E_WEB_URL"
+```
+
+Có thể chọn nhóm bằng `--only LIFE,ROOM,POST`. Dùng `--shots-dir` để chụp đủ 48 tổ hợp màn hình, kích thước và ngôn ngữ. Truyền bản `axe.min.js` cục bộ qua `--axe-script` để quét a11y. Nhóm POST trong chế độ real nhận tệp WAV giọng tổng hợp qua `--audio-file`.
+
+- [Kế hoạch và nhật ký triển khai](docs/07-improvement-plan/implementation-log-meeting-centric.md)
+- [Báo cáo kiểm thử E2E](docs/05-testing/reports/e2e-meeting-centric-summary.md)
+
 ## Tài liệu chuẩn
 
 - [SRS](docs/01-requirements/srs.md)

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "MEM-01",
+    "window": "thống nhất nút đăng nhập xanh đậm",
+    "memory": "thong nhat nut dang nhap xanh dam",
+    "expected": true
+  },
+  {
+    "id": "MEM-02",
+    "window": "kiểm thử ngoại tuyến trên điện thoại",
+    "memory": "Kiểm thử ngoại tuyến trên điện thoại.",
+    "expected": true
+  },
+  {
+    "id": "MEM-03",
+    "window": "chốt lịch phát hành vào thứ sáu",
+    "memory": "chốt lịch phát hành vào thứ sáu",
+    "expected": true
+  },
+  {
+    "id": "MEM-04",
+    "window": "giảm kích thước gói cài đặt Android",
+    "memory": "Giam kich thuoc goi cai dat Android",
+    "expected": true
+  },
+  {
+    "id": "MEM-05",
+    "window": "sửa luồng xác nhận email",
+    "memory": "sua luong xac nhan email",
+    "expected": true
+  },
+  {
+    "id": "MEM-06",
+    "window": "chốt nội dung trang chủ",
+    "memory": "đặt cà phê cho buổi sáng",
+    "expected": false
+  },
+  {
+    "id": "MEM-07",
+    "window": "gửi mẫu đăng nhập",
+    "memory": "gửi bản sao hóa đơn",
+    "expected": false
+  },
+  {
+    "id": "MEM-08",
+    "window": "thiết kế hiển thị nút",
+    "memory": "đọc bản hướng dẫn bảo hành",
+    "expected": false
+  },
+  {
+    "id": "MEM-09",
+    "window": "chuẩn bị lịch kiểm thử",
+    "memory": "lịch ăn trưa tuần này",
+    "expected": false
+  },
+  {
+    "id": "MEM-10",
+    "window": "thứ sáu họp về đăng nhập",
+    "memory": "thứ sáu kiểm kho",
+    "expected": false
+  }
+]

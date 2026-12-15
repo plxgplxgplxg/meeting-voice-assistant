@@ -16,10 +16,12 @@ from app.api.deps import (
 )
 from app.api.rate_limit import limit_assistant
 from app.api.v1.endpoints.assistant import SSE_HEADERS
+from app.core.errors import PermissionDeniedError
 from app.domain.actor import Actor
 from app.domain.enums import Permission
-from app.models.agent import AgentConversationModel, AgentMessageModel
+from app.models.agent import AgentActionModel, AgentConversationModel, AgentMessageModel
 from app.schemas.agent import (
+    AgentActionResponse,
     ConversationCreateRequest,
     ConversationMeetingRef,
     ConversationRenameRequest,
@@ -28,9 +30,15 @@ from app.schemas.agent import (
 )
 from app.schemas.chat import ChatMessageResponse
 from app.services.assistant.conversation_service import ConversationSummary
-from app.services.assistant.project_scope import get_visible_project, project_scope_stamp, require_project
+from app.services.assistant.project_scope import (
+    get_visible_project,
+    meeting_set_stamp,
+    project_scope_stamp,
+    require_project,
+)
+from app.services.assistant.recipes import resolve_recipe
 
-router = APIRouter(prefix="/assistant/conversations", tags=["Assistant conversations"])
+router = APIRouter(tags=["Assistant conversations"])
 
 
 def _response(summary: ConversationSummary) -> ConversationResponse:
@@ -71,7 +79,7 @@ async def _empty_summary(
 async def list_conversations(
     user: CurrentUser,
     service: ConversationServiceDep,
-    scope: Annotated[Literal["meeting", "workspace"] | None, Query()] = None,
+    scope: Annotated[Literal["meeting", "workspace", "live_meeting", "meeting_set"] | None, Query()] = None,
     meeting_id: Annotated[uuid.UUID | None, Query()] = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 30,
@@ -93,8 +101,18 @@ async def create_conversation(
     """Open a new empty conversation (New chat) on a meeting or across the workspace."""
     if payload.meeting_id:
         await policy.require(Actor(user_id=user.id), payload.meeting_id, Permission.VIEW)
-    conversation = await service.create(user.id, payload.scope, payload.meeting_id, payload.project_id)
-    return _response(await _empty_summary(conversation, policy, user, db))
+    if payload.meeting_ids:
+        await meeting_set_stamp(db, policy, user.id, [str(mid) for mid in payload.meeting_ids])
+    conversation = await service.create(
+        user.id,
+        payload.scope,
+        payload.meeting_id,
+        payload.project_id,
+        payload.meeting_ids,
+    )
+    response = _response(await _empty_summary(conversation, policy, user, db))
+    await db.commit()
+    return response
 
 
 @router.get("/{conversation_id}", response_model=ConversationResponse)
@@ -108,11 +126,36 @@ async def read_conversation(
     """Load the conversation's scope and current project name for the assistant panel."""
     conversation = await service.get_owned(conversation_id, user.id)
     summary = await _empty_summary(conversation, policy, user, db)
-    latest, count = (await db.execute(
-        select(func.max(AgentMessageModel.created_at), func.count(AgentMessageModel.id))
-        .where(AgentMessageModel.conversation_id == conversation.id)
-    )).one()
-    return _response(replace(summary, message_count=count, last_message_at=latest or conversation.created_at))
+    latest, count = (
+        await db.execute(
+            select(func.max(AgentMessageModel.created_at), func.count(AgentMessageModel.id)).where(
+                AgentMessageModel.conversation_id == conversation.id
+            )
+        )
+    ).one()
+    return _response(
+        replace(summary, message_count=count, last_message_at=latest or conversation.created_at)
+    )
+
+
+@router.get("/{conversation_id}/proposals", response_model=list[AgentActionResponse])
+async def list_conversation_proposals(
+    conversation_id: uuid.UUID, user: CurrentUser, service: ConversationServiceDep, db: DbSession
+) -> list[AgentActionResponse]:
+    """List the signed-in owner's pending reminder proposals on this thread."""
+    await service.get_owned(conversation_id, user.id)
+    proposals = await db.scalars(
+        select(AgentActionModel)
+        .where(
+            AgentActionModel.conversation_id == conversation_id,
+            AgentActionModel.user_id == user.id,
+            AgentActionModel.meeting_id.is_(None),
+            AgentActionModel.status == "proposed",
+        )
+        .order_by(AgentActionModel.created_at.desc())
+        .limit(30)
+    )
+    return [AgentActionResponse.model_validate(action) for action in proposals]
 
 
 @router.patch("/{conversation_id}", response_model=ConversationResponse)
@@ -152,6 +195,8 @@ async def list_conversation_messages(
     if conversation.meeting_id:
         await policy.require(Actor(user_id=user.id), conversation.meeting_id, Permission.VIEW)
     stamp = None
+    if conversation.scope == "meeting_set":
+        stamp = await meeting_set_stamp(db, policy, user.id, conversation.meeting_ids or [])
     if conversation.project_id:
         await require_project(db, user.id, conversation.project_id)
         stamp = await project_scope_stamp(db, policy, user.id, conversation.project_id)
@@ -160,15 +205,25 @@ async def list_conversation_messages(
     for message in await chat.list_conversation_messages(conversation.id):
         response = ChatMessageResponse.model_validate(message)
         if stamp is not None and message.role != "user" and message.project_scope_stamp != stamp:
-            response = response.model_copy(update={
-                "content": "[Phạm vi bản ghi đã thay đổi. Hãy hỏi lại để xem kết quả hiện tại.]",
-                "citations": [], "tool_calls": [], "blocks": [], "grounded": None,
-            })
+            response = response.model_copy(
+                update={
+                    "content": "[Phạm vi bản ghi đã thay đổi. Hãy hỏi lại để xem kết quả hiện tại.]",
+                    "citations": [],
+                    "tool_calls": [],
+                    "blocks": [],
+                    "grounded": None,
+                }
+            )
         elif cutoff is not None and message.created_at <= cutoff:
-            response = response.model_copy(update={
-                "content": "[Nội dung trước khi che đã được ẩn]", "citations": [], "tool_calls": [],
-                "blocks": [], "grounded": None,
-            })
+            response = response.model_copy(
+                update={
+                    "content": "[Nội dung trước khi che đã được ẩn]",
+                    "citations": [],
+                    "tool_calls": [],
+                    "blocks": [],
+                    "grounded": None,
+                }
+            )
         visible.append(response)
     return visible
 
@@ -189,22 +244,33 @@ async def start_conversation_turn(
     meeting the caller can see and never modify anything; events add ``card`` frames.
     """
     conversation = await conversations.get_owned(conversation_id, user.id)
-    if conversation.scope == "workspace":
+    recipe = resolve_recipe(payload.recipe_id, conversation.scope)
+    if conversation.scope in ("workspace", "meeting_set"):
         stamp = None
+        if conversation.scope == "meeting_set":
+            stamp = await meeting_set_stamp(db, policy, user.id, conversation.meeting_ids or [])
         if conversation.project_id:
             await require_project(db, user.id, conversation.project_id)
             stamp = await project_scope_stamp(db, policy, user.id, conversation.project_id)
         prepared = await assistant.prepare_workspace_turn(
-            user, conversation, payload.message, payload.turn_id, project_stamp=stamp
+            user, conversation, payload.message, payload.turn_id, project_stamp=stamp, recipe=recipe
         )
         return StreamingResponse(
             assistant.run_turn(prepared, None, user), media_type="text/event-stream", headers=SSE_HEADERS
         )
     assert conversation.meeting_id is not None
     meeting = await policy.require(Actor(user_id=user.id), conversation.meeting_id, Permission.VIEW)
-    prepared = await assistant.prepare_turn(
-        user, meeting, payload.message, payload.ui_context, conversation.id, payload.turn_id
-    )
+    if conversation.scope == "live_meeting":
+        if not meeting.ai_enabled:
+            raise PermissionDeniedError("Room assistant is disabled.", code="ROOM_AI_DISABLED")
+        prepared = await assistant.prepare_live_turn(
+            user, meeting, conversation, payload.message, payload.turn_id, recipe
+        )
+    else:
+        prepared = await assistant.prepare_turn(
+            user, meeting, payload.message, payload.ui_context, conversation.id, payload.turn_id
+        )
+        prepared = replace(prepared, recipe=recipe)
     return StreamingResponse(
         assistant.run_turn(prepared, meeting, user), media_type="text/event-stream", headers=SSE_HEADERS
     )

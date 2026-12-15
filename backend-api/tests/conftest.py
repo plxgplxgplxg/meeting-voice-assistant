@@ -53,8 +53,20 @@ from app.models.user import UserModel
 from app.services.audio_probe import AudioMetadata
 from app.services.billing.plan_service import PlanService
 from app.services.google_oauth_service import GoogleProfile
+from app.services.mailer import OutgoingEmail
 from app.services.retrieval_service import RetrievedChunk
+from app.services.room.room_events import set_notifier
 from app.services.storage_service import StorageService
+
+
+@pytest.fixture(autouse=True)
+def silence_room_wakeups() -> None:
+    """Room events must not reach for Redis during tests."""
+
+    async def no_wakeup(_meeting_id: uuid.UUID) -> None:
+        return None
+
+    set_notifier(no_wakeup)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -123,6 +135,10 @@ class FakeAIClient:
         if self.summary_error:
             raise self.summary_error
         return self.summary
+
+    async def brief(self, facts: dict[str, Any]) -> str:
+        """Return a deterministic pre-meeting introduction."""
+        return "Chuẩn bị cho cuộc họp."
 
     async def embed(self, texts: list[str], kind: str) -> list[list[float]]:
         if self.embed_error:
@@ -248,6 +264,11 @@ class Account:
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
+postgres_only = pytest.mark.skipif(
+    not TEST_DATABASE_URL, reason="requires an isolated PostgreSQL test database"
+)
+postgres = pytest.mark.postgres
+
 # Tables using pgvector, tsvector or array columns cannot be created on SQLite
 POSTGRES_ONLY_TABLES = {"transcript_chunks"}
 
@@ -264,6 +285,14 @@ async def test_engine() -> AsyncIterator[AsyncEngine]:
         engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.drop_all)
+            for extension in ("vector", "pg_trgm", "unaccent"):
+                await conn.exec_driver_sql(f"CREATE EXTENSION IF NOT EXISTS {extension}")
+            await conn.exec_driver_sql("""
+                CREATE OR REPLACE FUNCTION f_fold(text) RETURNS text
+                LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS
+                $$ SELECT lower(public.unaccent('public.unaccent',
+                    replace(replace($1, 'đ', 'd'), 'Đ', 'D'))) $$
+            """)
             await conn.run_sync(Base.metadata.create_all)
     else:
         engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
@@ -345,10 +374,16 @@ class RecordingMailer:
     """Mailer that keeps what would have been sent."""
 
     sent: list[tuple[str, str, str]] = field(default_factory=list)
+    messages: list[OutgoingEmail] = field(default_factory=list)
 
     async def send(self, to: str, subject: str, body: str) -> None:
         """Remember the message."""
         self.sent.append((to, subject, body))
+
+    async def send_message(self, message: OutgoingEmail) -> None:
+        """Remember a full message, including attachments."""
+        self.messages.append(message)
+        self.sent.append((message.to, message.subject, message.text))
 
 
 @dataclass

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.room import ParticipantInvite, ParticipantResponse, TurnResponse
+
 
 class MeetingBase(BaseModel):
     """Base schema for meeting properties."""
@@ -11,13 +13,28 @@ class MeetingBase(BaseModel):
 
 
 class MeetingCreate(MeetingBase):
-    """Schema for initializing a new meeting."""
-    pass
+    """Schema for creating a meeting, optionally scheduled, with people, tags and agenda."""
+
+    project_id: uuid.UUID | None = None
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+    location: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None, max_length=5000)
+    participants: list[ParticipantInvite] = Field(default_factory=list, max_length=50)
+    tags: list[str] = Field(default_factory=list, max_length=10)
+    send_invites: bool = True
+    start_now: bool = False
+    follows_meeting_id: uuid.UUID | None = None
+    agenda: list[str] = Field(default_factory=list, max_length=50)
 
 
 class MeetingUpdate(BaseModel):
     """Schema for updating meeting attributes."""
     title: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=5000)
+    location: str | None = Field(default=None, max_length=255)
+    ai_enabled: bool | None = None
+    lobby_enabled: bool | None = None
 
 
 class MeetingResponse(MeetingBase):
@@ -35,6 +52,19 @@ class MeetingResponse(MeetingBase):
     failure_stage: str | None = None
     failure_reason: str | None = None
     is_demo: bool = False
+    host_id: uuid.UUID | None = None
+    phase: str = "draft"
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    location: str | None = None
+    description: str | None = None
+    join_code: str | None = None
+    lobby_enabled: bool = True
+    ai_enabled: bool = True
+    follows_meeting_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -49,6 +79,24 @@ class ProcessingProgressResponse(BaseModel):
     stage: Literal["queued", "transcribing", "finalizing"]
 
 
+class ProjectRef(BaseModel):
+    """Project a meeting belongs to."""
+
+    id: uuid.UUID
+    name: str
+
+
+class TagRef(BaseModel):
+    """Tag attached to a meeting."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    label: str
+    color: str | None = None
+
+
 class MeetingDetailResponse(MeetingResponse):
     """Meeting plus what the requesting actor may do with it.
 
@@ -58,6 +106,21 @@ class MeetingDetailResponse(MeetingResponse):
     my_permission: Literal["view", "edit", "manage"]
     can_use_agent_tools: bool
     progress: ProcessingProgressResponse | None = None
+    project: ProjectRef | None = None
+    tags: list[TagRef] = Field(default_factory=list)
+    participants: list[ParticipantResponse] = Field(default_factory=list)
+    turns: list[TurnResponse] = Field(default_factory=list)
+
+
+class RelatedMeetingResponse(BaseModel):
+    """A meeting related to the one being viewed, with the reason it was picked."""
+
+    id: uuid.UUID
+    title: str
+    phase: str
+    why: Literal["same_series", "same_project", "same_tag", "similar"]
+    score: float
+    created_at: datetime
 
 
 class MeetingShareLinkResponse(BaseModel):

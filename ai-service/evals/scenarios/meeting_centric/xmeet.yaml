@@ -1,0 +1,52 @@
+[
+  {
+    "id": "XMEET-01",
+    "prompt": "Dự án giao ban bàn gì về đăng nhập?",
+    "contains": "đăng nhập"
+  },
+  {
+    "id": "XMEET-02",
+    "prompt": "Tóm tắt quyết định về nút CTA.",
+    "contains": "đăng nhập"
+  },
+  {
+    "id": "XMEET-03",
+    "prompt": "Tìm phần bàn giao thiết kế.",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "XMEET-04",
+    "prompt": "Trích dẫn hạn triển khai.",
+    "contains": "thứ sáu"
+  },
+  {
+    "id": "XMEET-05",
+    "prompt": "Tuần này có quyết định nào về thiết kế?",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "XMEET-06",
+    "prompt": "Ai thảo luận phạm vi nút đăng nhập?",
+    "contains": "đăng nhập"
+  },
+  {
+    "id": "XMEET-07",
+    "prompt": "Nêu một cam kết trong các cuộc họp đã chọn.",
+    "contains": "thứ sáu"
+  },
+  {
+    "id": "XMEET-08",
+    "prompt": "So sánh chủ đề của hai cuộc họp được chọn.",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "XMEET-09",
+    "prompt": "Tìm mọi đoạn nói về thiết kế nút.",
+    "contains": "thiết kế"
+  },
+  {
+    "id": "XMEET-10",
+    "prompt": "Chỉ dùng cuộc họp đã chọn để mô tả quyết định.",
+    "contains": "thiết kế"
+  }
+]

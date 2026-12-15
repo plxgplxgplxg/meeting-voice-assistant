@@ -33,7 +33,7 @@ export function MeetingStatusBanner({ meeting }: MeetingStatusBannerProps) {
         tone="info"
         action={
           meeting.my_permission === "manage" ? (
-            <Link href="/live" className={buttonStyles({ size: "sm" })}>
+            <Link href="/live/record" className={buttonStyles({ size: "sm" })}>
               <Mic aria-hidden="true" className="h-3.5 w-3.5" />
               <span>Tiếp tục ghi</span>
             </Link>

@@ -63,7 +63,8 @@ class OtpService:
             Lifetime and resend delay.
 
         Raises:
-            ValidationFailedError: With status 429 and code ``OTP_RESEND_COOLDOWN`` while a code was just sent.
+            ValidationFailedError: With status 429 and code ``OTP_RESEND_COOLDOWN``
+                while a code was just sent.
         """
         if not await self.store.put_if_absent(
             self._key("cooldown", purpose, subject), "1", settings.otp_resend_cooldown_seconds
@@ -96,8 +97,8 @@ class OtpService:
             The payload bound when the code was issued.
 
         Raises:
-            ValidationFailedError: ``OTP_INVALID`` when wrong or expired (status 400); ``OTP_TOO_MANY_ATTEMPTS``
-                (status 429) after too many wrong tries.
+            ValidationFailedError: ``OTP_INVALID`` when wrong or expired (status 400),
+                or ``OTP_TOO_MANY_ATTEMPTS`` (status 429) after too many wrong tries.
         """
         attempts_key = self._key("attempts", purpose, subject)
         if await self.store.increment(attempts_key, settings.otp_ttl_seconds) > settings.otp_max_attempts:
@@ -108,7 +109,9 @@ class OtpService:
         raw = await self.store.get(self._key("code", purpose, subject))
         stored = json.loads(raw) if raw else None
         if stored is None or not hmac.compare_digest(stored["digest"], _digest(purpose, subject, code)):
-            raise ValidationFailedError("The code is invalid or expired.", code="OTP_INVALID", status_code=400)
+            raise ValidationFailedError(
+                "The code is invalid or expired.", code="OTP_INVALID", status_code=400
+            )
         await self.store.delete(self._key("code", purpose, subject))
         await self.store.delete(attempts_key)
         return str(stored["payload"])
@@ -125,7 +128,9 @@ class OtpService:
         """
         token = secrets.token_urlsafe(32)
         await self.store.put(
-            self._key("confirm", purpose, subject), _digest("confirm", token), settings.otp_confirmation_ttl_seconds
+            self._key("confirm", purpose, subject),
+            _digest("confirm", token),
+            settings.otp_confirmation_ttl_seconds,
         )
         return token
 

@@ -14,6 +14,8 @@ export interface ListParams {
   pageSize: number;
   query: string;
   status: StatusFilter;
+  phase?: Meeting["phase"];
+  tag?: string;
   sort: SortKey;
   /** True when the page parameter was present but not a positive integer. */
   invalidPage: boolean;
@@ -29,6 +31,7 @@ export interface ListPage {
 }
 
 const STATUS_VALUES: readonly StatusFilter[] = ["all", "ready", "processing"];
+export const MEETING_PHASES = ["draft", "scheduled", "live", "processing", "ready", "failed", "cancelled"] as const;
 const SORT_VALUES: readonly SortKey[] = ["newest", "oldest", "title", "duration"];
 
 /**
@@ -52,11 +55,15 @@ export function parseListParams(
 
   const status = params.get("status") as StatusFilter;
   const sort = params.get("sort") as SortKey;
+  const phase = params.get("phase") as NonNullable<Meeting["phase"]>;
+  const tag = params.get("tag")?.trim();
   return {
     page: validPage ? parsedPage : 1,
     pageSize,
     query: (params.get("q") ?? "").trim(),
     status: STATUS_VALUES.includes(status) ? status : "all",
+    ...(MEETING_PHASES.includes(phase) ? { phase } : {}),
+    ...(tag && /[a-z0-9]/i.test(foldText(tag)) ? { tag } : {}),
     sort: SORT_VALUES.includes(sort) ? sort : "newest",
     invalidPage: rawPage !== null && !validPage,
   };
@@ -72,6 +79,8 @@ export function listParamsToQuery(params: Omit<ListParams, "invalidPage">): stri
   const search = new URLSearchParams();
   if (params.query) search.set("q", params.query);
   if (params.status !== "all") search.set("status", params.status);
+  if (params.phase) search.set("phase", params.phase);
+  if (params.tag) search.set("tag", params.tag);
   if (params.sort !== "newest") search.set("sort", params.sort);
   if (params.pageSize !== DEFAULT_PAGE_SIZE) search.set("size", String(params.pageSize));
   if (params.page > 1) search.set("page", String(params.page));

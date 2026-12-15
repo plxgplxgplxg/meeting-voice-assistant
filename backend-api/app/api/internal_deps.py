@@ -1,6 +1,6 @@
 import secrets
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated
 
 from fastapi import Depends, Header
@@ -11,8 +11,12 @@ from app.core.config import settings
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.security import decode_agent_token
 from app.domain.actor import Actor
+from app.domain.enums import Permission
 from app.models.agent import AgentConversationModel
+from app.models.meeting import MeetingModel
+from app.models.project import ProjectMeetingModel
 from app.models.user import UserModel
+from app.services.access_policy import MeetingAccessPolicy
 from app.services.assistant.project_scope import require_project
 
 
@@ -37,6 +41,8 @@ class AgentContext:
     turn_id: uuid.UUID | None = None
     attempt: uuid.UUID | None = None
     project_id: uuid.UUID | None = None
+    scope: str = "meeting"
+    meeting_ids: tuple[uuid.UUID, ...] | None = None
 
 
 async def get_agent_context(
@@ -93,16 +99,31 @@ async def get_agent_context(
         select(AgentConversationModel).where(
             AgentConversationModel.id == conversation_id,
             AgentConversationModel.user_id == user_id,
-            AgentConversationModel.meeting_id.is_(None) if meeting_id is None
+            AgentConversationModel.meeting_id.is_(None)
+            if meeting_id is None
             else AgentConversationModel.meeting_id == meeting_id,
             AgentConversationModel.deleted_at.is_(None),
         )
     )
     if conversation is None:
         raise invalid
+    if conversation.scope == "live_meeting":
+        room = await db.get(MeetingModel, meeting_id)
+        if room is None or not room.ai_enabled or room.is_deleted:
+            raise PermissionDeniedError("Room assistant is disabled.", code="ROOM_AI_DISABLED")
+    selected = None
+    if conversation.scope == "meeting_set":
+        selected = tuple(uuid.UUID(mid) for mid in (conversation.meeting_ids or []))
     return AgentContext(
-        user, Actor(user_id=user.id, via="agent"), meeting_id, conversation_id,
-        turn_id, attempt, conversation.project_id
+        user,
+        Actor(user_id=user.id, via="agent"),
+        meeting_id,
+        conversation_id,
+        turn_id,
+        attempt,
+        conversation.project_id,
+        conversation.scope,
+        selected,
     )
 
 
@@ -146,9 +167,19 @@ async def workspace_scope(ctx: AgentCtx, db: DbSession) -> AgentContext:
         PermissionDeniedError: The token is meeting-scoped or the project is unavailable.
     """
     if ctx.meeting_id is not None:
-        raise PermissionDeniedError(
-            "Workspace tools need a workspace conversation.", code="AGENT_SCOPE_MISMATCH"
+        if ctx.scope != "live_meeting":
+            raise PermissionDeniedError(
+                "Workspace tools need a workspace conversation.", code="AGENT_SCOPE_MISMATCH"
+            )
+        await MeetingAccessPolicy(db).require(ctx.actor, ctx.meeting_id, Permission.VIEW)
+        project_id = await db.scalar(
+            select(ProjectMeetingModel.project_id).where(ProjectMeetingModel.meeting_id == ctx.meeting_id)
         )
+        if project_id is None:
+            raise PermissionDeniedError(
+                "This room does not have project history.", code="AGENT_SCOPE_MISMATCH"
+            )
+        ctx = replace(ctx, project_id=project_id)
     if ctx.project_id is not None:
         await require_project(db, ctx.user.id, ctx.project_id)
     return ctx

@@ -246,10 +246,10 @@ async def test_transfer_ownership_and_leave(client: AsyncClient, register_user: 
 
 
 @pytest.mark.asyncio
-async def test_duplicate_copies_editable_meetings_but_not_members(
+async def test_duplicate_copies_neither_meetings_nor_members(
     client: AsyncClient, register_user: RegisterUser, make_meeting: MakeMeeting
 ) -> None:
-    """The copy belongs to the caller, carries their editable meetings and nobody else."""
+    """The copy belongs to the caller; a meeting stays in one project, so none is carried over."""
     owner = await register_user("dup-owner@example.com")
     friend = await register_user("dup-friend@example.com")
     meeting = await make_meeting(owner.id)
@@ -263,7 +263,7 @@ async def test_duplicate_copies_editable_meetings_but_not_members(
     copied = await client.post(f"/api/v1/projects/{project_id}/duplicate", headers=owner.headers)
     assert copied.status_code == 201 and copied.json()["name"] == "Gốc (copy)"
     detail = (await client.get(f"/api/v1/projects/{copied.json()['id']}", headers=owner.headers)).json()
-    assert len(detail["members"]) == 1 and [m["id"] for m in detail["meetings"]] == [str(meeting.id)]
+    assert len(detail["members"]) == 1 and detail["meetings"] == []
 
 
 @pytest.mark.asyncio

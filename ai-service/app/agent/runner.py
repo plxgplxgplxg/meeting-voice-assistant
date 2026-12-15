@@ -39,6 +39,7 @@ class AgentTurnRequest:
     project_id: str | None = None
     now: datetime | None = None
     user_name: str | None = None
+    recipe: str | None = None
 
 
 def chunk_text(chunk: AIMessageChunk) -> str:
@@ -63,6 +64,7 @@ class AgentTurnRunner:
         self, graph: CompiledStateGraph, recursion_limit: int, proofreader: Proofreader | None = None,
         redaction_scanner: RedactionScanner | None = None,
         workspace_graph: CompiledStateGraph | None = None,
+        live_graph: CompiledStateGraph | None = None,
     ) -> None:
         """Initialize the runner.
 
@@ -75,6 +77,7 @@ class AgentTurnRunner:
         """
         self.graph = graph
         self.workspace_graph = workspace_graph
+        self.live_graph = live_graph
         self.recursion_limit = recursion_limit
         self.proofreader = proofreader
         self.redaction_scanner = redaction_scanner
@@ -91,7 +94,10 @@ class AgentTurnRunner:
         Yields:
             Events ``{"type": ..., "data": {...}}``. Failures arrive as an ``error`` event.
         """
-        graph = self.workspace_graph if request.scope == "workspace" else self.graph
+        graph = {
+            "meeting": self.graph, "live_meeting": self.live_graph,
+            "workspace": self.workspace_graph, "meeting_set": self.workspace_graph,
+        }.get(request.scope)
         if graph is None:
             yield {"type": "error", "data": {"code": "AGENT_SCOPE_UNAVAILABLE", "message": "Workspace assistant is not available."}}
             return
@@ -125,6 +131,7 @@ class AgentTurnRunner:
             project_id=request.project_id,
             now=request.now,
             user_name=request.user_name,
+            recipe=request.recipe,
         )
         config["configurable"]["turn"] = context
         removals = [RemoveMessage(id=message.id) for message in previous.get("messages", []) if message.id] if reset_history else []

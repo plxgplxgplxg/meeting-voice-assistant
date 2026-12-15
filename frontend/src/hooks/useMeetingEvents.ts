@@ -115,6 +115,12 @@ export function useMeetingEvents(meetingId: string, enabled: boolean): MeetingEv
           setState((current) => ({ ...current, final: [] }));
           void queryClient.invalidateQueries({ queryKey: queryKeys.transcript(meetingId, shareToken) });
           break;
+        case "room":
+          void queryClient.invalidateQueries({ queryKey: ["meeting-room", meetingId] });
+          if ((frame.data as { kind?: string })?.kind === "meeting.ended") {
+            void queryClient.invalidateQueries({ queryKey: meetingKey });
+          }
+          break;
         case "gone":
           void queryClient.invalidateQueries({ queryKey: queryKeys.meetings });
           return true;

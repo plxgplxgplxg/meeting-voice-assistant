@@ -27,11 +27,12 @@ class AgentTurnBody(BaseModel):
     thread_id: str = Field(pattern=THREAD_ID_PATTERN)
     conversation_id: str = Field(pattern=UUID_PATTERN)
     meeting_id: str | None = Field(default=None, pattern=UUID_PATTERN)
-    scope: Literal["meeting", "workspace"] = "meeting"
+    scope: Literal["meeting", "workspace", "live_meeting", "meeting_set"] = "meeting"
     project_id: str | None = Field(default=None, pattern=UUID_PATTERN)
     now: datetime | None = None
     user_name: str | None = Field(default=None, max_length=255)
     message: str = Field(min_length=1, max_length=4000)
+    recipe: str | None = Field(default=None, max_length=600)
     delegated_token: str = Field(min_length=20, max_length=4000)
     base_revision: int = Field(ge=0)
     ui_context: dict[str, Any] | None = None
@@ -82,7 +83,7 @@ async def agent_turn(
     The delegated token is passed straight to the backend client. It is never placed in
     model-visible state.
     """
-    if (body.scope == "meeting") != (body.meeting_id is not None):
+    if (body.scope in ("meeting", "live_meeting")) != (body.meeting_id is not None):
         raise ServiceError("A meeting turn needs a meeting and a workspace turn must not have one.", "INVALID_SCOPE", 422)
     backend = backend_factory(body.delegated_token)
     request = AgentTurnRequest(
@@ -90,6 +91,7 @@ async def agent_turn(
         conversation_id=body.conversation_id,
         meeting_id=body.meeting_id,
         message=body.message,
+        recipe=body.recipe,
         base_revision=body.base_revision,
         ui_context=body.ui_context,
         scope=body.scope,

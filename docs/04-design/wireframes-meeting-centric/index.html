@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe - Meeting-centric redesign</title>
+<style>
+  :root {
+    --ink: #1f2328; --mute: #6b7280; --line: #c9ced6; --soft: #eef0f3; --bg: #f7f8fa;
+    --rec: #d92d20; --acc: #2b59c3; --ok: #15803d; --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #e5e7eb; }
+  header.doc { background: #111827; color: #fff; padding: 20px 32px; }
+  header.doc h1 { margin: 0 0 4px; font-size: 20px; }
+  header.doc p { margin: 0; color: #cbd5e1; }
+  nav.toc { background: #fff; padding: 10px 32px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  nav.toc a { color: var(--acc); text-decoration: none; font-size: 12px; }
+  section.screen { padding: 28px 32px; border-bottom: 1px dashed #9ca3af; }
+  section.screen > h2 { margin: 0 0 4px; font-size: 17px; }
+  section.screen > .why { color: var(--mute); margin: 0 0 16px; max-width: 980px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .notes { flex: 1 1 260px; max-width: 360px; background: #fffbea; border: 1px solid #f1d98a; border-radius: 6px; padding: 12px 14px; }
+  .notes h4 { margin: 0 0 6px; font-size: 13px; }
+  .notes ol { margin: 0; padding-left: 18px; }
+  .notes li { margin-bottom: 5px; }
+
+  .frame { background: var(--bg); border: 2px solid #374151; border-radius: 8px; overflow: hidden; position: relative; }
+  .frame.desktop { width: 1080px; flex-shrink: 0; }
+  .row { overflow-x: auto; padding: 10px 10px 12px; }
+  .frame.mobile { flex-shrink: 0; }
+  .frame.mobile { width: 300px; border-radius: 26px; border-width: 6px; }
+  .bar { height: 26px; background: #d1d5db; display: flex; align-items: center; padding: 0 10px; gap: 5px; }
+  .bar i { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; display: inline-block; }
+  .bar span { margin-left: 10px; font-size: 11px; color: #4b5563; background: #f3f4f6; padding: 1px 10px; border-radius: 4px; flex: 1; }
+  .status { height: 20px; font-size: 10px; display: flex; justify-content: space-between; padding: 3px 14px; color: #4b5563; }
+
+  .app { display: flex; min-height: 560px; }
+  .side { width: 190px; background: #fff; border-right: 1px solid var(--line); padding: 12px 10px; flex-shrink: 0; }
+  .side .logo { font-weight: 700; margin-bottom: 14px; }
+  .side .item { padding: 6px 8px; border-radius: 5px; margin-bottom: 2px; color: #374151; }
+  .side .item.on { background: var(--soft); font-weight: 600; }
+  .side .sep { border-top: 1px solid var(--line); margin: 10px 0; }
+  .main { flex: 1; padding: 14px 18px; min-width: 0; }
+  .topbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .search { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 7px 10px; color: var(--mute); display: flex; justify-content: space-between; }
+  .kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 10px; background: var(--soft); color: #4b5563; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: #334155; flex-shrink: 0; }
+  .avatars { display: inline-flex; } .avatars .avatar { margin-left: -6px; border: 2px solid #fff; }
+  .btn { display: inline-block; border: 1px solid #6b7280; border-radius: 6px; padding: 6px 12px; background: #fff; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .btn.primary { background: #374151; color: #fff; border-color: #374151; }
+  .btn.rec { background: var(--rec); color: #fff; border-color: var(--rec); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--acc); }
+  .btn.sm { padding: 3px 8px; font-size: 11px; }
+  .btn.block { display: block; text-align: center; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stack > * + * { margin-top: 10px; }
+  .ln { height: 8px; background: #d9dde3; border-radius: 4px; margin: 6px 0; }
+  .ln.w80 { width: 80%; } .ln.w60 { width: 60%; } .ln.w40 { width: 40%; }
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); margin-right: 3px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .pill.live { background: #fde8e7; color: var(--rec); }
+  .pill.proc { background: #fef3c7; color: var(--warn); }
+  .pill.done { background: #dcfce7; color: var(--ok); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rec); display: inline-block; }
+  .muted { color: var(--mute); } .small { font-size: 11px; } .bold { font-weight: 600; }
+  .li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--soft); }
+  .li:last-child { border-bottom: 0; }
+  .li .grow { flex: 1; min-width: 0; }
+  .chk { width: 14px; height: 14px; border: 1.5px solid #6b7280; border-radius: 3px; flex-shrink: 0; }
+  .chk.on { background: #374151; }
+  .input { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 9px; color: var(--mute); }
+  .label { font-size: 11px; font-weight: 600; margin: 8px 0 3px; color: #374151; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .tabs span { padding: 6px 10px; font-size: 12px; color: var(--mute); }
+  .tabs span.on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--ink); }
+  .seg { padding: 7px 0; display: flex; gap: 8px; }
+  .seg .who { width: 74px; flex-shrink: 0; font-size: 11px; font-weight: 600; }
+  .seg .t { font-size: 10px; color: var(--mute); }
+  .seg.draft .txt { color: var(--mute); font-style: italic; }
+  .seg.hl .txt { background: #fff3b0; }
+  .turnhdr { font-size: 11px; font-weight: 700; color: #374151; background: var(--soft); border-radius: 4px; padding: 4px 8px; margin: 10px 0 4px; display: flex; justify-content: space-between; }
+  .banner { border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .banner.rec { background: #fde8e7; border: 1px solid #f5b5af; }
+  .banner.info { background: #e8effc; border: 1px solid #b7c9f0; }
+  .callout { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #f59e0b; color: #fff; font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; z-index: 3; }
+  .rel { position: relative; }
+  .overlay { position: absolute; inset: 26px 0 0 0; background: rgba(17,24,39,.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 40px; }
+  .modal { background: #fff; border-radius: 10px; width: 560px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .bnav { display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--line); background: #fff; padding: 6px 0 10px; font-size: 10px; color: var(--mute); }
+  .bnav div { text-align: center; } .bnav .ic { width: 18px; height: 18px; border-radius: 4px; background: #d1d5db; margin: 0 auto 2px; }
+  .bnav .on { color: var(--ink); font-weight: 600; } .bnav .on .ic { background: #374151; }
+  .bnav .plus { width: 40px; height: 40px; border-radius: 50%; background: #374151; color: #fff; font-size: 22px; line-height: 40px; margin-top: -18px; }
+  .mbody { padding: 10px 12px; min-height: 470px; }
+  .mhdr { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #fff; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 18px rgba(0,0,0,.18); padding: 8px 12px 12px; }
+  .grab { width: 36px; height: 4px; border-radius: 2px; background: #cbd5e1; margin: 0 auto 8px; }
+  .recbar { background: #fff; border-top: 1px solid var(--line); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .bigrec { width: 52px; height: 52px; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 5px #fde8e7; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 10px; }
+  .bigrec.stop::after { content: ""; width: 16px; height: 16px; background: #fff; border-radius: 3px; }
+  .bigrec.off { background: #9ca3af; box-shadow: 0 0 0 5px var(--soft); }
+  .wave { flex: 1; height: 22px; background: repeating-linear-gradient(90deg, #f5b5af 0 3px, transparent 3px 6px); border-radius: 3px; }
+  .chipbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .chip { border: 1px solid var(--line); border-radius: 14px; padding: 2px 9px; font-size: 11px; background: #fff; }
+  .chip.on { background: #374151; color: #fff; border-color: #374151; }
+  .kpi { font-size: 20px; font-weight: 700; }
+  .mail { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; width: 440px; max-width: 100%; }
+  .cal { background: #fff; border: 1px solid var(--line); border-radius: 8px; width: 440px; max-width: 100%; overflow: hidden; }
+  .calgrid { display: grid; grid-template-columns: 40px repeat(5, 1fr); font-size: 10px; }
+  .calgrid div { border-right: 1px solid var(--soft); border-bottom: 1px solid var(--soft); height: 26px; padding: 2px; }
+  .ev { background: #c7d7fa; border-left: 3px solid var(--acc); border-radius: 3px; font-size: 10px; padding: 2px 4px; height: auto !important; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flow .n { background: #fff; border: 1px solid #6b7280; border-radius: 6px; padding: 6px 10px; font-weight: 600; font-size: 12px; }
+  .flow .a { color: var(--mute); }
+  @media (max-width: 760px) { section.screen { padding: 20px 12px; } .notes { max-width: none; } }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>Wireframe lo-fi: Meeting Voice Assistant (meeting-centric)</h1>
+  <p>Phiên bản 1 - 2026-12-15. Căn cứ: docs/07-improvement-plan/meeting-centric-redesign-scope-2026-12-15.md (mã D01-D24, EPIC A-G). Chấm cam có số = chú thích ở khung vàng bên phải.</p>
+</header>
+
+<nav class="toc">
+  <a href="#flow">0. Luồng tổng</a>
+  <a href="#s1">1. Trang chủ (desktop)</a>
+  <a href="#s2">2. Trang chủ (mobile)</a>
+  <a href="#s3">3. Tạo cuộc họp</a>
+  <a href="#s4">4. Vào phòng + đồng ý ghi âm</a>
+  <a href="#s5">5. Phòng họp (desktop)</a>
+  <a href="#s6">6. Phòng họp (mobile)</a>
+  <a href="#s7">7. Chi tiết sau họp</a>
+  <a href="#s8">8. Duyệt và gửi việc</a>
+  <a href="#s9">9. Email + Google Calendar</a>
+  <a href="#s10">10. Tìm kiếm / Hỏi AI</a>
+  <a href="#s11">11. Dự án</a>
+  <a href="#s12">12. Việc của tôi (mobile)</a>
+</nav>
+
+<!-- 0. FLOW -->
+<section class="screen" id="flow">
+  <h2>0. Luồng nghiệp vụ chính</h2>
+  <p class="why">Cuộc họp là trung tâm (D01). Upload file chỉ là hành động phụ bên trong cuộc họp (A5).</p>
+  <div class="stack">
+    <div class="flow"><span class="small bold">Trước họp:</span>
+      <span class="n">Tạo cuộc họp (3)</span><span class="a">→</span><span class="n">Mời người: email + Google Calendar</span><span class="a">→</span><span class="n">Thêm agenda</span></div>
+    <div class="flow"><span class="small bold">Trong họp:</span>
+      <span class="n">Vào phòng (4)</span><span class="a">→</span><span class="n">Nhận lượt ghi</span><span class="a">→</span><span class="n">Live transcript chung (5, 6)</span><span class="a">→</span><span class="n">Chat / ghi chú / highlight thành việc</span><span class="a">→</span><span class="n">Chuyển lượt</span><span class="a">→</span><span class="n">Host kết thúc</span></div>
+    <div class="flow"><span class="small bold">Sau họp:</span>
+      <span class="n">AI xử lý</span><span class="a">→</span><span class="n">Recap email</span><span class="a">→</span><span class="n">Duyệt việc (8)</span><span class="a">→</span><span class="n">Email + Calendar (9)</span><span class="a">→</span><span class="n">Việc của tôi (12)</span></div>
+    <div class="flow"><span class="small bold">Tra cứu:</span>
+      <span class="n">Cmd+K: Tìm / Hỏi AI (10)</span><span class="a">→</span><span class="n">Nhảy đúng timestamp (7)</span><span class="a">→</span><span class="n">Cuộc họp liên quan</span></div>
+  </div>
+</section>
+
+<!-- 1. HOME DESKTOP -->
+<section class="screen" id="s1">
+  <h2>1. Trang chủ (desktop)</h2>
+  <p class="why">Đặt cuộc họp đang diễn ra và sắp tới lên đầu, theo Granola và Fellow (A1). Người mới thấy checklist 3 bước và một cuộc họp mẫu (D19).</p>
+  <div class="row">
+    <div class="frame desktop rel">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/home</span></div>
+      <div class="app">
+        <div class="side">
+          <div class="logo">MeetingVoice</div>
+          <div class="btn primary block" style="margin-bottom:12px">+ Tạo cuộc họp</div>
+          <div class="item on">Trang chủ</div>
+          <div class="item">Cuộc họp</div>
+          <div class="item">Dự án</div>
+          <div class="item">Việc của tôi <span class="tag">3</span></div>
+          <div class="sep"></div>
+          <div class="small muted" style="padding:0 8px 4px">DỰ ÁN</div>
+          <div class="item small">Website mới</div>
+          <div class="item small">Tuyển dụng Q1</div>
+          <div class="sep"></div>
+          <div class="item">Thùng rác</div>
+          <div class="item">Cài đặt</div>
+        </div>
+        <div class="main">
+          <div class="topbar">
+            <div class="search"><span>Tìm cuộc họp, nội dung, việc... hoặc hỏi AI</span><span class="kbd">Ctrl K</span></div>
+            <div class="avatar">LN</div>
+          </div>
+          <div class="callout" style="left:225px;top:96px">1</div>
+          <div class="banner rec" style="margin-bottom:12px">
+            <span class="pill live"><span class="dot"></span>ĐANG DIỄN RA</span>
+            <div class="grow" style="flex:1"><div class="bold">Họp giao ban tuần 51 · Website mới</div><div class="small muted">Bắt đầu 09:02 · Minh đang ghi: "Bộ phận Dev" · 5 người trong phòng</div></div>
+            <div class="avatars"><span class="avatar">M</span><span class="avatar">H</span><span class="avatar">T</span></div>
+            <span class="btn rec">Vào phòng</span>
+          </div>
+          <div class="grid3" style="grid-template-columns: 1.3fr 1fr">
+            <div class="stack">
+              <div class="card rel">
+                <div class="callout" style="right:-8px;top:-8px">2</div>
+                <h3>Sắp tới <span class="btn ghost sm">Xem lịch</span></h3>
+                <div class="li"><div class="small bold" style="width:58px">14:00<br><span class="muted">Hôm nay</span></div><div class="grow"><div class="bold">Review thiết kế landing</div><div class="small muted">Website mới · <span class="tag">#thiet-ke</span></div></div><span class="btn sm">Bắt đầu</span></div>
+                <div class="li"><div class="small bold" style="width:58px">09:00<br><span class="muted">Th 3</span></div><div class="grow"><div class="bold">Phỏng vấn ứng viên Frontend</div><div class="small muted">Tuyển dụng Q1 · 3 người</div></div><span class="btn sm">Agenda</span></div>
+              </div>
+              <div class="card">
+                <h3>Gần đây <span class="btn ghost sm">Tất cả</span></h3>
+                <div class="li"><span class="pill done">Xong</span><div class="grow"><div class="bold">Họp sprint planning</div><div class="small muted">Hôm qua · 48 phút · 6 việc · <span class="tag">#sprint</span></div></div></div>
+                <div class="li"><span class="pill proc">Đang xử lý</span><div class="grow"><div class="bold">Trao đổi khách hàng ABC</div><div class="small muted">Hôm qua · còn khoảng 1 phút</div></div></div>
+                <div class="li"><span class="pill done">Mẫu</span><div class="grow"><div class="bold">Cuộc họp mẫu: Kickoff dự án</div><div class="small muted">Xem thử tóm tắt, transcript, việc cần làm</div></div></div>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card rel">
+                <div class="callout" style="right:-8px;top:-8px">3</div>
+                <h3>Bắt đầu nhanh <span class="small muted">1/3</span></h3>
+                <div class="li"><span class="chk on"></span><div class="grow small">Tạo cuộc họp đầu tiên</div></div>
+                <div class="li"><span class="chk"></span><div class="grow small">Mời đồng nghiệp vào phòng</div></div>
+                <div class="li"><span class="chk"></span><div class="grow small">Ghi lượt đầu tiên</div></div>
+                <div class="li"><span class="chk"></span><div class="grow small muted">(Tùy chọn) Kết nối Google Calendar</div></div>
+              </div>
+              <div class="card">
+                <h3>Việc của tôi <span class="btn ghost sm">Xem</span></h3>
+                <div class="li"><span class="chk"></span><div class="grow"><div class="small bold">Gửi mockup landing v2</div><div class="small" style="color:var(--rec)">Hạn hôm nay 17:00</div></div></div>
+                <div class="li"><span class="chk"></span><div class="grow"><div class="small bold">Chốt JD Frontend</div><div class="small muted">Hạn Th 4</div></div></div>
+              </div>
+              <div class="card rel">
+                <div class="callout" style="right:-8px;top:-8px">4</div>
+                <h3>Hỏi AI về các cuộc họp</h3>
+                <div class="input">Tuần này tôi đã hứa làm những gì?</div>
+                <div class="chipbar" style="margin-bottom:0"><span class="chip">Tóm tắt tuần</span><span class="chip">Việc quá hạn</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Banner "Đang diễn ra" luôn ở trên cùng. Hiện ai đang giữ lượt ghi và nút <b>Vào phòng</b> (A1, B9).</li>
+        <li>Sắp tới: lấy từ cuộc họp đã lên lịch, hoặc từ Google Calendar nếu đã kết nối (D11).</li>
+        <li>Checklist onboarding tự ẩn khi xong. Có cuộc họp mẫu để xem giá trị ngay (D19).</li>
+        <li>Hỏi AI phạm vi toàn bộ, như Home của Granola (D14). Chip là câu hỏi mẫu.</li>
+        <li>Sidebar mới: Trang chủ, Cuộc họp, Dự án, Việc của tôi (F1). Nút chính là <b>Tạo cuộc họp</b>, không còn "Tải bản ghi" (D23).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 2. HOME MOBILE -->
+<section class="screen" id="s2">
+  <h2>2. Trang chủ (mobile) và empty state</h2>
+  <p class="why">Bottom nav có nút "+" ở giữa (D20). Bên phải là trạng thái người dùng mới chưa có cuộc họp nào.</p>
+  <div class="row">
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G 80%</span></div>
+      <div class="mhdr"><b style="flex:1">Trang chủ</b><span class="avatar">LN</span></div>
+      <div class="mbody stack" style="min-height:440px">
+        <div class="input" style="display:flex;justify-content:space-between"><span>Tìm hoặc hỏi AI</span><span>⌕</span></div>
+        <div class="banner rec" style="flex-wrap:wrap">
+          <span class="pill live"><span class="dot"></span>LIVE</span>
+          <div style="flex:1"><div class="bold small">Họp giao ban tuần 51</div><div class="small muted">Minh đang ghi · 5 người</div></div>
+          <span class="btn rec sm">Vào</span>
+        </div>
+        <div class="bold small">Sắp tới</div>
+        <div class="card" style="padding:8px 10px">
+          <div class="li"><div class="small bold" style="width:40px">14:00</div><div class="grow small">Review thiết kế landing</div></div>
+          <div class="li"><div class="small bold" style="width:40px">Th 3</div><div class="grow small">Phỏng vấn Frontend</div></div>
+        </div>
+        <div class="bold small">Việc của tôi · 2 đến hạn</div>
+        <div class="card" style="padding:8px 10px">
+          <div class="li"><span class="chk"></span><div class="grow small">Gửi mockup landing v2<br><span style="color:var(--rec)">Hôm nay</span></div></div>
+        </div>
+        <div class="bold small">Gần đây</div>
+        <div class="card" style="padding:8px 10px"><div class="li"><span class="pill done">Xong</span><div class="grow small">Sprint planning</div></div></div>
+      </div>
+      <div class="bnav"><div class="on"><div class="ic"></div>Trang chủ</div><div><div class="ic"></div>Cuộc họp</div><div><div class="plus">+</div></div><div><div class="ic"></div>Việc</div><div><div class="ic"></div>Dự án</div></div>
+    </div>
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G 80%</span></div>
+      <div class="mhdr"><b style="flex:1">Chào Linh</b></div>
+      <div class="mbody stack" style="min-height:440px;text-align:center">
+        <div style="height:90px;background:var(--soft);border-radius:10px;margin-top:8px" class="small muted"><br><br>[minh họa phòng họp]</div>
+        <div class="bold">Biến cuộc họp thành biên bản và việc cần làm</div>
+        <div class="small muted">Mọi người cùng vào một phòng, lần lượt ghi phần của mình. AI lo phần còn lại.</div>
+        <div class="btn primary block">Tạo cuộc họp đầu tiên</div>
+        <div class="btn block">Nhập mã để vào phòng</div>
+        <div class="btn ghost block">Xem cuộc họp mẫu</div>
+        <div class="card" style="text-align:left;padding:8px 10px">
+          <div class="li"><span class="avatar">1</span><span class="small">Tạo cuộc họp, mời người</span></div>
+          <div class="li"><span class="avatar">2</span><span class="small">Bấm ghi khi đến lượt bạn</span></div>
+          <div class="li"><span class="avatar">3</span><span class="small">Nhận tóm tắt và việc qua email/lịch</span></div>
+        </div>
+      </div>
+      <div class="bnav"><div class="on"><div class="ic"></div>Trang chủ</div><div><div class="ic"></div>Cuộc họp</div><div><div class="plus">+</div></div><div><div class="ic"></div>Việc</div><div><div class="ic"></div>Dự án</div></div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Thứ tự khối giống desktop nhưng xếp dọc. Ô tìm kiếm luôn ở đầu.</li>
+        <li>Nút "+" mở bottom sheet gồm: Bắt đầu ngay / Lên lịch / Nhập mã phòng / Thêm bản ghi có sẵn.</li>
+        <li>Empty state nói rõ giá trị trong một câu, có 2 CTA và 3 bước (F2). "Nhập mã" dành cho người được mời vào lần đầu.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CREATE -->
+<section class="screen" id="s3">
+  <h2>3. Tạo cuộc họp</h2>
+  <p class="why">Tạo xong trong dưới 30 giây (A2). Mặc định là "Bắt đầu ngay". Mọi trường ngoài tiêu đề đều không bắt buộc.</p>
+  <div class="row">
+    <div class="frame desktop rel" style="min-height:600px">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/home</span></div>
+      <div class="app" style="opacity:.35"><div class="side"></div><div class="main"></div></div>
+      <div class="overlay">
+        <div class="modal rel">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Tạo cuộc họp</b><span class="muted">✕</span></div>
+          <div class="label">Tiêu đề *</div><div class="input" style="color:var(--ink)">Họp giao ban tuần 51</div>
+          <div class="callout" style="left:-10px;top:100px">1</div>
+          <div class="label">Thời gian</div>
+          <div class="chipbar" style="margin:0"><span class="chip on">Bắt đầu ngay</span><span class="chip">Lên lịch</span></div>
+          <div class="grid2" style="margin-top:6px;opacity:.5"><div class="input">Th 2, 16/12/2026 09:00</div><div class="input">Thời lượng: 60 phút</div></div>
+          <div class="grid2">
+            <div><div class="label">Dự án</div><div class="input" style="color:var(--ink)">Website mới ▾</div></div>
+            <div class="rel"><div class="callout" style="right:-10px;top:2px">2</div><div class="label">Tag</div><div class="input"><span class="tag">#giao-ban</span> <span class="tag">#tuan</span> + thêm</div></div>
+          </div>
+          <div class="label">Người tham dự</div>
+          <div class="input rel" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="tag">Minh (Dev)</span><span class="tag">Hà (Design)</span><span class="tag">tuan@congty.vn</span><span>Nhập tên hoặc email…</span>
+            <div class="callout" style="right:-10px;top:-8px">3</div>
+          </div>
+          <div class="small muted" style="margin-top:4px">Gợi ý: <u>Thêm cả 6 thành viên dự án Website mới</u></div>
+          <div class="label">Agenda (tùy chọn)</div>
+          <div class="input">1. Bộ phận Design · 2. Bộ phận Dev · 3. Vướng mắc</div>
+          <div class="li" style="margin-top:8px;border:0"><span class="chk on"></span><span class="small grow">Gửi lời mời qua email và Google Calendar</span><span class="small muted">Đã kết nối Google</span></div>
+          <div class="callout" style="left:-10px;bottom:56px">4</div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px"><span class="btn ghost">Thêm bản ghi có sẵn…</span><span><span class="btn">Hủy</span> <span class="btn primary">Tạo và vào phòng</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>"Bắt đầu ngay" thì nút chính thành <b>Tạo và vào phòng</b>. "Lên lịch" thì thành <b>Tạo và gửi lời mời</b> (A2, A4).</li>
+        <li>Tag gõ tự do, có gợi ý tag sẵn của dự án (D17).</li>
+        <li>Chọn dự án thì gợi ý thêm cả nhóm thành viên. Email ngoài hệ thống vẫn mời được (A3).</li>
+        <li>Lời mời đi qua Google Calendar nếu host đã kết nối, nếu chưa thì qua email kèm .ics (D11). "Thêm bản ghi có sẵn" là lối phụ cho file ghi ngoài (A5).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 4. JOIN -->
+<section class="screen" id="s4">
+  <h2>4. Vào phòng: link/mã, đồng ý ghi âm, lobby</h2>
+  <p class="why">Người dùng mở link mời trên điện thoại (B1, D21, D22).</p>
+  <div class="row">
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mbody stack" style="min-height:520px">
+        <div class="small muted">Bạn được mời vào</div>
+        <div class="bold" style="font-size:16px">Họp giao ban tuần 51</div>
+        <div class="small muted">Website mới · Host: Linh · <span class="pill live"><span class="dot"></span>Đang diễn ra</span></div>
+        <div class="card"><div class="avatars"><span class="avatar">L</span><span class="avatar">M</span><span class="avatar">H</span></div> <span class="small">5 người đang trong phòng</span></div>
+        <div class="card" style="background:#fffbea;border-color:#f1d98a">
+          <div class="bold small">Cuộc họp này được ghi âm và chép lời</div>
+          <div class="small muted">Nội dung bạn nói khi giữ lượt ghi sẽ được lưu và xử lý bằng AI để tạo biên bản. Bạn có thể xem, sửa hoặc yêu cầu xóa sau họp.</div>
+          <div class="li" style="border:0"><span class="chk on"></span><span class="small">Tôi đồng ý</span></div>
+        </div>
+        <div class="label">Tên hiển thị</div><div class="input" style="color:var(--ink)">Hà - Design</div>
+        <div class="li" style="border:0"><span class="chk on"></span><span class="small">Cho phép dùng micro (khi đến lượt)</span></div>
+        <div class="btn primary block">Vào phòng</div>
+        <div class="small muted" style="text-align:center">hoặc nhập mã phòng: <b>K7Q-2MX</b></div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mbody stack" style="min-height:520px;text-align:center">
+        <div style="height:120px"></div>
+        <div class="avatar" style="width:56px;height:56px;margin:auto">T</div>
+        <div class="bold">Đang chờ host cho vào…</div>
+        <div class="small muted">Bạn không thuộc dự án "Website mới". Host Linh đã nhận được yêu cầu.</div>
+        <div class="btn block">Hủy</div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Màn đồng ý ghi âm là bắt buộc khi vào phòng lần đầu, theo Nghị định 13/2023 (D21).</li>
+        <li>Chỉ xin quyền micro khi người dùng thực sự nhận lượt, để giảm số người từ chối.</li>
+        <li>Người không thuộc dự án hoặc không có trong danh sách mời phải vào lobby chờ host duyệt (D22). Host thấy thông báo "Tuấn xin vào phòng · Cho vào / Từ chối".</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 5. ROOM DESKTOP -->
+<section class="screen" id="s5">
+  <h2>5. Phòng họp (desktop): người khác đang giữ lượt ghi</h2>
+  <p class="why">Đây là màn hình lõi của đồ án (EPIC B). Layout 3 vùng (D04): người tham dự và agenda bên trái, live transcript chung ở giữa, các tab cộng tác bên phải. Ghi theo lượt (D03).</p>
+  <div class="row">
+    <div class="frame desktop rel">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/m/hop-giao-ban-tuan-51/live</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)">
+        <span class="muted">←</span><b>Họp giao ban tuần 51</b><span class="pill live"><span class="dot"></span>LIVE 00:23:41</span>
+        <span class="small muted">Website mới · <span class="tag">#giao-ban</span></span>
+        <span style="flex:1"></span><span class="btn sm">Mời · K7Q-2MX</span><span class="btn sm">Trình chiếu</span><span class="btn sm" style="border-color:var(--rec);color:var(--rec)">Kết thúc cuộc họp</span>
+      </div>
+      <div class="app" style="min-height:540px">
+        <div class="side" style="width:210px">
+          <div class="small bold muted">NGƯỜI THAM DỰ (5)</div>
+          <div class="li"><span class="avatar">M</span><div class="grow small"><b>Minh</b> · Dev<br><span style="color:var(--rec)">● Đang ghi</span></div></div>
+          <div class="li"><span class="avatar">L</span><div class="grow small"><b>Linh</b> · Host</div></div>
+          <div class="li"><span class="avatar">H</span><div class="grow small"><b>Hà (bạn)</b> · Design<br><span class="muted">Đang chờ lượt</span></div></div>
+          <div class="li"><span class="avatar">T</span><div class="grow small">Tuấn · <span class="muted">đang gõ…</span></div></div>
+          <div class="li"><span class="avatar" style="opacity:.4">P</span><div class="grow small muted">Phương · offline</div></div>
+          <div class="sep"></div>
+          <div class="small bold muted">AGENDA</div>
+          <div class="li"><span class="chk on"></span><span class="small grow">1. Bộ phận Design <span class="muted">(Hà, 6p)</span></span></div>
+          <div class="li"><span class="chk"></span><span class="small grow bold">2. Bộ phận Dev ◀ hiện tại</span></div>
+          <div class="li"><span class="chk"></span><span class="small grow">3. Vướng mắc</span></div>
+        </div>
+        <div class="main rel" style="padding:12px 16px;display:flex;flex-direction:column">
+          <div class="callout" style="left:2px;top:8px">1</div>
+          <div class="banner rec">
+            <span class="avatar">M</span>
+            <div style="flex:1"><div class="bold">Minh đang ghi: "Bộ phận Dev"</div><div class="small muted">Lượt 2 · 04:12</div></div>
+            <div class="wave" style="max-width:120px"></div>
+            <span class="btn">Xin lượt</span>
+          </div>
+          <div class="callout" style="right:6px;top:70px">2</div>
+          <div style="flex:1;overflow:hidden">
+            <div class="turnhdr"><span>Lượt 1 · Bộ phận Design · Hà</span><span class="muted">09:02 – 09:08</span></div>
+            <div class="seg"><div class="who">Hà<div class="t">09:03</div></div><div class="txt">Tuần này bên Design đã xong bộ mockup landing, còn phần responsive cho mobile.</div></div>
+            <div class="seg hl"><div class="who">Hà<div class="t">09:05</div></div><div class="txt">Chiều mai em gửi bản v2 cho anh Minh review nhé.</div></div>
+            <div class="small" style="margin:-2px 0 4px 82px;color:var(--ok)">✓ Đã tạo việc: "Gửi mockup landing v2" → Hà · Th 3</div>
+            <div class="turnhdr"><span>Lượt 2 · Bộ phận Dev · Minh</span><span class="muted">09:19 – đang ghi</span></div>
+            <div class="seg"><div class="who">Minh<div class="t">09:20</div></div><div class="txt">API đăng nhập Google đã lên staging, còn lỗi refresh token.</div></div>
+            <div class="seg rel"><div class="who">Linh<div class="t">09:22</div></div><div class="txt">Lỗi đó ảnh hưởng tới demo thứ sáu không? <span class="btn sm" style="margin-left:6px">★ Highlight</span> <span class="btn sm">+ Tạo việc</span> <span class="btn sm">💬</span></div></div>
+            <div class="seg draft"><div class="who">Minh<div class="t">09:23</div></div><div class="txt">Không anh, em fix trong hôm nay rồi deploy lại…</div></div>
+          </div>
+          <div style="text-align:center"><span class="btn sm">↓ Về hiện tại</span></div>
+        </div>
+        <div class="side rel" style="width:300px;border-left:1px solid var(--line);border-right:0">
+          <div class="callout" style="left:-10px;top:6px">3</div>
+          <div class="tabs"><span class="on">Chat</span><span>Ghi chú</span><span>Việc (3)</span><span>AI</span></div>
+          <div class="li"><span class="avatar">T</span><div class="grow small"><b>Tuấn</b> <span class="muted">09:21</span><br>Link staging đây ạ</div></div>
+          <div class="li"><span class="avatar">L</span><div class="grow small"><b>Linh</b> <span class="muted">09:22</span><br>↳ <i class="muted">"còn lỗi refresh token"</i><br>Cần ưu tiên trước demo</div></div>
+          <div class="input" style="margin-top:8px">Nhắn cho mọi người…</div>
+          <div class="sep"></div>
+          <div class="card" style="background:#f5f7ff">
+            <div class="small bold">Tóm tắt đến 09:20 (AI)</div>
+            <div class="ln"></div><div class="ln w80"></div><div class="ln w60"></div>
+            <div class="small muted">Cập nhật 3 phút trước · <u>Làm mới</u></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li><b>Banner lượt ghi</b>: luôn cho biết ai đang ghi phần nào. Nút của người khác là <b>Xin lượt</b>. Người đang ghi thấy toast "Hà xin lượt · Chuyển lượt / Để sau". Host có thêm "Thu hồi lượt" (B3).</li>
+        <li><b>Transcript chung</b> được nhóm theo lượt ghi (nhãn bộ phận). Dòng nghiêng là bản nháp realtime, sau đó được thay bằng bản final (B4). Rê chuột lên câu thì hiện Highlight / Tạo việc / Comment (B7).</li>
+        <li>Tab phải gồm <b>Chat</b> (có thể trích dẫn một câu transcript), <b>Ghi chú</b> chung, <b>Việc</b> tạo trong họp, và <b>AI</b> (hỏi nhanh về cuộc họp). Live summary cập nhật 2–3 phút một lần (B5, B6, B8).</li>
+        <li>Agenda bên trái tự tick theo nhãn lượt. Presence hiện online, đang ghi và đang gõ (B9).</li>
+        <li>"Kết thúc cuộc họp" chỉ host thấy. Bấm thì đóng lượt đang mở, mọi client chuyển sang màn "Đang xử lý" có thanh tiến độ (B11).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ROOM MOBILE -->
+<section class="screen" id="s6">
+  <h2>6. Phòng họp (mobile): 3 trạng thái</h2>
+  <p class="why">Transcript chiếm toàn màn hình, thanh ghi âm cố định ở đáy, các tab mở dạng bottom sheet (D04, F4).</p>
+  <div class="row">
+    <div class="frame mobile rel">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mhdr"><span>←</span><div style="flex:1"><div class="bold small">Giao ban tuần 51</div><div class="small muted">5 người · 23:41</div></div><span class="pill live"><span class="dot"></span>LIVE</span></div>
+      <div class="mbody" style="min-height:380px">
+        <div class="small bold muted" style="margin-bottom:4px">A. Bạn đang giữ lượt</div>
+        <div class="turnhdr"><span>Lượt 1 · Design · Hà (bạn)</span></div>
+        <div class="seg"><div class="who">Hà</div><div class="txt small">Tuần này bên Design đã xong mockup landing…</div></div>
+        <div class="seg draft"><div class="who">Hà</div><div class="txt small">còn phần responsive cho mobile…</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-around;padding:6px;border-top:1px solid var(--line);background:#fff" class="small"><span>Chat 2</span><span>Ghi chú</span><span>Việc 1</span><span>AI</span></div>
+      <div class="recbar"><div class="bigrec stop"></div><div style="flex:1"><div class="small bold" style="color:var(--rec)">● Đang ghi · 05:12</div><div class="wave"></div></div><span class="btn sm">Tạm dừng</span></div>
+    </div>
+    <div class="frame mobile rel">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mhdr"><span>←</span><div style="flex:1"><div class="bold small">Giao ban tuần 51</div><div class="small muted">5 người · 23:41</div></div><span class="pill live"><span class="dot"></span>LIVE</span></div>
+      <div class="mbody" style="min-height:380px">
+        <div class="small bold muted" style="margin-bottom:4px">B. Người khác đang ghi</div>
+        <div class="banner rec" style="padding:6px 8px"><span class="avatar">M</span><span class="small" style="flex:1"><b>Minh</b> đang ghi "Dev"</span></div>
+        <div class="turnhdr"><span>Lượt 2 · Dev · Minh</span></div>
+        <div class="seg"><div class="who">Minh</div><div class="txt small">API đăng nhập Google đã lên staging…</div></div>
+        <div class="seg hl"><div class="who">Linh</div><div class="txt small">Lỗi đó ảnh hưởng demo thứ sáu không?</div></div>
+        <div class="card" style="padding:6px 8px;margin-top:6px"><span class="small">Giữ để: ★ Highlight · + Việc · 💬 Trích dẫn</span></div>
+      </div>
+      <div style="display:flex;justify-content:space-around;padding:6px;border-top:1px solid var(--line);background:#fff" class="small"><span>Chat 2</span><span>Ghi chú</span><span>Việc 1</span><span>AI</span></div>
+      <div class="recbar"><div class="bigrec off"></div><div style="flex:1" class="small"><b>Đã gửi yêu cầu xin lượt</b><br><span class="muted">Đang chờ Minh chuyển…</span></div><span class="btn sm">Hủy</span></div>
+    </div>
+    <div class="frame mobile rel">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mhdr"><span>←</span><div style="flex:1"><div class="bold small">Giao ban tuần 51</div></div><span class="pill live"><span class="dot"></span>LIVE</span></div>
+      <div class="mbody" style="min-height:470px;opacity:.35">
+        <div class="ln"></div><div class="ln w80"></div><div class="ln w60"></div><div class="ln"></div><div class="ln w40"></div>
+      </div>
+      <div class="sheet" style="height:340px">
+        <div class="grab"></div>
+        <div class="small bold muted" style="margin-bottom:4px">C. Bottom sheet Chat</div>
+        <div class="tabs"><span class="on">Chat</span><span>Ghi chú</span><span>Việc</span><span>AI</span></div>
+        <div class="li"><span class="avatar">T</span><div class="grow small"><b>Tuấn</b><br>Link staging đây ạ</div></div>
+        <div class="li"><span class="avatar">L</span><div class="grow small"><b>Linh</b><br>Cần ưu tiên trước demo</div></div>
+        <div class="banner info" style="padding:6px 8px;margin-top:8px"><span class="small">⚠ Mất mạng. Audio vẫn đang được lưu trên máy, sẽ gửi khi có mạng.</span></div>
+        <div class="input" style="margin-top:8px">Nhắn…</div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li><b>A</b>: nút dừng lớn và sóng âm. Màn hình được giữ sáng (Wake Lock). Dừng thì hỏi "Kết thúc lượt / Chuyển cho…".</li>
+        <li><b>B</b>: nút ghi xám. Bấm thì gửi <b>Xin lượt</b>. Khi được chuyển lượt, máy rung và nút chuyển đỏ (B3, F4).</li>
+        <li><b>C</b>: Chat, Ghi chú, Việc, AI mở dạng bottom sheet nên không che hết transcript. Mất mạng thì audio buffer trong IndexedDB và gửi lại theo seq (B10, D20).</li>
+        <li>Giữ lâu một câu (long-press) để Highlight, Tạo việc hoặc Trích dẫn vào chat (B7).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 7. DETAIL -->
+<section class="screen" id="s7">
+  <h2>7. Chi tiết cuộc họp sau khi xử lý</h2>
+  <p class="why">Layout 2 panel kiểu Fireflies: tóm tắt bên trái, transcript bên phải (D06). Mỗi ý có "Xem trong transcript" (Otter) và citation khi hover (Granola).</p>
+  <div class="row">
+    <div class="frame desktop rel">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/m/hop-giao-ban-tuan-51</span></div>
+      <div style="padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:8px"><span class="muted small">Website mới ›</span><b style="font-size:15px">Họp giao ban tuần 51</b><span class="pill done">Hoàn tất</span><span style="flex:1"></span><span class="btn sm">Chia sẻ</span><span class="btn sm">Xuất ▾</span><span class="btn sm">Gửi recap</span><span class="btn sm primary">Duyệt 4 việc</span></div>
+        <div class="small muted" style="margin-top:4px">Th 2 16/12 · 09:02–09:51 · 3 lượt ghi · <span class="avatars"><span class="avatar">L</span><span class="avatar">M</span><span class="avatar">H</span></span> 5 người · <span class="tag">#giao-ban</span><span class="tag">#tuan</span> <u>+ tag</u> <span class="tag" style="border-style:dashed">AI gợi ý: #staging</span></div>
+      </div>
+      <div class="app" style="min-height:520px">
+        <div class="main rel" style="flex:1.05;border-right:1px solid var(--line)">
+          <div class="callout" style="left:2px;top:4px">1</div>
+          <div class="tabs"><span class="on">Tổng quan</span><span>Chat & ghi chú</span><span>Hỏi AI</span></div>
+          <div class="card" style="margin-bottom:10px">
+            <h3>Tóm tắt</h3>
+            <div class="small">• Design hoàn tất mockup landing, còn responsive mobile. <span class="kbd">↗ 09:03</span></div>
+            <div class="small rel" style="background:#eef3ff">• API Google login đã lên staging, còn lỗi refresh token. <span class="kbd">↗ 09:20</span>
+              <div class="card small" style="position:absolute;left:40px;top:18px;width:300px;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.15)"><b>Minh · 09:20</b><br>"API đăng nhập Google đã lên staging, còn lỗi refresh token."</div>
+            </div>
+            <div class="small">• Demo khách hàng giữ nguyên thứ sáu.</div>
+          </div>
+          <div class="card" style="margin-bottom:10px"><h3>Quyết định</h3><div class="small">✓ Ưu tiên fix refresh token trước demo <span class="kbd">↗ 09:24</span></div></div>
+          <div class="card rel">
+            <div class="callout" style="right:-8px;top:-8px">2</div>
+            <h3>Việc cần làm <span class="small muted">4 đề xuất · chưa gửi</span></h3>
+            <div class="li"><span class="chk"></span><div class="grow small"><b>Gửi mockup landing v2</b> · Hà · Th 3 17:00 <span class="kbd">↗</span></div><span class="pill done">Đã gửi ✉ 📅</span></div>
+            <div class="li"><span class="chk"></span><div class="grow small"><b>Fix lỗi refresh token</b> · Minh · Hôm nay</div><span class="pill proc">Chờ duyệt</span></div>
+            <div class="li"><span class="chk"></span><div class="grow small"><b>Chuẩn bị kịch bản demo</b> · Linh · Th 5</div><span class="pill" style="background:#fde8e7;color:var(--rec)">Lỗi lịch · Thử lại</span></div>
+          </div>
+          <div class="card rel" style="margin-top:10px">
+            <div class="callout" style="right:-8px;top:-8px">3</div>
+            <h3>Chương</h3>
+            <div class="small">09:02 Design · 09:19 Dev · 09:38 Vướng mắc</div>
+          </div>
+        </div>
+        <div class="main rel" style="flex:1">
+          <div class="callout" style="left:2px;top:4px">4</div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><div class="input" style="flex:1">Tìm trong transcript</div><span class="btn sm">✎ Sửa</span></div>
+          <div class="chipbar"><span class="chip on">Tất cả</span><span class="chip">Lượt: Design</span><span class="chip">Lượt: Dev</span><span class="chip">Người nói ▾</span></div>
+          <div class="turnhdr"><span>Lượt 2 · Bộ phận Dev · Minh</span><span class="muted">09:19</span></div>
+          <div class="seg hl"><div class="who">Minh<div class="t">09:20</div></div><div class="txt small">API đăng nhập Google đã lên staging, còn lỗi refresh token.</div></div>
+          <div class="seg"><div class="who">Linh<div class="t">09:22</div></div><div class="txt small">Lỗi đó ảnh hưởng tới demo thứ sáu không? <span class="small muted">💬 2</span></div></div>
+          <div class="seg"><div class="who">Minh<div class="t">09:23</div></div><div class="txt small">Không anh, em fix trong hôm nay rồi deploy lại.</div></div>
+          <div class="ln w80"></div><div class="ln"></div><div class="ln w60"></div>
+          <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:8px;padding:8px"><span class="btn sm">▶</span><div style="flex:1;height:6px;background:var(--soft);border-radius:3px;position:relative"><div style="width:38%;height:6px;background:#374151;border-radius:3px"></div></div><span class="small">18:21 / 49:10</span><span class="small">1x</span></div>
+          <div class="card rel" style="margin-top:10px">
+            <div class="callout" style="right:-8px;top:-8px">5</div>
+            <h3>Cuộc họp liên quan</h3>
+            <div class="li"><span class="tag">Cùng chuỗi</span><span class="small grow">Giao ban tuần 50 · 2 việc còn mở</span></div>
+            <div class="li"><span class="tag">Cùng dự án</span><span class="small grow">Review thiết kế landing</span></div>
+            <div class="li"><span class="tag">Tương tự</span><span class="small grow">Sự cố đăng nhập SSO (Dự án Portal)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Tổng quan gồm Tóm tắt, Quyết định, Việc, Chương. Mỗi ý có nút ↗ nhảy tới timestamp. Hover hiện câu gốc (C2).</li>
+        <li>Mỗi việc hiện trạng thái đồng bộ: Chờ duyệt / Đã gửi (email, lịch) / Lỗi + Thử lại. Không có lỗi nào bị ẩn (D5).</li>
+        <li>Chương theo lượt ghi và chủ đề, giống Teams recap.</li>
+        <li>Transcript lọc được theo lượt ghi hoặc người nói, đồng bộ với player. Chế độ Sửa và đổi tên người nói giữ nguyên như hiện có (C3).</li>
+        <li>Cuộc họp liên quan: cùng chuỗi, cùng dự án, tương tự ngữ nghĩa (D16).</li>
+        <li>Tag sửa inline. Tag do AI gợi ý viền nét đứt, bấm để chấp nhận (D17).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 8. REVIEW TASKS -->
+<section class="screen" id="s8">
+  <h2>8. Duyệt và gửi việc</h2>
+  <p class="why">AI đề xuất, người duyệt, rồi mới gửi ra ngoài (D07, D1). Mở từ nút "Duyệt 4 việc", từ recap email của host, hoặc từ thông báo.</p>
+  <div class="row">
+    <div class="frame desktop rel" style="min-height:560px">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/m/hop-giao-ban-tuan-51/review-tasks</span></div>
+      <div class="main" style="padding:16px 22px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><b style="font-size:15px">Duyệt việc · Họp giao ban tuần 51</b><span class="small muted">AI đề xuất 4 việc từ transcript</span><span style="flex:1"></span><span class="btn sm">+ Thêm việc</span></div>
+        <div class="card rel" style="padding:0">
+          <div class="callout" style="left:-10px;top:30px">1</div>
+          <div class="li" style="padding:8px 12px;background:var(--soft);font-size:11px;font-weight:600">
+            <span class="chk on"></span><span style="flex:2.4">Nội dung</span><span style="flex:1">Người làm</span><span style="flex:1">Hạn</span><span style="flex:1.2">Nguồn</span><span style="width:20px"></span>
+          </div>
+          <div class="li" style="padding:8px 12px"><span class="chk on"></span><span style="flex:2.4" class="small"><b>Gửi mockup landing v2 cho Minh review</b></span><span style="flex:1" class="small">Hà ▾</span><span style="flex:1" class="small">Th 3, 17:00</span><span style="flex:1.2" class="small muted">"Chiều mai em gửi…" ↗</span><span>🗑</span></div>
+          <div class="li" style="padding:8px 12px"><span class="chk on"></span><span style="flex:2.4" class="small"><b>Fix lỗi refresh token và deploy staging</b></span><span style="flex:1" class="small">Minh ▾</span><span style="flex:1" class="small">Hôm nay, 18:00</span><span style="flex:1.2" class="small muted">"em fix trong hôm nay" ↗</span><span>🗑</span></div>
+          <div class="li" style="padding:8px 12px;background:#fffbea"><span class="chk on"></span><span style="flex:2.4" class="small"><b>Chuẩn bị kịch bản demo</b></span><span style="flex:1" class="small" style="color:var(--warn)">⚠ Chọn người ▾</span><span style="flex:1" class="small muted">Chưa có hạn</span><span style="flex:1.2" class="small muted">"ai lo kịch bản…" ↗</span><span>🗑</span></div>
+          <div class="li" style="padding:8px 12px;opacity:.5"><span class="chk"></span><span style="flex:2.4" class="small">Xem lại màu nút CTA</span><span style="flex:1" class="small">Hà</span><span style="flex:1" class="small">—</span><span style="flex:1.2" class="small muted">độ tin cậy thấp</span><span>🗑</span></div>
+        </div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="card rel">
+            <div class="callout" style="right:-8px;top:-8px">2</div>
+            <h3>Gửi qua</h3>
+            <div class="li"><span class="chk on"></span><div class="grow small"><b>Email</b> cho từng người được giao<br><span class="muted">Luôn bật</span></div></div>
+            <div class="li"><span class="chk on"></span><div class="grow small"><b>Google Calendar</b>: tạo sự kiện hạn chót, mời người được giao<br><span class="muted">Lịch: linh@congty.vn · <u>Đổi</u></span></div></div>
+            <div class="li"><span class="chk"></span><div class="grow small muted"><b>Jira</b> (chưa kết nối) · <u>Kết nối</u></div></div>
+          </div>
+          <div class="card rel">
+            <div class="callout" style="right:-8px;top:-8px">3</div>
+            <h3>Xem trước</h3>
+            <div class="small">3 việc · 3 người · 3 email · 3 sự kiện lịch</div>
+            <div class="small" style="color:var(--warn);margin-top:6px">⚠ 1 việc chưa có người làm, sẽ không được gửi lịch.</div>
+            <div style="margin-top:12px;display:flex;gap:6px;justify-content:flex-end"><span class="btn">Lưu nháp</span><span class="btn primary">Gửi 3 việc</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Bảng sửa inline. Người làm chỉ chọn trong danh sách người tham dự. Cột Nguồn trích câu gốc và có link nhảy tới. Việc có độ tin cậy thấp mặc định bỏ tick.</li>
+        <li>Email luôn bật. Google Calendar tạo sự kiện trên lịch host với attendee là người được giao, <code>sendUpdates=all</code>, nên người được giao không cần kết nối Google (D08). Jira là P2 (D09).</li>
+        <li>Xem trước số lượng và cảnh báo trước khi gửi. Gửi đi qua outbox, trạng thái từng việc hiện ở màn 7.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 9. EMAIL + CALENDAR -->
+<section class="screen" id="s9">
+  <h2>9. Người được giao nhận việc ở công cụ họ đang dùng</h2>
+  <p class="why">Người được giao không cần mở app để biết mình có việc (P5, D08, D10).</p>
+  <div class="row">
+    <div class="mail">
+      <div class="small muted">Từ: MeetingVoice &lt;no-reply@…&gt; · Tới: ha@congty.vn</div>
+      <div class="bold" style="margin:6px 0">[Việc mới] Gửi mockup landing v2 · hạn Th 3 17:00</div>
+      <div class="small">Chào Hà, bạn được giao việc trong cuộc họp <b>Họp giao ban tuần 51</b> (Website mới).</div>
+      <div class="card" style="margin:8px 0"><div class="small"><b>Gửi mockup landing v2 cho Minh review</b><br>Hạn: Th 3 17/12, 17:00 · Giao bởi Linh<br><i class="muted">"Chiều mai em gửi bản v2 cho anh Minh review nhé." (09:05)</i></div></div>
+      <span class="btn primary sm">Mở việc</span> <span class="btn sm">Đánh dấu xong</span> <span class="btn sm">Xem cuộc họp</span>
+      <div class="small muted" style="margin-top:8px">Việc này cũng đã được thêm vào Google Calendar của bạn.</div>
+    </div>
+    <div class="cal">
+      <div style="padding:8px 10px;border-bottom:1px solid var(--line)" class="small bold">Google Calendar · ha@congty.vn · Tuần 51</div>
+      <div class="calgrid">
+        <div></div><div class="bold">T2 16</div><div class="bold">T3 17</div><div class="bold">T4 18</div><div class="bold">T5 19</div><div class="bold">T6 20</div>
+        <div class="muted">09:00</div><div class="ev">Họp giao ban tuần 51</div><div></div><div></div><div></div><div></div>
+        <div class="muted">14:00</div><div class="ev">Review thiết kế landing</div><div></div><div></div><div></div><div></div>
+        <div class="muted">16:30</div><div></div><div class="ev" style="background:#fde68a;border-color:#b45309">[Việc] Gửi mockup landing v2</div><div></div><div></div><div></div>
+        <div class="muted">17:00</div><div></div><div></div><div></div><div></div><div></div>
+      </div>
+      <div class="small" style="padding:8px 10px">Mô tả sự kiện: nội dung việc, câu gốc, link "Mở việc" và "Xem cuộc họp". Nhắc trước 30 phút. Khi hạn đổi trong app, sự kiện cập nhật và Google gửi thông báo thay đổi.</div>
+    </div>
+    <div class="mail">
+      <div class="small muted">Tới: tất cả người tham dự · khoảng 2 phút sau khi xử lý xong</div>
+      <div class="bold" style="margin:6px 0">Biên bản: Họp giao ban tuần 51</div>
+      <div class="small"><b>Tóm tắt</b></div><div class="ln"></div><div class="ln w80"></div>
+      <div class="small"><b>Quyết định</b>: ưu tiên fix refresh token trước demo</div>
+      <div class="small" style="margin-top:6px"><b>Việc của bạn (Hà)</b>: Gửi mockup landing v2 · Th 3</div>
+      <div class="small muted">Việc của người khác: 2 · <u>Xem tất cả</u></div>
+      <div style="margin-top:8px"><span class="btn primary sm">Mở cuộc họp</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. SEARCH -->
+<section class="screen" id="s10">
+  <h2>10. Tìm kiếm (Ctrl/Cmd+K): chế độ Tìm và Hỏi AI</h2>
+  <p class="why">Một ô, hai chế độ (D13). Kết quả lexical hiện ngay khi gõ, semantic bổ sung sau (D15). Phạm vi theo ngữ cảnh đang đứng (D14).</p>
+  <div class="row">
+    <div class="frame desktop rel" style="min-height:560px">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/projects/website-moi</span></div>
+      <div class="app" style="opacity:.3"><div class="side"></div><div class="main"></div></div>
+      <div class="overlay" style="padding-top:28px">
+        <div class="modal rel" style="width:680px;padding:0">
+          <div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)">
+            <span>⌕</span><b style="flex:1">hop tuan truoc ve thiet ke</b><span class="chip on">Tìm</span><span class="chip">Hỏi AI ↵</span>
+          </div>
+          <div class="callout" style="left:-10px;top:10px">1</div>
+          <div style="padding:8px 14px" class="rel">
+            <div class="callout" style="right:-10px;top:4px">2</div>
+            <div class="chipbar" style="margin:0"><span class="chip on">Dự án: Website mới ✕</span><span class="chip on">9–15/12 (tuần trước) ✕</span><span class="chip">+ Tag</span><span class="chip">+ Người</span><span class="chip">Mở rộng: tất cả dự án</span></div>
+          </div>
+          <div style="padding:0 14px 12px" class="rel">
+            <div class="callout" style="left:-24px;top:16px">3</div>
+            <div class="small bold muted" style="margin:6px 0">CUỘC HỌP</div>
+            <div class="li"><span class="pill done">Họp</span><div class="grow"><div class="small"><b>Review <mark>thiết kế</mark> landing</b> · Th 5 12/12</div><div class="small muted">Website mới · <span class="tag">#thiet-ke</span> · 4 người</div></div><span class="small muted">khớp tiêu đề + nội dung</span></div>
+            <div class="li"><span class="pill done">Họp</span><div class="grow"><div class="small"><b>Giao ban tuần 50</b> · Th 2 09/12</div><div class="small muted">Website mới · lượt "Bộ phận Design"</div></div><span class="small muted">liên quan ngữ nghĩa</span></div>
+            <div class="small bold muted" style="margin:10px 0 6px">ĐOẠN HỘI THOẠI</div>
+            <div class="li"><span class="kbd">12:40</span><div class="grow small">Hà: "…bộ <mark>giao diện</mark> mới mình chốt dùng màu xanh đậm cho CTA…" <span class="muted">· Review thiết kế landing</span></div></div>
+            <div class="li"><span class="kbd">03:15</span><div class="grow small">Hà: "…<mark>mockup</mark> trang chủ đã xong phần desktop…" <span class="muted">· Giao ban tuần 50</span></div></div>
+            <div class="small bold muted" style="margin:10px 0 6px">VIỆC · TAG</div>
+            <div class="li"><span class="chk"></span><div class="grow small">Gửi mockup landing v2 · Hà · Th 3</div></div>
+            <div class="li"><span class="tag">#thiet-ke</span><div class="grow small muted">12 cuộc họp</div></div>
+            <div class="small muted" style="margin-top:8px;display:flex;justify-content:space-between"><span>↑↓ chọn · ↵ mở · Tab chuyển sang Hỏi AI</span><span>142 ms</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mhdr"><span>←</span><div class="input" style="flex:1;color:var(--ink)">Design cam kết gì tháng này?</div></div>
+      <div class="mbody stack">
+        <div class="chipbar" style="margin:0"><span class="chip">Tìm</span><span class="chip on">Hỏi AI</span><span class="chip">Tất cả dự án</span></div>
+        <div class="card small">
+          Trong tháng 12, bộ phận Design đã cam kết:
+          <ol style="padding-left:16px;margin:6px 0">
+            <li>Gửi mockup landing v2 trước 17/12 <span class="kbd">[1]</span></li>
+            <li>Hoàn thiện responsive mobile trong sprint 3 <span class="kbd">[2]</span></li>
+          </ol>
+          <div class="muted">Nguồn:</div>
+          <div class="li"><span class="kbd">1</span><span class="grow">Giao ban tuần 51 · 09:05</span></div>
+          <div class="li"><span class="kbd">2</span><span class="grow">Sprint planning · 21:40</span></div>
+        </div>
+        <div class="input">Hỏi tiếp…</div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Truy vấn không dấu, sai chính tả vẫn khớp nhờ unaccent + trigram. Nhấn Tab hoặc Enter để chuyển sang <b>Hỏi AI</b> (agent hiện có, câu trả lời có trích dẫn).</li>
+        <li>"tuần trước" và tên dự án được parser rule-based tự đổi thành chip filter, không gọi LLM. Người dùng bỏ chip được. Mở ở trang dự án thì mặc định trong dự án (D14).</li>
+        <li>Kết quả nhóm theo loại. Cùng dự án hoặc có mình tham dự thì xếp trên. Cờ "liên quan ngữ nghĩa" cho biết vì sao nó ra. Click đoạn hội thoại thì mở đúng timestamp (E6).</li>
+        <li>Hiện latency ở góc (chỉ dev/demo) để minh chứng SLO (E8).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 11. PROJECT -->
+<section class="screen" id="s11">
+  <h2>11. Trang dự án</h2>
+  <p class="why">Dự án là không gian chứa nhiều cuộc họp (D01). Có thể tạo cuộc họp ngay trong dự án (A6).</p>
+  <div class="row">
+    <div class="frame desktop">
+      <div class="bar"><i></i><i></i><i></i><span>app.meetingvoice.vn/projects/website-moi</span></div>
+      <div class="app" style="min-height:460px">
+        <div class="side"><div class="logo">MeetingVoice</div><div class="item">Trang chủ</div><div class="item">Cuộc họp</div><div class="item on">Dự án</div><div class="item">Việc của tôi</div></div>
+        <div class="main">
+          <div style="display:flex;align-items:center;gap:8px"><b style="font-size:16px">Website mới</b><span class="avatars"><span class="avatar">L</span><span class="avatar">M</span><span class="avatar">H</span><span class="avatar">+3</span></span><span style="flex:1"></span><span class="btn sm">Hỏi AI về dự án</span><span class="btn primary sm">+ Cuộc họp trong dự án</span></div>
+          <div class="grid3" style="margin:12px 0;grid-template-columns:repeat(4,1fr)">
+            <div class="card"><div class="small muted">Cuộc họp</div><div class="kpi">14</div></div>
+            <div class="card"><div class="small muted">Việc đang mở</div><div class="kpi">9</div></div>
+            <div class="card"><div class="small muted">Quá hạn</div><div class="kpi" style="color:var(--rec)">2</div></div>
+            <div class="card"><div class="small muted">Cuộc họp tới</div><div class="small bold">Hôm nay 14:00</div></div>
+          </div>
+          <div class="tabs"><span class="on">Cuộc họp</span><span>Việc cần làm</span><span>Thành viên</span><span>Tag</span><span>Cài đặt (Jira, lịch)</span></div>
+          <div class="chipbar"><span class="chip on">Tất cả</span><span class="chip">#giao-ban</span><span class="chip">#thiet-ke</span><span class="chip">#sprint</span></div>
+          <div class="card">
+            <div class="small bold muted">TUẦN NÀY</div>
+            <div class="li"><span class="pill live"><span class="dot"></span>LIVE</span><div class="grow small"><b>Giao ban tuần 51</b> · 5 người</div><span class="btn sm rec">Vào</span></div>
+            <div class="li"><span class="small muted" style="width:52px">14:00</span><div class="grow small"><b>Review thiết kế landing</b> · <span class="tag">#thiet-ke</span></div></div>
+            <div class="small bold muted" style="margin-top:8px">TUẦN TRƯỚC</div>
+            <div class="li"><span class="pill done">Xong</span><div class="grow small"><b>Giao ban tuần 50</b> · 2/5 việc còn mở</div></div>
+            <div class="li"><span class="pill done">Xong</span><div class="grow small"><b>Sprint planning</b> · 6 việc</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Timeline cuộc họp nhóm theo tuần, lọc nhanh bằng tag. Việc còn mở của chuỗi họp hiện ngay trên dòng (D18).</li>
+        <li>"Hỏi AI về dự án" là chat có phạm vi trong dự án (D14).</li>
+        <li>Tab Cài đặt chọn Jira project mặc định (P2) và lịch dùng để gửi việc.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 12. MY TASKS -->
+<section class="screen" id="s12">
+  <h2>12. Việc của tôi (mobile)</h2>
+  <p class="why">Nơi người dùng đến khi bấm "Mở việc" từ email hoặc lịch (D12).</p>
+  <div class="row">
+    <div class="frame mobile">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mhdr"><b style="flex:1">Việc của tôi</b><span class="small muted">Lọc</span></div>
+      <div class="mbody" style="min-height:440px">
+        <div class="chipbar"><span class="chip on">Đang mở 3</span><span class="chip">Tôi giao 5</span><span class="chip">Xong</span></div>
+        <div class="small bold" style="color:var(--rec)">Quá hạn</div>
+        <div class="card" style="padding:8px 10px;margin:4px 0 10px"><div class="li"><span class="chk"></span><div class="grow small"><b>Cập nhật JD Frontend</b><br><span class="muted">Tuyển dụng Q1 · hạn 13/12</span></div></div></div>
+        <div class="small bold">Tuần này</div>
+        <div class="card" style="padding:8px 10px;margin-top:4px">
+          <div class="li"><span class="chk"></span><div class="grow small"><b>Gửi mockup landing v2</b><br><span class="muted">Giao ban tuần 51 · Th 3 17:00 · 📅 ✉</span></div></div>
+          <div class="li"><span class="chk"></span><div class="grow small"><b>Responsive trang chủ</b><br><span class="muted">Sprint planning · Th 6</span></div></div>
+        </div>
+      </div>
+      <div class="bnav"><div><div class="ic"></div>Trang chủ</div><div><div class="ic"></div>Cuộc họp</div><div><div class="plus">+</div></div><div class="on"><div class="ic"></div>Việc</div><div><div class="ic"></div>Dự án</div></div>
+    </div>
+    <div class="frame mobile rel">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mbody" style="min-height:500px;opacity:.35"><div class="ln"></div><div class="ln w80"></div></div>
+      <div class="sheet" style="height:420px">
+        <div class="grab"></div>
+        <b>Gửi mockup landing v2 cho Minh review</b>
+        <div class="label">Trạng thái</div><div class="chipbar" style="margin:0"><span class="chip on">Chưa làm</span><span class="chip">Đang làm</span><span class="chip">Xong</span></div>
+        <div class="label">Hạn</div><div class="input" style="color:var(--ink)">Th 3 17/12, 17:00</div>
+        <div class="label">Người làm</div><div class="input" style="color:var(--ink)">Hà</div>
+        <div class="card small" style="margin-top:8px"><i class="muted">"Chiều mai em gửi bản v2 cho anh Minh review nhé."</i><br>Giao ban tuần 51 · 09:05 <u>Nghe đoạn này</u></div>
+        <div class="small muted" style="margin-top:8px">📅 Đã đồng bộ Google Calendar · ✉ Đã gửi email</div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>Chú thích</h4>
+      <ol>
+        <li>Nhóm theo Quá hạn / Tuần này / Sau. Tab "Tôi giao" giúp host theo dõi việc mình đã giao.</li>
+        <li>Người được giao đổi được trạng thái. Người giao sửa được nội dung, hạn và người làm. Mọi thay đổi đẩy lại lên Calendar (D4, D12).</li>
+        <li>"Nghe đoạn này" phát đúng câu gốc, đây là ngữ cảnh mà Calendar và Jira không có.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+[
+  {
+    "case": "ROOM-SMOKE",
+    "pass": true,
+    "seconds": 1.147
+  },
+  {
+    "case": "AGT-SMOKE",
+    "pass": true,
+    "seconds": 2.841
+  },
+  {
+    "case": "POST-SMOKE",
+    "pass": true,
+    "seconds": 21.245
+  },
+  {
+    "case": "DEMO-SMOKE",
+    "pass": true,
+    "seconds": 0.071
+  }
+]

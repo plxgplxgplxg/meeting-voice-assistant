@@ -18,8 +18,12 @@ from app.schemas.action_item_ops import ActionItemOperation
 from app.schemas.agent import MAX_BATCH_OPERATIONS, AgentActionResponse, ApproveRequest, ProposalRequest
 from app.schemas.transcript_ops import MAX_OPERATIONS, SegmentDiffResponse, TranscriptOperation
 from app.services.access_policy import MeetingAccessPolicy
+from app.services.assistant.meeting_proposals import MEETING_KINDS, MeetingProposals
+from app.services.assistant.task_reminders import reminders
 from app.services.billing.quota_service import QuotaService
+from app.services.meeting_lifecycle_service import MeetingLifecycleService
 from app.services.processing.commands import ProcessingCommands
+from app.services.processing.outbox import OutboxService
 from app.services.redaction import mask_snapshot
 from app.services.summary_service import SummaryService
 from app.services.transcript_editor import TranscriptEditor
@@ -172,6 +176,17 @@ class AgentActionService:
                 ]
             }
             preview = {"changes": changes}
+        elif request.kind in MEETING_KINDS:
+            if request.data is None:
+                raise ValidationFailedError("Proposal data is required.", code="PROPOSAL_DATA_REQUIRED")
+            preview = await MeetingProposals(self.session, self.policy).preview(
+                actor, meeting, request.kind, request.data
+            )
+            payload = request.data.model_dump(mode="json")
+            if request.kind == "meeting_create":
+                payload["when_hint"] = preview["when_hint"]
+            if request.kind == "meeting_create":
+                payload["when_hint"] = preview["when_hint"]
         else:
             if meeting.status != MeetingStatus.READY:
                 raise ConflictError(
@@ -198,12 +213,78 @@ class AgentActionService:
         await self.session.flush()
         return action
 
+    async def propose_reminder(
+        self, user: UserModel, conversation: AgentConversationModel, item_ids: list[uuid.UUID]
+    ) -> AgentActionModel:
+        """Preview one email per eligible assignee without placing messages in the outbox."""
+        await self.quota.assert_agent_allowed(user.id)
+        recipients = await reminders(self.policy, conversation, item_ids)
+        action = AgentActionModel(
+            conversation_id=conversation.id,
+            user_id=user.id,
+            meeting_id=None,
+            kind="email_remind",
+            status="proposed",
+            base_revision=0,
+            payload={"item_ids": [str(value) for value in item_ids]},
+            preview={
+                "recipients": list(recipients),
+                "tasks": [item for tasks in recipients.values() for item in tasks],
+            },
+        )
+        self.session.add(action)
+        await self.session.flush()
+        return action
+
+    async def decide_reminder(
+        self, user: UserModel, action_id: uuid.UUID, *, approve: bool
+    ) -> AgentActionModel:
+        """Approve or discard an owned reminder, rechecking current visibility and actionability."""
+        action = await self.session.get(AgentActionModel, action_id, with_for_update=True)
+        if action is None or action.user_id != user.id or action.kind != "email_remind":
+            raise NotFoundError("Proposal not found.", code="PROPOSAL_NOT_FOUND")
+        if action.status != "proposed":
+            raise ConflictError("This proposal was already decided.", code="ALREADY_DECIDED")
+        if approve and utc_now() - action.created_at > PROPOSAL_TTL:
+            raise ConflictError("This proposal expired.", code="PROPOSAL_EXPIRED")
+        if approve:
+            conversation = await self.session.get(AgentConversationModel, action.conversation_id)
+            if conversation is None or conversation.deleted_at is not None:
+                raise NotFoundError("Conversation not found.", code="CONVERSATION_NOT_FOUND")
+            current = await reminders(
+                self.policy,
+                conversation,
+                [uuid.UUID(value) for value in action.payload["item_ids"]],
+            )
+            previous = action.preview
+            if sorted(previous["recipients"]) != sorted(current) or sorted(
+                previous["tasks"], key=lambda item: item["id"]
+            ) != sorted(
+                (item for items in current.values() for item in items), key=lambda item: item["id"]
+            ):
+                raise ConflictError("Tasks changed. Review a new proposal.", code="PROPOSAL_STALE")
+            outbox = OutboxService(self.session)
+            for email, items in current.items():
+                lines = [
+                    f"- {item['description']} ({item['meeting_title']})\n  {item['url']}" for item in items
+                ]
+                await outbox.enqueue(
+                    "send_assistant_email",
+                    [str(action.id), email, "Nhắc việc từ VoiceAssistant", "\n".join(lines)],
+                )
+            action.result = {"queued": len(current)}
+        action.status = "applied" if approve else "rejected"
+        action.decided_at = utc_now()
+        await self.session.flush()
+        return action
+
     async def approve(
         self,
         user: UserModel,
         meeting_id: uuid.UUID,
         action_id: uuid.UUID,
         edits: ApproveRequest | None = None,
+        lifecycle: MeetingLifecycleService | None = None,
     ) -> AgentActionModel:
         """Apply a proposal on behalf of the user who owns it.
 
@@ -263,15 +344,15 @@ class AgentActionService:
             item_operations = (
                 edits.action_item_operations
                 if edits and edits.action_item_operations
-                else ACTION_ITEM_OPERATIONS.validate_python(
-                    action.payload["action_item_operations"]
-                )
+                else ACTION_ITEM_OPERATIONS.validate_python(action.payload["action_item_operations"])
             )
             result = {
-                "changes": await self.summaries.apply_action_item_operations(
-                    meeting_id, item_operations
-                )
+                "changes": await self.summaries.apply_action_item_operations(meeting_id, item_operations)
             }
+        elif action.kind in MEETING_KINDS:
+            result = await MeetingProposals(self.session, self.policy).apply(
+                action, meeting, user, lifecycle
+            )
         else:
             await self.commands.request_summary_regeneration(meeting)
             result = {"summary_status": meeting.summary_status}
@@ -398,14 +479,16 @@ class AgentActionService:
         if request.merge_into is None or request.kind != "transcript_ops":
             return None
         target = await self.session.scalar(
-            select(AgentActionModel).where(
+            select(AgentActionModel)
+            .where(
                 AgentActionModel.id == request.merge_into,
                 AgentActionModel.conversation_id == conversation_id,
                 AgentActionModel.meeting_id == meeting.id,
                 AgentActionModel.kind == "transcript_ops",
                 AgentActionModel.status == "proposed",
                 AgentActionModel.base_revision == meeting.transcript_revision,
-            ).with_for_update()
+            )
+            .with_for_update()
         )
         return target
 
@@ -466,7 +549,7 @@ class AgentActionService:
         """
         ttl = BATCH_PROPOSAL_TTL if action.kind == "transcript_ops_batch" else PROPOSAL_TTL
         too_old = utc_now() - action.created_at > ttl
-        stale = False
+        stale = action.kind in MEETING_KINDS and meeting.transcript_revision != action.base_revision
         if action.kind in TRANSCRIPT_KINDS and meeting.transcript_revision != action.base_revision:
             names = [op.get("op", "") for op in action.payload.get("operations", [])]
             stale = not await self._can_rebase(meeting, action.base_revision, names)

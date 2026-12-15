@@ -1,3 +1,4 @@
+import type { FrameStore } from "./frame-store";
 import { PendingFrames, encodeFrame } from "./frames";
 
 export type SocketState = "connecting" | "live" | "reconnecting" | "closed";
@@ -26,7 +27,7 @@ interface ServerMessage {
 }
 
 const RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000];
-const FATAL_CODES = new Set(["LIVE_SESSION_CLOSED", "NOT_FOUND", "PERMISSION_DENIED", "INVALID_TOKEN", "ACCOUNT_DISABLED"]);
+const FATAL_CODES = new Set(["LIVE_SESSION_CLOSED", "NOT_FOUND", "PERMISSION_DENIED", "INVALID_TOKEN", "ACCOUNT_DISABLED", "NOT_YOUR_TURN"]);
 
 /**
  * WebSocket to the live recording endpoint with numbered audio frames.
@@ -41,8 +42,10 @@ export class LiveSocket {
   private seq = 0;
   private attempts = 0;
   private closedByUser = false;
+  private networkAvailable = true;
   private finishing = false;
   private ready = false;
+  private reportedStorageFailure = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly url: string;
   private readonly tokenProvider: () => Promise<string | null>;
@@ -53,18 +56,51 @@ export class LiveSocket {
    * @param tokenProvider - Returns a fresh access token before every (re)connect.
    * @param handlers - Callbacks for connection state and server messages.
    */
-  constructor(url: string, tokenProvider: () => Promise<string | null>, handlers: LiveSocketHandlers) {
+  constructor(
+    url: string, tokenProvider: () => Promise<string | null>, handlers: LiveSocketHandlers,
+    private readonly storage?: FrameStore,
+  ) {
     this.url = url;
     this.tokenProvider = tokenProvider;
     this.handlers = handlers;
   }
 
+  /** Restore contiguous frames after the last one acknowledged by the server. */
+  async restore(lastAcknowledged: number): Promise<void> {
+    this.continueAfter(lastAcknowledged);
+    if (!this.storage) return;
+    try {
+      for (const frame of await this.storage.read()) {
+        const sequence = frame.key[1];
+        if (sequence <= this.seq) continue;
+        if (sequence !== this.seq + 1) break;
+        this.pending.add(sequence, frame.bytes);
+        this.seq = sequence;
+      }
+    } catch {
+      this.storageFailed();
+    }
+  }
+
+  private storageFailed(): void {
+    if (this.reportedStorageFailure) return;
+    this.reportedStorageFailure = true;
+    this.handlers.onError("OFFLINE_STORAGE_UNAVAILABLE", "Không lưu được bộ đệm ghi âm trên thiết bị.");
+  }
+
+  private acknowledge(sequence: number): void {
+    this.pending.ack(sequence);
+    void this.storage?.acknowledge(sequence).catch(() => this.storageFailed());
+  }
+
   /** Open the connection; resolves after the first attempt has been started. */
   async connect(): Promise<void> {
+    if (this.closedByUser || !this.networkAvailable) return;
     this.handlers.onState(this.attempts === 0 ? "connecting" : "reconnecting");
     const token = await this.tokenProvider();
-    if (this.closedByUser || !token) {
-      if (!token) this.handlers.onError("INVALID_TOKEN", "Phiên đăng nhập đã hết hạn.");
+    if (this.closedByUser || !this.networkAvailable) return;
+    if (!token) {
+      this.handlers.onError("INVALID_TOKEN", "Phiên đăng nhập đã hết hạn.");
       return;
     }
     const socket = new WebSocket(this.url);
@@ -72,7 +108,7 @@ export class LiveSocket {
     socket.binaryType = "arraybuffer";
     socket.onopen = () => socket.send(JSON.stringify({ token }));
     socket.onmessage = (event) => this.onMessage(event.data as string);
-    socket.onclose = () => this.onClose(socket);
+    socket.onclose = (event) => this.onClose(socket, event.code);
   }
 
   /**
@@ -84,7 +120,25 @@ export class LiveSocket {
     this.seq += 1;
     const data = encodeFrame(this.seq, pcm);
     this.pending.add(this.seq, data);
+    void this.storage?.write(this.seq, data).catch(() => this.storageFailed());
     if (this.socket?.readyState === WebSocket.OPEN && this.ready) this.socket.send(data);
+  }
+
+  /** Pause the network connection while capture continues and resume from the server cursor. */
+  setNetworkAvailable(available: boolean): void {
+    if (this.closedByUser || this.networkAvailable === available) return;
+    this.networkAvailable = available;
+    if (available) {
+      this.attempts = Math.max(this.attempts, 1);
+      void this.connect();
+      return;
+    }
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.ready = false;
+    const previous = this.socket;
+    this.socket = null;
+    previous?.close();
+    this.handlers.onState("reconnecting");
   }
 
   /** Ask the server to flush and finish; ``onFinished`` fires when it has. */
@@ -138,14 +192,14 @@ export class LiveSocket {
         this.ready = true;
         const next = message.next_seq ?? 1;
         if (this.seq < next - 1) this.seq = next - 1;
-        this.pending.ack(next - 1);
+        this.acknowledge(next - 1);
         this.pending.from(next).forEach((frame) => this.socket?.send(frame));
         if (this.finishing) this.socket?.send(JSON.stringify({ type: "finish" }));
         this.handlers.onState("live");
         break;
       }
       case "ack":
-        this.pending.ack(message.seq ?? 0);
+        this.acknowledge(message.seq ?? 0);
         break;
       case "resync":
         this.pending.from(message.next_seq ?? 1).forEach((frame) => this.socket?.send(frame));
@@ -179,8 +233,12 @@ export class LiveSocket {
     }
   }
 
-  private onClose(socket: WebSocket): void {
+  private onClose(socket: WebSocket, code: number): void {
     if (socket !== this.socket) return;
+    if (code === 4410 || code === 4403 || code === 4409) {
+      this.closedByUser = true;
+      this.handlers.onError(code === 4410 ? "TURN_PASSED" : "NOT_YOUR_TURN", "");
+    }
     this.ready = false;
     if (this.closedByUser) {
       this.handlers.onState("closed");
