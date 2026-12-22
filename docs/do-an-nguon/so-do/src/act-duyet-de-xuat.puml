@@ -1,0 +1,31 @@
+@startuml act-duyet-de-xuat
+!include _style.iuml
+|Người dùng|
+start
+:Nhập yêu cầu thay đổi;
+|Trợ lý AI|
+:Đọc dữ liệu cuộc họp;
+repeat
+  :Đề xuất thao tác;
+  |Hệ thống|
+  :Kiểm tra đề xuất;
+  backward :Trả lý do lỗi;
+repeat while () is ([không hợp lệ]) not ([hợp lệ])
+:Lưu đề xuất và bản so sánh;
+|Người dùng|
+:Xem bản so sánh;
+if () then ([duyệt])
+  |Hệ thống|
+  if () then ([còn hiệu lực])
+    :Áp dụng thao tác;
+    :Lưu lịch sử thay đổi;
+  else ([hết hạn hoặc lỗi thời])
+    :Đánh dấu hết hạn;
+  endif
+else ([từ chối])
+  :Đánh dấu từ chối;
+endif
+|Người dùng|
+:Xem kết quả;
+stop
+@enduml

@@ -1,0 +1,7 @@
+!include _style.iuml
+skinparam defaultFontSize 13
+hide methods
+hide stereotypes
+skinparam wrapWidth 300
+skinparam nodesep 25
+skinparam ranksep 60

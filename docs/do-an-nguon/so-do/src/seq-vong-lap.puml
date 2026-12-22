@@ -1,0 +1,25 @@
+@startuml seq-vong-lap
+!include _seq.iuml
+skinparam maxMessageSize 130
+participant "<u>:Assistant</u>\n<u>Service</u>" as AS
+participant "<u>:AgentTurn</u>\n<u>Runner</u>" as AG
+participant "<u>:LLMProvider</u>" as LLM
+control "<u>:InternalAgent</u>\n<u>Endpoint</u>" as IE
+database "<u>:Database</u>" as DB
+AS -> AG ++ : streamTurn(payload, delegatedToken)
+AG -> LLM ++ : chat(context, tools)
+LLM -->> AG -- : modelReply
+loop reply has tool calls and steps < 24
+  AG ->> AS : event(toolStart)
+  AG -> IE ++ : callTool(arguments, delegatedToken)
+  IE -> DB ++ : findPermittedData(user, query)
+  DB -->> IE -- : rows
+  IE -->> AG -- : labeledSources
+  AG ->> AS : event(toolEnd)
+  AG -> LLM ++ : chat(context, sources)
+  LLM -->> AG -- : modelReply
+end
+AG -> AG : resolveCitations(modelReply)
+AG ->> AS : event(token or citation)
+AG -->> AS -- : done
+@enduml

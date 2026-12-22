@@ -1,0 +1,40 @@
+@startuml seq-de-xuat
+!include _seq.iuml
+actor "<u>:User</u>" as U
+boundary "<u>:WebClient</u>" as UI
+control "<u>:Assistant</u>\n<u>Endpoint</u>" as EP
+participant "<u>:AgentAction</u>\n<u>Service</u>" as AA
+participant "<u>:Transcript</u>\n<u>Editor</u>" as TE
+database "<u>:Database</u>" as DB
+alt user approves
+  U -> UI ++ : approve(edits)
+  UI -> EP ++ : approveAction(actionId, edits)
+  EP -> AA ++ : approve(user, actionId, edits)
+  AA -> DB ++ : lockAction(actionId)
+  DB -->> AA -- : agentAction
+  alt proposal is up to date
+    AA -> TE ++ : apply(operations, expectedRevision)
+    TE -> DB : saveChangeSet(changes)
+    TE -->> AA -- : changeSetResult
+    AA -> DB : updateStatus("applied")
+    AA -->> EP : agentAction
+    EP -->> UI : 200 OK
+    UI -->> U : updatedTranscript
+  else proposal is expired or stale
+    AA -->> EP : conflictError
+    deactivate AA
+    EP -->> UI : 409 Conflict
+    deactivate EP
+    UI -->> U : outdatedNotice
+    deactivate UI
+  end
+else user rejects
+  U -> UI ++ : reject()
+  UI -> EP ++ : rejectAction(actionId)
+  EP -> AA ++ : reject(user, actionId)
+  AA -> DB : updateStatus("rejected")
+  AA -->> EP -- : agentAction
+  EP -->> UI -- : 200 OK
+  deactivate UI
+end
+@enduml

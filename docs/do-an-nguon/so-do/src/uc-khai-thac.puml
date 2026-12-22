@@ -1,0 +1,41 @@
+@startuml uc-khai-thac
+!include _style.iuml
+skinparam wrapWidth 240
+left to right direction
+actor "Người dùng" as User
+actor "Khách" as Guest
+rectangle "Hệ thống Meeting Voice Assistant" {
+  usecase "Tìm kiếm cuộc họp" as S1
+  usecase "Xem cuộc họp\nliên quan" as S3
+  usecase "Áp dụng thẻ gợi ý" as S4
+  usecase "Quản lý đầu việc" as T1
+  usecase "Xem việc của tôi" as T4
+  usecase "Gửi thư tổng kết" as T3
+  usecase "Sinh tài liệu từ mẫu" as D1
+  usecase "Chia sẻ bằng liên kết" as D3
+  usecase "Chuyển cuộc họp\nvào thùng rác" as D4
+  usecase "Xuất transcript\nvà biên bản" as D2
+  usecase "Lọc kết quả" as S2
+  usecase "Gửi việc cho\nngười phụ trách" as T2
+  usecase "Khôi phục cuộc họp" as D5
+}
+actor "Google Calendar" as GC <<hệ thống>>
+actor "Máy chủ thư" as Mail <<hệ thống>>
+User -- S1
+User -- S3
+User -- S4
+User -- T1
+User -- T4
+User -- T3
+User -- D1
+User -- D3
+User -- D4
+User -- D2
+Guest -- D2
+S1 <.. S2 : <<extend>>
+T1 <.. T2 : <<extend>>
+D4 <.. D5 : <<extend>>
+T2 -- GC
+T2 -- Mail
+T3 -- Mail
+@enduml

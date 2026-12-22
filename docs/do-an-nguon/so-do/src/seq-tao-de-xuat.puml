@@ -1,0 +1,28 @@
+@startuml seq-tao-de-xuat
+!include _seq.iuml
+actor "<u>:User</u>" as U
+participant "<u>:AgentTurn</u>\n<u>Runner</u>" as AG
+control "<u>:InternalAgent</u>\n<u>Endpoint</u>" as IE
+participant "<u>:AgentAction</u>\n<u>Service</u>" as AA
+participant "<u>:Transcript</u>\n<u>Editor</u>" as TE
+database "<u>:Database</u>" as DB
+U ->> AG ++ : requestChange(text)
+loop proposal is not accepted
+  AG -> IE ++ : propose(operations, baseRevision)
+  IE -> AA ++ : propose(actor, meetingId, request)
+  alt request is valid
+    AA -> TE ++ : preview(operations)
+    TE -->> AA -- : transcriptDiff
+    AA -> DB : insertAction("proposed")
+    AA -->> IE : agentAction
+    IE -->> AG : 201 Created
+  else request is invalid
+    AA -->> IE : validationError
+    deactivate AA
+    IE -->> AG : errorReason
+    deactivate IE
+  end
+end
+AG ->> U : proposalCreated(agentAction)
+deactivate AG
+@enduml

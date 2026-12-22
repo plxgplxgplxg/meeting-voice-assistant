@@ -1,0 +1,22 @@
+@startuml act-rag
+!include _style.iuml
+skinparam wrapWidth 260
+start
+:Receive Question;
+:Filter Accessible Meetings;
+fork
+  :Embed Question;
+  :Search Vectors (HNSW);
+fork again
+  :Search Full Text (GIN);
+end fork
+:Fuse Rankings (RRF, k = 60);
+:Generate Answer with LLM;
+if () then ([valid source labels])
+  :Attach Citations;
+else ([no valid label])
+  :Mark as Ungrounded;
+endif
+:Return Answer;
+stop
+@enduml

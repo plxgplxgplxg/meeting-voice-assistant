@@ -1,0 +1,28 @@
+@startuml state-cuoc-hop
+!include _style.iuml
+state Draft
+state Scheduled
+state Live
+state Cancelled
+state Processing {
+  state Uploaded
+  state Transcribing
+  state Summarizing
+  [*] --> Uploaded
+  Uploaded --> Transcribing : start
+  Transcribing --> Summarizing : done
+}
+state Ready
+state Failed
+[*] --> Draft : create
+[*] --> Scheduled : create [has start time]
+Draft --> Live : start
+Scheduled --> Live : start
+Scheduled --> Cancelled : cancel
+Draft --> Processing : upload
+Live --> Processing : end [has audio] / mergeAudio()
+Processing --> Ready : finish
+Processing --> Failed : fail
+Failed -up-> Processing : retry
+Live --> [*] : end [no audio]
+@enduml

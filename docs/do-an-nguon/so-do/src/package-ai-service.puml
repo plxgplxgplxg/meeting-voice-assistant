@@ -1,0 +1,30 @@
+@startuml package-ai-service
+!include _style.iuml
+package "routers" as routers {
+}
+package "agent" as agent {
+}
+package "deps" as deps {
+}
+package "live_asr" as live_asr {
+}
+package "rag" as rag {
+}
+package "pipelines" as pipelines {
+}
+package "storage" as storage {
+}
+package "core" as core {
+}
+routers ..> agent : <<import>>
+routers ..> deps : <<import>>
+routers ..> live_asr : <<import>>
+deps ..> rag : <<import>>
+deps ..> pipelines : <<import>>
+deps ..> storage : <<import>>
+agent ..> core : <<import>>
+live_asr ..> core : <<import>>
+rag ..> core : <<import>>
+pipelines ..> core : <<import>>
+storage ..> core : <<import>>
+@enduml

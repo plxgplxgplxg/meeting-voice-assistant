@@ -1,0 +1,27 @@
+@startuml package-backend
+!include _style.iuml
+package "api" as api {
+}
+package "workers" as workers {
+}
+package "services" as services {
+}
+package "schemas" as schemas {
+}
+package "clients" as clients {
+}
+package "models" as models {
+}
+package "domain" as domain {
+}
+package "core" as core {
+}
+api ..> services : <<import>>
+workers ..> services : <<import>>
+services ..> schemas : <<import>>
+services ..> models : <<import>>
+services ..> clients : <<import>>
+models ..> domain : <<import>>
+models ..> core : <<import>>
+clients ..> core : <<import>>
+@enduml

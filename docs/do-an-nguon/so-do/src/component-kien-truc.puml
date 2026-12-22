@@ -1,0 +1,27 @@
+@startuml component-kien-truc
+!include _style.iuml
+skinparam ranksep 45
+actor "User" as User
+component "Nginx" as Nginx <<reverse proxy>>
+component "Web Frontend" as FE <<Next.js>>
+component "Backend API" as BE <<FastAPI>>
+component "AI Service" as AI <<LangGraph>>
+component "Background Worker" as WK <<Celery>>
+database "Data Stores\n(PostgreSQL, Redis, MinIO)" as DL
+component "SePay" as SP <<external>>
+component "Gladia, LLM Provider" as EA <<external>>
+component "Google, Mail Server" as GG <<external>>
+User -right-> Nginx : HTTPS
+SP -left-> Nginx : webhook
+SP -right[hidden]- EA
+EA -right[hidden]- GG
+Nginx --> FE : HTTP
+Nginx --> BE : REST, SSE,\nWebSocket
+EA <-- AI : HTTPS
+GG <-- WK : HTTPS, SMTP
+BE <-right-> AI : HTTP, WS
+AI <-right- WK : HTTP
+BE --> DL
+AI --> DL
+WK --> DL
+@enduml

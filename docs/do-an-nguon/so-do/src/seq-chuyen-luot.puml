@@ -1,0 +1,29 @@
+@startuml seq-chuyen-luot
+!include _seq.iuml
+actor "<u>host:User</u>" as H
+boundary "<u>next:WebClient</u>" as N
+control "<u>:RoomEndpoint</u>" as EP
+participant "<u>:TurnService</u>" as TS
+participant "<u>:LiveIngest</u>" as LI
+database "<u>:DataStore</u>" as DB
+H -> EP ++ : passTurn(meetingId, nextUserId)
+EP -> TS ++ : passTurn(meeting, nextUserId)
+TS -> DB : closeTurn(currentTurn)
+TS -> DB : insertTurn(nextUserId)
+TS -> DB : appendEvent("turn.changed")
+TS -->> EP -- : recordingTurn
+EP ->> LI : closeRecorderSocket(previousUserId)
+EP -->> H -- : turnResponse
+EP ->> N : turnChanged(recordingTurn)
+N -> LI ++ : connect(accessToken)
+LI -> DB : verifyTurnOwner(userId)
+LI -->> N : ready(nextSeq)
+loop turn is open
+  N ->> LI : sendFrame(seq, pcm)
+  opt 5 s of audio buffered
+    LI -> DB : storePart(data, lastSeq)
+    LI ->> N : ack(lastSeq)
+  end
+end
+deactivate LI
+@enduml

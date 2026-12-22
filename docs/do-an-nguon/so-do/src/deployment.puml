@@ -1,0 +1,33 @@
+@startuml deployment
+!include _style.iuml
+skinparam ranksep 50
+skinparam wrapWidth 600
+node "Client Device\n(Web Browser)" <<device>> as B
+node "Gladia, LLM Provider" <<external>> as GL
+node "Google, Mail Server" <<external>> as GG
+node "<U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>Application Server" as D {
+  node "nginx" <<container>> as N
+  node "frontend" <<container>> as FE
+  node "backend-api" <<container>> as BE
+  node "ai-service" <<container>> as AI
+  node "celery-worker" <<container>> as WK
+  node "celery-beat" <<container>> as BT
+  node "postgres :5432   |   redis :6379   |   minio :9000" <<data containers>> as DT
+}
+B -- N : HTTPS :443
+N -- FE : HTTP :3000
+N -- BE : HTTP :8000
+FE -right[hidden]- BE
+BE -right- AI : HTTP\n:8001
+AI -right- WK : HTTP
+WK -right[hidden]- BT
+B -right[hidden]- GL
+GL -right[hidden]- GG
+
+GL --- AI : HTTPS
+GG --- WK : HTTPS, SMTP
+BE -- DT : TCP
+AI -- DT : TCP
+WK -- DT : TCP
+BT -- DT : TCP
+@enduml

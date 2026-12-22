@@ -32,7 +32,6 @@
 \usepackage{chngcntr} % Dùng để thiết lập lại cách đánh số caption,..
 \usepackage{pdflscape} % Đưa các bảng có kích thước đặt theo chiều ngang giấy
 \usepackage{afterpage}
-\usepackage[ruled,vlined]{algorithm2e}  % Hỗ trợ viết các giải thuật
 \usepackage{capt-of} % Cho phép sử dụng caption lớn đối với landscape page
 \usepackage{multirow} % Merge cells
 \usepackage{fancyhdr} % Cho phép tùy biến header và footer
@@ -42,6 +41,12 @@
 
 \usepackage{listings}
 \usepackage{float}
+\usepackage[figuresright]{rotating}
+\usepackage[section]{placeins} % Hình không trôi sang mục khác
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
 \usepackage{needspace}
 \usepackage{subcaption}
 \usepackage{xurl}
@@ -71,6 +76,9 @@
 \usepackage{etoolbox}
 \newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \newcommand{\pandocbounded}[1]{\begingroup\setkeys{Gin}{width=\linewidth,height=0.75\textheight,keepaspectratio}#1\endgroup}
+
+\usepackage[backend=bibtex,style=ieee]{biblatex}  %backend=biber is 'better'
+\addbibresource{Danh_sach_tai_lieu_tham_khao.bib} % chèn file chứa danh mục tài liệu tham khảo vào
 
 \input{Tu_viet_tat}
 
@@ -145,8 +153,8 @@
 
 
 % ===================================================
-\usepackage{hyperref}
 \usepackage{xcolor}
+\usepackage[hypertexnames=false,bookmarksnumbered=true]{hyperref}
 \hypersetup{pdfborder = {0 0 0}, colorlinks=true, linkcolor=black, citecolor=blue!50!black, urlcolor=blue!50!black} %
 \hypersetup{pdftitle={\TITLE},
 	pdfauthor={\AUTHOR}}
@@ -174,11 +182,13 @@
 \setlength{\parskip}{6pt}
 %Lùi đầu dòng
 \setlength{\parindent}{15pt}
+\setlength{\emergencystretch}{2em}
 
 
 
 % =========================== BODY ===============
 \begin{document}
+\hypersetup{pageanchor=false}
 % \newgeometry{top=2cm, bottom=2cm, left=2cm, right=2cm}
 \subfile{Bia} % Phần bìa
 \subfile{Bia_lot} % Phần bìa
@@ -206,11 +216,12 @@
 % \pagestyle{empty} % Header và footer rỗng
 \newpage
 \pagenumbering{roman} % Xóa page numbering ở cuối trang
+\hypersetup{pageanchor=true}
 \renewcommand*\contentsname{MỤC LỤC}
 
 \titlecontents{chapter}
     [0.0cm]             % left margin
-    {\bfseries\vspace{0.3cm}}                  % above code
+    {\bfseries\vspace{0.08cm}}                  % above code
     {{\bfseries{\scshape}
     CHƯƠNG \thecontentslabel.\ }}
     % numbered format
@@ -220,28 +231,28 @@
     
 \titlecontents{section}
     [0.0cm]             % left margin
-    {\vspace{0.3cm}}                  % above code
+    {\vspace{0.08cm}}                  % above code
     {\thecontentslabel \ } % numbered format
     {}         % unnumbered format
     {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
     
 \titlecontents{subsection}
     [1.0cm]             % left margin
-    {\vspace{0.3cm}}                  % above code
+    {\vspace{0.08cm}}                  % above code
     {\thecontentslabel \ } % numbered format
     {}         % unnumbered format
     {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
 
  % Tạo mục lục tự động
 \addtocontents{toc}{\protect\thispagestyle{empty}}
-\tableofcontents 
+\begingroup\setlength{\parskip}{0pt}\tableofcontents\endgroup
 \thispagestyle{empty}
-\cleardoublepage
+\clearpage
 
 % \pagenumbering{roman}
 %Tạo danh mục hình vẽ.
 \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
-{\let\oldnumberline\numberline
+{\setstretch{1.03}\setlength{\parskip}{0pt}\let\oldnumberline\numberline
 \renewcommand{\numberline}{Hình~\oldnumberline}
 \listoffigures} 
 % \phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC HÌNH VẼ}
@@ -250,7 +261,7 @@
 
  %Tạo danh mục bảng biểu.
 \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
-{\let\oldnumberline\numberline
+{\setstretch{1.03}\setlength{\parskip}{0pt}\let\oldnumberline\numberline
 \renewcommand{\numberline}{Bảng~\oldnumberline}
 \listoftables}
 % \phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC BẢNG BIỂU}
@@ -260,7 +271,7 @@
 \renewcommand*{\acronymname}{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
 \renewcommand*{\entryname}{Thuật ngữ}
 \renewcommand*{\descriptionname}{Ý nghĩa}
-\printnoidxglossaries
+{\setstretch{1.1}\small\setlength{\glsdescwidth}{0.72\linewidth}\printnoidxglossaries}
  %\phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
 
 % \newpage
@@ -282,48 +293,53 @@
 
 \chapter{GIỚI THIỆU ĐỀ TÀI}
 \label{chapter:Introduction}
-\subfile{Chuong/10-chuong-1} % Phần mở đầu
+\subfile{Chuong/1_Gioi_thieu} % Phần mở đầu
 
 \newpage
 %\pagestyle{fancy} % Áp dụng header và footer
 \chapter{KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU}
 \label{chapter:Related_works}
-\subfile{Chuong/20-chuong-2}
+\subfile{Chuong/2_Khao_sat}
 
 
 \newpage
 %\pagestyle{fancy} % Áp dụng header và footer
 \chapter{NỀN TẢNG LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG}
 \label{chapter:Methodology}
-\subfile{Chuong/30-chuong-3}
+\subfile{Chuong/3_Cong_nghe}
 
 \newpage
 %\pagestyle{fancy} % Áp dụng header và footer
 \chapter{PHÂN TÍCH THIẾT KẾ, TRIỂN KHAI VÀ ĐÁNH GIÁ HỆ THỐNG}
 \label{chapter:Experiment}
-\subfile{Chuong/40-chuong-4}
+\subfile{Chuong/4_Ket_qua_thuc_nghiem}
 
 \newpage
 %\pagestyle{fancy} % Áp dụng header và footer
 \chapter{CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT}
 \label{chapter:SolutionAndContribution}
-\subfile{Chuong/50-chuong-5}
+\subfile{Chuong/5_Giai_phap_dong_gop}
 \newpage
 %\pagestyle{fancy} % Áp dụng header và footer
 \chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN} %Kết luận và hướng phát triển}
 \label{chapter:conclusion}
-\subfile{Chuong/60-chuong-6}
+\subfile{Chuong/6_Ket_luan}
+
+% Hướng dẫn của Trường về tài liệu tham khảo, chỉ để tra cứu khi viết nên không in vào quyển.
+% \chapter*{MỘT SỐ LƯU Ý VỀ TÀI LIỆU THAM KHẢO}
+% \label{chapter:reference}
+% \subfile{Chuong/7_Luu_y_tai_lieu_tham_khao}
 
 % ===================================================
 \newpage
 \renewcommand\bibname{TÀI LIỆU THAM KHẢO}
 \phantomsection\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
-\bibliographystyle{IEEEtran}
-\bibliography{Danh_sach_tai_lieu_tham_khao}
+{\setstretch{1.0}\small\sloppy\setlength{\bibitemsep}{0pt}\printbibliography}
 
+\clearpage
+\addappheadtotoc
 \appendixpage
 \appendices
-\addappheadtotoc
 
 % \chapter*{PHỤ LỤC} %Kết luận và hướng phát triển}
 
@@ -333,11 +349,15 @@
 
 \titlecontents{chapter}
     [0.0cm]             % left margin
-    {\bfseries\vspace{0.3cm}}                  % above code
+    {\bfseries\vspace{0.08cm}}                  % above code
     {{\bfseries{\scshape} \thecontentslabel.\ }} % numbered format
     {}         % unnumbered format
     {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+\chapter{THIẾT KẾ VÀ KẾT QUẢ BỔ SUNG}
+\label{chapter:PhuLucA}
+\subfile{Chuong/Phu_luc_A}
+\newpage
 \chapter{ĐẶC TẢ USE CASE}
 \label{chapter:PhuLucUC}
-\subfile{Chuong/82-phu-luc-b}
+\subfile{Chuong/Phu_luc_B}
 \end{document}

@@ -1,0 +1,49 @@
+@startuml mc-data
+!include _mc.iuml
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+class Meeting {
+  scheduled_start
+  status
+}
+class MeetingParticipant {
+  role
+  status
+}
+class LiveSession {
+  audio_seconds
+}
+class RecordingTurn {
+  recorder_user_id
+  audio_offset_start
+  audio_offset_end
+}
+class MeetingRoomEvent {
+  id
+  kind
+}
+class TranscriptSegment {
+  start_time
+  end_time
+}
+class Summary {
+  decisions
+  chapters
+}
+class ActionItem {
+  review_state
+  source_segment_order
+}
+
+Meeting "1" -- "0..*" MeetingParticipant
+Meeting "1" -- "0..1" LiveSession
+Meeting "1" -- "0..*" RecordingTurn
+RecordingTurn ..> LiveSession : audio offsets
+Meeting "1" -- "0..*" MeetingRoomEvent
+Meeting "1" -- "0..*" TranscriptSegment
+Meeting "1" -- "0..1" Summary
+Meeting "1" -- "0..*" ActionItem
+ActionItem ..> TranscriptSegment : source order
+@enduml

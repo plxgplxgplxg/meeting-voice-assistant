@@ -1,0 +1,16 @@
+@startuml state-de-xuat
+!include _style.iuml
+left to right direction
+state Proposed
+state Applied
+state Rejected
+state Expired
+[*] --> Proposed : propose
+Proposed --> Proposed : propose [same kind] / mergeOperations()
+Proposed --> Applied : approve [up to date] / applyOperations()
+Proposed --> Rejected : reject
+Proposed --> Expired : approve [expired or stale]
+Applied --> [*]
+Rejected --> [*]
+Expired --> [*]
+@enduml

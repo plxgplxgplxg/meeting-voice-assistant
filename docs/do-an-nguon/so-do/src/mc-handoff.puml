@@ -1,0 +1,27 @@
+@startuml mc-handoff
+!include _mc.iuml
+autonumber
+
+actor Host
+boundary "Recorder A" as ClientA
+control "Backend API" as API
+database "PostgreSQL" as DB
+boundary "Recorder B" as ClientB
+ClientA -> API : WS: frame
+API --> ClientA : ACK(sequence)
+Host -> API : passTurn(recorderB)
+activate API
+API -> DB : close A; open B; append event
+activate DB
+DB --> API : commit
+deactivate DB
+API --> ClientA : close(4410)
+API --> ClientB : SSE: turn.changed
+API --> Host : turn B
+deactivate API
+ClientB -> API : WS: authenticate
+API -> DB : check permission and turn
+DB --> API : allowed
+ClientB -> API : WS: next frame
+API --> ClientB : ACK(sequence)
+@enduml

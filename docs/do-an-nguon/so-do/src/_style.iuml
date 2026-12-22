@@ -1,0 +1,35 @@
+' Shared style of the thesis diagrams: OMG UML 2.5.1 notation, Vietnamese labels for analysis diagrams (use case, activity) and English for design diagrams, monochrome.
+' Smetana layout is used because Graphviz is not installed on the build machine.
+!pragma layout smetana
+skinparam dpi 200
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundcorner 8
+skinparam wrapWidth 150
+skinparam maxMessageSize 170
+skinparam ArrowColor black
+skinparam backgroundColor white
+skinparam actorStyle default
+skinparam packageStyle folder
+skinparam componentStyle uml2
+skinparam ActivityBackgroundColor white
+skinparam ActivityDiamondBackgroundColor white
+skinparam usecase {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam rectangle {
+  BorderColor black
+  BackgroundColor white
+}
+skinparam state {
+  BackgroundColor white
+}
+skinparam class {
+  AttributeIconSize 0
+  BackgroundColor white
+}
+hide circle
+hide empty description

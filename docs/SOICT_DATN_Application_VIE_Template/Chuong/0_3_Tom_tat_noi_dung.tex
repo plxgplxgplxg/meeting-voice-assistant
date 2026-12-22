@@ -1,13 +1,12 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 \chapter*{TÓM TẮT NỘI DUNG ĐỒ ÁN}
-Sau mỗi cuộc họp, người tham gia thường phải nghe lại bản ghi để lập biên bản, tổng hợp quyết định và xác định đầu việc; công việc này tốn thời gian và dễ bỏ sót. Các sản phẩm ghi chú cuộc họp bằng trí tuệ nhân tạo hiện có phần lớn là dịch vụ đóng, hỗ trợ tiếng Việt chưa đồng đều, và khi trợ lý AI tự sửa nội dung thì người dùng khó kiểm chứng hay hoàn tác.
 
-Đồ án xây dựng một ứng dụng web xử lý cuộc họp tiếng Việt từ tệp ghi âm hoặc từ ghi âm trực tiếp trên trình duyệt. Hệ thống phiên âm có phân tách người nói bằng dịch vụ Gladia, hiển thị bản nháp theo thời gian thực nhờ mô hình Zipformer streaming chạy cục bộ trên CPU, sinh tóm tắt và đầu việc bằng mô hình ngôn ngữ lớn, và cho phép hỏi đáp có trích dẫn tới đoạn hội thoại và mốc thời gian nhờ truy hồi lai giữa vector và toàn văn trong PostgreSQL với pgvector. Hệ thống gồm giao diện Next.js, dịch vụ nghiệp vụ FastAPI, dịch vụ AI FastAPI, hàng đợi Celery và kho đối tượng MinIO.
+Các nhóm làm việc mất nhiều thời gian để lập biên bản, tìm lại quyết định và theo dõi đầu việc sau mỗi cuộc họp. Những sản phẩm hiện có đã tự động hóa phiên âm và tóm tắt, nhưng phần lớn là dịch vụ đóng, hỗ trợ tiếng Việt không đồng đều, và chưa gắn chặt câu trả lời của trợ lý AI với bằng chứng cũng như quyền kiểm soát của con người. Đồ án chọn hướng xây dựng một ứng dụng web tự triển khai được, kết hợp các mô hình AI có sẵn với những cơ chế bảo đảm toàn vẹn dữ liệu, thay vì huấn luyện mô hình mới.
 
-Đồ án đề xuất năm giải pháp chính: trợ lý cuộc họp theo mẫu ReAct chỉ được tạo đề xuất, hoạt động bằng token ủy quyền giới hạn trong một cuộc họp và mọi thay đổi phải được con người duyệt; tầng lệnh biên tập transcript có phiên bản, khóa lạc quan, hoàn tác và che nội dung nhạy cảm; quy trình xử lý nền bền vững dựa trên transactional outbox; điểm phân quyền duy nhất cho giao diện, tác vụ nền và tác tử; và giao thức ghi âm trực tiếp theo khung có số thứ tự, không mất âm thanh khi mất kết nối.
+Giải pháp là Meeting Voice Assistant, hệ thống hỗ trợ trọn vòng đời cuộc họp: lên lịch, vào phòng, ghi âm theo lượt với bản nháp tức thời, phiên âm có phân tách người nói, hiệu đính, tìm kiếm và giao việc. Trợ lý AI là một tác tử theo mẫu ReAct kết hợp truy hồi tăng cường sinh, hoạt động trong phòng họp, trên từng cuộc họp và trên cả thư viện. Trợ lý trả lời kèm trích dẫn nghe lại được và thực hiện yêu cầu bằng ngôn ngữ tự nhiên dưới dạng đề xuất chờ người dùng duyệt.
 
-Sản phẩm vượt qua hơn 1.000 ca kiểm thử tự động. Mô hình nhận dạng cục bộ đạt tỷ lệ lỗi từ (WER) 13,8\% so với bản phiên âm của Gladia với hệ số thời gian thực 0,027 trên một tệp thử, và trợ lý đạt 56 trên 63 ca tác tử cùng 48 hoặc 49 trên 50 ca chạy nhanh. Trên dữ liệu thử của đồ án, Gladia đạt WER 8,6\% với giọng đọc tiếng Việt thật và DER 11,6\% với cuộc họp tổng hợp năm người nói; truy hồi đạt Recall@5 từ 0,752 đến 0,900; độ chính xác trích dẫn của trợ lý là 81,5\%, thấp hơn chỉ tiêu 90\%. Chất lượng trên cuộc họp thật có nhãn chuẩn và tải trên máy chủ công khai chưa được đo.
+Đóng góp chính của đồ án gồm cơ chế đề xuất trước, ghi sau cùng token ủy quyền cho tác tử; trợ lý bám theo vòng đời cuộc họp; giao thức ghi âm theo lượt không mất âm thanh; transcript có phiên bản và hoàn tác; xử lý nền bền vững; và điểm phân quyền duy nhất. Hệ thống đã chạy được đầu cuối và đạt toàn bộ 1.386 ca kiểm thử tự động. Trên mô hình thật, nhận dạng tiếng Việt có tỷ lệ lỗi từ 8,6\% với giọng đọc, trợ lý đạt 50 trên 62 ca đánh giá. Hai kết quả chưa đạt chỉ tiêu là độ chính xác trích dẫn 81,5\% và năng lực suy luận xuyên nhiều cuộc họp.
 
 \vspace{1cm}
 \hfill\begin{minipage}{0.4\textwidth}
@@ -15,5 +14,4 @@ Sản phẩm vượt qua hơn 1.000 ca kiểm thử tự động. Mô hình nh�
 Sinh viên thực hiện\\
 \emph{(Ký và ghi rõ họ tên)}
 \end{minipage}
-
 \end{document}

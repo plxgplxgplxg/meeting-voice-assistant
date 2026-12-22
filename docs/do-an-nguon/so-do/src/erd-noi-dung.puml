@@ -1,0 +1,86 @@
+@startuml erd-noi-dung
+!include _erd.iuml
+left to right direction
+entity meetings {
+  * id : uuid <<PK>>
+  --
+  * status : varchar
+  * summary_status : varchar
+  * index_status : varchar
+  * transcript_revision : int
+}
+entity audio_files {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * storage_key : varchar
+  duration_seconds : float
+}
+entity processing_jobs {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  audio_file_id : uuid <<FK>>
+  * kind, status : varchar
+  * attempts : int
+  * idempotency_key : varchar <<UK>>
+}
+entity outbox_events {
+  * id : uuid <<PK>>
+  --
+  * task_name : varchar
+  * payload : jsonb
+  available_at : timestamptz
+  dispatched_at : timestamptz
+}
+entity transcript_segments {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * speaker_id, speaker_label : varchar
+  * start_time, end_time : float
+  * content : text
+  * redacted_spans : jsonb
+}
+entity transcript_chunks {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * segment_ids : uuid[]
+  * embedding : vector(384)
+  * tsv : tsvector
+}
+entity transcript_change_sets {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  reverts_change_set_id : uuid <<FK>>
+  * revision : int
+  * actor_type : varchar
+  * operations : jsonb
+}
+entity transcript_segment_changes {
+  * id : uuid <<PK>>
+  --
+  * change_set_id : uuid <<FK>>
+  * segment_id : uuid
+  * op : varchar
+  before, after : jsonb
+}
+entity meeting_summaries {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK, UK>>
+  * executive_summary : text
+  * decisions, chapters : jsonb
+}
+meetings ||--o{ audio_files
+meetings ||--o{ processing_jobs
+audio_files |o--o{ processing_jobs
+meetings ||--o{ transcript_segments
+meetings ||--o{ transcript_chunks
+meetings ||--o{ transcript_change_sets
+transcript_change_sets ||--|{ transcript_segment_changes
+transcript_change_sets |o--o| transcript_change_sets : reverts
+meetings ||--o| meeting_summaries
+@enduml

@@ -1,0 +1,43 @@
+@startuml uc-du-an
+!include _style.iuml
+skinparam wrapWidth 240
+left to right direction
+actor "Chủ sở hữu\ndự án" as Owner
+actor "Người dùng" as User
+Owner -right-|> User
+rectangle "Hệ thống Meeting Voice Assistant" {
+  usecase "Mời thành viên" as D2
+  usecase "Đổi vai trò\nthành viên" as D3
+  usecase "Chuyển quyền sở hữu" as D5
+  usecase "Xóa dự án" as D4
+  usecase "Tạo dự án" as D1
+  usecase "Tham gia dự án" as D7
+  usecase "Thêm cuộc họp\nvào dự án" as D8
+  usecase "Xem hoạt động\nvà đầu việc" as D9
+  usecase "Nhân bản dự án" as D10
+  usecase "Rời dự án" as D11
+  usecase "Khôi phục dự án" as D6
+}
+actor "Máy chủ thư" as Mail <<hệ thống>>
+User -- D2
+Owner -- D3
+Owner -- D5
+Owner -- D4
+User -- D1
+User -- D7
+User -- D8
+User -- D9
+User -- D10
+User -- D11
+D4 <.. D6 : <<extend>>
+D2 -- Mail
+D2 -right[hidden]- D3
+D3 -right[hidden]- D5
+D5 -right[hidden]- D4
+D4 -right[hidden]- D1
+D1 -right[hidden]- D7
+D7 -right[hidden]- D8
+D8 -right[hidden]- D9
+D9 -right[hidden]- D10
+D10 -right[hidden]- D11
+@enduml

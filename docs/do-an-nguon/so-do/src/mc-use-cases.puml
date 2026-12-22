@@ -1,0 +1,38 @@
+@startuml mc-use-cases
+!include _mc.iuml
+left to right direction
+
+actor "Signed-in User" as User
+actor "Host" as Host
+actor "Member" as Member
+actor "Viewer" as Viewer
+Host --|> User
+Member --|> User
+Viewer --|> User
+
+rectangle "Meeting Voice Assistant" {
+  usecase "Schedule and invite" as Schedule
+  usecase "Manage room and turns" as Manage
+  usecase "Join and follow room" as Join
+  usecase "Record and add notes" as Record
+  usecase "Review and assign tasks" as Review
+  usecase "Read minutes" as Read
+  usecase "Search and ask assistant" as Ask
+}
+
+actor "ASR / LLM Provider" as Provider <<external system>>
+actor "Email / Calendar Provider" as Delivery <<external system>>
+
+Host -- Schedule
+Host -- Manage
+Host -- Review
+Member -- Record
+Member -- Join
+Viewer -- Join
+User -- Read
+User -- Ask
+Review -- Delivery
+Schedule -- Delivery
+Ask -- Provider
+Record -- Provider
+@enduml

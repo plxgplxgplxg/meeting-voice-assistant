@@ -1,0 +1,32 @@
+@startuml mc-components
+!include _mc.iuml
+top to bottom direction
+
+actor "User" as User
+component "Web Client\nNext.js / React" as Web
+component "Backend API\nFastAPI" as API
+component "Worker / Relay\nCelery" as Worker
+component "AI Service\nFastAPI / LangGraph" as AI
+
+package "Data and Messaging" as Storage {
+  database "PostgreSQL\n+ pgvector" as DB
+  database "MinIO" as ObjectStore
+  component "Redis" as Redis
+  DB -[hidden]right- ObjectStore
+  ObjectStore -[hidden]right- Redis
+}
+
+component "Gladia / LLM APIs" as Model
+component "Email / Calendar APIs" as Delivery
+
+User -down-> Web
+Web ..> API : REST, SSE, WebSocket
+API -left..> AI : inference
+AI -right..> API : scoped tools
+API -right[hidden]- Worker
+API -down..> Storage
+Worker -down..> Storage
+Worker -right..> Delivery
+Worker -left..> AI
+AI -down..> Model
+@enduml

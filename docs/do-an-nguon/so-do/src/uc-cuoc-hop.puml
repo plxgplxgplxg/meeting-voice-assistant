@@ -1,0 +1,42 @@
+@startuml uc-cuoc-hop
+!include _style.iuml
+skinparam wrapWidth 240
+left to right direction
+actor "Chủ trì cuộc họp" as Host
+actor "Người dùng" as User
+Host -right-|> User
+rectangle "Hệ thống Meeting Voice Assistant" {
+  usecase "Lên lịch cuộc họp" as A1
+  usecase "Soạn chương trình họp" as A3
+  usecase "Bắt đầu hoặc\nkết thúc cuộc họp" as A5
+  usecase "Duyệt người tham dự" as A6
+  usecase "Chuyển lượt ghi" as A7
+  usecase "Xem tóm lược\ntrước cuộc họp" as A4
+  usecase "Vào phòng bằng mã" as B1
+  usecase "Ghi âm theo lượt" as B4
+  usecase "Theo dõi bản nháp" as B6
+  usecase "Trò chuyện và ghi chú" as B7
+  usecase "Mời người tham dự" as A2
+  usecase "Chờ ở phòng chờ" as B2
+  usecase "Đồng ý ghi âm" as B3
+  usecase "Xin lượt ghi" as B5
+}
+actor "Máy chủ thư" as Mail <<hệ thống>>
+actor "Google Calendar" as GC <<hệ thống>>
+Host -- A1
+Host -- A3
+Host -- A5
+Host -- A6
+Host -- A7
+User -- A4
+User -- B1
+User -- B4
+User -- B6
+User -- B7
+A1 <.. A2 : <<extend>>
+B1 <.. B2 : <<extend>>
+B4 ..> B3 : <<include>>
+B4 <.. B5 : <<extend>>
+A2 -- Mail
+A2 -- GC
+@enduml

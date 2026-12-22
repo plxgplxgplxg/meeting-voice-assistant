@@ -1,0 +1,50 @@
+@startuml class-bien-tap
+!include _style.iuml
+skinparam wrapWidth 400
+skinparam ranksep 55
+skinparam nodesep 30
+hide empty members
+class AgentActionService {
+  - editor : TranscriptEditor
+  + approve(user : User, actionId : UUID) : AgentAction
+}
+class TranscriptEditor {
+  - accessPolicy : MeetingAccessPolicy
+  - events : EventBus
+  + apply(actor : Actor, operations : List, expectedRevision : Integer) : ChangeSetResult
+  + preview(actor : Actor, operations : List) : TranscriptDiff
+  + revert(actor : Actor, changeSetId : UUID) : ChangeSetResult
+}
+class MeetingAccessPolicy {
+  + require(actor : Actor, meetingId : UUID) : Meeting
+}
+class TranscriptPlanner {
+  + plan(operations : List) : List
+}
+class EventBus {
+  + publish(event : DomainEvent) : void
+}
+class Meeting <<entity>> {
+  - transcriptRevision : Integer
+}
+class TranscriptSegment <<entity>> {
+  - speakerLabel : String
+  - content : String
+}
+class TranscriptChangeSet <<entity>> {
+  - revision : Integer
+  - actorType : String
+}
+class SegmentChange <<entity>> {
+  - before : Json
+  - after : Json
+}
+AgentActionService "1" --> "1" TranscriptEditor
+TranscriptEditor "1" --> "1" MeetingAccessPolicy
+TranscriptEditor ..> TranscriptPlanner : <<create>>
+TranscriptEditor "1" --> "1" EventBus
+MeetingAccessPolicy ..> Meeting
+Meeting "1" *-- "0..*" TranscriptSegment
+Meeting "1" *-- "0..*" TranscriptChangeSet
+TranscriptChangeSet "1" *-- "1..*" SegmentChange
+@enduml

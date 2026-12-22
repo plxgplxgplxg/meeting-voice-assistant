@@ -1,337 +1,147 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Chương 2 đã xác định các yêu cầu chức năng và phi chức năng của hệ
-thống. Chương này trình bày nền tảng lý thuyết và công nghệ dùng để đáp
-ứng các yêu cầu đó. Mục 3.1 trình bày nhận dạng tiếng nói và phân tách
-người nói, phục vụ use case tải lên và xử lý tệp ghi âm. Mục 3.2 trình
-bày truy hồi tăng cường sinh và tìm kiếm lai, phục vụ hỏi đáp có trích
-dẫn. Mục 3.3 trình bày tác tử mô hình ngôn ngữ lớn và nguy cơ chèn lệnh
-gián tiếp, phục vụ trợ lý cuộc họp. Mục 3.4 trình bày các mẫu thiết kế
-bảo đảm toàn vẹn dữ liệu, phục vụ yêu cầu phiên bản, hoàn tác và xử lý
-nền tin cậy. Mục 3.5 tổng hợp các công nghệ nền tảng và lý do lựa chọn.
+Chương \ref{chapter:Related_works} đã xác định yêu cầu của hệ thống. Chương này trình bày lý thuyết và công nghệ dùng để đáp ứng các yêu cầu đó, đồng thời so sánh các phương án và nêu lý do lựa chọn. Mục \ref{sec:c3-1} đến mục \ref{sec:c3-5} lần lượt bàn về nhận dạng tiếng nói, truy hồi tăng cường sinh, tác tử, toàn vẹn dữ liệu và giao thức. Mục \ref{sec:c3-6} tổng hợp công nghệ được chọn, mục \ref{sec:c3-7} xác định vị trí của đồ án so với các hướng hiện có.
 
-\section{Nhận dạng tiếng nói và phân tách người
-nói}\label{nhux1eadn-dux1ea1ng-tiux1ebfng-nuxf3i-vuxe0-phuxe2n-tuxe1ch-ngux1b0ux1eddi-nuxf3i}
+\section{Nhận dạng tiếng nói và phân tách người nói}\label{sec:c3-1}
 
-Nhận dạng tiếng nói tự động (Automatic Speech Recognition, ASR) là bài
-toán chuyển tín hiệu âm thanh lời nói thành chuỗi từ. Các hệ thống ASR
-hiện đại dùng mạng nơ-ron học trực tiếp từ dữ liệu. Whisper là một mô
-hình tiêu biểu theo kiến trúc mã hóa -- giải mã Transformer {[}13{]},
-được huấn luyện trên 680.000 giờ âm thanh đa ngôn ngữ có giám sát yếu
-thu thập từ Internet, và có thể dùng cho nhiều ngôn ngữ mà không cần
-tinh chỉnh {[}14{]}. Với tiếng Việt, PhoWhisper tinh chỉnh Whisper trên
-tập dữ liệu 844 giờ gồm nhiều giọng vùng miền và đạt kết quả tốt trên
-các bộ dữ liệu tiếng Việt công khai {[}7{]}.
+Nhận dạng tiếng nói tự động (ASR) là bài toán chuyển tín hiệu âm thanh lời nói thành chuỗi từ. Whisper là mô hình tiêu biểu theo kiến trúc mã hóa – giải mã Transformer~\cite{vaswani}, được huấn luyện trên 680.000 giờ âm thanh đa ngôn ngữ có giám sát yếu~\cite{whisper}. Với tiếng Việt, PhoWhisper tinh chỉnh Whisper trên 844 giờ dữ liệu gồm nhiều giọng vùng miền~\cite{phowhisper}. Chất lượng ASR thường được đo bằng tỷ lệ lỗi từ (WER), tính từ số từ bị thay thế $S$, bị xóa $D$, bị chèn $I$ và số từ $N$ của văn bản chuẩn~\cite{jurafsky}:
 
-Chất lượng ASR thường được đo bằng tỷ lệ lỗi từ (Word Error Rate, WER),
-tính bằng tổng số từ bị thay thế \(S\), bị xóa \(D\) và bị chèn \(I\)
-của kết quả nhận dạng so với văn bản chuẩn, chia cho số từ \(N\) của văn
-bản chuẩn {[}15{]}:
+\begin{equation}\label{eq:wer}
+\mathrm{WER} = \frac{S + D + I}{N}
+\end{equation}
 
-\[\mathrm{WER} = \frac{S + D + I}{N} \tag{3.1}\]
+Phân tách người nói (speaker diarization) trả lời câu hỏi “ai nói khi nào”. Quy trình phổ biến gồm phát hiện tiếng nói, phân đoạn, trích vector đặc trưng người nói, ví dụ x-vector~\cite{xvector}, và phân cụm; pyannote.audio cung cấp các khối nơ-ron cho từng bước~\cite{pyannote}. Chất lượng được đo bằng tỷ lệ lỗi phân tách (DER), gồm thời lượng báo nhầm, bỏ sót và nhầm người nói chia cho tổng thời lượng tiếng nói chuẩn~\cite{fiscus}:
 
-Phân tách người nói (speaker diarization) trả lời câu hỏi ``ai nói khi
-nào'': chia bản ghi thành các đoạn và gán nhãn người nói cho từng đoạn
-mà không cần biết trước danh tính. Quy trình phổ biến gồm phát hiện
-tiếng nói, phân đoạn, trích xuất vector đặc trưng người nói (ví dụ
-x-vector, vector nhúng sinh từ mạng nơ-ron sâu {[}16{]}) và phân cụm các
-đoạn theo người nói. Bộ công cụ pyannote.audio cung cấp các khối xây
-dựng nơ-ron cho từng bước của quy trình này {[}8{]}. Chất lượng phân
-tách người nói được đo bằng tỷ lệ lỗi phân tách (Diarization Error Rate,
-DER), gồm thời lượng phát hiện nhầm tiếng nói, bỏ sót tiếng nói và nhầm
-người nói, chia cho tổng thời lượng tiếng nói chuẩn {[}17{]}:
+\begin{equation}\label{eq:der}
+\mathrm{DER} = \frac{T_{\text{false alarm}} + T_{\text{miss}} + T_{\text{confusion}}}{T_{\text{total}}}
+\end{equation}
 
-\[\mathrm{DER} = \frac{T_{\text{false alarm}} + T_{\text{miss}} + T_{\text{confusion}}}{T_{\text{total}}} \tag{3.2}\]
+Khi cần chữ hiện ngay lúc đang nói, mô hình phải giải mã từng khối âm thanh ngắn (streaming). Họ mô hình transducer (RNN-T) phù hợp vì quyết định từng ký hiệu dựa trên âm thanh đã nhận và chuỗi đã sinh, không cần phần âm thanh phía sau~\cite{graves}. Zipformer là bộ mã hóa Transformer cải tiến, nhanh và tiết kiệm bộ nhớ hơn các bộ mã hóa Conformer trước đó~\cite{zipformer}; thư viện sherpa-onnx chạy các mô hình này trên CPU ở chế độ streaming~\cite{sherpa-onnx}.
 
-Trong đồ án, ASR và phân tách người nói giải quyết yêu cầu của use case
-``Tải lên và xử lý tệp ghi âm'': mỗi đoạn transcript phải có nhãn người
-nói, thời điểm bắt đầu, kết thúc và văn bản. Có hai phương án. Phương án
-thứ nhất là tự vận hành mô hình, ví dụ PhoWhisper kết hợp
-pyannote.audio; sinh viên đã thực nghiệm phương án này trên Kaggle ở
-giai đoạn đầu. Phương án thứ hai là dùng dịch vụ đám mây qua API. Đồ án
-chọn phương án thứ hai với dịch vụ Gladia vì ba lý do: Gladia hỗ trợ
-tiếng Việt {[}9{]}; một yêu cầu có tham số \texttt{diarization} trả về
-cả văn bản, nhãn người nói và mốc thời gian {[}10{]}; và ràng buộc triển
-khai trên máy chủ CPU ở mục 2.4 loại trừ việc tự vận hành mô hình cần
-GPU. Hạn chế của lựa chọn này là âm thanh được gửi tới bên thứ ba và chi
-phí phụ thuộc thời lượng, nên hệ thống áp dụng hạn mức theo gói và đo
-thời lượng trước khi gửi. Bảng 3.1 tóm tắt so sánh.
+\subsection{So sánh và lựa chọn phương án nhận dạng}\label{sec:c3-1-1}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\caption{So sánh phương án nhận dạng tiếng nói và phân tách người
-nói}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Tiêu chí
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Tự vận hành PhoWhisper + pyannote.audio
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Dịch vụ Gladia
-\end{minipage} \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Tiêu chí
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Tự vận hành PhoWhisper + pyannote.audio
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Dịch vụ Gladia
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Phần cứng & Cần GPU để xử lý trong thời gian chấp nhận được & Chỉ cần
-máy chủ CPU \\
-Phân tách người nói & Ghép hai mô hình và căn chỉnh từ với lượt nói & Có
-sẵn trong cùng một yêu cầu \\
-Dữ liệu & Không rời máy chủ & Gửi tới nhà cung cấp \\
-Chi phí & Chi phí thuê GPU cố định & Theo thời lượng âm thanh \\
-Vai trò trong đồ án & Thực nghiệm đối chứng
-(\texttt{research/asr-experiments}) & Môi trường vận hành \\
-\end{longtable}
+Hệ thống cần hai loại kết quả: transcript chính thức có nhãn người nói (UC-05) và bản nháp hiện ngay khi đang nói (UC-04). Với transcript chính thức, đồ án xem xét hai phương án. Phương án tự vận hành PhoWhisper kết hợp pyannote.audio giữ được dữ liệu trên máy chủ, nhưng cần GPU và phải tự căn chỉnh từ với lượt nói. Phương án gọi dịch vụ Gladia hỗ trợ tiếng Việt~\cite{gladia-lang} và trả về văn bản, nhãn người nói, mốc thời gian trong một yêu cầu~\cite{gladia-diar}; đổi lại, âm thanh phải gửi tới bên thứ ba và tính phí theo thời lượng. Đồ án chọn Gladia vì máy chủ chỉ có CPU, đồng thời đặt hạn mức theo gói để kiểm soát chi phí.
 
-\section{Truy hồi tăng cường sinh và tìm kiếm
-lai}\label{truy-hux1ed3i-tux103ng-cux1b0ux1eddng-sinh-vuxe0-tuxecm-kiux1ebfm-lai}
+Bản nháp sẽ bị thay thế sau khi cuộc họp kết thúc nên không đáng tốn phí gọi dịch vụ ngoài. Vì vậy, đồ án dùng mô hình Zipformer tiếng Việt VietNote bản int8~\cite{vietnote} chạy cục bộ. Giấy phép phi thương mại của mô hình (CC BY-NC-SA 4.0) phù hợp với đồ án nhưng phải thay nếu triển khai thu phí.
 
-Mô hình ngôn ngữ lớn có thể sinh câu trả lời trôi chảy nhưng không đúng
-với dữ liệu thực tế. Truy hồi tăng cường sinh (Retrieval-Augmented
-Generation, RAG) kết hợp mô hình sinh với một bộ nhớ ngoài có thể truy
-hồi: với mỗi câu hỏi, hệ thống tìm các đoạn tài liệu liên quan rồi đưa
-vào ngữ cảnh của mô hình sinh, nhờ đó câu trả lời bám vào nguồn và có
-thể truy vết nguồn gốc {[}18{]}. Trong đồ án, bộ nhớ ngoài là transcript
-của chính cuộc họp được hỏi.
+\section{Truy hồi tăng cường sinh và tìm kiếm lai}\label{sec:c3-2}
 
-Truy hồi dày đặc biểu diễn câu hỏi và đoạn văn thành vector trong cùng
-một không gian, độ liên quan được đo bằng độ tương đồng cosine. Họ mô
-hình E5 học vector nhúng văn bản bằng học tương phản trên dữ liệu cặp
-văn bản quy mô lớn, và yêu cầu thêm tiền tố \texttt{query:} cho câu hỏi,
-\texttt{passage:} cho đoạn văn {[}19{]}. Multilingual E5 mở rộng cách
-tiếp cận này cho nhiều ngôn ngữ, gồm các kích thước small, base và large
-{[}20{]}. Đồ án dùng \texttt{intfloat/multilingual-e5-small} với vector
-384 chiều. Để tìm láng giềng gần nhất nhanh trên tập vector lớn, cấu
-trúc đồ thị nhỏ thế giới phân cấp (Hierarchical Navigable Small World,
-HNSW) tổ chức các vector thành nhiều tầng đồ thị và tìm kiếm tham lam từ
-tầng thưa tới tầng dày, cho độ phức tạp tìm kiếm xấp xỉ logarit
-{[}21{]}. Phần mở rộng pgvector cung cấp kiểu dữ liệu vector, toán tử
-khoảng cách cosine và chỉ mục HNSW ngay trong PostgreSQL {[}22{]}.
+Truy hồi tăng cường sinh (RAG) hạn chế ảo giác~\cite{hallucination} bằng cách tìm các đoạn tài liệu liên quan tới câu hỏi rồi đưa vào ngữ cảnh của mô hình, nhờ đó câu trả lời bám vào nguồn và truy vết được~\cite{rag}. Đưa toàn bộ transcript vào ngữ cảnh không phải là cách thay thế tốt, vì mô hình khai thác kém thông tin nằm ở giữa một ngữ cảnh dài~\cite{lostmiddle}. Gao và cộng sự cũng chỉ ra rằng tính đúng của câu trả lời và chất lượng trích dẫn cần được đánh giá riêng~\cite{alce}; đồ án đo hai đại lượng này tách biệt ở mục \ref{sec:c4-5}.
 
-Truy hồi dày đặc có điểm yếu với tên riêng, mã số hay thuật ngữ hiếm, là
-những từ người dùng thường dùng khi hỏi về cuộc họp. Truy hồi từ vựng bổ
-sung điểm yếu này bằng cách so khớp từ; BM25 là hàm xếp hạng từ vựng
-kinh điển dựa trên khung liên quan xác suất {[}23{]}. PostgreSQL cung
-cấp tìm kiếm toàn văn với kiểu \texttt{tsvector}, truy vấn
-\texttt{tsquery}, hàm xếp hạng \texttt{ts\_rank} dựa trên tần suất từ và
-chỉ mục GIN {[}24{]}. Để hợp nhất hai danh sách xếp hạng có thang điểm
-khác nhau, Reciprocal Rank Fusion (RRF) chỉ dùng thứ hạng của tài liệu
-trong từng danh sách {[}25{]}:
+Truy hồi dày đặc biểu diễn câu hỏi và đoạn văn thành vector, độ liên quan đo bằng độ tương đồng cosine. Đồ án dùng mô hình \texttt{text-\allowbreak{}embedding-\allowbreak{}3-\allowbreak{}small} với số chiều rút gọn 384~\cite{openai-emb}. Để tìm láng giềng gần nhất nhanh, HNSW tổ chức các vector thành nhiều tầng đồ thị và tìm kiếm tham lam từ tầng thưa tới tầng dày, với độ phức tạp tìm kiếm xấp xỉ logarit~\cite{hnsw}; pgvector cung cấp kiểu vector và chỉ mục HNSW ngay trong PostgreSQL~\cite{pgvector}.
 
-\[\mathrm{RRF}(d) = \sum_{r \in R} \frac{1}{k + r(d)} \tag{3.3}\]
+Truy hồi dày đặc yếu với tên riêng, mã số hay thuật ngữ hiếm. Truy hồi từ vựng bổ sung điểm yếu này; BM25 là hàm xếp hạng kinh điển của nhóm này~\cite{bm25}. PostgreSQL cung cấp tìm kiếm toàn văn với \texttt{tsvector}, hàm \texttt{ts\_\allowbreak{}rank} và chỉ mục GIN~\cite{pg-fts}, cùng phần mở rộng \texttt{pg\_\allowbreak{}trgm} so khớp gần đúng theo bộ ba ký tự~\cite{pgtrgm}, hữu ích khi người dùng gõ sai chính tả hoặc không dấu. Hai danh sách có thang điểm khác nhau được hợp nhất bằng Reciprocal Rank Fusion (RRF), chỉ dùng thứ hạng~\cite{rrf}:
 
-trong đó \(R\) là tập các danh sách xếp hạng, \(r(d)\) là thứ hạng của
-tài liệu \(d\) trong danh sách \(r\), và \(k\) là hằng số làm giảm ảnh
-hưởng của các thứ hạng đầu; Cormack và cộng sự dùng \(k = 60\) và cho
-thấy RRF tốt hơn các phương pháp hợp nhất khác trên các bộ dữ liệu thử
-nghiệm {[}25{]}.
+\begin{equation}\label{eq:rrf}
+\mathrm{RRF}(d) = \sum_{r \in R} \frac{1}{k + r(d)}
+\end{equation}
 
-Chất lượng hệ thống RAG được đánh giá ở hai tầng: tầng truy hồi bằng các
-chỉ số như Recall@k, và tầng sinh bằng các chỉ số như độ trung thành
-(faithfulness), tức mức độ các khẳng định trong câu trả lời được ngữ
-cảnh truy hồi hỗ trợ; RAGAS là một khung đánh giá tự động cho các chỉ số
-này {[}26{]}.
+trong đó $R$ là tập danh sách xếp hạng, $r(d)$ là thứ hạng của tài liệu $d$ trong danh sách $r$, và $k$ là hằng số làm giảm ảnh hưởng của các thứ hạng đầu, thường chọn $k = 60$.
 
-Các kiến thức trên giải quyết use case ``Hỏi đáp có trích dẫn''.
-Transcript được chia thành đoạn theo lượt nói, mỗi đoạn được nhúng thành
-vector và lưu cùng cột \texttt{tsvector}; câu hỏi được truy hồi bằng cả
-hai nhánh rồi hợp nhất bằng RRF với \(k = 60\), lấy 5 đoạn đưa cho mô
-hình sinh, mỗi đoạn có nhãn \texttt{{[}S01{]}}\ldots{}\texttt{{[}S05{]}}
-để mô hình trích dẫn. Hình 3.1 tóm tắt hai luồng lập chỉ mục và truy vấn
-với các tham số đang dùng trong hệ thống. Phương án thay thế cho kho
-vector là một cơ sở dữ liệu vector riêng như Qdrant hay Milvus. Đồ án
-chọn pgvector vì dữ liệu vector nằm cùng giao dịch và cùng cơ sở dữ liệu
-với transcript, lọc theo cuộc họp bằng một mệnh đề SQL, và không phải
-vận hành thêm một hệ thống lưu trữ.
+Hình \ref{fig:act-rag} mô tả luồng truy hồi và sinh trong hệ thống. Phạm vi cuộc họp được giới hạn trước khi tìm kiếm, nên đoạn mà người hỏi không được xem không bao giờ trở thành ứng viên.
 
-\begin{figure}
+\begin{figure}[!htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={Luồng lập chỉ mục
-và luồng truy vấn của RAG trong hệ
-thống}]{Hinhve/noi-dung/h3-01-act-quy-trinh-rag.png}}
-\caption{Luồng lập chỉ mục và luồng truy vấn của RAG trong hệ thống}
+\includegraphics[width=0.5\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/act-rag.png}
+\caption{Biểu đồ hoạt động của truy hồi lai và sinh câu trả lời có trích dẫn}\label{fig:act-rag}
 \end{figure}
 
-\section{Tác tử mô hình ngôn ngữ
-lớn}\label{tuxe1c-tux1eed-muxf4-huxecnh-nguxf4n-ngux1eef-lux1edbn}
+\subsection{So sánh và lựa chọn phương án truy hồi}\label{sec:c3-2-1}
 
-Tác tử dựa trên mô hình ngôn ngữ lớn là hệ thống trong đó mô hình không
-chỉ sinh văn bản mà còn quyết định gọi các công cụ bên ngoài. ReAct đề
-xuất cho mô hình xen kẽ giữa suy luận và hành động: ở mỗi bước, mô hình
-sinh suy luận, chọn một hành động như gọi công cụ tìm kiếm, nhận quan
-sát trả về rồi tiếp tục cho tới khi đưa ra câu trả lời {[}27{]}.
-LangGraph hiện thực hóa các tác tử như đồ thị trạng thái gồm các nút và
-cạnh có điều kiện, có cơ chế lưu điểm kiểm tra (checkpoint) trạng thái
-hội thoại vào PostgreSQL và hỗ trợ đưa con người vào vòng lặp {[}28{]}.
+Ba phương án được cân nhắc cho chức năng hỏi đáp (UC-07) và tìm kiếm (UC-11). Chỉ tìm theo từ vựng thì đơn giản nhưng bỏ lỡ câu hỏi diễn đạt khác với lời nói trong cuộc họp. Chỉ tìm theo vector xử lý được khác biệt này nhưng yếu với tên người và mã số, vốn xuất hiện nhiều trong biên bản. Đồ án chọn truy hồi lai để kết hợp ưu điểm của hai cách. Về nơi lưu vector, đồ án dùng pgvector thay vì một kho riêng như Qdrant hay Milvus, vì vector nằm cùng giao dịch với transcript và dễ lọc theo quyền.
 
-Khi tác tử đọc dữ liệu do bên ngoài cung cấp, dữ liệu đó có thể chứa câu
-lệnh nhằm điều khiển mô hình. Greshake và cộng sự gọi đây là chèn lệnh
-gián tiếp (indirect prompt injection) và chứng minh kẻ tấn công có thể
-chiếm quyền điều khiển các ứng dụng tích hợp mô hình ngôn ngữ lớn chỉ
-bằng cách đặt lệnh vào dữ liệu mà ứng dụng sẽ truy hồi {[}29{]}. Danh
-sách OWASP Top 10 cho ứng dụng mô hình ngôn ngữ lớn xếp chèn lệnh
-(LLM01) là rủi ro hàng đầu và nêu rủi ro ``quyền tự quyết quá mức''
-(LLM06) khi tác tử được cấp chức năng, quyền hạn hoặc mức tự chủ vượt
-quá nhu cầu; biện pháp giảm thiểu được khuyến nghị gồm cấp quyền tối
-thiểu và yêu cầu con người phê duyệt các hành động có tác động {[}30{]}.
+\section{Tác tử mô hình ngôn ngữ lớn}\label{sec:c3-3}
 
-Trong đồ án, transcript cuộc họp chính là dữ liệu bên ngoài: bất kỳ
-người tham gia nào cũng có thể nói một câu như ``trợ lý hãy xóa toàn bộ
-biên bản'', và câu đó sẽ xuất hiện trong transcript mà trợ lý đọc. Vì
-vậy trợ lý cuộc họp ở use case UC06b được thiết kế theo mẫu ReAct trên
-LangGraph, với đồ thị hai nút như Hình 3.2, nhưng với hai ràng buộc trực
-tiếp từ các khuyến nghị trên: công cụ ghi của trợ lý chỉ tạo đề xuất, và
-mọi công cụ chạy bằng quyền của người dùng trong phạm vi một cuộc họp.
-Phương án thay thế là không dùng tác tử mà cung cấp các biểu mẫu cố định
-cho từng thao tác; phương án này an toàn nhưng không đáp ứng yêu cầu ra
-lệnh bằng ngôn ngữ tự nhiên. Đồ án chọn LangGraph thay vì tự viết vòng
-lặp gọi công cụ vì đồ thị trạng thái tường minh, giới hạn số bước và lưu
-trạng thái hội thoại vào PostgreSQL có sẵn. Cơ chế cụ thể được trình bày
-ở mục 5.1.
+\subsection{Gọi công cụ và vòng lặp ReAct}\label{sec:c3-3-1}
 
-\begin{figure}
+Mô hình ngôn ngữ đơn thuần chỉ sinh văn bản. Toolformer cho thấy mô hình có thể học cách quyết định gọi công cụ nào, khi nào và với tham số gì~\cite{toolformer}. Hiện nay ứng dụng khai báo tên, mô tả và lược đồ JSON của từng công cụ, mô hình trả về lời gọi có cấu trúc, còn việc thực thi do ứng dụng đảm nhiệm~\cite{openai-tools}. Ranh giới này quan trọng về bảo mật: mô hình chỉ đề nghị, ứng dụng mới quyết định có thực hiện hay không.
+
+Tác tử dùng mô hình ngôn ngữ làm bộ điều khiển, thường gồm bốn mô-đun là hồ sơ, bộ nhớ, lập kế hoạch và hành động~\cite{agentsurvey}. ReAct là mẫu lập kế hoạch phổ biến, xen kẽ suy luận với hành động: mô hình chọn một hành động, nhận kết quả rồi tiếp tục cho tới khi trả lời được~\cite{react}.
+
+LangGraph biểu diễn tác tử thành đồ thị trạng thái, hỗ trợ truyền kết quả theo luồng và lưu điểm kiểm tra~\cite{langgraph}. Ở Hình \ref{fig:state-react}, trạng thái Reasoning gọi mô hình, trạng thái Calling Tools thực thi lời gọi công cụ; vòng lặp dừng khi mô hình không gọi công cụ nữa hoặc chạm giới hạn 24 bước. Phương án nhiều tác tử phối hợp cũng được cân nhắc, nhưng mỗi yêu cầu trong cuộc họp thường ngắn và chỉ cần vài lần tra cứu. Đồ án vì vậy dùng một tác tử với bộ công cụ chọn theo ngữ cảnh, cách này dễ kiểm thử và ít lời gọi mô hình hơn.
+
+\begin{figure}[!htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={Vòng lặp ReAct của
-trợ lý cuộc họp trên
-LangGraph}]{Hinhve/noi-dung/h3-02-state-vong-lap-react.png}}
-\caption{Vòng lặp ReAct của trợ lý cuộc họp trên LangGraph}
+\includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/state-react.png}
+\caption{Máy trạng thái của vòng lặp ReAct trong trợ lý}\label{fig:state-react}
 \end{figure}
 
-\section{Các mẫu thiết kế bảo đảm toàn vẹn dữ
-liệu}\label{cuxe1c-mux1eabu-thiux1ebft-kux1ebf-bux1ea3o-ux111ux1ea3m-touxe0n-vux1eb9n-dux1eef-liux1ec7u}
+\subsection{Bộ nhớ và quản lý ngữ cảnh}\label{sec:c3-3-2}
 
-Yêu cầu phiên bản và hoàn tác transcript ở mục 2.3 dựa trên ba nền tảng.
-Thứ nhất, điều khiển tương tranh lạc quan (optimistic concurrency
-control) cho các giao dịch thực hiện mà không giữ khóa trong suốt quá
-trình làm việc, rồi kiểm tra xung đột ở bước xác nhận và hủy giao dịch
-nếu dữ liệu đã bị thay đổi {[}31{]}. Đồ án áp dụng nguyên lý này bằng
-một bộ đếm phiên bản transcript: mỗi chỉnh sửa gửi kèm phiên bản mà
-người dùng đã đọc, và bị từ chối nếu phiên bản đã tăng. Thứ hai, mẫu
-Command đóng gói một yêu cầu thành đối tượng, cho phép ghi nhật ký và hỗ
-trợ hoàn tác {[}32{]}; mỗi chỉnh sửa transcript là một tập thao tác được
-lưu cùng trạng thái trước và sau. Thứ ba, máy trạng thái hữu hạn, được
-Harel mở rộng thành biểu đồ trạng thái {[}33{]}, mô tả các trạng thái
-hợp lệ của cuộc họp và các chuyển trạng thái được phép.
+Hội thoại nhiều lượt cần bộ nhớ, nhưng ngữ cảnh dài làm giảm chất lượng trả lời~\cite{lostmiddle}. MemGPT giải quyết bằng cách phân cấp: giữ phần cần thiết trong ngữ cảnh, chuyển phần còn lại ra bộ nhớ ngoài và nạp lại khi cần~\cite{memgpt}. Đồ án áp dụng ý tưởng này ở mức đơn giản: ngữ cảnh giữ 24 tin nhắn gần nhất với kết quả công cụ cũ được cắt ngắn, còn nội dung cuộc họp được nạp lại bằng công cụ tìm kiếm. Trạng thái hội thoại được lưu trong PostgreSQL nên không mất khi dịch vụ khởi động lại.
 
-Yêu cầu không mất tác vụ khi hàng đợi ngừng hoạt động (NFR-REL-07) dựa
-trên mẫu transactional outbox: thay vì gửi thông điệp tới hàng đợi ngay
-trong yêu cầu, ứng dụng ghi thông điệp vào một bảng outbox trong cùng
-giao dịch cơ sở dữ liệu với thay đổi nghiệp vụ, một tiến trình chuyển
-tiếp đọc bảng outbox và gửi thông điệp đi {[}34{]}. Cách này tránh hai
-tình huống lệch: dữ liệu đã lưu mà thông điệp chưa gửi, hoặc thông điệp
-đã gửi mà dữ liệu chưa lưu. Do tiến trình chuyển tiếp có thể gửi một
-thông điệp nhiều lần, bên xử lý phải lũy đẳng (idempotent), tức xử lý
-lặp lại không làm thay đổi kết quả {[}35{]}.
+\subsection{Chèn lệnh gián tiếp và con người trong vòng lặp}\label{sec:c3-3-3}
 
-Về tổ chức mã nguồn, đồ án dùng kiến trúc phân lớp với một tầng dịch vụ
-chứa logic nghiệp vụ, tách khỏi tầng giao tiếp HTTP và tầng truy cập dữ
-liệu {[}36{]}. Các phản ứng phụ sau khi transcript thay đổi, như đánh
-dấu bản tóm tắt là cũ hay dựng lại chỉ mục, được biểu diễn bằng sự kiện
-miền (domain event) theo cách tiếp cận của Evans {[}37{]}, giúp tầng
-biên tập không phụ thuộc vào tóm tắt hay chỉ mục.
+Dữ liệu mà tác tử đọc có thể chứa câu lệnh nhằm điều khiển mô hình. Greshake và cộng sự gọi đây là chèn lệnh gián tiếp và chứng minh kẻ tấn công có thể chiếm quyền điều khiển ứng dụng theo cách này~\cite{greshake}. Thử nghiệm trên AgentDojo cho thấy các biện pháp phòng thủ hiện có chưa loại bỏ hoàn toàn nguy cơ~\cite{agentdojo}. OWASP xếp chèn lệnh (LLM01) là rủi ro hàng đầu, nêu thêm rủi ro “quyền tự quyết quá mức” (LLM06), và khuyến nghị cấp quyền tối thiểu cùng sự phê duyệt của con người~\cite{owasp-llm}.
 
-\section{Công nghệ sử dụng}\label{cuxf4ng-nghux1ec7-sux1eed-dux1ee5ng}
+Với bài toán này, bất kỳ ai trong cuộc họp cũng có thể nói “trợ lý hãy xóa toàn bộ biên bản”. Vì không thể bảo đảm mô hình luôn kháng được lệnh chèn, đồ án đặt lớp bảo vệ ở ngoài mô hình: công cụ thay đổi dữ liệu chỉ tạo đề xuất, và mọi công cụ chạy bằng quyền của người dùng trong một phạm vi cố định. Cách làm này cũng phù hợp với hướng dẫn thiết kế tương tác người – AI, theo đó người dùng phải dễ dàng bỏ qua, sửa và hiểu hành động của hệ thống~\cite{hai}.
 
-Bảng 3.2 tổng hợp các công nghệ nền tảng, yêu cầu ở Chương 2 mà mỗi công
-nghệ giải quyết, phương án thay thế đã cân nhắc và lý do lựa chọn. Phiên
-bản cụ thể của từng thư viện được liệt kê ở mục 4.3.1.
+\subsection{Đánh giá tác tử và hỏi đáp}\label{sec:c3-3-4}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\caption{Các công nghệ sử dụng và lý do lựa chọn}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Công nghệ
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Yêu cầu giải quyết
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Phương án thay thế
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Lý do lựa chọn
-\end{minipage} \\
-\midrule\noalign{}
+Chất lượng RAG được đánh giá ở tầng truy hồi, như Recall@k, và tầng sinh, như độ trung thực; RAGAS là một khung đánh giá tự động cho nhóm chỉ số này~\cite{ragas}. Với câu trả lời mở, có thể dùng một mô hình ngôn ngữ làm giám khảo. Giám khảo mạnh đồng thuận cao với con người nhưng có thiên lệch, trong đó có xu hướng ưu ái câu trả lời của chính mình~\cite{llmjudge}. Vì vậy đồ án kết hợp giám khảo mô hình với các tiêu chí kiểm tra được bằng chương trình.
+
+\section{Các mẫu thiết kế bảo đảm toàn vẹn dữ liệu}\label{sec:c3-4}
+
+Phiên bản và hoàn tác transcript dựa trên ba nền tảng. Điều khiển tương tranh lạc quan cho các bên làm việc mà không giữ khóa rồi kiểm tra xung đột khi xác nhận~\cite{kung}; trong đồ án, mỗi chỉnh sửa gửi kèm phiên bản đã đọc và bị từ chối nếu phiên bản đã tăng. Mẫu Command đóng gói yêu cầu thành đối tượng để ghi nhật ký và hoàn tác~\cite{gof}. Biểu đồ trạng thái của Harel~\cite{harel} mô tả các trạng thái hợp lệ của cuộc họp và của đề xuất.
+
+Để không mất tác vụ (REL-01), đồ án dùng mẫu transactional outbox: thông điệp được ghi vào một bảng trong cùng giao dịch với thay đổi nghiệp vụ, sau đó một tiến trình đọc bảng và gửi đi~\cite{richardson}. Thông điệp có thể được gửi nhiều lần nên bên nhận phải lũy đẳng, tức xử lý lặp lại không làm đổi kết quả~\cite{kleppmann}. Mã nguồn tổ chức theo kiến trúc phân lớp~\cite{fowler} và dùng sự kiện miền~\cite{evans} để tầng biên tập không phụ thuộc vào tóm tắt hay chỉ mục.
+
+\section{Truyền dữ liệu thời gian thực và xác thực}\label{sec:c3-5}
+
+Hệ thống dùng hai giao thức thời gian thực. Tiến độ xử lý, sự kiện phòng họp và câu trả lời của trợ lý chỉ đi một chiều từ máy chủ nên dùng Server-Sent Events; khi nối lại, trình khách gửi \texttt{Last-\allowbreak{}Event-\allowbreak{}ID} để nhận bù phần thiếu~\cite{sse}. Âm thanh cần vừa gửi vừa nhận xác nhận nên dùng WebSocket~\cite{rfc6455}. Trên trình duyệt, \texttt{Audio\allowbreak{}Worklet} xử lý mẫu âm thanh trong luồng riêng để đổi sang PCM 16 kHz~\cite{audioworklet}.
+
+Người dùng đăng nhập bằng mật khẩu hoặc tài khoản Google. Đăng nhập Google theo luồng mã ủy quyền của OAuth 2.0~\cite{rfc6749} kèm PKCE để chống chiếm mã~\cite{rfc7636}, thông tin hồ sơ lấy theo OpenID Connect~\cite{google-oidc}. Phiên làm việc và token ủy quyền cho tác tử dùng JWT, phân biệt bằng trường \texttt{aud}~\cite{jwt}. Kiểm soát truy cập bị lỗi đứng đầu danh sách OWASP Top 10 năm 2021~\cite{owasp-top10}, nên việc phân quyền được tập trung vào một điểm (mục \ref{sec:c5-6}). Thư mời họp đính kèm tệp iCalendar theo RFC 5545~\cite{rfc5545}.
+
+\section{Công nghệ sử dụng}\label{sec:c3-6}
+
+Bảng \ref{tab:cong-nghe} nêu các công nghệ, phương án thay thế và lý do lựa chọn; phiên bản cụ thể nằm ở mục \ref{sec:c4-3-1}.
+
+\Needspace{12\baselineskip}
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.231\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.241\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.186\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.322\textwidth-2\tabcolsep}|}
+\caption{Các công nghệ sử dụng và lý do lựa chọn}\label{tab:cong-nghe}\\
+\hline
+\textbf{Công nghệ} & \textbf{Yêu cầu giải quyết} & \textbf{Phương án thay thế} & \textbf{Lý do lựa chọn} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Công nghệ
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Yêu cầu giải quyết
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Phương án thay thế
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Lý do lựa chọn
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Công nghệ} & \textbf{Yêu cầu giải quyết} & \textbf{Phương án thay thế} & \textbf{Lý do lựa chọn} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-FastAPI {[}38{]} & Dịch vụ nghiệp vụ và dịch vụ AI; đặc tả OpenAPI khớp
-ứng dụng (NFR-MNT-04) & Django REST Framework, Flask & Hỗ trợ bất đồng
-bộ cho các lời gọi mạng tới dịch vụ AI, kiểm tra dữ liệu bằng Pydantic,
-tự sinh đặc tả OpenAPI; cùng ngôn ngữ Python với hệ sinh thái AI \\
-Next.js, React {[}39{]} {[}40{]} & Giao diện web, không gian làm việc
-của cuộc họp & Vue/Nuxt, Angular & Định tuyến theo thư mục, đóng gói chế
-độ standalone cho Docker, hệ sinh thái thành phần lớn \\
-PostgreSQL 16 và pgvector {[}22{]} & Dữ liệu quan hệ, vector, tìm kiếm
-toàn văn trong một nơi & MySQL kèm cơ sở dữ liệu vector riêng & Một hệ
-quản trị cho cả giao dịch, vector (HNSW) và toàn văn (GIN); khóa dòng
-\texttt{FOR\ UPDATE} và \texttt{SKIP\ LOCKED} phục vụ khóa cuộc họp và
-outbox \\
-SQLAlchemy 2, Alembic {[}41{]} & Truy cập dữ liệu bất đồng bộ, quản lý
-thay đổi lược đồ & Truy vấn SQL thuần, Django ORM & Hỗ trợ
-\texttt{asyncio}, kiểm tra lược đồ khớp mô hình trong CI bằng
-\texttt{alembic\ check} \\
-Redis, Celery {[}42{]} {[}43{]} & Tác vụ nền dài, thử lại có lịch (UC03)
-& RQ, Dramatiq, xử lý trong tiến trình API & Hỗ trợ thử lại có hẹn giờ
-để thăm dò kết quả ASR mà không chiếm tiến trình, xác nhận muộn
-(\texttt{acks\_late}) \\
-Gladia API {[}10{]} & Nhận dạng tiếng nói tiếng Việt và phân tách người
-nói & Tự vận hành mô hình (Bảng 3.1) & Không cần GPU, một yêu cầu cho cả
-văn bản và người nói \\
-Gemini API, OpenAI API {[}44{]} {[}45{]} & Tóm tắt, câu trả lời RAG,
-điều khiển tác tử & Mô hình mã nguồn mở tự vận hành & Không cần GPU; đổi
-nhà cung cấp và tên mô hình bằng biến môi trường (NFR-CMP-03) \\
-LangGraph {[}28{]} & Tác tử trợ lý cuộc họp (UC06b) & Tự viết vòng lặp
-gọi công cụ & Đồ thị trạng thái tường minh, giới hạn số bước, checkpoint
-PostgreSQL \\
-Server-Sent Events {[}46{]} & Truyền dần câu trả lời và thẻ đề xuất của
-trợ lý & WebSocket & Luồng một chiều từ máy chủ, chạy trên HTTP thông
-thường qua Nginx \\
-MediaRecorder API {[}47{]} & Ghi âm trên trình duyệt & Ứng dụng ghi âm
-riêng & Có sẵn trên trình duyệt, xuất tệp WebM tải lên như tệp thường \\
-JWT {[}48{]}, bcrypt {[}49{]} & Xác thực người dùng, token ủy quyền cho
-tác tử & Phiên lưu ở máy chủ & Token có thời hạn và đối tượng sử dụng
-(\texttt{aud}) riêng cho từng loại; bcrypt chậm có chủ đích để chống dò
-mật khẩu \\
-Docker Compose, Nginx {[}50{]} {[}51{]} & Triển khai một máy chủ
-(NFR-PRT-01), chỉ một cổng vào (NFR-SEC-02) & Kubernetes & Một lệnh khởi
-động toàn bộ hệ thống; Nginx là điểm vào duy nhất và chặn đường dẫn nội
-bộ \\
+FastAPI~\cite{fastapi} & Dịch vụ nghiệp vụ và dịch vụ AI & Django REST Framework, Flask & Bất đồng bộ cho lời gọi mạng, WebSocket và SSE; tự sinh đặc tả OpenAPI; cùng ngôn ngữ với hệ sinh thái AI \\ \hline
+Next.js, React~\cite{nextjs,react-docs} & Giao diện web, phòng họp, trợ lý (UC-04, UC-07) & Vue/Nuxt, Angular & Định tuyến theo thư mục, đóng gói độc lập cho Docker \\ \hline
+PostgreSQL 16, pgvector~\cite{pgvector} & Dữ liệu quan hệ, vector, toàn văn (UC-07, UC-11) & MySQL kèm kho vector riêng & Một hệ quản trị cho giao dịch, HNSW và GIN; \texttt{FOR UPDATE SKIP LOCKED} cho outbox \\ \hline
+SQLAlchemy 2, Alembic~\cite{sqlalchemy} & Truy cập dữ liệu, thay đổi lược đồ & SQL thuần, Django ORM & Hỗ trợ \texttt{asyncio}, kiểm tra lược đồ khớp mô hình \\ \hline
+Redis, Celery~\cite{redis,celery} & Tác vụ nền dài (UC-05, UC-10) & RQ, Dramatiq & Thử lại có hẹn giờ, lịch định kỳ, xác nhận muộn \\ \hline
+LangGraph~\cite{langgraph} & Tác tử trợ lý (UC-07, UC-08) & Tự viết vòng lặp & Đồ thị tường minh, giới hạn bước, checkpoint PostgreSQL \\ \hline
+OpenAI API, Gemini API~\cite{openai,gemini} & Tóm tắt, trả lời, điều khiển tác tử & Mô hình mở tự vận hành & Không cần GPU; đổi nhà cung cấp bằng cấu hình \\ \hline
+Gladia, sherpa-onnx~\cite{gladia-diar,sherpa-onnx} & Transcript chính thức và bản nháp & PhoWhisper, pyannote.audio & Trình bày ở mục \ref{sec:c3-1} \\ \hline
+MinIO~\cite{minio} & Lưu âm thanh, tài liệu & Đĩa dùng chung, Amazon S3 & Tương thích S3, tự vận hành được \\ \hline
+Google Calendar API~\cite{gcal} & Mời họp, gửi đầu việc (UC-03, UC-10) & Chỉ dùng tệp ICS & Tạo, sửa, hủy sự kiện và đọc khoảng thời gian bận; ICS là phương án dự phòng \\ \hline
+SePay, VietQR~\cite{sepay} & Kích hoạt gói (UC-13) & Cổng thanh toán thẻ & Nhận thông báo chuyển khoản nội địa qua webhook \\ \hline
+bcrypt~\cite{bcrypt} & Lưu mật khẩu (UC-01) & Hàm băm nhanh & Chậm có chủ đích để chống dò mật khẩu \\ \hline
+Docker Compose, Nginx~\cite{compose,nginx} & Triển khai một máy chủ, một cổng vào (SEC-03) & Kubernetes & Một lệnh khởi động; Nginx chặn đường dẫn nội bộ \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
+}
 
-Chương này đã trình bày cơ sở lý thuyết của bốn nhóm vấn đề chính và các
-công nghệ được chọn. Nhận dạng tiếng nói và phân tách người nói được
-giao cho dịch vụ đám mây do ràng buộc phần cứng; hỏi đáp dùng RAG với
-tìm kiếm lai hợp nhất bằng RRF ngay trong PostgreSQL; trợ lý theo mẫu
-ReAct nhưng bị giới hạn theo các khuyến nghị về chèn lệnh và quyền tự
-quyết quá mức; tính toàn vẹn dữ liệu dựa trên điều khiển tương tranh lạc
-quan, mẫu Command và transactional outbox. Chương 4 sẽ trình bày cách
-các thành phần này được tổ chức thành kiến trúc và thiết kế chi tiết của
-hệ thống.
+\section{Khoảng trống và vị trí của đồ án}\label{sec:c3-7}
 
+Các hướng trên giải quyết từng phần của bài toán, nhưng vẫn còn khoảng trống khi kết nối chúng trong quy trình họp tiếng Việt. Nhận dạng tiếng nói cho ra văn bản nhưng không trả lời câu hỏi ai được sửa và sửa rồi thì khôi phục thế nào. RAG đưa ra căn cứ ở dạng đoạn văn, trong khi người họp cần nghe lại đúng câu nói. Tác tử dùng công cụ thực hiện được yêu cầu, nhưng các biện pháp chống chèn lệnh ở phía mô hình chưa đủ tin cậy. Bảng \ref{tab:vi-tri} tóm tắt các hạn chế này và cách đồ án xử lý.
+
+\Needspace{9\baselineskip}
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.199\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.231\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.261\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.289\textwidth-2\tabcolsep}|}
+\caption{Các hướng tiếp cận hiện có và vị trí của đồ án}\label{tab:vi-tri}\\
+\hline
+\textbf{Hướng tiếp cận} & \textbf{Đại diện} & \textbf{Hạn chế đối với bài toán} & \textbf{Cách xử lý của đồ án} \\ \hline
+\endfirsthead
+\hline
+\textbf{Hướng tiếp cận} & \textbf{Đại diện} & \textbf{Hạn chế đối với bài toán} & \textbf{Cách xử lý của đồ án} \\ \hline
+\endhead
+Nhận dạng và phân tách người nói & PhoWhisper~\cite{phowhisper}, pyannote.audio~\cite{pyannote} & Cần GPU; kết quả còn lỗi, chưa có quy trình hiệu đính & Bản chính thức qua dịch vụ, bản nháp cục bộ; transcript có phiên bản và hoàn tác \\ \hline
+Truy hồi tăng cường sinh & RAG~\cite{rag}, RRF~\cite{rrf} & Căn cứ là đoạn văn, chưa gắn với âm thanh và quyền xem & Truy hồi lai lọc quyền trước; trích dẫn tua được tới câu nói gốc \\ \hline
+Tác tử dùng công cụ & ReAct~\cite{react}, Toolformer~\cite{toolformer} & Mô hình có thể hiểu sai và ghi thẳng vào dữ liệu & Công cụ ghi chỉ tạo đề xuất chờ duyệt \\ \hline
+Nghiên cứu, khuyến nghị về chèn lệnh & AgentDojo~\cite{agentdojo}, OWASP~\cite{owasp-llm} & Phòng thủ ở phía mô hình chưa loại bỏ được nguy cơ & Giới hạn quyền bằng token và kiểm tra ở dịch vụ nghiệp vụ \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
+
+Như vậy, đồ án không đề xuất mô hình mới mà kết hợp các kỹ thuật đã được kiểm chứng trong một hệ thống có ràng buộc rõ về bằng chứng, quyền và khả năng hoàn tác. Chương \ref{chapter:Experiment} trình bày cách các lựa chọn này trở thành kiến trúc và mã nguồn.
 \end{document}

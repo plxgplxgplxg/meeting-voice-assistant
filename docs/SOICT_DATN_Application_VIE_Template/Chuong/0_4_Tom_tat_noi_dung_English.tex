@@ -1,13 +1,12 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 \chapter*{ABSTRACT}
-After a meeting, participants usually replay the recording to write the minutes, collect decisions and identify action items, which is slow and error-prone. Most existing AI note-taking products are closed services with uneven support for Vietnamese, and when an AI assistant edits content directly, users can hardly verify or undo the change.
 
-This thesis builds a web application for Vietnamese meetings that accepts uploaded recordings or live recordings made in the browser. The system transcribes with speaker diarization through the Gladia service, shows a real-time draft transcript produced by a streaming Zipformer model running on the CPU, generates summaries and action items with a large language model, and answers questions with citations to transcript passages and timestamps using hybrid retrieval that fuses vector and full-text ranking in PostgreSQL with pgvector. The system consists of a Next.js frontend, a FastAPI business service, a FastAPI AI service, a Celery queue and MinIO object storage.
+Teams spend considerable time writing minutes, recovering past decisions and following up on tasks after each meeting. Existing products already automate transcription and summarization, but most are closed services, their support for Vietnamese is uneven, and they do not tie the answers of an AI assistant closely enough to evidence and human control. This thesis therefore builds a self-hostable web application that combines available AI models with data integrity mechanisms, instead of training new models.
 
-The thesis proposes five main solutions: a ReAct meeting assistant that can only create proposals, acts through a delegated token scoped to one meeting, and changes data only after human approval; a versioned transcript command layer with optimistic concurrency, undo and redaction; a background pipeline made durable by the transactional outbox pattern; a single authorization point shared by the user interface, background jobs and the agent; and a live recording protocol based on numbered frames that does not lose audio when the connection drops.
+The solution, Meeting Voice Assistant, supports the whole meeting life cycle: scheduling, joining a room, turn-based recording with a live draft, transcription with speaker diarization, transcript editing, search and task assignment. The AI assistant is a ReAct agent combined with retrieval-augmented generation. It works inside a live room, on a single meeting and across the whole library. It answers with citations that can be played back, and carries out natural-language requests as proposals that wait for user approval.
 
-The product passes more than 1,000 automated tests. On a single test file, the local recognizer deviates by 13.8\% word error rate from the Gladia transcript with a real-time factor of 0.027, and the assistant passes 56 of 63 agent cases and 48 or 49 of 50 smoke cases. On the project's test data, Gladia reaches 8.6\% WER on real Vietnamese read speech and 11.6\% DER on a synthetic five-speaker meeting; retrieval reaches Recall@5 between 0.752 and 0.900; the assistant's citation precision is 81.5\%, below the 90\% target. Quality on real labelled meetings and load on a public server have not been measured.
+The main contributions are a propose-then-commit mechanism with delegated tokens for the agent, an assistant that follows the meeting life cycle, a turn-based recording protocol that does not lose audio, versioned transcripts with undo, durable background processing, and a single authorization point. The system runs end to end and passes all 1,386 automated tests. With real models, Vietnamese speech recognition reaches a word error rate of 8.6\% on read speech, and the assistant passes 50 of 62 evaluation cases. Citation precision, at 81.5\%, and reasoning across several meetings remain below target.
 
 \vspace{1cm}
 \hfill\begin{minipage}{0.4\textwidth}
@@ -15,5 +14,4 @@ The product passes more than 1,000 automated tests. On a single test file, the l
 Student\\
 \emph{(Signature and full name)}
 \end{minipage}
-
 \end{document}

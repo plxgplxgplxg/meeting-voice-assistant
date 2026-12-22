@@ -1,0 +1,14 @@
+!pragma layout smetana
+skinparam dpi 170
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam actorStyle stickman
+skinparam ArrowColor black
+skinparam ActorBorderColor black
+skinparam componentStyle uml2
+skinparam maxMessageSize 190
+skinparam participantPadding 12
+skinparam boxPadding 8
+hide footbox

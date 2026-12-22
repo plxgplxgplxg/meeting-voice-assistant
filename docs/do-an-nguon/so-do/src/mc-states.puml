@@ -1,0 +1,16 @@
+@startuml mc-states
+!include _mc.iuml
+left to right direction
+
+state Entry <<choice>>
+[*] --> Entry
+Entry --> Draft : [else]
+Entry --> Scheduled : [schedule provided]
+Entry --> Processing : [audio uploaded]
+Draft --> Live : start
+Scheduled --> Live : start
+Scheduled --> Cancelled : cancel
+Live --> Processing : end with audio
+Processing --> Ready : complete
+Processing --> Failed : failure
+@enduml

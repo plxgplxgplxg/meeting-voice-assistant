@@ -1,0 +1,104 @@
+@startuml erd-tro-ly
+!include _erd.iuml
+left to right direction
+entity meetings {
+  * id : uuid <<PK>>
+}
+entity users {
+  * id : uuid <<PK>>
+}
+entity agent_conversations {
+  * id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  meeting_id : uuid <<FK>>
+  project_id : uuid <<FK>>
+  * scope : varchar
+  meeting_ids : jsonb
+  * langgraph_thread_id : varchar
+}
+entity agent_messages {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * role, status : varchar
+  * content : text
+  * citations, tool_calls : jsonb
+  turn_attempt : uuid
+  * turn_wrote : boolean
+}
+entity agent_actions {
+  * id : uuid <<PK>>
+  --
+  * conversation_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  meeting_id : uuid <<FK>>
+  change_set_id : uuid <<FK>>
+  * kind, status : varchar
+  * payload, preview : jsonb
+  * base_revision : int
+}
+entity transcript_change_sets {
+  * id : uuid <<PK>>
+}
+entity meeting_artifacts {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  agent_action_id : uuid <<FK>>
+  * kind, storage_key : varchar
+  * source_revision : int
+}
+entity action_items {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  assignee_user_id : uuid <<FK>>
+  * description : text
+  * status, review_state : varchar
+  source_segment_order : int
+}
+entity external_task_links {
+  * id : uuid <<PK>>
+  --
+  * action_item_id : uuid <<FK>>
+  * provider, status : varchar
+  external_id : varchar
+  payload_hash : varchar
+}
+entity subscriptions {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * status : varchar
+}
+entity plan_configs {
+  * id : uuid <<PK>>
+  --
+  * slug : varchar <<UK>>
+  * features : jsonb
+}
+entity payment_orders {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * plan_config_id : uuid <<FK>>
+  * order_code : varchar <<UK>>
+  * amount : numeric
+}
+users |o--o{ agent_conversations
+meetings |o--o{ agent_conversations
+agent_conversations ||--o{ agent_messages
+agent_conversations ||--o{ agent_actions
+agent_actions |o--o| transcript_change_sets
+meeting_artifacts }o--o| agent_actions
+meetings ||--o{ meeting_artifacts
+meetings ||--o{ action_items
+users |o--o{ action_items
+action_items ||--o{ external_task_links
+users ||--o{ subscriptions
+plan_configs ||--o{ subscriptions
+users ||--o{ payment_orders
+plan_configs ||--o{ payment_orders
+@enduml

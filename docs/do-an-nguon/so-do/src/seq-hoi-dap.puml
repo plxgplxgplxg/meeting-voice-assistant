@@ -1,0 +1,33 @@
+@startuml seq-hoi-dap
+!include _seq.iuml
+actor "<u>:User</u>" as U
+boundary "<u>:WebClient</u>" as UI
+control "<u>:Assistant</u>\n<u>Endpoint</u>" as EP
+participant "<u>:Assistant</u>\n<u>Service</u>" as AS
+participant "<u>:AgentTurn</u>\n<u>Runner</u>" as AG
+database "<u>:Database</u>" as DB
+U -> UI ++ : ask(question)
+UI -> EP ++ : startTurn(message)
+EP -> AS ++ : prepareTurn(user, message)
+AS -> DB ++ : checkAccessAndQuota(user)
+DB -->> AS -- : accessResult
+break access denied or quota exceeded
+  AS -->> EP : error
+  EP -->> UI : 403 or 402
+end
+AS -> DB : saveMessage(message)
+AS -->> EP -- : preparedTurn
+EP -> AS ++ : runTurn(preparedTurn)
+AS -> AG : streamTurn(payload, delegatedToken)
+ref over AG, DB : Run Agent Loop
+loop answer is streaming
+  AG ->> AS : event(token or citation)
+  AS ->> EP : event(token or citation)
+  EP ->> UI : event(token or citation)
+end
+AG -->> AS : done
+AS -> DB : saveAnswer(answer, citations)
+AS -->> EP -- : done
+EP -->> UI -- : done
+UI -->> U -- : citedAnswer
+@enduml

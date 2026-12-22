@@ -1,0 +1,28 @@
+@startuml mc-proposal
+!include _mc.iuml
+autonumber
+
+actor User
+boundary Web
+control "AI Service" as AI
+control "Backend API" as API
+database "PostgreSQL" as DB
+
+User -> Web : request change
+Web -> API : send assistant message
+API -> AI : start scoped run
+AI -> API : propose change
+API -> DB : save pending proposal
+API --> Web : SSE: proposal preview
+alt User confirms
+  User -> Web : confirm
+  Web -> API : apply proposal
+  API -> API : check access and state
+  API -> DB : apply; mark applied
+  API --> Web : outcome
+else User discards
+  User -> Web : discard
+  Web -> API : discard proposal
+  API -> DB : mark discarded
+end
+@enduml

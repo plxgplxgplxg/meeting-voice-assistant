@@ -1,0 +1,10 @@
+@startuml state-react
+!include _style.iuml
+left to right direction
+state Reasoning : do / callModel()
+state "Calling Tools" as Tools : do / executeTools()
+[*] --> Reasoning : messageReceived
+Reasoning --> Tools : modelReplied [has tool calls]
+Tools --> Reasoning : toolsFinished [steps < 24]
+Reasoning --> [*] : modelReplied [no tool calls] / sendAnswer()
+@enduml

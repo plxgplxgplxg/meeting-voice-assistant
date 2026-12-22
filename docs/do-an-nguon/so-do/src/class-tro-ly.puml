@@ -1,0 +1,51 @@
+@startuml class-tro-ly
+!include _style.iuml
+skinparam wrapWidth 400
+hide empty members
+package "backend" {
+class AssistantService {
+  - conversations : ConversationService
+  - agentClient : AgentStreamClient
+  + prepareTurn(user : User, message : String) : PreparedTurn
+  + runTurn(turn : PreparedTurn) : AsyncIterator
+}
+class ConversationService {
+  + create(userId : UUID, scope : String) : Conversation
+  + getOwned(id : UUID, userId : UUID) : Conversation
+}
+interface AgentStreamClient <<interface>> {
+  + streamTurn(payload : Dict) : AsyncIterator
+}
+class HttpAgentStreamClient {
+  + streamTurn(payload : Dict) : AsyncIterator
+}
+class AgentActionService {
+  - editor : TranscriptEditor
+  + propose(actor : Actor, request : ProposalRequest) : AgentAction
+  + approve(user : User, actionId : UUID) : AgentAction
+  + reject(user : User, actionId : UUID) : AgentAction
+}
+}
+package "ai-service" {
+class AgentTurnRunner {
+  - recursionLimit : Integer
+  + run(request : TurnRequest, backend : BackendToolClient) : AsyncIterator
+}
+interface BackendToolClient <<interface>> {
+  + search(meetingId : String, query : String) : List
+  + propose(meetingId : String, body : Dict) : Dict
+}
+class HttpBackendToolClient {
+  - delegatedToken : String
+  + search(meetingId : String, query : String) : List
+  + propose(meetingId : String, body : Dict) : Dict
+}
+}
+AssistantService "1" --> "1" ConversationService
+AssistantService "1" --> "1" AgentStreamClient
+AgentStreamClient <|.. HttpAgentStreamClient
+HttpAgentStreamClient ..> AgentTurnRunner : <<HTTP>>
+AgentTurnRunner ..> BackendToolClient : <<use>>
+BackendToolClient <|.. HttpBackendToolClient
+HttpBackendToolClient ..> AgentActionService : <<HTTP>>
+@enduml

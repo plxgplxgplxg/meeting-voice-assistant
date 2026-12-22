@@ -1,0 +1,38 @@
+@startuml act-cuoc-hop
+!include _style.iuml
+skinparam defaultFontSize 15
+|Chủ trì|
+start
+:Lên lịch cuộc họp;
+|Hệ thống|
+:Gửi thư mời kèm mã tham gia;
+|Thành viên|
+:Nhập mã tham gia;
+|Hệ thống|
+if () then ([đã được mời])
+else ([chưa được mời])
+  |Chủ trì|
+  :Duyệt người tham dự;
+endif
+|Chủ trì|
+:Bắt đầu cuộc họp;
+repeat
+  |Thành viên|
+  :Đồng ý ghi âm và ghi một lượt;
+  |Hệ thống|
+  :Lưu âm thanh và hiển thị bản nháp;
+  |Chủ trì|
+repeat while () is ([chuyển lượt]) not ([kết thúc họp])
+|Hệ thống|
+:Phiên âm toàn bộ âm thanh;
+fork
+  :Tóm tắt cuộc họp;
+fork again
+  :Lập chỉ mục;
+end fork
+|Thành viên|
+:Hiệu đính transcript, hỏi trợ lý;
+|Chủ trì|
+:Xác nhận đầu việc, gửi tổng kết;
+stop
+@enduml

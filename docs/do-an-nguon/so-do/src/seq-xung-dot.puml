@@ -1,0 +1,27 @@
+@startuml seq-xung-dot
+!include _seq.iuml
+actor "<u>userA:User</u>" as A
+actor "<u>userB:User</u>" as B
+boundary "<u>:WebClient</u>" as UI
+control "<u>:Transcript</u>\n<u>Endpoint</u>" as EP
+participant "<u>:Transcript</u>\n<u>Editor</u>" as TE
+database "<u>:Database</u>" as DB
+note over A, UI : Both users open revision 7
+A -> UI ++ : editSegment(text)
+UI -> EP ++ : updateSegment(segmentId, text, 7)
+EP -> TE ++ : apply(operations, expectedRevision = 7)
+TE -> DB ++ : lockMeeting(meetingId)
+DB -->> TE -- : revision = 7
+TE -> DB : saveChangeSet(revision = 8)
+TE -->> EP -- : changeSetResult
+EP -->> UI -- : 200 OK
+UI -->> A -- : updatedTranscript
+B -> UI ++ : editSegment(text)
+UI -> EP ++ : updateSegment(segmentId, text, 7)
+EP -> TE ++ : apply(operations, expectedRevision = 7)
+TE -> DB ++ : lockMeeting(meetingId)
+DB -->> TE -- : revision = 8
+TE -->> EP -- : conflictError
+EP -->> UI -- : 409 Conflict
+UI -->> B -- : reloadNotice
+@enduml

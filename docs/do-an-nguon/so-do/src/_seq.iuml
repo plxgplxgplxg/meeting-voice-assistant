@@ -1,0 +1,15 @@
+' Sequence diagrams: filled arrow = synchronous call, open arrow = asynchronous signal,
+' dashed arrow = return. Time runs downwards, lifelines run from the actor to the database.
+!include _style.iuml
+skinparam style strictuml
+hide footbox
+skinparam sequence {
+  ParticipantPadding 0
+  MessageAlign center
+  LifeLineBorderColor black
+  LifeLineBackgroundColor white
+  ParticipantBackgroundColor white
+  GroupBorderColor black
+  GroupBackgroundColor white
+}
+skinparam maxMessageSize 105

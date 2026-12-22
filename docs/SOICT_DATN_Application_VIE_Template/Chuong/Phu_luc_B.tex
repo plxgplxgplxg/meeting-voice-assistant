@@ -1,573 +1,320 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Nếu trong nội dung chính không đủ không gian cho các use case khác
-(ngoài các use case nghiệp vụ chính) thì đặc tả thêm cho các use case đó
-ở đây. Phụ lục này đặc tả năm use case bổ sung cho mục 2.3, cùng khuôn
-mẫu.
+Phụ lục này bổ sung cho Chương \ref{chapter:Related_works} danh mục use case con, ba biểu đồ phân rã còn lại và đặc tả tám use case theo cùng khuôn mẫu. Use case giám sát vận hành (UC-14) chỉ gồm kiểm tra trạng thái dịch vụ và nhật ký nên không được đặc tả riêng.
 
-\section{Đặc tả use case ``Đăng ký và đăng
-nhập''}\label{ux111ux1eb7c-tux1ea3-use-case-ux111ux103ng-kuxfd-vuxe0-ux111ux103ng-nhux1eadp}
+\section{Danh mục use case con}\label{sec:cB-0}
 
-Bảng B.1 trình bày đặc tả use case ``Đăng ký và đăng nhập''.
+Bảng \ref{tab:uc-con} liệt kê các use case con, được đối chiếu với API và giao diện của hệ thống, cùng vị trí của bảng đặc tả.
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Mã use case & UC01 \\
-Tên use case & Đăng ký và đăng nhập \\
-Tác nhân chính & Người dùng \\
-Tiền điều kiện & Với đăng ký: email chưa tồn tại. Với đăng nhập: tài
-khoản đang hoạt động. \\
-\end{longtable}
-}
-
-\textbf{Luồng sự kiện chính}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1 & Người dùng & Nhập email, họ tên (2--255 ký tự) và mật khẩu (6--128
-ký tự) để đăng ký, hoặc email và mật khẩu để đăng nhập. \\
-2 & Hệ thống & Kiểm tra dữ liệu; khi đăng ký thì băm mật khẩu bằng
-bcrypt, tạo người dùng và gán gói Free. \\
-3 & Hệ thống & Cấp cặp access token và refresh token cùng hồ sơ người
-dùng. \\
-4 & Hệ thống & Giao diện lưu token, gọi \texttt{/auth/me} và chuyển tới
-trang người dùng định mở ban đầu (tham số \texttt{next}, chỉ chấp nhận
-đường dẫn cùng trang). \\
-5 & Hệ thống & Khi access token hết hạn, giao diện tự đổi refresh token
-lấy cặp mới đúng một lần cho mọi yêu cầu đang chờ, rồi gửi lại yêu
-cầu. \\
-\end{longtable}
-}
-
-\textbf{Luồng sự kiện thay thế}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-2a & Hệ thống & Email đã đăng ký: báo lỗi
-(\texttt{EMAIL\_ALREADY\_REGISTERED}, 409). \\
-2b & Hệ thống & Sai email hoặc mật khẩu: báo lỗi
-(\texttt{INVALID\_CREDENTIALS}, 401), không tiết lộ email có tồn tại hay
-không. \\
-2c & Hệ thống & Tài khoản bị khóa: báo lỗi (\texttt{ACCOUNT\_DISABLED},
-403). \\
-5a & Hệ thống & Refresh token đã dùng được gửi lại: thu hồi toàn bộ
-chuỗi token (\texttt{REFRESH\_TOKEN\_REUSED}), người dùng phải đăng nhập
-lại. \\
-\end{longtable}
-}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\caption{Đặc tả use case ``Đăng ký và đăng nhập''}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\Needspace{12\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.272\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.530\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.178\textwidth-2\tabcolsep}|}
+\caption{Danh mục use case con}\label{tab:uc-con}\\
+\hline
+\textbf{Use case tổng quát} & \textbf{Use case con} & \textbf{Đặc tả} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Use case tổng quát} & \textbf{Use case con} & \textbf{Đặc tả} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-Hậu điều kiện & Người dùng có phiên làm việc hợp lệ. Đổi mật khẩu làm
-mọi token cũ mất hiệu lực. \\
-\end{longtable}
-
-\section{Đặc tả use case ``Chia sẻ cuộc họp bằng liên
-kết''}\label{ux111ux1eb7c-tux1ea3-use-case-chia-sux1ebb-cuux1ed9c-hux1ecdp-bux1eb1ng-liuxean-kux1ebft}
-
-Bảng B.2 trình bày đặc tả use case ``Chia sẻ cuộc họp bằng liên kết''.
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
-Mục & Nội dung \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Mã use case & UC08 \\
-Tên use case & Chia sẻ cuộc họp bằng liên kết \\
-Tác nhân chính & Người dùng (người tạo cuộc họp), Khách \\
-Tiền điều kiện & Người dùng có quyền quản lý cuộc họp. \\
+Quản lý tài khoản (UC-01) & Đăng ký; xác minh email; đăng nhập; đăng nhập bằng Google; đặt lại mật khẩu; đổi mật khẩu; cập nhật hồ sơ và ảnh đại diện; đổi email; xem lịch sử đăng nhập; thu hồi phiên trên thiết bị; kết nối Google Calendar; xóa tài khoản & Bảng \ref{tab:tB-1} \\ \hline
+Quản lý dự án và thành viên (UC-02) & Tạo và cập nhật dự án; mời thành viên qua thư; mời bằng liên kết; tham gia dự án; đổi vai trò; xóa thành viên; chuyển quyền sở hữu; rời dự án; thêm, gỡ cuộc họp; xem hoạt động và đầu việc; nhân bản; xóa và khôi phục dự án & Bảng \ref{tab:tB-2} \\ \hline
+Chuẩn bị và lên lịch cuộc họp (UC-03) & Tạo cuộc họp ngay; lên lịch; mời người tham dự; soạn chương trình họp; xem tóm lược trước cuộc họp; đưa chủ đề gợi ý vào chương trình; hủy cuộc họp & Bảng \ref{tab:tB-3} \\ \hline
+Tham gia phòng họp và ghi âm theo lượt (UC-04) & Vào phòng bằng mã; chờ ở phòng chờ; duyệt, từ chối người tham dự; bắt đầu, kết thúc cuộc họp; đồng ý ghi âm; ghi âm theo lượt; xin lượt; chuyển, thu hồi lượt; theo dõi bản nháp; trò chuyện; ghi chú chung; đánh dấu đoạn & Bảng \ref{tab:uc04} \\ \hline
+Tải lên và xử lý tệp ghi âm (UC-05) & Tải lên tệp; theo dõi tiến độ; xử lý lại; sinh lại tóm tắt & Bảng \ref{tab:uc05} \\ \hline
+Biên tập transcript (UC-06) & Nghe lại âm thanh; sửa, tách, gộp, xóa đoạn; đổi tên người nói; che nội dung nhạy cảm; xem lịch sử thay đổi; hoàn tác & Bảng \ref{tab:uc06} \\ \hline
+Hỏi đáp với trợ lý AI có trích dẫn (UC-07) & Hỏi trong một cuộc họp; hỏi trong phòng họp; hỏi trên cả thư viện; dùng công thức có sẵn; nghe đoạn được trích dẫn; chia sẻ câu trả lời; xem, bỏ qua thẻ gợi ý; quản lý hội thoại & Bảng \ref{tab:uc07} \\ \hline
+Yêu cầu trợ lý thao tác và duyệt đề xuất (UC-08) & Yêu cầu thao tác; xem bản so sánh; sửa đề xuất; duyệt; từ chối & Bảng \ref{tab:uc08} \\ \hline
+Sinh và xuất tài liệu (UC-09) & Xuất transcript và biên bản; sinh tài liệu từ mẫu; soạn tài liệu bằng trợ lý; tải, xóa tài liệu đã sinh & Bảng \ref{tab:tB-4} \\ \hline
+Quản lý và chuyển giao đầu việc (UC-10) & Tạo đầu việc; xác nhận, sửa đầu việc; gửi cho người phụ trách; xem việc của tôi; cập nhật trạng thái; gửi thư tổng kết & Bảng \ref{tab:tB-5} \\ \hline
+Tìm kiếm liên cuộc họp (UC-11) & Tìm kiếm; lọc kết quả; xem cuộc họp liên quan; áp dụng thẻ gợi ý & Bảng \ref{tab:tB-6} \\ \hline
+Chia sẻ, xóa và khôi phục cuộc họp (UC-12) & Tạo, thu hồi liên kết chia sẻ; chuyển vào thùng rác; khôi phục; xóa vĩnh viễn & Bảng \ref{tab:tB-7} \\ \hline
+Mua gói cước qua VietQR (UC-13) & Xem bảng giá; xem gói và hạn mức; tạo đơn và thanh toán; theo dõi trạng thái đơn & Bảng \ref{tab:tB-8} \\ \hline
+Giám sát vận hành (UC-14) & Kiểm tra trạng thái dịch vụ; xem nhật ký & Không có \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-\textbf{Luồng sự kiện chính}
+\section{Biểu đồ use case phân rã bổ sung}\label{sec:cB-9}
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1 & Người dùng & Mở hộp thoại chia sẻ, chọn quyền xem hoặc quyền sửa. \\
-2 & Hệ thống & Sinh token ngẫu nhiên, lưu băm SHA-256 của token cùng
-quyền vào một liên kết mới, trả đường dẫn chứa token (token rõ chỉ trả
-một lần). \\
-3 & Khách & Mở đường dẫn \texttt{/meetings/\{id\}?share=\{token\}}. \\
-4 & Hệ thống & Giao diện gắn token vào mọi yêu cầu thuộc cuộc họp; dịch
-vụ tính quyền của khách theo liên kết. \\
-5 & Khách & Xem transcript, tóm tắt, nghe âm thanh, hỏi đáp có trích
-dẫn, xuất biên bản; biên tập transcript nếu liên kết có quyền sửa. \\
-\end{longtable}
-}
+\subsection{Biểu đồ phân rã “Khai thác kết quả cuộc họp”}\label{sec:cB-9-1}
 
-\textbf{Luồng sự kiện thay thế}
+Hình \ref{fig:uc-khai-thac} phân rã UC-09 đến UC-12. Người dùng tìm kiếm cùng lúc trên cuộc họp, đoạn hội thoại và đầu việc, có thể lọc theo thời gian, người, dự án và thẻ. Đầu việc do AI tách ra được xác nhận rồi gửi cho người phụ trách qua thư hoặc Google Calendar. Người dùng cũng sinh tài liệu, chia sẻ bằng liên kết, xóa và khôi phục cuộc họp.
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1a & Hệ thống & Người gọi không phải người tạo cuộc họp: từ chối
-(403). \\
-2a & Người dùng & Đặt thời hạn liên kết 1--365 ngày (hiện chỉ có ở
-API). \\
-4a & Hệ thống & Token sai, liên kết đã thu hồi hoặc hết hạn: từ chối
-(403). \\
-5a & Hệ thống & Khách có liên kết quyền xem gọi thao tác sửa: từ chối
-(403). Khách không bao giờ được quyền quản lý, tải tệp lên hay dùng công
-cụ ghi của trợ lý. \\
-\end{longtable}
-}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.76\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-khai-thac.png}
+\caption{Biểu đồ use case phân rã “Khai thác kết quả cuộc họp”}\label{fig:uc-khai-thac}
+\end{figure}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\caption{Đặc tả use case ``Chia sẻ cuộc họp bằng liên
-kết''}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\subsection{Biểu đồ phân rã “Tài khoản và gói cước”}\label{sec:cB-9-2}
+
+Hình \ref{fig:uc-tai-khoan} phân rã UC-01 và UC-13. Đăng ký và xóa tài khoản đều cần mã gửi qua thư. Khi mua gói, hệ thống tạo mã VietQR, đối chiếu thông báo giao dịch từ SePay rồi mới kích hoạt.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.76\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-tai-khoan.png}
+\caption{Biểu đồ use case phân rã “Tài khoản và gói cước”}\label{fig:uc-tai-khoan}
+\end{figure}
+
+\subsection{Biểu đồ phân rã “Dự án và thành viên”}\label{sec:cB-9-3}
+
+Hình \ref{fig:uc-du-an} phân rã UC-02. Chủ sở hữu có thêm quyền đổi vai trò, chuyển quyền sở hữu và xóa dự án; mời thành viên cần vai trò chủ sở hữu hoặc biên tập viên. Nhân bản chỉ sao chép các cuộc họp mà người thực hiện có quyền sửa, không sao chép thành viên.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.60\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-du-an.png}
+\caption{Biểu đồ use case phân rã “Dự án và thành viên”}\label{fig:uc-du-an}
+\end{figure}
+
+\section{Đặc tả use case “Quản lý tài khoản”}\label{sec:cB-1}
+
+Bảng \ref{tab:tB-1} đặc tả việc đăng ký, đăng nhập và quản lý phiên.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Quản lý tài khoản”}\label{tab:tB-1}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-Hậu điều kiện & Mỗi lần chia sẻ tạo một liên kết riêng với quyền cố
-định; cấp liên kết quyền sửa không nâng quyền của liên kết quyền xem đã
-có. \\
-\end{longtable}
-
-\section{Đặc tả use case ``Mua gói cước qua
-VietQR''}\label{ux111ux1eb7c-tux1ea3-use-case-mua-guxf3i-cux1b0ux1edbc-qua-vietqr}
-
-Bảng B.3 trình bày đặc tả use case ``Mua gói cước qua VietQR''.
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Mã use case & UC10 \\
-Tên use case & Mua gói cước qua VietQR \\
-Tác nhân chính & Người dùng \\
-Tác nhân phụ & SePay \\
-Tiền điều kiện & Người dùng đã đăng nhập; thông tin tài khoản nhận tiền
-và khóa webhook đã được cấu hình. \\
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Quản lý tài khoản (UC-01)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Khách, Người dùng, Google} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Đăng ký: email chưa tồn tại. Đăng nhập: tài khoản đang hoạt động.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Khách & Nhập họ tên, email và mật khẩu để đăng ký, hoặc email và mật khẩu để đăng nhập. \\ \hline
+2 & Hệ thống & Kiểm tra dữ liệu; khi đăng ký thì băm mật khẩu và gán gói Free. \\ \hline
+3 & Hệ thống & Tạo phiên gắn với thiết bị, ghi lịch sử đăng nhập, cấp access token 60 phút và refresh token 30 ngày. \\ \hline
+4 & Người dùng & Yêu cầu mã xác minh email và nhập mã 6 số nhận qua thư. \\ \hline
+5 & Hệ thống & Đánh dấu email đã xác minh, mở các chức năng chia sẻ, mời thành viên và mua gói. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1a & Khách & Chọn đăng nhập bằng Google: hệ thống chuyển hướng theo OAuth 2.0 kèm PKCE, nhận hồ sơ rồi tạo hoặc liên kết tài khoản. \\ \hline
+1b & Khách & Quên mật khẩu: nhận mã qua thư, xác minh mã rồi đặt mật khẩu mới; các phiên cũ bị thu hồi. \\ \hline
+2a & Hệ thống & Email đã đăng ký (\texttt{EMAIL\_\allowbreak{}ALREADY\_\allowbreak{}REGISTERED}, 409) hoặc sai thông tin (\texttt{INVALID\_\allowbreak{}CREDENTIALS}, 401). \\ \hline
+2b & Hệ thống & Quá 10 lần đăng nhập mỗi phút: tạm từ chối (429). \\ \hline
+3a & Hệ thống & Refresh token đã dùng được gửi lại: thu hồi cả chuỗi token (\texttt{REFRESH\_\allowbreak{}TOKEN\_\allowbreak{}REUSED}). \\ \hline
+4a & Hệ thống & Mã sai hoặc quá 10 phút (\texttt{OTP\_\allowbreak{}INVALID}); sai quá 5 lần (\texttt{OTP\_\allowbreak{}TOO\_\allowbreak{}MANY\_\allowbreak{}ATTEMPTS}); xin lại trước 60 giây (\texttt{OTP\_\allowbreak{}RESEND\_\allowbreak{}COOLDOWN}). \\ \hline
+5a & Người dùng & Đổi email: nhập mã gửi tới địa chỉ mới rồi hệ thống mới cập nhật. \\ \hline
+5b & Người dùng & Xóa tài khoản: nhập mã qua thư cùng mật khẩu (hoặc email nếu chỉ dùng Google); bị từ chối khi còn sở hữu dự án có thành viên khác. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có phiên hợp lệ, xem và thu hồi được từng thiết bị đang đăng nhập.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-\textbf{Luồng sự kiện chính}
+\section{Đặc tả use case “Quản lý dự án và thành viên”}\label{sec:cB-2}
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1 & Người dùng & Chọn gói Pro (99.000đ) hoặc Business (299.000đ). \\
-2 & Hệ thống & Tạo đơn mã \texttt{MVA} kèm 10 ký tự thập lục phân, hết
-hạn sau 30 phút, sinh nội dung chuyển khoản và ảnh VietQR. \\
-3 & Người dùng & Quét mã và chuyển khoản đúng số tiền, đúng nội dung. \\
-4 & Hệ thống & Giao diện định kỳ hỏi trạng thái đơn; chỉ chủ đơn xem
-được. \\
-5 & SePay & Gửi webhook giao dịch kèm khóa API. \\
-6 & Hệ thống & Xác thực khóa, ghi sự kiện theo mã giao dịch làm cổng lũy
-đẳng, khóa dòng đơn \texttt{FOR\ UPDATE}, kiểm tra hạn và số tiền. \\
-7 & Hệ thống & Hoàn tất đơn, thêm dòng gói mới, gói cũ chuyển
-\texttt{replaced}; giao diện hiển thị thành công. \\
-\end{longtable}
-}
+Bảng \ref{tab:tB-2} đặc tả việc tổ chức cuộc họp theo dự án.
 
-\textbf{Luồng sự kiện thay thế}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1a & Hệ thống & Chọn gói Free hoặc mã gói không tồn tại: báo lỗi
-(\texttt{INVALID\_PLAN}, 422). \\
-6a & Hệ thống & Thiếu hoặc sai khóa webhook: từ chối (401). \\
-6b & Hệ thống & Mã giao dịch đã xử lý: ghi nhận \texttt{duplicate},
-không kích hoạt lần hai. \\
-6c & Hệ thống & Chuyển thiếu tiền (\texttt{partial\_amount}) hoặc đơn
-hết hạn (\texttt{expired\_order}): không kích hoạt gói. \\
-\end{longtable}
-}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\caption{Đặc tả use case ``Mua gói cước qua VietQR''}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Quản lý dự án và thành viên”}\label{tab:tB-2}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-Hậu điều kiện & Gói mới có hiệu lực từ thời điểm thanh toán; lịch sử các
-gói được giữ. \\
-\end{longtable}
-
-\section{Đặc tả use case ``Yêu cầu trợ lý sinh tài
-liệu''}\label{ux111ux1eb7c-tux1ea3-use-case-yuxeau-cux1ea7u-trux1ee3-luxfd-sinh-tuxe0i-liux1ec7u}
-
-Bảng B.4 trình bày đặc tả use case ``Yêu cầu trợ lý sinh tài liệu''.
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Mã use case & UC12 \\
-Tên use case & Yêu cầu trợ lý sinh tài liệu \\
-Tác nhân chính & Người dùng gói trả phí \\
-Tác nhân phụ & Dịch vụ LLM \\
-Tiền điều kiện & Người dùng có quyền xem cuộc họp và gói có tính năng
-công cụ trợ lý. \\
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Quản lý dự án và thành viên (UC-02)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Chủ sở hữu dự án} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã đăng nhập; muốn mời thành viên thì email đã xác minh.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Tạo dự án với tên và mô tả. \\ \hline
+2 & Hệ thống & Tạo dự án, gán người tạo làm chủ sở hữu, ghi nhật ký hoạt động. \\ \hline
+3 & Chủ sở hữu, biên tập viên & Mời thành viên qua thư với vai trò biên tập viên hoặc người xem, hoặc bật liên kết mời. \\ \hline
+4 & Người dùng & Chấp nhận lời mời và trở thành thành viên. \\ \hline
+5 & Người dùng & Thêm cuộc họp mình có quyền sửa vào dự án. \\ \hline
+6 & Chủ sở hữu & Đổi vai trò, xóa thành viên, chuyển quyền sở hữu hoặc xóa dự án. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+4a & Hệ thống & Lời mời hết hạn (\texttt{INVITATION\_\allowbreak{}INVALID}) hoặc gửi cho email khác (\texttt{INVITATION\_\allowbreak{}EMAIL\_\allowbreak{}MISMATCH}). \\ \hline
+5a & Hệ thống & Cuộc họp đã thuộc dự án khác (\texttt{MEETING\_\allowbreak{}IN\_\allowbreak{}OTHER\_\allowbreak{}PROJECT}), hoặc người gọi chỉ là người xem (\texttt{PROJECT\_\allowbreak{}FORBIDDEN}). \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Thành viên có quyền trên các cuộc họp của dự án theo vai trò; người ngoài không thấy dự án.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-\textbf{Luồng sự kiện chính}
+\section{Đặc tả use case “Chuẩn bị và lên lịch cuộc họp”}\label{sec:cB-3}
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1 & Người dùng & Yêu cầu, ví dụ ``soạn biên bản họp dạng Word'' hoặc
-``soạn email gửi các đầu việc''. \\
-2 & Hệ thống & Trợ lý đọc dữ liệu cần thiết rồi gọi công cụ
-\texttt{create\_artifact} với loại tài liệu \texttt{minutes\_docx},
-\texttt{email\_draft}, \texttt{srt} hoặc \texttt{custom\_md}. \\
-3 & Hệ thống & Dựng tài liệu (biên bản DOCX chuẩn từ dữ liệu cuộc họp,
-hoặc DOCX/Markdown từ nội dung trợ lý soạn), lưu tệp kèm phiên bản
-transcript nguồn. \\
-4 & Hệ thống & Trợ lý trả lời kèm liên kết; thẻ ``Tài Liệu'' liệt kê tài
-liệu mới. \\
-5 & Người dùng & Tải tài liệu về. \\
-\end{longtable}
-}
+Bảng \ref{tab:tB-3} đặc tả các bước trước cuộc họp.
 
-\textbf{Luồng sự kiện thay thế}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-2a & Hệ thống & Gói Free: báo lỗi (402), trợ lý giải thích cho người
-dùng. \\
-3a & Hệ thống & Thiếu nội dung với loại \texttt{email\_draft},
-\texttt{custom\_md}, hoặc nội dung vượt 200.000 ký tự: báo lỗi (422). \\
-5a & Người dùng & Xóa tài liệu: chỉ người tạo cuộc họp (quyền quản lý)
-được xóa. \\
-\end{longtable}
-}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\caption{Đặc tả use case ``Yêu cầu trợ lý sinh tài
-liệu''}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Chuẩn bị và lên lịch cuộc họp”}\label{tab:tB-3}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-Hậu điều kiện & Tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc
-họp nên không cần bước duyệt. \\
-\end{longtable}
-
-\section{Đặc tả use case ``Xem và tạo lại tóm
-tắt''}\label{ux111ux1eb7c-tux1ea3-use-case-xem-vuxe0-tux1ea1o-lux1ea1i-tuxf3m-tux1eaft}
-
-Bảng B.5 trình bày đặc tả use case ``Xem và tạo lại tóm tắt''.
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
-Mục & Nội dung \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Mã use case & UC05 \\
-Tên use case & Xem và tạo lại tóm tắt \\
-Tác nhân chính & Người dùng \\
-Tác nhân phụ & Dịch vụ LLM \\
-Tiền điều kiện & Cuộc họp đã xử lý xong (UC03). \\
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Chuẩn bị và lên lịch cuộc họp (UC-03)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Chủ trì cuộc họp, Người dùng, Google Calendar} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã đăng nhập.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Chủ trì & Nhập tiêu đề, thời gian, dự án, người tham dự, chương trình họp và buổi họp trước nếu có. \\ \hline
+2 & Hệ thống & Kiểm tra dữ liệu, tạo cuộc họp ở trạng thái đã lên lịch cùng mã tham gia. \\ \hline
+3 & Hệ thống & Mời qua sự kiện Google Calendar nếu chủ trì đã kết nối; nếu không, gửi thư mời kèm tệp lịch iCalendar. \\ \hline
+4 & Người dùng & Mở tóm lược trước cuộc họp để xem quyết định và việc còn dở từ các buổi liên quan. \\ \hline
+5 & Chủ trì & Đưa chủ đề được gợi ý vào chương trình họp. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1a & Chủ trì & Chọn họp ngay: bỏ qua thời gian, phòng mở lập tức. \\ \hline
+2a & Hệ thống & Giờ kết thúc trước giờ bắt đầu (\texttt{SCHEDULE\_\allowbreak{}INVALID}, 422). \\ \hline
+4a & Hệ thống & Không có buổi liên quan mà người đọc được xem: hiển thị trạng thái trống. \\ \hline
+5a & Chủ trì & Hủy cuộc họp đã lên lịch: hệ thống báo người được mời và cập nhật lịch. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp sẵn sàng để bắt đầu; người được mời có mã và liên kết vào phòng.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-\textbf{Luồng sự kiện chính}
+\section{Đặc tả use case “Sinh và xuất tài liệu”}\label{sec:cB-4}
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-1 & Người dùng & Mở thẻ ``Tóm Tắt \& Việc Cần Làm''. \\
-2 & Hệ thống & Hiển thị tóm tắt điều hành, các ý chính và danh sách đầu
-việc kèm người phụ trách, trạng thái. \\
-3 & Hệ thống & Nếu transcript đã sửa sau lần tóm tắt, hiển thị thông báo
-``Tóm tắt đã cũ'' và nút ``Tạo lại''. \\
-4 & Người dùng & Nhấn ``Tạo lại''. \\
-5 & Hệ thống & Xếp tác vụ tóm tắt; dịch vụ LLM sinh tóm tắt mới từ
-transcript hiện tại. \\
-6 & Hệ thống & Cập nhật tóm tắt; thay các đầu việc do AI sinh, giữ
-nguyên các đầu việc do người dùng tạo hoặc sửa. \\
-\end{longtable}
-}
+Bảng \ref{tab:tB-4} đặc tả việc lấy kết quả cuộc họp ra thành tệp.
 
-\textbf{Luồng sự kiện thay thế}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-STT
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Thực hiện bởi
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Hành động
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-4a & Hệ thống & Cuộc họp chưa sẵn sàng: báo lỗi (409). \\
-5a & Hệ thống & Dịch vụ LLM lỗi hoặc thiếu khóa: trạng thái tóm tắt
-chuyển \texttt{failed}, transcript vẫn dùng được. \\
-\end{longtable}
-}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\caption{Đặc tả use case ``Xem và tạo lại tóm tắt''}\tabularnewline
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Sinh và xuất tài liệu”}\label{tab:tB-4}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Mục
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Nội dung
-\end{minipage} \\
-\midrule\noalign{}
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-\bottomrule\noalign{}
-\endlastfoot
-Hậu điều kiện & Tóm tắt phản ánh transcript hiện tại; đầu việc của người
-dùng không bị mất. \\
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Sinh và xuất tài liệu (UC-09)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Khách, Dịch vụ LLM} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người gọi có quyền xem; cuộc họp đã có transcript.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Chọn định dạng xuất, hoặc yêu cầu trợ lý, ví dụ “soạn biên bản dạng Word”. \\ \hline
+2 & Hệ thống & Kiểm tra định dạng thuộc gói của chủ cuộc họp. \\ \hline
+3 & Hệ thống & Dựng tệp từ transcript, tóm tắt, quyết định và đầu việc, áp dụng che nội dung nhạy cảm. \\ \hline
+4 & Hệ thống & Trả tệp, hoặc lưu tài liệu do trợ lý soạn kèm phiên bản transcript nguồn. \\ \hline
+5 & Người dùng & Tải tài liệu về. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+2a & Hệ thống & Gói không có định dạng này (\texttt{PLAN\_\allowbreak{}FEATURE\_\allowbreak{}REQUIRED}, 402). \\ \hline
+2b & Hệ thống & Định dạng không được hỗ trợ (\texttt{UNSUPPORTED\_\allowbreak{}EXPORT\_\allowbreak{}FORMAT}, 422). \\ \hline
+5a & Hệ thống & Có nội dung bị che sau khi tài liệu được tạo: không cho tải bản cũ (\texttt{ARTIFACT\_\allowbreak{}REDACTION\_\allowbreak{}STALE}). \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc họp.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
+}
 
+\section{Đặc tả use case “Quản lý và chuyển giao đầu việc”}\label{sec:cB-5}
+
+Bảng \ref{tab:tB-5} đặc tả đường đi của đầu việc từ cuộc họp tới người phụ trách.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Quản lý và chuyển giao đầu việc”}\label{tab:tB-5}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endhead
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Quản lý và chuyển giao đầu việc (UC-10)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Dịch vụ thư điện tử, Google Calendar} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp có đầu việc do AI tách ra hoặc người dùng tạo.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Xem đầu việc được gợi ý và mở câu nói gốc để đối chiếu. \\ \hline
+2 & Người dùng & Xác nhận hoặc sửa nội dung, người phụ trách và hạn hoàn thành. \\ \hline
+3 & Người dùng & Chọn các việc cần gửi và kênh gửi. \\ \hline
+4 & Hệ thống & Ghi sổ theo dõi và xếp hàng gửi; hiển thị trạng thái từng việc. \\ \hline
+5 & Người dùng & Người phụ trách thấy việc trong trang “Việc của tôi” và đánh dấu hoàn thành. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+2a & Hệ thống & Người phụ trách không thuộc cuộc họp (\texttt{ASSIGNEE\_\allowbreak{}NOT\_\allowbreak{}IN\_\allowbreak{}MEETING}, 422). \\ \hline
+4a & Hệ thống & Nội dung không đổi so với lần gửi trước: bỏ qua, không gửi trùng. \\ \hline
+4b & Hệ thống & Gửi lỗi: thử lại; hết lượt thì báo lỗi và người dùng gửi lại được. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Đầu việc có người phụ trách, trạng thái và liên kết về câu nói gốc.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
+
+\section{Đặc tả use case “Tìm kiếm liên cuộc họp”}\label{sec:cB-6}
+
+Bảng \ref{tab:tB-6} đặc tả việc tìm lại thông tin trong toàn bộ thư viện.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Tìm kiếm liên cuộc họp”}\label{tab:tB-6}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endhead
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Tìm kiếm liên cuộc họp (UC-11)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã đăng nhập.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Mở ô tìm kiếm và nhập từ khóa, có thể không dấu hoặc kèm tên người, khoảng thời gian. \\ \hline
+2 & Hệ thống & Tách bộ lọc khỏi từ khóa, tìm đồng thời trên cuộc họp, đoạn hội thoại và đầu việc mà người dùng được xem. \\ \hline
+3 & Hệ thống & Hợp nhất thứ hạng, trả kết quả theo nhóm với phần khớp được tô nổi bật. \\ \hline
+4 & Người dùng & Chọn kết quả để mở đúng cuộc họp, đúng đoạn. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+2a & Hệ thống & Dịch vụ embedding lỗi: chỉ dùng tìm kiếm từ vựng. \\ \hline
+3a & Hệ thống & Không có kết quả: hiển thị trạng thái trống. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Không có kết quả nào thuộc cuộc họp ngoài quyền của người dùng.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
+
+\section{Đặc tả use case “Chia sẻ, xóa và khôi phục cuộc họp”}\label{sec:cB-7}
+
+Bảng \ref{tab:tB-7} đặc tả các thao tác quản lý cuộc họp.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Chia sẻ, xóa và khôi phục cuộc họp”}\label{tab:tB-7}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endhead
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Chia sẻ, xóa và khôi phục cuộc họp (UC-12)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Khách} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có quyền quản lý cuộc họp; muốn chia sẻ thì email đã xác minh.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Tạo liên kết chia sẻ với quyền xem hoặc sửa. \\ \hline
+2 & Hệ thống & Sinh token ngẫu nhiên, chỉ lưu băm của token và trả đường dẫn một lần. \\ \hline
+3 & Khách & Mở đường dẫn, xem nội dung và hỏi đáp trong phạm vi quyền của liên kết. \\ \hline
+4 & Người dùng & Thu hồi liên kết khi không cần nữa. \\ \hline
+5 & Người dùng & Chuyển cuộc họp vào thùng rác; khôi phục hoặc xóa vĩnh viễn từ trang “Thùng rác”. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+3a & Hệ thống & Token sai, đã thu hồi hoặc hết hạn: từ chối (\texttt{MEETING\_\allowbreak{}FORBIDDEN}, 403). \\ \hline
+3b & Hệ thống & Khách có quyền xem gọi thao tác sửa: từ chối (403). \\ \hline
+5a & Hệ thống & Cuộc họp ở thùng rác quá 30 ngày: tiến trình định kỳ xóa vĩnh viễn cả tệp âm thanh. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp trong thùng rác không truy cập được bằng thao tác thông thường.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
+
+\section{Đặc tả use case “Mua gói cước qua VietQR”}\label{sec:cB-8}
+
+Bảng \ref{tab:tB-8} đặc tả việc nâng gói bằng chuyển khoản.
+
+\Needspace{8\baselineskip}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
+\caption{Đặc tả use case “Mua gói cước qua VietQR”}\label{tab:tB-8}\\
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
+\endhead
+Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Mua gói cước qua VietQR (UC-13)} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, SePay} \\ \hline
+Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã xác minh email.} \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+1 & Người dùng & Chọn gói Pro hoặc Business. \\ \hline
+2 & Hệ thống & Tạo đơn có mã duy nhất, hạn 30 phút, hiển thị mã VietQR chứa số tiền và nội dung chuyển khoản. \\ \hline
+3 & Người dùng & Quét mã và chuyển khoản. \\ \hline
+4 & SePay & Gửi thông báo giao dịch kèm khóa xác thực tới webhook. \\ \hline
+5 & Hệ thống & Kiểm tra khóa, ghi sự kiện theo mã giao dịch, khóa đơn và đối chiếu số tiền, hạn. \\ \hline
+6 & Hệ thống & Hoàn tất đơn và kích hoạt gói mới; giao diện báo thành công. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+5a & Hệ thống & Sai khóa webhook: từ chối (\texttt{INVALID\_\allowbreak{}WEBHOOK\_\allowbreak{}KEY}, 401). \\ \hline
+5b & Hệ thống & Giao dịch đã xử lý: ghi nhận trùng, không kích hoạt lần hai. \\ \hline
+5c & Hệ thống & Chuyển thiếu tiền hoặc đơn hết hạn: không kích hoạt gói. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Gói mới có hiệu lực; lịch sử gói cũ được giữ.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
 \end{document}

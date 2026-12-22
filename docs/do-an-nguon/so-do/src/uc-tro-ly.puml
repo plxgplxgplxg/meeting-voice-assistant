@@ -1,0 +1,44 @@
+@startuml uc-tro-ly
+!include _style.iuml
+skinparam wrapWidth 240
+left to right direction
+actor "Khách" as Guest
+actor "Người dùng" as User
+actor "Người dùng\ngói trả phí" as Pro
+User <|-right- Pro
+rectangle "Hệ thống Meeting Voice Assistant" {
+  usecase "Hỏi trong một\ncuộc họp" as Q1
+  usecase "Hỏi trong\nphòng họp" as Q2
+  usecase "Hỏi trên cả\nthư viện" as Q3
+  usecase "Xem thẻ gợi ý" as Q7
+  usecase "Yêu cầu trợ lý\nthao tác" as P0
+  usecase "Chia sẻ câu trả lời\nvào phòng họp" as Q6
+  usecase "Sinh câu trả lời\ncó trích dẫn" as Q0
+  usecase "Duyệt đề xuất" as P3
+  usecase "Nghe đoạn\nđược trích dẫn" as Q4
+  usecase "Dùng công thức\ncó sẵn" as Q5
+  usecase "Sửa đề xuất" as P4
+}
+actor "Dịch vụ LLM" as LLM <<hệ thống>>
+Guest -- Q1
+User -- Q1
+User -- Q2
+User -- Q3
+User -- Q7
+Pro -- P0
+Q1 ..> Q0 : <<include>>
+Q2 ..> Q0 : <<include>>
+Q3 ..> Q0 : <<include>>
+Q2 <.. Q6 : <<extend>>
+Q0 <.. Q4 : <<extend>>
+Q0 <.. Q5 : <<extend>>
+P0 ..> P3 : <<include>>
+P3 <.. P4 : <<extend>>
+Q0 -- LLM
+P0 -- LLM
+Guest -right[hidden]- User
+Q1 -right[hidden]- Q2
+Q2 -right[hidden]- Q3
+Q3 -right[hidden]- Q7
+Q7 -right[hidden]- P0
+@enduml

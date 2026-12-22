@@ -1,4 +1,4 @@
-% Tài liệu tham khảo của đồ án; khóa trích dẫn khớp với các trích dẫn trong noi-dung.
+% Tài liệu tham khảo của đồ án; khóa trích dẫn khớp với các lệnh cite trong thư mục Chuong.
 % Ngày truy cập các tài liệu trực tuyến: 12/09/2026 (tháng/ngày/năm, theo IEEE).
 
 @misc{teams,
@@ -29,7 +29,7 @@
   year      = {2000}
 }
 
-@standard{iso25010,
+@manual{iso25010,
   author       = {{ISO/IEC}},
   title        = {{ISO/IEC} 25010:2023, Systems and software engineering --- Systems and software Quality Requirements and Evaluation ({SQuaRE}) --- Product quality model},
   organization = {International Organization for Standardization},
@@ -83,7 +83,7 @@
   year         = {2017}
 }
 
-@standard{iso29148,
+@manual{iso29148,
   author       = {{ISO/IEC/IEEE}},
   title        = {{ISO/IEC/IEEE} 29148:2018, Systems and software engineering --- Life cycle processes --- Requirements engineering},
   organization = {International Organization for Standardization},
@@ -479,7 +479,7 @@
   year      = {2011}
 }
 
-@standard{iso29119,
+@manual{iso29119,
   author       = {{ISO/IEC/IEEE}},
   title        = {{ISO/IEC/IEEE} 29119-3:2021, Software and systems engineering --- Software testing --- Part 3: Test documentation},
   organization = {International Organization for Standardization},
@@ -507,6 +507,137 @@
 @misc{openai-tts,
   author       = {{OpenAI}},
   title        = {Text to speech - {OpenAI} {API} documentation},
-  howpublished = {\url{https://platform.openai.com/docs/guides/text-to-speech}},
-  note         = {Truy cập tháng 12/2026}
+  howpublished = {[Online]. Available: \url{https://platform.openai.com/docs/guides/text-to-speech}},
+  note         = {(visited on 12/09/2026)}
+}
+
+@article{hallucination,
+  author  = {Z. Ji and N. Lee and R. Frieske and T. Yu and D. Su and Y. Xu and E. Ishii and Y. J. Bang and A. Madotto and P. Fung},
+  title   = {Survey of hallucination in natural language generation},
+  journal = {ACM Computing Surveys},
+  volume  = {55},
+  number  = {12},
+  pages   = {1--38},
+  year    = {2023},
+  note    = {doi: 10.1145/3571730}
+}
+
+@article{lostmiddle,
+  author  = {N. F. Liu and K. Lin and J. Hewitt and A. Paranjape and M. Bevilacqua and F. Petroni and P. Liang},
+  title   = {Lost in the middle: How language models use long contexts},
+  journal = {Transactions of the Association for Computational Linguistics},
+  volume  = {12},
+  pages   = {157--173},
+  year    = {2024},
+  note    = {doi: 10.1162/tacl\_a\_00638}
+}
+
+@inproceedings{alce,
+  author    = {T. Gao and H. Yen and J. Yu and D. Chen},
+  title     = {Enabling large language models to generate text with citations},
+  booktitle = {Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)},
+  year      = {2023},
+  note      = {arXiv:2305.14627}
+}
+
+@inproceedings{toolformer,
+  author    = {T. Schick and J. Dwivedi-Yu and R. Dess{\`i} and R. Raileanu and M. Lomeli and E. Hambro and L. Zettlemoyer and N. Cancedda and T. Scialom},
+  title     = {Toolformer: Language models can teach themselves to use tools},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {36},
+  year      = {2023},
+  note      = {arXiv:2302.04761}
+}
+
+@article{agentsurvey,
+  author  = {L. Wang and C. Ma and X. Feng and Z. Zhang and H. Yang and J. Zhang and Z. Chen and J. Tang and X. Chen and Y. Lin and W. X. Zhao and Z. Wei and J. Wen},
+  title   = {A survey on large language model based autonomous agents},
+  journal = {Frontiers of Computer Science},
+  volume  = {18},
+  number  = {6},
+  year    = {2024},
+  note    = {Art. no. 186345, doi: 10.1007/s11704-024-40231-1}
+}
+
+@misc{memgpt,
+  author       = {C. Packer and S. Wooders and K. Lin and V. Fang and S. G. Patil and I. Stoica and J. E. Gonzalez},
+  title        = {{MemGPT}: Towards {LLMs} as operating systems},
+  howpublished = {arXiv:2310.08560},
+  year         = {2023}
+}
+
+@inproceedings{agentdojo,
+  author    = {E. Debenedetti and J. Zhang and M. Balunovi{\'c} and L. Beurer-Kellner and M. Fischer and F. Tram{\`e}r},
+  title     = {{AgentDojo}: A dynamic environment to evaluate prompt injection attacks and defenses for {LLM} agents},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  volume    = {37},
+  year      = {2024},
+  note      = {arXiv:2406.13352}
+}
+
+@inproceedings{llmjudge,
+  author    = {L. Zheng and W.-L. Chiang and Y. Sheng and S. Zhuang and Z. Wu and Y. Zhuang and Z. Lin and Z. Li and D. Li and E. P. Xing and H. Zhang and J. E. Gonzalez and I. Stoica},
+  title     = {Judging {LLM}-as-a-judge with {MT-Bench} and {Chatbot Arena}},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  volume    = {36},
+  year      = {2023},
+  note      = {arXiv:2306.05685}
+}
+
+@inproceedings{hai,
+  author    = {S. Amershi and D. Weld and M. Vorvoreanu and A. Fourney and B. Nushi and P. Collisson and J. Suh and S. Iqbal and P. N. Bennett and K. Inkpen and J. Teevan and R. Kikin-Gil and E. Horvitz},
+  title     = {Guidelines for human-{AI} interaction},
+  booktitle = {Proc. CHI Conf. Human Factors in Computing Systems},
+  year      = {2019},
+  pages     = {1--13},
+  note      = {doi: 10.1145/3290605.3300233}
+}
+
+@misc{rfc6749,
+  author       = {{IETF}},
+  title        = {The {OAuth} 2.0 authorization framework, {RFC} 6749},
+  howpublished = {[Online]. Available: \url{https://www.rfc-editor.org/rfc/rfc6749}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{rfc5545,
+  author       = {{IETF}},
+  title        = {Internet calendaring and scheduling core object specification ({iCalendar}), {RFC} 5545},
+  howpublished = {[Online]. Available: \url{https://www.rfc-editor.org/rfc/rfc5545}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{pgtrgm,
+  author       = {{PostgreSQL Global Development Group}},
+  title        = {{PostgreSQL} 16 documentation: pg\_trgm},
+  howpublished = {[Online]. Available: \url{https://www.postgresql.org/docs/16/pgtrgm.html}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{owasp-top10,
+  author       = {{OWASP Foundation}},
+  title        = {{OWASP Top 10:2021} -- {A01} broken access control},
+  howpublished = {[Online]. Available: \url{https://owasp.org/Top10/A01_2021-Broken_Access_Control/}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{gcal,
+  author       = {{Google}},
+  title        = {{Google Calendar API} overview},
+  howpublished = {[Online]. Available: \url{https://developers.google.com/workspace/calendar/api/guides/overview}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{openai-tools,
+  author       = {{OpenAI}},
+  title        = {Function calling},
+  howpublished = {[Online]. Available: \url{https://platform.openai.com/docs/guides/function-calling}},
+  note         = {(visited on 12/22/2026)}
+}
+
+@misc{wcag,
+  author       = {{W3C}},
+  title        = {Web content accessibility guidelines ({WCAG}) 2.2},
+  howpublished = {[Online]. Available: \url{https://www.w3.org/TR/WCAG22/}},
+  note         = {(visited on 12/22/2026)}
 }

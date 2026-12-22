@@ -1,0 +1,78 @@
+@startuml uc-tong-quat
+!include _style.iuml
+skinparam wrapWidth 240
+left to right direction
+actor "Chủ trì cuộc họp" as Host
+actor "Người dùng" as User
+actor "Người dùng\ngói trả phí" as Pro
+actor "Khách" as Guest
+actor "Người vận hành" as Op
+rectangle "Hệ thống Meeting Voice Assistant" {
+  usecase "UC-03 Chuẩn bị và\nlên lịch cuộc họp" as UC3
+  usecase "UC-10 Quản lý và\nchuyển giao đầu việc" as UC10
+  usecase "UC-01 Quản lý\ntài khoản" as UC1
+  usecase "UC-13 Mua gói cước\nqua VietQR" as UC13
+  usecase "UC-02 Quản lý dự án\nvà thành viên" as UC2
+  usecase "UC-04 Tham gia phòng họp\nvà ghi âm theo lượt" as UC4
+  usecase "UC-06 Biên tập\ntranscript" as UC6
+  usecase "UC-11 Tìm kiếm\nliên cuộc họp" as UC11
+  usecase "UC-12 Chia sẻ, xóa và\nkhôi phục cuộc họp" as UC12
+  usecase "UC-05 Tải lên và xử lý\ntệp ghi âm" as UC5
+  usecase "UC-08 Yêu cầu trợ lý thao tác\nvà duyệt đề xuất" as UC8
+  usecase "UC-07 Hỏi đáp với trợ lý AI\ncó trích dẫn" as UC7
+  usecase "UC-09 Sinh và xuất\ntài liệu" as UC9
+  usecase "UC-14 Giám sát\nvận hành" as UC14
+}
+actor "Máy chủ thư" as Mail <<hệ thống>>
+actor "Google" as GG <<hệ thống>>
+actor "SePay" as SePay <<hệ thống>>
+actor "Gladia" as Gladia <<hệ thống>>
+actor "Dịch vụ LLM" as LLM <<hệ thống>>
+UC3 -right[hidden]- UC10
+UC10 -right[hidden]- UC1
+UC1 -right[hidden]- UC13
+UC13 -right[hidden]- UC2
+UC2 -right[hidden]- UC4
+UC4 -right[hidden]- UC6
+UC6 -right[hidden]- UC11
+UC11 -right[hidden]- UC12
+UC12 -right[hidden]- UC5
+UC5 -right[hidden]- UC8
+UC8 -right[hidden]- UC7
+UC7 -right[hidden]- UC9
+UC9 -right[hidden]- UC14
+Mail -right[hidden]- GG
+GG -right[hidden]- SePay
+SePay -right[hidden]- Gladia
+Gladia -right[hidden]- LLM
+Pro -right[hidden]- Guest
+Guest -right[hidden]- Op
+Host -right-|> User
+User <|-right- Pro
+Host -- UC3
+User -- UC10
+User -- UC1
+User -- UC13
+User -- UC2
+User -- UC4
+User -- UC6
+User -- UC11
+User -- UC12
+User -- UC5
+User -- UC7
+User -- UC9
+Pro -- UC8
+Guest -- UC7
+Guest -- UC9
+Op -- UC14
+UC3 -- Mail
+UC3 -- GG
+UC10 -- Mail
+UC10 -- GG
+UC1 -- GG
+UC13 -- SePay
+UC5 -- Gladia
+UC5 -- LLM
+UC8 -- LLM
+UC7 -- LLM
+@enduml

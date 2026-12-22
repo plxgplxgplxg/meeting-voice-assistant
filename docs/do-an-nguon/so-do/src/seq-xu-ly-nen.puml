@@ -1,0 +1,42 @@
+@startuml seq-xu-ly-nen
+!include _seq.iuml
+actor "<u>:User</u>" as U
+boundary "<u>:WebClient</u>" as UI
+control "<u>:AudioEndpoint</u>" as EP
+participant "<u>:OutboxRelay</u>" as OR
+participant "<u>:Processing</u>\n<u>Pipeline</u>" as PL
+participant "<u>:AIService</u>" as AI
+database "<u>:Database</u>" as DB
+U -> UI ++ : uploadAudio(file)
+UI -> EP ++ : uploadAudio(meetingId, file)
+EP -> DB : saveAudioAndJob()
+EP -->> UI -- : audioResponse
+deactivate UI
+loop every 2 s
+  OR -> DB ++ : fetchPendingEvents()
+  DB -->> OR -- : events
+  OR ->> PL ++ : runJob(jobId)
+end
+PL -> AI ++ : submitTranscription(audioKey)
+AI -->> PL -- : providerJobId
+loop transcription is running
+  PL -> AI ++ : getTranscription(providerJobId)
+  AI -->> PL -- : status, segments
+end
+break transcription failed
+  PL -> DB : markFailed(reason)
+end
+PL -> DB : replaceSegments(segments)
+par summarize
+  PL -> AI ++ : summarize(transcript)
+  AI -->> PL -- : summary
+  PL -> DB : saveSummary(summary)
+else index
+  PL -> AI ++ : embed(chunks)
+  AI -->> PL -- : vectors
+  PL -> DB : saveChunks(vectors)
+end
+PL -> DB : markReady(meetingId)
+PL ->> UI : statusChanged("ready")
+deactivate PL
+@enduml

@@ -1,0 +1,85 @@
+@startuml erd-cuoc-hop
+!include _erd.iuml
+left to right direction
+entity users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar <<UK>>
+  * full_name : varchar
+  password_hash : varchar
+  * token_version : int
+}
+entity projects {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * name : varchar
+  deleted_at : timestamptz
+}
+entity project_members {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * role : varchar
+}
+entity project_meetings {
+  * id : uuid <<PK>>
+  --
+  * project_id : uuid <<FK>>
+  * meeting_id : uuid <<FK>>
+}
+entity meetings {
+  * id : uuid <<PK>>
+  --
+  created_by : uuid <<FK>>
+  host_id : uuid <<FK>>
+  follows_meeting_id : uuid <<FK>>
+  * title, status : varchar
+  * transcript_revision : int
+  join_code : varchar(8) <<UK>>
+  scheduled_start, started_at : timestamptz
+}
+entity meeting_participants {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  * email, role, status : varchar
+  consent_at : timestamptz
+}
+entity recording_turns {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  recorder_user_id : uuid <<FK>>
+  * started_at : timestamptz
+  ended_at : timestamptz
+  * audio_offset_start : float
+}
+entity live_sessions {
+  * id : uuid <<PK>>
+  --
+  * meeting_id : uuid <<FK, UK>>
+  * last_seq, parts_count : int
+}
+entity meeting_room_events {
+  * id : bigint <<PK>>
+  --
+  * meeting_id : uuid <<FK>>
+  * kind : varchar
+  * payload : jsonb
+}
+users ||--o{ projects
+users ||--o{ project_members
+projects ||--o{ project_members
+projects ||--o{ project_meetings
+meetings ||--o{ project_meetings
+users |o--o{ meetings
+meetings |o--o{ meetings : follows
+meetings ||--o{ meeting_participants
+users |o--o{ meeting_participants
+meetings ||--o{ recording_turns
+meetings ||--o| live_sessions
+meetings ||--o{ meeting_room_events
+@enduml

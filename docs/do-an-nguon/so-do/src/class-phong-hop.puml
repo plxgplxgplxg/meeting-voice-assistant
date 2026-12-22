@@ -1,0 +1,53 @@
+@startuml class-phong-hop
+!include _style.iuml
+skinparam wrapWidth 400
+skinparam ranksep 55
+skinparam nodesep 30
+hide empty members
+class MeetingLifecycleService {
+  + create(user : User, command : CreateMeeting) : Meeting
+  + start(meeting : Meeting, user : User) : Meeting
+  + end(meeting : Meeting, user : User) : AudioFile
+}
+class ParticipantService {
+  + joinByCode(code : String) : Meeting
+  + admit(participantId : UUID) : Participant
+}
+class TurnService {
+  + openTurn(userId : UUID) : RecordingTurn
+  + passTurn(toUserId : UUID) : RecordingTurn
+  + stopTurn(actorId : UUID) : RecordingTurn
+}
+class LiveSessionService {
+  + storePart(data : Bytes) : LiveSession
+  + finalize(meeting : Meeting) : AudioFile
+}
+class Meeting <<entity>> {
+  - title : String
+  - status : MeetingStatus
+  - joinCode : String
+}
+class Participant <<entity>> {
+  - role : ParticipantRole
+  - status : ParticipantStatus
+  - consentAt : DateTime
+}
+class RecordingTurn <<entity>> {
+  - startedAt : DateTime
+  - endedAt : DateTime
+  - audioOffsetStart : Float
+}
+class LiveSession <<entity>> {
+  - lastSeq : Integer
+  - partsCount : Integer
+}
+MeetingLifecycleService "1" --> "1" ParticipantService
+MeetingLifecycleService "1" --> "1" TurnService
+MeetingLifecycleService "1" --> "1" LiveSessionService
+ParticipantService ..> Participant
+TurnService ..> RecordingTurn
+LiveSessionService ..> LiveSession
+Participant "1..*" --* "1" Meeting
+RecordingTurn "0..*" --* "1" Meeting
+LiveSession "0..1" --* "1" Meeting
+@enduml
