@@ -11,9 +11,9 @@ repeat
   :Kiểm tra đề xuất;
   backward :Trả lý do lỗi;
 repeat while () is ([không hợp lệ]) not ([hợp lệ])
-:Lưu đề xuất và bản so sánh;
+:Lưu bản đề xuất chỉnh sửa;
 |Người dùng|
-:Xem bản so sánh;
+:Xem bản đề xuất chỉnh sửa;
 if () then ([duyệt])
   |Hệ thống|
   if () then ([còn hiệu lực])

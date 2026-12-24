@@ -12,6 +12,6 @@ Quá trình thực hiện đồ án rút ra ba bài học. Bài học đầu ti�
 
 ## Hướng phát triển {#sec:c6-2}
 
-Trước hết, chất lượng của trợ lý cần được cải thiện. Tìm kiếm toàn văn hiện yêu cầu mọi từ trong câu hỏi đều phải xuất hiện, nên cần nới lỏng để câu hỏi dài vẫn tìm được kết quả. Với câu hỏi trên nhiều cuộc họp, trợ lý nên liệt kê các buổi cần đọc trước rồi mới trả lời. Thẻ nhắc quyết định cũ có thể so thêm theo nghĩa thay vì chỉ so từ ngữ.
+Trước hết, chất lượng của trợ lý cần được cải thiện. Full-text search hiện yêu cầu mọi từ trong câu hỏi đều phải xuất hiện, nên cần nới lỏng để câu hỏi dài vẫn tìm được kết quả. Với câu hỏi trên nhiều cuộc họp, trợ lý nên liệt kê các buổi cần đọc trước rồi mới trả lời. Thẻ nhắc quyết định cũ có thể so thêm theo ngữ nghĩa thay vì chỉ so từ ngữ.
 
 Về lâu dài, hệ thống có thể thay Gladia bằng PhoWhisper [@phowhisper] và pyannote.audio [@pyannote] cho những tổ chức có máy chủ GPU và không muốn gửi âm thanh ra ngoài. Bản nháp có thể nhận ra từng người nói để một máy ghi được cho cả phòng. Một bot tham gia Google Meet hoặc Zoom sẽ giúp ứng dụng dùng được cho cả các cuộc họp trực tuyến. Cuối cùng, những đề xuất bị người dùng từ chối hoặc sửa lại là nguồn dữ liệu tốt để cải thiện trợ lý, nếu người dùng đồng ý cho sử dụng.

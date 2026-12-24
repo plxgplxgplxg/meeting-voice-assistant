@@ -1,12 +1,12 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Phụ lục này bổ sung cho Chương \ref{chapter:Related_works} ba biểu đồ phân rã còn lại và đặc tả mười hai use case theo cùng khuôn mẫu. Mã và tên use case lấy theo Bảng \ref{tab:uc-ds}.
+Phụ lục này bổ sung cho \hyperref[chapter:Related_works]{Chương~\ref*{chapter:Related_works}} ba biểu đồ phân rã còn lại và đặc tả mười hai use case theo cùng khuôn mẫu. Mã và tên use case lấy theo \hyperref[tab:uc-ds]{Bảng~\ref*{tab:uc-ds}}.
 
 \section{Biểu đồ use case phân rã}\label{sec:cB-9}
 
 \subsection{Phân rã UC-01, UC-02, UC-09 và UC-10}\label{sec:cB-9-2}
 
-Hình \ref{fig:uc-tai-khoan} phân rã bốn use case “Đăng ký tài khoản”, “Đăng nhập”, “Quản lý tài khoản” và “Mua gói cước”. Khách có thể đăng nhập bằng Google hoặc đặt lại mật khẩu khi quên. Sau khi đăng nhập, người dùng cập nhật hồ sơ, quản lý thiết bị, kết nối Google Calendar hoặc xóa tài khoản. Mua gói cước luôn gồm bước thanh toán bằng mã VietQR, được SePay báo về hệ thống.
+\hyperref[fig:uc-tai-khoan]{Hình~\ref*{fig:uc-tai-khoan}} phân rã bốn use case “Đăng ký tài khoản”, “Đăng nhập”, “Quản lý tài khoản” và “Mua gói cước”. Khách có thể đăng nhập bằng Google hoặc đặt lại mật khẩu khi quên. Sau khi đăng nhập, người dùng cập nhật hồ sơ, quản lý thiết bị, kết nối Google Calendar hoặc xóa tài khoản. Mua gói cước luôn gồm bước thanh toán bằng mã VietQR, được SePay báo về hệ thống.
 
 \begin{figure}[H]
 \centering
@@ -16,7 +16,7 @@ Hình \ref{fig:uc-tai-khoan} phân rã bốn use case “Đăng ký tài khoản
 
 \subsection{Phân rã UC-03, UC-07, UC-11, UC-12 và UC-13}\label{sec:cB-9-1}
 
-Hình \ref{fig:uc-khai-thac} phân rã các use case dùng kết quả của cuộc họp, gồm “Xem cuộc họp được chia sẻ”, “Quản lý đầu việc”, “Chia sẻ cuộc họp”, “Tìm kiếm cuộc họp” và “Xuất tài liệu”. Khi mở cuộc họp được chia sẻ, khách có thể xuất tài liệu, hỏi trợ lý, hoặc biên tập transcript nếu liên kết cho phép.
+\hyperref[fig:uc-khai-thac]{Hình~\ref*{fig:uc-khai-thac}} phân rã các use case dùng kết quả của cuộc họp, gồm “Xem cuộc họp được chia sẻ”, “Quản lý đầu việc”, “Chia sẻ cuộc họp”, “Tìm kiếm cuộc họp” và “Xuất tài liệu”. Khi mở cuộc họp được chia sẻ, khách có thể xuất tài liệu, hỏi trợ lý, hoặc biên tập transcript nếu liên kết cho phép.
 
 \begin{figure}[H]
 \centering
@@ -26,7 +26,7 @@ Hình \ref{fig:uc-khai-thac} phân rã các use case dùng kết quả của cu�
 
 \subsection{Phân rã UC-08}\label{sec:cB-9-3}
 
-Hình \ref{fig:uc-du-an} phân rã use case “Quản lý dự án”. Chỉ chủ sở hữu mới phân quyền thành viên và xóa hoặc khôi phục dự án; mời thành viên cần vai trò chủ sở hữu hoặc biên tập viên.
+\hyperref[fig:uc-du-an]{Hình~\ref*{fig:uc-du-an}} phân rã use case “Quản lý dự án”. Chỉ chủ sở hữu mới phân quyền thành viên và xóa hoặc khôi phục dự án; mời thành viên cần vai trò chủ sở hữu hoặc biên tập viên.
 
 \begin{figure}[H]
 \centering
@@ -36,7 +36,7 @@ Hình \ref{fig:uc-du-an} phân rã use case “Quản lý dự án”. Chỉ ch�
 
 \section{Đặc tả UC-01 “Đăng ký tài khoản”}\label{sec:cB-uc01}
 
-Bảng \ref{tab:uc01} đặc tả việc tạo tài khoản bằng email.
+\hyperref[tab:uc01]{Bảng~\ref*{tab:uc01}} đặc tả việc tạo tài khoản bằng email.
 
 \Needspace{8\baselineskip}
 {\small
@@ -53,7 +53,7 @@ Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\text
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Email chưa được dùng để đăng ký.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Khách & Nhập họ tên, email và mật khẩu. \\ \hline
-2 & Hệ thống & Kiểm tra dữ liệu, băm mật khẩu, tạo tài khoản với gói Free và mở phiên làm việc. \\ \hline
+2 & Hệ thống & Kiểm tra dữ liệu, hash mật khẩu, tạo tài khoản với gói Free và mở phiên làm việc. \\ \hline
 3 & Người dùng & Yêu cầu mã xác minh email và nhập mã 6 số nhận qua thư. \\ \hline
 4 & Hệ thống & Đánh dấu email đã xác minh, mở các chức năng chia sẻ, mời thành viên và mua gói. \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
@@ -66,7 +66,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-02 “Đăng nhập”}\label{sec:cB-uc02}
 
-Bảng \ref{tab:uc02} đặc tả việc đăng nhập và cấp phiên làm việc.
+\hyperref[tab:uc02]{Bảng~\ref*{tab:uc02}} đặc tả việc đăng nhập và cấp phiên làm việc.
 
 \Needspace{8\baselineskip}
 {\small
@@ -97,7 +97,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-03 “Xem cuộc họp được chia sẻ”}\label{sec:cB-uc03}
 
-Bảng \ref{tab:uc03} đặc tả việc mở cuộc họp bằng liên kết chia sẻ.
+\hyperref[tab:uc03]{Bảng~\ref*{tab:uc03}} đặc tả việc mở cuộc họp bằng liên kết chia sẻ.
 
 \Needspace{8\baselineskip}
 {\small
@@ -128,7 +128,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-04 “Lên lịch cuộc họp”}\label{sec:cB-uc04}
 
-Bảng \ref{tab:uc04} đặc tả việc lên lịch và chuẩn bị trước cuộc họp.
+\hyperref[tab:uc04]{Bảng~\ref*{tab:uc04}} đặc tả việc lên lịch và chuẩn bị trước cuộc họp.
 
 \Needspace{8\baselineskip}
 {\small
@@ -160,7 +160,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-05 “Điều hành phòng họp”}\label{sec:cB-uc05}
 
-Bảng \ref{tab:uc05} đặc tả phần việc của chủ trì trong phòng họp.
+\hyperref[tab:uc05]{Bảng~\ref*{tab:uc05}} đặc tả phần việc của chủ trì trong phòng họp.
 
 \Needspace{8\baselineskip}
 {\small
@@ -192,7 +192,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-07 “Quản lý đầu việc”}\label{sec:cB-uc07}
 
-Bảng \ref{tab:uc07} đặc tả đường đi của đầu việc từ cuộc họp tới người phụ trách.
+\hyperref[tab:uc07]{Bảng~\ref*{tab:uc07}} đặc tả đường đi của đầu việc từ cuộc họp tới người phụ trách.
 
 \Needspace{8\baselineskip}
 {\small
@@ -223,7 +223,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-08 “Quản lý dự án”}\label{sec:cB-uc08}
 
-Bảng \ref{tab:uc08} đặc tả việc tổ chức cuộc họp theo dự án.
+\hyperref[tab:uc08]{Bảng~\ref*{tab:uc08}} đặc tả việc tổ chức cuộc họp theo dự án.
 
 \Needspace{8\baselineskip}
 {\small
@@ -254,7 +254,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-09 “Quản lý tài khoản”}\label{sec:cB-uc09}
 
-Bảng \ref{tab:uc09} đặc tả các thao tác trên tài khoản của người đã đăng nhập.
+\hyperref[tab:uc09]{Bảng~\ref*{tab:uc09}} đặc tả các thao tác trên tài khoản của người đã đăng nhập.
 
 \Needspace{8\baselineskip}
 {\small
@@ -284,7 +284,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-10 “Mua gói cước”}\label{sec:cB-uc10}
 
-Bảng \ref{tab:uc10} đặc tả việc nâng gói bằng chuyển khoản.
+\hyperref[tab:uc10]{Bảng~\ref*{tab:uc10}} đặc tả việc nâng gói bằng chuyển khoản.
 
 \Needspace{8\baselineskip}
 {\small
@@ -316,7 +316,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-11 “Chia sẻ cuộc họp”}\label{sec:cB-uc11}
 
-Bảng \ref{tab:uc11} đặc tả việc chia sẻ cuộc họp cho người không có tài khoản.
+\hyperref[tab:uc11]{Bảng~\ref*{tab:uc11}} đặc tả việc chia sẻ cuộc họp cho người không có tài khoản.
 
 \Needspace{8\baselineskip}
 {\small
@@ -333,7 +333,7 @@ Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\text
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có quyền quản lý cuộc họp và email đã xác minh.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Người dùng & Chọn quyền xem hoặc quyền sửa và tạo liên kết. \\ \hline
-2 & Hệ thống & Sinh token ngẫu nhiên, chỉ lưu băm của token và trả đường dẫn một lần. \\ \hline
+2 & Hệ thống & Sinh token ngẫu nhiên, chỉ lưu hash của token và trả đường dẫn một lần. \\ \hline
 3 & Người dùng & Gửi đường dẫn cho người cần xem. \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 3a & Người dùng & Thu hồi liên kết khi không cần nữa: đường dẫn cũ mất hiệu lực ngay. \\ \hline
@@ -343,7 +343,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-12 “Tìm kiếm cuộc họp”}\label{sec:cB-uc12}
 
-Bảng \ref{tab:uc12} đặc tả việc tìm lại thông tin trong toàn bộ thư viện.
+\hyperref[tab:uc12]{Bảng~\ref*{tab:uc12}} đặc tả việc tìm lại thông tin trong tất cả cuộc họp.
 
 \Needspace{8\baselineskip}
 {\small
@@ -361,10 +361,10 @@ Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Người dùng & Mở ô tìm kiếm và nhập từ khóa, có thể không dấu hoặc kèm tên người, khoảng thời gian. \\ \hline
 2 & Hệ thống & Tách bộ lọc khỏi từ khóa, tìm đồng thời trên cuộc họp, đoạn hội thoại và đầu việc mà người dùng được xem. \\ \hline
-3 & Hệ thống & Hợp nhất thứ hạng, trả kết quả theo nhóm với phần khớp được tô nổi bật. \\ \hline
+3 & Hệ thống & Trộn kết quả theo thứ hạng, trả kết quả theo nhóm với phần khớp được tô nổi bật. \\ \hline
 4 & Người dùng & Chọn kết quả để mở đúng cuộc họp, đúng đoạn. \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
-2a & Hệ thống & Dịch vụ embedding lỗi: chỉ dùng tìm kiếm từ vựng. \\ \hline
+2a & Hệ thống & Dịch vụ embedding lỗi: chỉ dùng tìm kiếm theo từ khóa. \\ \hline
 3a & Hệ thống & Không có kết quả: hiển thị trạng thái trống. \\ \hline
 Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Không có kết quả nào thuộc cuộc họp ngoài quyền của người dùng.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
@@ -372,7 +372,7 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Đặc tả UC-13 “Xuất tài liệu”}\label{sec:cB-uc13}
 
-Bảng \ref{tab:uc13} đặc tả việc lấy kết quả cuộc họp ra thành tệp.
+\hyperref[tab:uc13]{Bảng~\ref*{tab:uc13}} đặc tả việc lấy kết quả cuộc họp ra thành tệp.
 
 \Needspace{8\baselineskip}
 {\small
@@ -397,7 +397,7 @@ Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr
 2a & Hệ thống & Gói không có định dạng này (\texttt{PLAN\_\allowbreak{}FEATURE\_\allowbreak{}REQUIRED}, 402). \\ \hline
 2b & Hệ thống & Định dạng không được hỗ trợ (\texttt{UNSUPPORTED\_\allowbreak{}EXPORT\_\allowbreak{}FORMAT}, 422). \\ \hline
 5a & Hệ thống & Tài liệu do trợ lý soạn có nội dung bị che sau đó: không cho tải bản cũ (\texttt{ARTIFACT\_\allowbreak{}REDACTION\_\allowbreak{}STALE}). \\ \hline
-Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc họp.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có tệp tài liệu; việc xuất tệp không làm thay đổi cuộc họp.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 \end{document}

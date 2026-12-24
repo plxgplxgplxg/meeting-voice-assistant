@@ -1,12 +1,12 @@
 # PHÂN TÍCH THIẾT KẾ, TRIỂN KHAI VÀ ĐÁNH GIÁ HỆ THỐNG
 
-Chương này trình bày hệ thống từ ngoài vào trong: kiến trúc chung, thiết kế chi tiết của các phần quan trọng, ứng dụng đã xây dựng, sau đó là kiểm thử và triển khai. Danh sách công cụ của trợ lý và một số màn hình khác nằm ở Phụ lục [[chapter:PhuLucA]].
+Chương này trình bày hệ thống từ ngoài vào trong: kiến trúc chung, thiết kế chi tiết của các phần quan trọng, ứng dụng đã xây dựng, sau đó là kiểm thử và triển khai. Danh sách tool của trợ lý và một số màn hình khác nằm ở Phụ lục [[chapter:PhuLucA]].
 
 ## Thiết kế kiến trúc {#sec:c4-1}
 
 ### Lựa chọn kiến trúc phần mềm {#sec:c4-1-1}
 
-Hệ thống gồm ba phần chạy độc lập là frontend, backend và AI service. Backend giữ toàn bộ dữ liệu và là nơi duy nhất quyết định quyền truy cập. AI service được tách riêng vì thư viện agent và nhận dạng tiếng nói khá nặng, lại phải cập nhật thường xuyên hơn phần nghiệp vụ. Khi agent cần đọc dữ liệu hoặc tạo đề xuất, nó gọi về backend và được kiểm tra quyền như chính người dùng đang hỏi.
+Hệ thống gồm ba phần chạy độc lập là frontend, backend và AI service. Backend giữ toàn bộ dữ liệu và là nơi duy nhất quyết định quyền truy cập. Phần lớn công việc của AI service là gọi API của các dịch vụ bên ngoài như Gladia và OpenAI. Phần này được tách khỏi backend vì phần nghiệp vụ cập nhật thường xuyên; khi tách ra, mỗi bên có thể sửa và triển khai lại mà không ảnh hưởng tới bên kia. Khi agent cần đọc dữ liệu hoặc tạo đề xuất, nó gọi về backend và được kiểm tra quyền như chính người dùng đang hỏi.
 
 Hệ thống không chia nhỏ tiếp thành các microservice có database riêng. Transcript, lịch sử sửa và thông điệp gửi đi phải được lưu trong cùng một transaction, nếu tách database thì việc này phức tạp hơn nhiều mà quy mô của đồ án chưa cần tới. Bên trong mỗi service, mã nguồn được chia theo kiến trúc phân lớp [@fowler].
 
@@ -26,7 +26,7 @@ AI service (Hình [[fig:package-ai-service]]) nhỏ hơn. Package `pipelines` g�
 
 ### Thiết kế chi tiết gói {#sec:c4-1-3}
 
-Phần này đi vào ba nhóm class quan trọng nhất là trợ lý, phòng họp và biên tập transcript. Biểu đồ chỉ vẽ các class và method chính. Tên method viết theo quy ước của UML, ví dụ `passTurn` ứng với `pass_turn` trong mã Python.
+Phần này đi vào ba nhóm class quan trọng nhất là trợ lý, phòng họp và biên tập transcript.
 
 Hình [[fig:class-tro-ly]] là nhóm trợ lý. `AssistantService` chạy một lượt hội thoại. `AgentActionService` tạo, duyệt và từ chối đề xuất. Khi đề xuất liên quan tới transcript, class này gọi `TranscriptEditor` giống như khi người dùng tự sửa. Ở phía AI service, `AgentTurnRunner` chạy agent và mọi tool đều đi qua interface `BackendToolClient`.
 
@@ -44,9 +44,19 @@ Hình [[fig:class-bien-tap]] là nhóm biên tập transcript. Dù người dùn
 
 ### Thiết kế giao diện {#sec:c4-2-1}
 
-Giao diện được thiết kế cho màn hình máy tính từ 1280 px và vẫn dùng được trên điện thoại rộng 390 px. Thanh bên có năm mục "Trang chủ", "Cuộc họp", "Dự án", "Việc của tôi" và "Trợ lý". Trên mỗi màn hình, thông tin người dùng cần nhất được đặt lên trước, phần ít dùng nằm trong tab hoặc menu. Ví dụ, khi mở một cuộc họp đã xong, người dùng thấy ngay quyết định và đầu việc, còn thẻ và các cuộc họp liên quan nằm trong tab "Chi tiết".
+Các trang sau khi đăng nhập dùng chung một bố cục. Bên trái là thanh điều hướng gồm "Trang chủ", "Cuộc họp", "Dự án", "Việc của tôi" và "Trợ lý". Phía trên là ô tìm kiếm, số phút ghi âm đã dùng và tài khoản. Trên điện thoại, thanh điều hướng chuyển xuống cạnh dưới màn hình.
 
-Màu trạng thái luôn đi kèm chữ để người khó phân biệt màu vẫn đọc được [@wcag]. Trợ lý xuất hiện ở phòng họp, trang cuộc họp và trang trợ lý chung nhưng dùng cùng một kiểu hội thoại, nên người dùng chỉ phải làm quen một lần.
+Trang chủ (Hình [[fig:wf-trang-chu]]) đặt cuộc họp đang diễn ra lên đầu để người dùng vào phòng ngay, sau đó là cuộc họp sắp tới, việc đến hạn và các cuộc họp gần đây.
+
+![Wireframe trang chủ](Hinhve/so-do/wf-trang-chu.png){#fig:wf-trang-chu width=0.78}
+
+Phòng họp (Hình [[fig:wf-phong-hop]]) có thanh ghi âm ở trên cùng, cho biết ai đang ghi và ai đang xin lượt. Bên dưới, cột trái là bản nháp, cột phải là các tab để hỏi trợ lý, trò chuyện, ghi chú, xem chương trình họp và danh sách thành viên.
+
+![Wireframe phòng họp](Hinhve/so-do/wf-phong-hop.png){#fig:wf-phong-hop width=0.78}
+
+Trang chi tiết cuộc họp (Hình [[fig:wf-chi-tiet]]) đặt transcript bên trái, bốn tab "Tóm tắt", "Trợ lý", "Tài liệu" và "Chi tiết" bên phải, thanh phát âm thanh ở dưới cùng. Trên các trang, màu trạng thái luôn đi kèm chữ để người khó phân biệt màu vẫn đọc được [@wcag].
+
+![Wireframe trang chi tiết cuộc họp](Hinhve/so-do/wf-chi-tiet.png){#fig:wf-chi-tiet width=0.78}
 
 ### Thiết kế lớp {#sec:c4-2-2}
 
@@ -68,31 +78,29 @@ Hình [[fig:seq-xu-ly-nen]] mô tả việc xử lý một tệp tải lên. API
 
 ### Thiết kế agent của trợ lý {#sec:c4-2-3}
 
-Mỗi nơi hỏi trợ lý có một bộ tool và system prompt riêng (Bảng [[tab:cong-cu]]). Trong phòng họp, agent không có tool sửa transcript chính thức vì lúc đó mới có bản nháp. Ở trang trợ lý chung, agent chỉ đọc và soạn lời nhắc việc. Ít tool hơn thì mô hình chọn đúng hơn và cũng không có quyền thừa.
+Mỗi nơi hỏi trợ lý có một bộ tool và system prompt riêng (Bảng [[tab:cong-cu]]). Khi chưa kết thúc cuộc họp, agent không được gọi tool sửa transcript vì bản transcript lúc đó là bản nháp, không phải bản chính thức. Agent ở trang chủ thì gọi được ít tool hơn agent ở trang chi tiết cuộc họp.
 
-Hình [[fig:seq-hoi-dap]] mô tả một lượt hỏi đáp. Backend kiểm tra quyền và số câu hỏi còn lại, lưu câu hỏi rồi cấp cho agent một token ngắn hạn. Câu trả lời cùng các bước tra cứu được gửi dần về giao diện bằng SSE.
+Hình [[fig:seq-hoi-dap]] mô tả một lượt hỏi đáp. Khi người dùng gửi câu hỏi, backend kiểm tra người này có quyền xem cuộc họp không và còn lượt hỏi không. Nếu không đạt, backend báo lỗi và dừng lại. Nếu đạt, backend lưu câu hỏi rồi chuyển cho agent, kèm một token ngắn hạn để agent đọc dữ liệu bằng quyền của người hỏi. Agent viết tới đâu, câu trả lời hiện trên màn hình tới đó nhờ SSE. Khi agent trả lời xong, backend lưu câu trả lời cùng các trích dẫn.
 
 ![Biểu đồ tuần tự một lượt hội thoại với trợ lý](Hinhve/so-do/seq-hoi-dap.png){#fig:seq-hoi-dap width=1.00}
 
-Bên trong lượt đó, agent lặp lại việc gọi tool và đọc kết quả cho tới khi đủ thông tin, như Hình [[fig:seq-vong-lap]]. Mỗi lần gọi tool, backend đều kiểm tra quyền lại.
+Để trả lời một câu hỏi, agent gọi tool, đọc kết quả rồi lặp lại cho tới khi đủ thông tin, như Hình [[fig:seq-vong-lap]]. Mỗi lần agent gọi tool, backend đều kiểm tra lại quyền của người hỏi.
 
-![Biểu đồ tuần tự vòng lặp gọi công cụ của agent](Hinhve/so-do/seq-vong-lap.png){#fig:seq-vong-lap width=1.00}
+![Biểu đồ tuần tự vòng lặp gọi tool của agent](Hinhve/so-do/seq-vong-lap.png){#fig:seq-vong-lap width=1.00}
 
-Để mô hình không tự bịa nguồn, mỗi kết quả tìm được đều mang một nhãn: `[S#]` cho đoạn transcript, `[M#]` cho cuộc họp, `[T#]` cho đầu việc. Mô hình chỉ được viết nhãn. `AgentTurnRunner` đổi nhãn thành trích dẫn kèm mốc thời gian và bỏ những nhãn không có thật.
+Câu trả lời của agent phải chỉ ra được nguồn. Vì vậy, mỗi kết quả tìm được đều có một mã, ví dụ `[S1]` là một đoạn transcript, `[M1]` là một cuộc họp và `[T1]` là một đầu việc. LLM lấy ý từ kết quả nào thì ghi mã của kết quả đó ngay sau ý. `AgentTurnRunner` đổi mã thành trích dẫn để người dùng bấm vào xem lại đúng chỗ. Mã nào không khớp với kết quả đã tìm được thì bị xóa, nên câu trả lời không dẫn tới nguồn không có thật.
 
-Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bước. Ở bước đầu (Hình [[fig:seq-tao-de-xuat]]), agent gửi danh sách thao tác, backend tính bản so sánh rồi lưu thành đề xuất. Lúc này dữ liệu chưa thay đổi.
+Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bước. Ở bước đầu (Hình [[fig:seq-tao-de-xuat]]), agent gửi danh sách thao tác, backend tạo bản đề xuất chỉnh sửa gồm nội dung trước và sau rồi lưu ở trạng thái chờ duyệt. Lúc này dữ liệu chưa thay đổi.
 
 ![Biểu đồ tuần tự trợ lý tạo đề xuất](Hinhve/so-do/seq-tao-de-xuat.png){#fig:seq-tao-de-xuat width=1.00}
 
-Ở bước hai (Hình [[fig:seq-de-xuat]]), người dùng xem bản so sánh rồi duyệt hoặc từ chối. Backend kiểm tra lại hạn của đề xuất và phiên bản transcript trước khi áp dụng.
+Ở bước hai (Hình [[fig:seq-de-xuat]]), người dùng xem bản đề xuất chỉnh sửa từ trợ lý AI rồi duyệt hoặc từ chối. Khi người dùng duyệt, backend kiểm tra đề xuất còn hạn và transcript chưa bị ai sửa thêm rồi mới áp dụng.
 
 ![Biểu đồ tuần tự người dùng duyệt hoặc từ chối đề xuất](Hinhve/so-do/seq-de-xuat.png){#fig:seq-de-xuat width=0.70}
 
 Hình [[fig:state-de-xuat]] là các trạng thái của một đề xuất. Đề xuất đã duyệt, bị từ chối hoặc hết hạn thì không đổi trạng thái nữa. Nếu duyệt nhầm, người dùng bấm "Hoàn tác" để lấy lại bản cũ.
 
 ![Biểu đồ trạng thái của đề xuất](Hinhve/so-do/state-de-xuat.png){#fig:state-de-xuat width=0.76}
-
-Việc soát lỗi chính tả cần đọc cả transcript nên được chia thành từng khối rồi gửi cho mô hình. Nếu kết quả khác bản gốc quá nhiều, hệ thống bỏ kết quả đó để mô hình không viết lại lời người nói.
 
 ### Thiết kế cơ sở dữ liệu {#sec:c4-2-4}
 
@@ -111,15 +119,15 @@ Database được thiết kế theo mô hình thực thể liên kết [@chen] v
 
 : Các nhóm bảng trong cơ sở dữ liệu {#tab:nhom-bang}
 
-Các biểu đồ dưới đây chỉ vẽ bảng và cột chính. Hình [[fig:erd-cuoc-hop]] là nhóm tài khoản, dự án và phòng họp. Cột `follows_meeting_id` nối một cuộc họp với buổi trước để trợ lý biết lần trước đã chốt gì. Bảng `recording_turns` có unique index theo điều kiện, nhờ đó mỗi cuộc họp chỉ có tối đa một lượt ghi đang mở.
+Hình [[fig:erd-cuoc-hop]] là nhóm tài khoản, dự án và phòng họp. Cột `follows_meeting_id` nối một cuộc họp với buổi trước để trợ lý biết lần trước đã chốt gì. Bảng `recording_turns` có unique index theo điều kiện, nhờ đó mỗi cuộc họp chỉ có tối đa một lượt ghi đang mở.
 
 ![Biểu đồ thực thể liên kết nhóm tài khoản, dự án và phòng họp](Hinhve/so-do/erd-cuoc-hop.png){#fig:erd-cuoc-hop width=1.00}
 
-Hình [[fig:erd-noi-dung]] là nhóm nội dung. Cột `transcript_revision` tăng lên sau mỗi lần sửa, dùng để phát hiện hai người cùng sửa. Bảng `transcript_segment_changes` lưu nội dung trước và sau của từng đoạn để hoàn tác. Bảng `transcript_chunks` lưu vector và dữ liệu tìm kiếm toàn văn.
+Hình [[fig:erd-noi-dung]] là nhóm nội dung. Cột `transcript_revision` tăng lên sau mỗi lần sửa, dùng để phát hiện hai người cùng sửa. Bảng `transcript_segment_changes` lưu nội dung trước và sau của từng đoạn để hoàn tác. Bảng `transcript_chunks` lưu vector và dữ liệu cho full-text search.
 
 ![Biểu đồ thực thể liên kết nhóm nội dung, xử lý nền và lịch sử](Hinhve/so-do/erd-noi-dung.png){#fig:erd-noi-dung width=0.92}
 
-Hình [[fig:erd-tro-ly]] là nhóm trợ lý, đầu việc và gói cước. Mỗi đề xuất là một dòng trong `agent_actions`, gồm danh sách thao tác, bản so sánh và phiên bản transcript mà đề xuất dựa vào. Đầu việc giữ `source_segment_order` để người dùng mở lại đúng câu nói gốc.
+Hình [[fig:erd-tro-ly]] là nhóm trợ lý, đầu việc và gói cước. Mỗi đề xuất là một dòng trong `agent_actions`, gồm danh sách thao tác, bản đề xuất chỉnh sửa và phiên bản transcript mà đề xuất dựa vào.
 
 ![Biểu đồ thực thể liên kết nhóm trợ lý, đầu việc và gói cước](Hinhve/so-do/erd-tro-ly.png){#fig:erd-tro-ly width=0.71}
 
@@ -139,7 +147,7 @@ Các thư viện và công cụ chính được liệt kê ở Bảng [[tab:thu-
 | Sinh tệp Word | python-docx | 1.2.0 | <https://python-docx.readthedocs.io> |
 | Agent | LangGraph, checkpoint-postgres | 1.2.22, 3.2.1 | <https://github.com/langchain-ai/langgraph> |
 | LLM | langchain-openai, langchain-google-genai | 1.8.0, 4.5.2 | <https://python.langchain.com> |
-| Speech recognition cục bộ | sherpa-onnx | 2.0.3 | <https://github.com/k2-fsa/sherpa-onnx> |
+| Nhận dạng tiếng nói cho bản nháp | sherpa-onnx | 2.0.3 | <https://github.com/k2-fsa/sherpa-onnx> |
 | Frontend | Next.js, React, TypeScript | 16.4.6, 19.3.1, 5.9.3 | <https://nextjs.org> |
 | Server state, CSS | TanStack Query, Tailwind CSS | 5.107.1, 3.4.10 | <https://tanstack.com/query> |
 | Database | PostgreSQL, pgvector | 16 | <https://github.com/pgvector/pgvector> |
@@ -190,13 +198,13 @@ Sau cuộc họp, trang chi tiết (Hình [[fig:tl-tom-tat]]) đặt transcript 
 
 ![Trang chi tiết cuộc họp](Hinhve/man-hinh/tl-tom-tat.png){#fig:tl-tom-tat width=0.8}
 
-Hình [[fig:tl-de-xuat]] là lúc người dùng nhờ trợ lý thay cụm "bộ nhớ đệm" bằng "cache". Trợ lý đưa ra bản so sánh trước và sau, người dùng bấm duyệt thì transcript mới đổi.
+Hình [[fig:tl-de-xuat]] là lúc người dùng nhờ trợ lý thay cụm "bộ nhớ đệm" bằng "cache". Trợ lý đưa ra bản đề xuất chỉnh sửa, người dùng bấm duyệt thì transcript mới đổi.
 
 ![Thẻ đề xuất chỉnh sửa của trợ lý](Hinhve/man-hinh/tl-de-xuat.png){#fig:tl-de-xuat width=0.8}
 
 Ở trang trợ lý chung (Hình [[fig:tl-tro-ly-thu-vien]]), người dùng hỏi trên nhiều cuộc họp cùng lúc, ví dụ so sánh nội dung hai buổi.
 
-![Trợ lý ở phạm vi thư viện](Hinhve/man-hinh/tl-tro-ly-thu-vien.png){#fig:tl-tro-ly-thu-vien width=0.8}
+![Trợ lý hỏi đáp trên nhiều cuộc họp](Hinhve/man-hinh/tl-tro-ly-thu-vien.png){#fig:tl-tro-ly-thu-vien width=0.8}
 
 Khi mua gói (Hình [[fig:tl-thanh-toan]]), người dùng quét mã VietQR đã điền sẵn số tiền và nội dung chuyển khoản. SePay báo giao dịch về backend, gói được kích hoạt và màn hình tự cập nhật.
 
@@ -206,7 +214,9 @@ Khi mua gói (Hình [[fig:tl-thanh-toan]]), người dùng quét mã VietQR đã
 
 <!-- Số liệu test và thực nghiệm đã tách ra docs/do-an-nguon/thuc-nghiem-luu.md. Sau lần test cuối, thêm lại vào mục này. -->
 
-Hệ thống được kiểm thử ở bốn mức. Unit test kiểm tra từng hàm, integration test kiểm tra API cùng database, security test thử từng vai trò trên từng API, còn end-to-end test chạy cả luồng trên trình duyệt. Các test case được thiết kế bằng phân hoạch tương đương, phân tích giá trị biên [@myers] và chuyển trạng thái. Với phần gọi mô hình, test dùng mô hình giả để kết quả không thay đổi giữa các lần chạy.
+Mục này kiểm tra hệ thống có hoạt động đúng hay không, chưa đánh giá chất lượng câu trả lời của agent. Vì vậy, trong các test cần gọi LLM, LLM được thay bằng một mô hình giả luôn trả về câu trả lời định sẵn. Nhờ đó, kết quả test giống nhau ở mọi lần chạy và chỉ phụ thuộc vào phần do hệ thống xử lý như phân quyền, lưu dữ liệu và duyệt đề xuất.
+
+Hệ thống được kiểm thử ở bốn mức. Unit test kiểm tra từng hàm, integration test kiểm tra API cùng database, security test thử từng vai trò trên từng API, còn end-to-end test chạy cả luồng trên trình duyệt. Các test case được thiết kế bằng phân hoạch tương đương, phân tích giá trị biên [@myers] và chuyển trạng thái.
 
 Việc kiểm thử ưu tiên những chỗ dễ làm hỏng dữ liệu. Với phòng họp (Bảng [[tab:tc-phong]]), đó là hai người cùng ghi, người lạ vào phòng và mất kết nối giữa chừng.
 
@@ -237,7 +247,7 @@ Với phần xử lý bản ghi và transcript (Bảng [[tab:tc-transcript]]), c
 
 : Ca kiểm thử xử lý bản ghi và biên tập transcript {#tab:tc-transcript}
 
-Với trợ lý AI (Bảng [[tab:tc-tro-ly]]), quan trọng nhất là agent không thể vượt quyền hoặc tự sửa dữ liệu, kể cả khi bị chèn lệnh.
+Với trợ lý AI (Bảng [[tab:tc-tro-ly]]), các test case kiểm tra rằng agent không thể vượt quyền hoặc tự sửa dữ liệu, kể cả khi bị prompt injection.
 
 | Mã | Đầu vào và điều kiện | Kết quả mong đợi |
 |---|---|---|
@@ -247,16 +257,16 @@ Với trợ lý AI (Bảng [[tab:tc-tro-ly]]), quan trọng nhất là agent kh�
 | AG-04 | Agent bị chiếm quyền cố sửa trực tiếp | Chỉ tạo được đề xuất, dữ liệu không đổi |
 | AG-05 | Token của cuộc họp A gọi tool trên cuộc họp B | Từ chối |
 | AG-06 | Model lặp gọi tool không dừng | Dừng ở giới hạn, phát event lỗi |
-| AG-07 | Model dùng nhãn không có thật | Nhãn bị bỏ, không thành citation |
+| AG-07 | Model ghi mã nguồn không có thật | Mã bị xóa, không thành trích dẫn |
 | AG-08 | Thử lại lượt sau khi tool đã ghi | Không lặp thao tác ghi |
 | AG-09 | Chia sẻ câu trả lời khi có thành viên không xem được nguồn | Nội dung bị che |
 | AG-10 | Token của agent trong tin nhắn gửi model | Không xuất hiện |
 
-: Ca kiểm thử trợ lý AI {#tab:tc-tro-ly}
+: Ca kiểm thử phân quyền và an toàn dữ liệu của trợ lý AI {#tab:tc-tro-ly}
 
 ## Triển khai {#sec:c4-6}
 
-Hệ thống được triển khai bằng Docker Compose trên một server Ubuntu của AWS EC2, có domain trỏ về địa chỉ IP cố định. Như trên Hình [[fig:deployment]], chín container chạy trong một mạng nội bộ và chỉ Nginx mở cổng ra ngoài. Hai container phụ không vẽ trên hình là `migrate` dùng để cập nhật cấu trúc database và `certbot` dùng để cấp chứng chỉ HTTPS.
+Hệ thống được triển khai bằng Docker Compose trên một server Ubuntu của AWS EC2, có domain trỏ về địa chỉ IP cố định. Như trên Hình [[fig:deployment]], chín container chạy trong một mạng nội bộ và chỉ Nginx mở cổng ra ngoài. Ngoài ra còn hai container phụ là `migrate` dùng để cập nhật cấu trúc database và `certbot` dùng để cấp chứng chỉ HTTPS.
 
 ![Biểu đồ triển khai](Hinhve/so-do/deployment.png){#fig:deployment width=0.68}
 

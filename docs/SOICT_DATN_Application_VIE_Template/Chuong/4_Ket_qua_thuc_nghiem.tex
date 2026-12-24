@@ -1,16 +1,16 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Chương này trình bày hệ thống từ ngoài vào trong: kiến trúc chung, thiết kế chi tiết của các phần quan trọng, ứng dụng đã xây dựng, sau đó là kiểm thử và triển khai. Danh sách công cụ của trợ lý và một số màn hình khác nằm ở Phụ lục \ref{chapter:PhuLucA}.
+Chương này trình bày hệ thống từ ngoài vào trong: kiến trúc chung, thiết kế chi tiết của các phần quan trọng, ứng dụng đã xây dựng, sau đó là kiểm thử và triển khai. Danh sách tool của trợ lý và một số màn hình khác nằm ở \hyperref[chapter:PhuLucA]{Phụ lục~\ref*{chapter:PhuLucA}}.
 
 \section{Thiết kế kiến trúc}\label{sec:c4-1}
 
 \subsection{Lựa chọn kiến trúc phần mềm}\label{sec:c4-1-1}
 
-Hệ thống gồm ba phần chạy độc lập là frontend, backend và AI service. Backend giữ toàn bộ dữ liệu và là nơi duy nhất quyết định quyền truy cập. AI service được tách riêng vì thư viện agent và nhận dạng tiếng nói khá nặng, lại phải cập nhật thường xuyên hơn phần nghiệp vụ. Khi agent cần đọc dữ liệu hoặc tạo đề xuất, nó gọi về backend và được kiểm tra quyền như chính người dùng đang hỏi.
+Hệ thống gồm ba phần chạy độc lập là frontend, backend và AI service. Backend giữ toàn bộ dữ liệu và là nơi duy nhất quyết định quyền truy cập. Phần lớn công việc của AI service là gọi API của các dịch vụ bên ngoài như Gladia và OpenAI. Phần này được tách khỏi backend vì phần nghiệp vụ cập nhật thường xuyên; khi tách ra, mỗi bên có thể sửa và triển khai lại mà không ảnh hưởng tới bên kia. Khi agent cần đọc dữ liệu hoặc tạo đề xuất, nó gọi về backend và được kiểm tra quyền như chính người dùng đang hỏi.
 
 Hệ thống không chia nhỏ tiếp thành các microservice có database riêng. Transcript, lịch sử sửa và thông điệp gửi đi phải được lưu trong cùng một transaction, nếu tách database thì việc này phức tạp hơn nhiều mà quy mô của đồ án chưa cần tới. Bên trong mỗi service, mã nguồn được chia theo kiến trúc phân lớp~\cite{fowler}.
 
-Hình \ref{fig:component-kien-truc} thể hiện các thành phần và cách chúng kết nối. Mọi request đi qua Nginx, trong đó các đường dẫn nội bộ \texttt{/\allowbreak{}internal/\allowbreak{}*} bị chặn từ bên ngoài. Những việc mất nhiều thời gian như phiên âm, tóm tắt, lập index và gửi email do Celery worker chạy nền.
+\hyperref[fig:component-kien-truc]{Hình~\ref*{fig:component-kien-truc}} thể hiện các thành phần và cách chúng kết nối. Mọi request đi qua Nginx, trong đó các đường dẫn nội bộ \texttt{/\allowbreak{}internal/\allowbreak{}*} bị chặn từ bên ngoài. Những việc mất nhiều thời gian như phiên âm, tóm tắt, lập index và gửi email do Celery worker chạy nền.
 
 \begin{figure}[H]
 \centering
@@ -20,7 +20,7 @@ Hình \ref{fig:component-kien-truc} thể hiện các thành phần và cách ch
 
 \subsection{Thiết kế tổng quan}\label{sec:c4-1-2}
 
-Hình \ref{fig:package-backend} thể hiện các package chính của backend. Package \texttt{api} nhận request, \texttt{workers} chạy tác vụ nền, \texttt{services} chứa nghiệp vụ và được chia theo chức năng như phòng họp, transcript, trợ lý, gói cước. Các quy tắc tính toán thuần nằm trong \texttt{domain}. Package này không phụ thuộc FastAPI hay SQLAlchemy nên kiểm thử được mà không cần database.
+\hyperref[fig:package-backend]{Hình~\ref*{fig:package-backend}} thể hiện các package chính của backend. Package \texttt{api} nhận request, \texttt{workers} chạy tác vụ nền, \texttt{services} chứa nghiệp vụ và được chia theo chức năng như phòng họp, transcript, trợ lý, gói cước. Các quy tắc tính toán thuần nằm trong \texttt{domain}. Package này không phụ thuộc FastAPI hay SQLAlchemy nên kiểm thử được mà không cần database.
 
 \begin{figure}[H]
 \centering
@@ -28,7 +28,7 @@ Hình \ref{fig:package-backend} thể hiện các package chính của backend. 
 \caption{Biểu đồ phụ thuộc gói của backend}\label{fig:package-backend}
 \end{figure}
 
-AI service (Hình \ref{fig:package-ai-service}) nhỏ hơn. Package \texttt{pipelines} gọi Gladia để phiên âm, \texttt{live\_\allowbreak{}asr} tạo bản nháp trong lúc họp, \texttt{rag} sinh câu trả lời và tóm tắt, còn \texttt{agent} chứa vòng lặp của trợ lý cùng các tool. Chỉ \texttt{backend\_\allowbreak{}client} được gọi về backend.
+AI service (\hyperref[fig:package-ai-service]{Hình~\ref*{fig:package-ai-service}}) nhỏ hơn. Package \texttt{pipelines} gọi Gladia để phiên âm, \texttt{live\_\allowbreak{}asr} tạo bản nháp trong lúc họp, \texttt{rag} sinh câu trả lời và tóm tắt, còn \texttt{agent} chứa vòng lặp của trợ lý cùng các tool. Chỉ \texttt{backend\_\allowbreak{}client} được gọi về backend.
 
 \begin{figure}[H]
 \centering
@@ -38,9 +38,9 @@ AI service (Hình \ref{fig:package-ai-service}) nhỏ hơn. Package \texttt{pipe
 
 \subsection{Thiết kế chi tiết gói}\label{sec:c4-1-3}
 
-Phần này đi vào ba nhóm class quan trọng nhất là trợ lý, phòng họp và biên tập transcript. Biểu đồ chỉ vẽ các class và method chính. Tên method viết theo quy ước của UML, ví dụ \texttt{pass\allowbreak{}Turn} ứng với \texttt{pass\_\allowbreak{}turn} trong mã Python.
+Phần này đi vào ba nhóm class quan trọng nhất là trợ lý, phòng họp và biên tập transcript.
 
-Hình \ref{fig:class-tro-ly} là nhóm trợ lý. \texttt{Assistant\allowbreak{}Service} chạy một lượt hội thoại. \texttt{Agent\allowbreak{}Action\allowbreak{}Service} tạo, duyệt và từ chối đề xuất. Khi đề xuất liên quan tới transcript, class này gọi \texttt{Transcript\allowbreak{}Editor} giống như khi người dùng tự sửa. Ở phía AI service, \texttt{Agent\allowbreak{}Turn\allowbreak{}Runner} chạy agent và mọi tool đều đi qua interface \texttt{Backend\allowbreak{}Tool\allowbreak{}Client}.
+\hyperref[fig:class-tro-ly]{Hình~\ref*{fig:class-tro-ly}} là nhóm trợ lý. \texttt{Assistant\allowbreak{}Service} chạy một lượt hội thoại. \texttt{Agent\allowbreak{}Action\allowbreak{}Service} tạo, duyệt và từ chối đề xuất. Khi đề xuất liên quan tới transcript, class này gọi \texttt{Transcript\allowbreak{}Editor} giống như khi người dùng tự sửa. Ở phía AI service, \texttt{Agent\allowbreak{}Turn\allowbreak{}Runner} chạy agent và mọi tool đều đi qua interface \texttt{Backend\allowbreak{}Tool\allowbreak{}Client}.
 
 \begin{figure}[H]
 \centering
@@ -48,7 +48,7 @@ Hình \ref{fig:class-tro-ly} là nhóm trợ lý. \texttt{Assistant\allowbreak{}
 \caption{Thiết kế nhóm gói trợ lý AI}\label{fig:class-tro-ly}
 \end{figure}
 
-Hình \ref{fig:class-phong-hop} là nhóm phòng họp. \texttt{Meeting\allowbreak{}Lifecycle\allowbreak{}Service} tạo, bắt đầu và kết thúc cuộc họp. \texttt{Participant\allowbreak{}Service} quản lý lời mời, phòng chờ và sự đồng ý ghi âm. \texttt{Turn\allowbreak{}Service} bảo đảm mỗi lúc chỉ có một lượt ghi, còn \texttt{Live\allowbreak{}Session\allowbreak{}Service} lưu và ghép âm thanh. Mỗi khi có thay đổi, \texttt{Room\allowbreak{}Events} báo cho cả phòng qua SSE.
+\hyperref[fig:class-phong-hop]{Hình~\ref*{fig:class-phong-hop}} là nhóm phòng họp. \texttt{Meeting\allowbreak{}Lifecycle\allowbreak{}Service} tạo, bắt đầu và kết thúc cuộc họp. \texttt{Participant\allowbreak{}Service} quản lý lời mời, phòng chờ và sự đồng ý ghi âm. \texttt{Turn\allowbreak{}Service} bảo đảm mỗi lúc chỉ có một lượt ghi, còn \texttt{Live\allowbreak{}Session\allowbreak{}Service} lưu và ghép âm thanh. Mỗi khi có thay đổi, \texttt{Room\allowbreak{}Events} báo cho cả phòng qua SSE.
 
 \begin{figure}[H]
 \centering
@@ -56,7 +56,7 @@ Hình \ref{fig:class-phong-hop} là nhóm phòng họp. \texttt{Meeting\allowbre
 \caption{Thiết kế nhóm gói phòng họp và ghi âm theo lượt}\label{fig:class-phong-hop}
 \end{figure}
 
-Hình \ref{fig:class-bien-tap} là nhóm biên tập transcript. Dù người dùng hay trợ lý sửa, thay đổi đều đi qua \texttt{Transcript\allowbreak{}Editor} với ba method \texttt{preview}, \texttt{apply} và \texttt{revert}. Sau mỗi lần sửa, event \texttt{Transcript\allowbreak{}Edited} được phát ra để đánh dấu tóm tắt và index đã cũ.
+\hyperref[fig:class-bien-tap]{Hình~\ref*{fig:class-bien-tap}} là nhóm biên tập transcript. Dù người dùng hay trợ lý sửa, thay đổi đều đi qua \texttt{Transcript\allowbreak{}Editor} với ba method \texttt{preview}, \texttt{apply} và \texttt{revert}. Sau mỗi lần sửa, event \texttt{Transcript\allowbreak{}Edited} được phát ra để đánh dấu tóm tắt và index đã cũ.
 
 \begin{figure}[H]
 \centering
@@ -68,9 +68,31 @@ Hình \ref{fig:class-bien-tap} là nhóm biên tập transcript. Dù người d�
 
 \subsection{Thiết kế giao diện}\label{sec:c4-2-1}
 
-Giao diện được thiết kế cho màn hình máy tính từ 1280 px và vẫn dùng được trên điện thoại rộng 390 px. Thanh bên có năm mục “Trang chủ”, “Cuộc họp”, “Dự án”, “Việc của tôi” và “Trợ lý”. Trên mỗi màn hình, thông tin người dùng cần nhất được đặt lên trước, phần ít dùng nằm trong tab hoặc menu. Ví dụ, khi mở một cuộc họp đã xong, người dùng thấy ngay quyết định và đầu việc, còn thẻ và các cuộc họp liên quan nằm trong tab “Chi tiết”.
+Các trang sau khi đăng nhập dùng chung một bố cục. Bên trái là thanh điều hướng gồm “Trang chủ”, “Cuộc họp”, “Dự án”, “Việc của tôi” và “Trợ lý”. Phía trên là ô tìm kiếm, số phút ghi âm đã dùng và tài khoản. Trên điện thoại, thanh điều hướng chuyển xuống cạnh dưới màn hình.
 
-Màu trạng thái luôn đi kèm chữ để người khó phân biệt màu vẫn đọc được~\cite{wcag}. Trợ lý xuất hiện ở phòng họp, trang cuộc họp và trang trợ lý chung nhưng dùng cùng một kiểu hội thoại, nên người dùng chỉ phải làm quen một lần.
+Trang chủ (\hyperref[fig:wf-trang-chu]{Hình~\ref*{fig:wf-trang-chu}}) đặt cuộc họp đang diễn ra lên đầu để người dùng vào phòng ngay, sau đó là cuộc họp sắp tới, việc đến hạn và các cuộc họp gần đây.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/wf-trang-chu.png}
+\caption{Wireframe trang chủ}\label{fig:wf-trang-chu}
+\end{figure}
+
+Phòng họp (\hyperref[fig:wf-phong-hop]{Hình~\ref*{fig:wf-phong-hop}}) có thanh ghi âm ở trên cùng, cho biết ai đang ghi và ai đang xin lượt. Bên dưới, cột trái là bản nháp, cột phải là các tab để hỏi trợ lý, trò chuyện, ghi chú, xem chương trình họp và danh sách thành viên.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/wf-phong-hop.png}
+\caption{Wireframe phòng họp}\label{fig:wf-phong-hop}
+\end{figure}
+
+Trang chi tiết cuộc họp (\hyperref[fig:wf-chi-tiet]{Hình~\ref*{fig:wf-chi-tiet}}) đặt transcript bên trái, bốn tab “Tóm tắt”, “Trợ lý”, “Tài liệu” và “Chi tiết” bên phải, thanh phát âm thanh ở dưới cùng. Trên các trang, màu trạng thái luôn đi kèm chữ để người khó phân biệt màu vẫn đọc được~\cite{wcag}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/wf-chi-tiet.png}
+\caption{Wireframe trang chi tiết cuộc họp}\label{fig:wf-chi-tiet}
+\end{figure}
 
 \subsection{Thiết kế lớp}\label{sec:c4-2-2}
 
@@ -78,7 +100,7 @@ Ngoài các class đã nêu, \texttt{Meeting\allowbreak{}Access\allowbreak{}Poli
 
 Phiên đăng nhập dùng access token ngắn hạn, còn refresh token nằm trong cookie \texttt{Http\allowbreak{}Only}. Nginx gắn thêm header CSP và HSTS để hạn chế script lạ và bắt buộc dùng HTTPS. Khi mở lượt ghi, \texttt{Turn\allowbreak{}Service} kiểm tra người ghi đã đồng ý ghi âm hay chưa. Nếu chưa, server từ chối và không nhận âm thanh.
 
-Hình \ref{fig:state-cuoc-hop} là các trạng thái của một cuộc họp. Trạng thái này được tính ra từ tiến độ xử lý và các mốc thời gian thay vì lưu thành một cột riêng, nhờ vậy trạng thái hiển thị luôn khớp với dữ liệu thật. Tóm tắt và lập index chạy song song, một bên lỗi thì người dùng vẫn đọc được transcript.
+\hyperref[fig:state-cuoc-hop]{Hình~\ref*{fig:state-cuoc-hop}} là các trạng thái của một cuộc họp. Trạng thái này được tính ra từ tiến độ xử lý và các mốc thời gian thay vì lưu thành một cột riêng, nhờ vậy trạng thái hiển thị luôn khớp với dữ liệu thật. Tóm tắt và lập index chạy song song, một bên lỗi thì người dùng vẫn đọc được transcript.
 
 \begin{figure}[H]
 \centering
@@ -86,7 +108,7 @@ Hình \ref{fig:state-cuoc-hop} là các trạng thái của một cuộc họp. 
 \caption{Biểu đồ trạng thái của cuộc họp}\label{fig:state-cuoc-hop}
 \end{figure}
 
-Hình \ref{fig:seq-chuyen-luot} mô tả lúc A chuyển lượt ghi cho B. Lượt cũ đóng và lượt mới mở trong cùng một transaction, nên không có lúc nào hai người cùng ghi. Trình duyệt của B nhận event \texttt{turn.\allowbreak{}changed}, mở WebSocket và ghi tiếp từ đúng frame mà server chỉ định.
+\hyperref[fig:seq-chuyen-luot]{Hình~\ref*{fig:seq-chuyen-luot}} mô tả lúc A chuyển lượt ghi cho B. Lượt cũ đóng và lượt mới mở trong cùng một transaction, nên không có lúc nào hai người cùng ghi. Trình duyệt của B nhận event \texttt{turn.\allowbreak{}changed}, mở WebSocket và ghi tiếp từ đúng frame mà server chỉ định.
 
 \begin{figure}[H]
 \centering
@@ -94,7 +116,7 @@ Hình \ref{fig:seq-chuyen-luot} mô tả lúc A chuyển lượt ghi cho B. Lư�
 \caption{Biểu đồ tuần tự chuyển lượt ghi âm trong phòng họp}\label{fig:seq-chuyen-luot}
 \end{figure}
 
-Hình \ref{fig:seq-xu-ly-nen} mô tả việc xử lý một tệp tải lên. API trả kết quả ngay sau khi lưu tệp, phần còn lại do worker làm. Gladia cần vài phút để phiên âm, trong thời gian đó job tự hẹn giờ quay lại kiểm tra chứ không chiếm worker.
+\hyperref[fig:seq-xu-ly-nen]{Hình~\ref*{fig:seq-xu-ly-nen}} mô tả việc xử lý một tệp tải lên. API trả kết quả ngay sau khi lưu tệp, phần còn lại do worker làm. Gladia cần vài phút để phiên âm, trong thời gian đó job tự hẹn giờ quay lại kiểm tra chứ không chiếm worker.
 
 \begin{figure}[H]
 \centering
@@ -104,9 +126,9 @@ Hình \ref{fig:seq-xu-ly-nen} mô tả việc xử lý một tệp tải lên. A
 
 \subsection{Thiết kế agent của trợ lý}\label{sec:c4-2-3}
 
-Mỗi nơi hỏi trợ lý có một bộ tool và system prompt riêng (Bảng \ref{tab:cong-cu}). Trong phòng họp, agent không có tool sửa transcript chính thức vì lúc đó mới có bản nháp. Ở trang trợ lý chung, agent chỉ đọc và soạn lời nhắc việc. Ít tool hơn thì mô hình chọn đúng hơn và cũng không có quyền thừa.
+Mỗi nơi hỏi trợ lý có một bộ tool và system prompt riêng (\hyperref[tab:cong-cu]{Bảng~\ref*{tab:cong-cu}}). Khi chưa kết thúc cuộc họp, agent không được gọi tool sửa transcript vì bản transcript lúc đó là bản nháp, không phải bản chính thức. Agent ở trang chủ thì gọi được ít tool hơn agent ở trang chi tiết cuộc họp.
 
-Hình \ref{fig:seq-hoi-dap} mô tả một lượt hỏi đáp. Backend kiểm tra quyền và số câu hỏi còn lại, lưu câu hỏi rồi cấp cho agent một token ngắn hạn. Câu trả lời cùng các bước tra cứu được gửi dần về giao diện bằng SSE.
+\hyperref[fig:seq-hoi-dap]{Hình~\ref*{fig:seq-hoi-dap}} mô tả một lượt hỏi đáp. Khi người dùng gửi câu hỏi, backend kiểm tra người này có quyền xem cuộc họp không và còn lượt hỏi không. Nếu không đạt, backend báo lỗi và dừng lại. Nếu đạt, backend lưu câu hỏi rồi chuyển cho agent, kèm một token ngắn hạn để agent đọc dữ liệu bằng quyền của người hỏi. Agent viết tới đâu, câu trả lời hiện trên màn hình tới đó nhờ SSE. Khi agent trả lời xong, backend lưu câu trả lời cùng các trích dẫn.
 
 \begin{figure}[H]
 \centering
@@ -114,17 +136,17 @@ Hình \ref{fig:seq-hoi-dap} mô tả một lượt hỏi đáp. Backend kiểm t
 \caption{Biểu đồ tuần tự một lượt hội thoại với trợ lý}\label{fig:seq-hoi-dap}
 \end{figure}
 
-Bên trong lượt đó, agent lặp lại việc gọi tool và đọc kết quả cho tới khi đủ thông tin, như Hình \ref{fig:seq-vong-lap}. Mỗi lần gọi tool, backend đều kiểm tra quyền lại.
+Để trả lời một câu hỏi, agent gọi tool, đọc kết quả rồi lặp lại cho tới khi đủ thông tin, như \hyperref[fig:seq-vong-lap]{Hình~\ref*{fig:seq-vong-lap}}. Mỗi lần agent gọi tool, backend đều kiểm tra lại quyền của người hỏi.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/seq-vong-lap.png}
-\caption{Biểu đồ tuần tự vòng lặp gọi công cụ của agent}\label{fig:seq-vong-lap}
+\caption{Biểu đồ tuần tự vòng lặp gọi tool của agent}\label{fig:seq-vong-lap}
 \end{figure}
 
-Để mô hình không tự bịa nguồn, mỗi kết quả tìm được đều mang một nhãn: \texttt{[S\#]} cho đoạn transcript, \texttt{[M\#]} cho cuộc họp, \texttt{[T\#]} cho đầu việc. Mô hình chỉ được viết nhãn. \texttt{Agent\allowbreak{}Turn\allowbreak{}Runner} đổi nhãn thành trích dẫn kèm mốc thời gian và bỏ những nhãn không có thật.
+Câu trả lời của agent phải chỉ ra được nguồn. Vì vậy, mỗi kết quả tìm được đều có một mã, ví dụ \texttt{[S1]} là một đoạn transcript, \texttt{[M1]} là một cuộc họp và \texttt{[T1]} là một đầu việc. LLM lấy ý từ kết quả nào thì ghi mã của kết quả đó ngay sau ý. \texttt{Agent\allowbreak{}Turn\allowbreak{}Runner} đổi mã thành trích dẫn để người dùng bấm vào xem lại đúng chỗ. Mã nào không khớp với kết quả đã tìm được thì bị xóa, nên câu trả lời không dẫn tới nguồn không có thật.
 
-Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bước. Ở bước đầu (Hình \ref{fig:seq-tao-de-xuat}), agent gửi danh sách thao tác, backend tính bản so sánh rồi lưu thành đề xuất. Lúc này dữ liệu chưa thay đổi.
+Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bước. Ở bước đầu (\hyperref[fig:seq-tao-de-xuat]{Hình~\ref*{fig:seq-tao-de-xuat}}), agent gửi danh sách thao tác, backend tạo bản đề xuất chỉnh sửa gồm nội dung trước và sau rồi lưu ở trạng thái chờ duyệt. Lúc này dữ liệu chưa thay đổi.
 
 \begin{figure}[H]
 \centering
@@ -132,7 +154,7 @@ Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bướ
 \caption{Biểu đồ tuần tự trợ lý tạo đề xuất}\label{fig:seq-tao-de-xuat}
 \end{figure}
 
-Ở bước hai (Hình \ref{fig:seq-de-xuat}), người dùng xem bản so sánh rồi duyệt hoặc từ chối. Backend kiểm tra lại hạn của đề xuất và phiên bản transcript trước khi áp dụng.
+Ở bước hai (\hyperref[fig:seq-de-xuat]{Hình~\ref*{fig:seq-de-xuat}}), người dùng xem bản đề xuất chỉnh sửa từ trợ lý AI rồi duyệt hoặc từ chối. Khi người dùng duyệt, backend kiểm tra đề xuất còn hạn và transcript chưa bị ai sửa thêm rồi mới áp dụng.
 
 \begin{figure}[H]
 \centering
@@ -140,7 +162,7 @@ Khi người dùng nhờ sửa dữ liệu, công việc tách thành hai bướ
 \caption{Biểu đồ tuần tự người dùng duyệt hoặc từ chối đề xuất}\label{fig:seq-de-xuat}
 \end{figure}
 
-Hình \ref{fig:state-de-xuat} là các trạng thái của một đề xuất. Đề xuất đã duyệt, bị từ chối hoặc hết hạn thì không đổi trạng thái nữa. Nếu duyệt nhầm, người dùng bấm “Hoàn tác” để lấy lại bản cũ.
+\hyperref[fig:state-de-xuat]{Hình~\ref*{fig:state-de-xuat}} là các trạng thái của một đề xuất. Đề xuất đã duyệt, bị từ chối hoặc hết hạn thì không đổi trạng thái nữa. Nếu duyệt nhầm, người dùng bấm “Hoàn tác” để lấy lại bản cũ.
 
 \begin{figure}[H]
 \centering
@@ -148,11 +170,9 @@ Hình \ref{fig:state-de-xuat} là các trạng thái của một đề xuất. �
 \caption{Biểu đồ trạng thái của đề xuất}\label{fig:state-de-xuat}
 \end{figure}
 
-Việc soát lỗi chính tả cần đọc cả transcript nên được chia thành từng khối rồi gửi cho mô hình. Nếu kết quả khác bản gốc quá nhiều, hệ thống bỏ kết quả đó để mô hình không viết lại lời người nói.
-
 \subsection{Thiết kế cơ sở dữ liệu}\label{sec:c4-2-4}
 
-Database được thiết kế theo mô hình thực thể liên kết~\cite{chen} và cài đặt trên PostgreSQL 16, gồm 50 bảng chia thành tám nhóm như Bảng \ref{tab:nhom-bang}.
+Database được thiết kế theo mô hình thực thể liên kết~\cite{chen} và cài đặt trên PostgreSQL 16, gồm 50 bảng chia thành tám nhóm như \hyperref[tab:nhom-bang]{Bảng~\ref*{tab:nhom-bang}}.
 
 \Needspace{12\baselineskip}
 {\small
@@ -175,7 +195,7 @@ Gói cước & \texttt{plan\_\allowbreak{}configs}, \texttt{subscriptions}, \tex
 \end{longtable}
 }
 
-Các biểu đồ dưới đây chỉ vẽ bảng và cột chính. Hình \ref{fig:erd-cuoc-hop} là nhóm tài khoản, dự án và phòng họp. Cột \texttt{follows\_\allowbreak{}meeting\_\allowbreak{}id} nối một cuộc họp với buổi trước để trợ lý biết lần trước đã chốt gì. Bảng \texttt{recording\_\allowbreak{}turns} có unique index theo điều kiện, nhờ đó mỗi cuộc họp chỉ có tối đa một lượt ghi đang mở.
+\hyperref[fig:erd-cuoc-hop]{Hình~\ref*{fig:erd-cuoc-hop}} là nhóm tài khoản, dự án và phòng họp. Cột \texttt{follows\_\allowbreak{}meeting\_\allowbreak{}id} nối một cuộc họp với buổi trước để trợ lý biết lần trước đã chốt gì. Bảng \texttt{recording\_\allowbreak{}turns} có unique index theo điều kiện, nhờ đó mỗi cuộc họp chỉ có tối đa một lượt ghi đang mở.
 
 \begin{figure}[H]
 \centering
@@ -183,7 +203,7 @@ Các biểu đồ dưới đây chỉ vẽ bảng và cột chính. Hình \ref{f
 \caption{Biểu đồ thực thể liên kết nhóm tài khoản, dự án và phòng họp}\label{fig:erd-cuoc-hop}
 \end{figure}
 
-Hình \ref{fig:erd-noi-dung} là nhóm nội dung. Cột \texttt{transcript\_\allowbreak{}revision} tăng lên sau mỗi lần sửa, dùng để phát hiện hai người cùng sửa. Bảng \texttt{transcript\_\allowbreak{}segment\_\allowbreak{}changes} lưu nội dung trước và sau của từng đoạn để hoàn tác. Bảng \texttt{transcript\_\allowbreak{}chunks} lưu vector và dữ liệu tìm kiếm toàn văn.
+\hyperref[fig:erd-noi-dung]{Hình~\ref*{fig:erd-noi-dung}} là nhóm nội dung. Cột \texttt{transcript\_\allowbreak{}revision} tăng lên sau mỗi lần sửa, dùng để phát hiện hai người cùng sửa. Bảng \texttt{transcript\_\allowbreak{}segment\_\allowbreak{}changes} lưu nội dung trước và sau của từng đoạn để hoàn tác. Bảng \texttt{transcript\_\allowbreak{}chunks} lưu vector và dữ liệu cho full-text search.
 
 \begin{figure}[H]
 \centering
@@ -191,7 +211,7 @@ Hình \ref{fig:erd-noi-dung} là nhóm nội dung. Cột \texttt{transcript\_\al
 \caption{Biểu đồ thực thể liên kết nhóm nội dung, xử lý nền và lịch sử}\label{fig:erd-noi-dung}
 \end{figure}
 
-Hình \ref{fig:erd-tro-ly} là nhóm trợ lý, đầu việc và gói cước. Mỗi đề xuất là một dòng trong \texttt{agent\_\allowbreak{}actions}, gồm danh sách thao tác, bản so sánh và phiên bản transcript mà đề xuất dựa vào. Đầu việc giữ \texttt{source\_\allowbreak{}segment\_\allowbreak{}order} để người dùng mở lại đúng câu nói gốc.
+\hyperref[fig:erd-tro-ly]{Hình~\ref*{fig:erd-tro-ly}} là nhóm trợ lý, đầu việc và gói cước. Mỗi đề xuất là một dòng trong \texttt{agent\_\allowbreak{}actions}, gồm danh sách thao tác, bản đề xuất chỉnh sửa và phiên bản transcript mà đề xuất dựa vào.
 
 \begin{figure}[H]
 \centering
@@ -203,11 +223,11 @@ Hình \ref{fig:erd-tro-ly} là nhóm trợ lý, đầu việc và gói cước. 
 
 \subsection{Thư viện và công cụ sử dụng}\label{sec:c4-3-1}
 
-Các thư viện và công cụ chính được liệt kê ở Bảng \ref{tab:thu-vien}.
+Các thư viện và công cụ chính được liệt kê ở \hyperref[tab:thu-vien]{Bảng~\ref*{tab:thu-vien}}.
 
 \Needspace{12\baselineskip}
 {\footnotesize
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.221\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.255\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.209\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.295\textwidth-2\tabcolsep}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.225\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.254\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.208\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.293\textwidth-2\tabcolsep}|}
 \caption{Danh sách thư viện và công cụ sử dụng}\label{tab:thu-vien}\\
 \hline
 \textbf{Mục đích} & \textbf{Công cụ} & \textbf{Phiên bản} & \textbf{Địa chỉ URL} \\ \hline
@@ -223,7 +243,7 @@ Xác thực & PyJWT, bcrypt & 2.15.1, 5.0.0 & \url{https://pyjwt.readthedocs.io}
 Sinh tệp Word & python-docx & 1.2.0 & \url{https://python-docx.readthedocs.io} \\ \hline
 Agent & LangGraph, checkpoint-postgres & 1.2.22, 3.2.1 & \url{https://github.com/langchain-ai/langgraph} \\ \hline
 LLM & langchain-openai, langchain-google-genai & 1.8.0, 4.5.2 & \url{https://python.langchain.com} \\ \hline
-Speech recognition cục bộ & sherpa-onnx & 2.0.3 & \url{https://github.com/k2-fsa/sherpa-onnx} \\ \hline
+Nhận dạng tiếng nói cho bản nháp & sherpa-onnx & 2.0.3 & \url{https://github.com/k2-fsa/sherpa-onnx} \\ \hline
 Frontend & Next.js, React, TypeScript & 16.4.6, 19.3.1, 5.9.3 & \url{https://nextjs.org} \\ \hline
 Server state, CSS & TanStack Query, Tailwind CSS & 5.107.1, 3.4.10 & \url{https://tanstack.com/query} \\ \hline
 Database & PostgreSQL, pgvector & 16 & \url{https://github.com/pgvector/pgvector} \\ \hline
@@ -235,7 +255,7 @@ Kiểm thử, static analysis & pytest, ruff, mypy, ESLint & 9.2.0, 0.17.5, 2.4.
 
 \subsection{Kết quả đạt được}\label{sec:c4-3-2}
 
-Sản phẩm là một ứng dụng web gồm ba phần, đóng gói bằng Docker. Backend có 194 REST endpoint công khai, 18 endpoint nội bộ cho agent và một WebSocket endpoint. Frontend có 26 trang. Bảng \ref{tab:ma-nguon} thống kê mã nguồn.
+Sản phẩm là một ứng dụng web gồm ba phần, đóng gói bằng Docker. Backend có 194 REST endpoint công khai, 18 endpoint nội bộ cho agent và một WebSocket endpoint. Frontend có 26 trang. \hyperref[tab:ma-nguon]{Bảng~\ref*{tab:ma-nguon}} thống kê mã nguồn.
 
 \Needspace{12\baselineskip}
 {\small
@@ -262,7 +282,7 @@ Test của frontend & 32 & 1.421 \\ \hline
 
 Các màn hình dưới đây đi theo thứ tự sử dụng của một người dùng mới. Dữ liệu trong ảnh là cuộc họp của một nhóm hư cấu.
 
-Người chưa có tài khoản bắt đầu từ landing page (Hình \ref{fig:tl-landing}), nơi giới thiệu sản phẩm, quy trình sử dụng và bảng giá.
+Người chưa có tài khoản bắt đầu từ landing page (\hyperref[fig:tl-landing]{Hình~\ref*{fig:tl-landing}}), nơi giới thiệu sản phẩm, quy trình sử dụng và bảng giá.
 
 \begin{figure}[H]
 \centering
@@ -270,7 +290,7 @@ Người chưa có tài khoản bắt đầu từ landing page (Hình \ref{fig:t
 \caption{Landing page}\label{fig:tl-landing}
 \end{figure}
 
-Từ đây, người dùng đăng nhập bằng tài khoản Google hoặc bằng email và mật khẩu (Hình \ref{fig:tl-dang-nhap}).
+Từ đây, người dùng đăng nhập bằng tài khoản Google hoặc bằng email và mật khẩu (\hyperref[fig:tl-dang-nhap]{Hình~\ref*{fig:tl-dang-nhap}}).
 
 \begin{figure}[H]
 \centering
@@ -278,7 +298,7 @@ Từ đây, người dùng đăng nhập bằng tài khoản Google hoặc bằn
 \caption{Màn hình đăng nhập}\label{fig:tl-dang-nhap}
 \end{figure}
 
-Khi vào phòng họp (Hình \ref{fig:tl-phong-hop}), phía trên cho biết ai đang ghi và ai đang xin lượt. Bên trái là bản nháp chạy theo lời nói, bên phải là trò chuyện, ghi chú và chương trình họp.
+Khi vào phòng họp (\hyperref[fig:tl-phong-hop]{Hình~\ref*{fig:tl-phong-hop}}), phía trên cho biết ai đang ghi và ai đang xin lượt. Bên trái là bản nháp chạy theo lời nói, bên phải là trò chuyện, ghi chú và chương trình họp.
 
 \begin{figure}[H]
 \centering
@@ -286,7 +306,7 @@ Khi vào phòng họp (Hình \ref{fig:tl-phong-hop}), phía trên cho biết ai 
 \caption{Phòng họp với lượt ghi và bản nháp}\label{fig:tl-phong-hop}
 \end{figure}
 
-Người vào muộn có thể mở tab “Trợ lý” để hỏi nhóm vừa bàn gì (Hình \ref{fig:tl-tro-ly-phong}). Bấm vào mốc thời gian cạnh câu trả lời sẽ về đúng đoạn được dẫn.
+Người vào muộn có thể mở tab “Trợ lý” để hỏi nhóm vừa bàn gì (\hyperref[fig:tl-tro-ly-phong]{Hình~\ref*{fig:tl-tro-ly-phong}}). Bấm vào mốc thời gian cạnh câu trả lời sẽ về đúng đoạn được dẫn.
 
 \begin{figure}[H]
 \centering
@@ -294,7 +314,7 @@ Người vào muộn có thể mở tab “Trợ lý” để hỏi nhóm vừa 
 \caption{Trợ lý AI trong phòng họp}\label{fig:tl-tro-ly-phong}
 \end{figure}
 
-Sau cuộc họp, trang chi tiết (Hình \ref{fig:tl-tom-tat}) đặt transcript cạnh phần tóm tắt, quyết định và đầu việc để tiện đối chiếu.
+Sau cuộc họp, trang chi tiết (\hyperref[fig:tl-tom-tat]{Hình~\ref*{fig:tl-tom-tat}}) đặt transcript cạnh phần tóm tắt, quyết định và đầu việc để tiện đối chiếu.
 
 \begin{figure}[H]
 \centering
@@ -302,7 +322,7 @@ Sau cuộc họp, trang chi tiết (Hình \ref{fig:tl-tom-tat}) đặt transcrip
 \caption{Trang chi tiết cuộc họp}\label{fig:tl-tom-tat}
 \end{figure}
 
-Hình \ref{fig:tl-de-xuat} là lúc người dùng nhờ trợ lý thay cụm “bộ nhớ đệm” bằng “cache”. Trợ lý đưa ra bản so sánh trước và sau, người dùng bấm duyệt thì transcript mới đổi.
+\hyperref[fig:tl-de-xuat]{Hình~\ref*{fig:tl-de-xuat}} là lúc người dùng nhờ trợ lý thay cụm “bộ nhớ đệm” bằng “cache”. Trợ lý đưa ra bản đề xuất chỉnh sửa, người dùng bấm duyệt thì transcript mới đổi.
 
 \begin{figure}[H]
 \centering
@@ -310,15 +330,15 @@ Hình \ref{fig:tl-de-xuat} là lúc người dùng nhờ trợ lý thay cụm �
 \caption{Thẻ đề xuất chỉnh sửa của trợ lý}\label{fig:tl-de-xuat}
 \end{figure}
 
-Ở trang trợ lý chung (Hình \ref{fig:tl-tro-ly-thu-vien}), người dùng hỏi trên nhiều cuộc họp cùng lúc, ví dụ so sánh nội dung hai buổi.
+Ở trang trợ lý chung (\hyperref[fig:tl-tro-ly-thu-vien]{Hình~\ref*{fig:tl-tro-ly-thu-vien}}), người dùng hỏi trên nhiều cuộc họp cùng lúc, ví dụ so sánh nội dung hai buổi.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-tro-ly-thu-vien.png}
-\caption{Trợ lý ở phạm vi thư viện}\label{fig:tl-tro-ly-thu-vien}
+\caption{Trợ lý hỏi đáp trên nhiều cuộc họp}\label{fig:tl-tro-ly-thu-vien}
 \end{figure}
 
-Khi mua gói (Hình \ref{fig:tl-thanh-toan}), người dùng quét mã VietQR đã điền sẵn số tiền và nội dung chuyển khoản. SePay báo giao dịch về backend, gói được kích hoạt và màn hình tự cập nhật.
+Khi mua gói (\hyperref[fig:tl-thanh-toan]{Hình~\ref*{fig:tl-thanh-toan}}), người dùng quét mã VietQR đã điền sẵn số tiền và nội dung chuyển khoản. SePay báo giao dịch về backend, gói được kích hoạt và màn hình tự cập nhật.
 
 \begin{figure}[H]
 \centering
@@ -328,9 +348,11 @@ Khi mua gói (Hình \ref{fig:tl-thanh-toan}), người dùng quét mã VietQR đ
 
 \section{Kiểm thử}\label{sec:c4-4}
 
-Hệ thống được kiểm thử ở bốn mức. Unit test kiểm tra từng hàm, integration test kiểm tra API cùng database, security test thử từng vai trò trên từng API, còn end-to-end test chạy cả luồng trên trình duyệt. Các test case được thiết kế bằng phân hoạch tương đương, phân tích giá trị biên~\cite{myers} và chuyển trạng thái. Với phần gọi mô hình, test dùng mô hình giả để kết quả không thay đổi giữa các lần chạy.
+Mục này kiểm tra hệ thống có hoạt động đúng hay không, chưa đánh giá chất lượng câu trả lời của agent. Vì vậy, trong các test cần gọi LLM, LLM được thay bằng một mô hình giả luôn trả về câu trả lời định sẵn. Nhờ đó, kết quả test giống nhau ở mọi lần chạy và chỉ phụ thuộc vào phần do hệ thống xử lý như phân quyền, lưu dữ liệu và duyệt đề xuất.
 
-Việc kiểm thử ưu tiên những chỗ dễ làm hỏng dữ liệu. Với phòng họp (Bảng \ref{tab:tc-phong}), đó là hai người cùng ghi, người lạ vào phòng và mất kết nối giữa chừng.
+Hệ thống được kiểm thử ở bốn mức. Unit test kiểm tra từng hàm, integration test kiểm tra API cùng database, security test thử từng vai trò trên từng API, còn end-to-end test chạy cả luồng trên trình duyệt. Các test case được thiết kế bằng phân hoạch tương đương, phân tích giá trị biên~\cite{myers} và chuyển trạng thái.
+
+Việc kiểm thử ưu tiên những chỗ dễ làm hỏng dữ liệu. Với phòng họp (\hyperref[tab:tc-phong]{Bảng~\ref*{tab:tc-phong}}), đó là hai người cùng ghi, người lạ vào phòng và mất kết nối giữa chừng.
 
 \Needspace{12\baselineskip}
 {\small
@@ -353,7 +375,7 @@ PH-08 & Mất kết nối rồi nối lại & Giữ âm thanh, tiếp tục từ
 \end{longtable}
 }
 
-Với phần xử lý bản ghi và transcript (Bảng \ref{tab:tc-transcript}), các test case tập trung vào việc không mất job, không ghi đè và hoàn tác đúng.
+Với phần xử lý bản ghi và transcript (\hyperref[tab:tc-transcript]{Bảng~\ref*{tab:tc-transcript}}), các test case tập trung vào việc không mất job, không ghi đè và hoàn tác đúng.
 
 \Needspace{12\baselineskip}
 {\small
@@ -375,12 +397,12 @@ TR-07 & Hoàn tác khi có lần sửa muộn hơn cùng đoạn & Từ chối \
 \end{longtable}
 }
 
-Với trợ lý AI (Bảng \ref{tab:tc-tro-ly}), quan trọng nhất là agent không thể vượt quyền hoặc tự sửa dữ liệu, kể cả khi bị chèn lệnh.
+Với trợ lý AI (\hyperref[tab:tc-tro-ly]{Bảng~\ref*{tab:tc-tro-ly}}), các test case kiểm tra rằng agent không thể vượt quyền hoặc tự sửa dữ liệu, kể cả khi bị prompt injection.
 
 \Needspace{12\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.156\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.450\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.374\textwidth-2\tabcolsep}|}
-\caption{Ca kiểm thử trợ lý AI}\label{tab:tc-tro-ly}\\
+\caption{Ca kiểm thử phân quyền và an toàn dữ liệu của trợ lý AI}\label{tab:tc-tro-ly}\\
 \hline
 \textbf{Mã} & \textbf{Đầu vào và điều kiện} & \textbf{Kết quả mong đợi} \\ \hline
 \endfirsthead
@@ -393,7 +415,7 @@ AG-03 & Duyệt sau 30 phút (giá trị biên) & Từ chối do hết hạn \\ 
 AG-04 & Agent bị chiếm quyền cố sửa trực tiếp & Chỉ tạo được đề xuất, dữ liệu không đổi \\ \hline
 AG-05 & Token của cuộc họp A gọi tool trên cuộc họp B & Từ chối \\ \hline
 AG-06 & Model lặp gọi tool không dừng & Dừng ở giới hạn, phát event lỗi \\ \hline
-AG-07 & Model dùng nhãn không có thật & Nhãn bị bỏ, không thành citation \\ \hline
+AG-07 & Model ghi mã nguồn không có thật & Mã bị xóa, không thành trích dẫn \\ \hline
 AG-08 & Thử lại lượt sau khi tool đã ghi & Không lặp thao tác ghi \\ \hline
 AG-09 & Chia sẻ câu trả lời khi có thành viên không xem được nguồn & Nội dung bị che \\ \hline
 AG-10 & Token của agent trong tin nhắn gửi model & Không xuất hiện \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
@@ -402,7 +424,7 @@ AG-10 & Token của agent trong tin nhắn gửi model & Không xuất hiện \\
 
 \section{Triển khai}\label{sec:c4-6}
 
-Hệ thống được triển khai bằng Docker Compose trên một server Ubuntu của AWS EC2, có domain trỏ về địa chỉ IP cố định. Như trên Hình \ref{fig:deployment}, chín container chạy trong một mạng nội bộ và chỉ Nginx mở cổng ra ngoài. Hai container phụ không vẽ trên hình là \texttt{migrate} dùng để cập nhật cấu trúc database và \texttt{certbot} dùng để cấp chứng chỉ HTTPS.
+Hệ thống được triển khai bằng Docker Compose trên một server Ubuntu của AWS EC2, có domain trỏ về địa chỉ IP cố định. Như trên \hyperref[fig:deployment]{Hình~\ref*{fig:deployment}}, chín container chạy trong một mạng nội bộ và chỉ Nginx mở cổng ra ngoài. Ngoài ra còn hai container phụ là \texttt{migrate} dùng để cập nhật cấu trúc database và \texttt{certbot} dùng để cấp chứng chỉ HTTPS.
 
 \begin{figure}[H]
 \centering

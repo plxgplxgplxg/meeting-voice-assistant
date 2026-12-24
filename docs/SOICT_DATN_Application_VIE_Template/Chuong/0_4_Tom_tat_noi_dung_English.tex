@@ -2,11 +2,11 @@
 \begin{document}
 \chapter*{ABSTRACT}
 
-After every meeting, teams spend a lot of time replaying recordings, writing minutes, looking for past decisions and reminding each other of assigned tasks. Several products already transcribe and summarize meetings, but most of them are closed services and their support for Vietnamese is uneven. When an AI assistant is allowed to edit content, users also need to know what it changed and be able to restore the previous version.
+After every meeting, project teams in companies spend a lot of time replaying recordings, writing minutes, looking for past decisions and reminding each other of assigned tasks. Several products already transcribe and summarize meetings, but most of them run only on the vendor's servers, companies cannot host them on their own, and their support for Vietnamese is uneven. When an AI assistant is allowed to edit content, users also need to know what it changed and be able to restore the previous version.
 
 This thesis builds Meeting Voice Assistant, a self-hostable web application that supports Vietnamese meetings from preparation to follow-up. Users schedule a meeting, join the room with a code, take turns recording and read a live draft while people are speaking. When the meeting ends, the system produces a transcript with speaker names, a summary and a list of tasks. The team can then edit the transcript, search across meetings, assign tasks and export documents.
 
-The AI assistant answers questions with citations, so users can replay the exact part of the recording. When asked to edit a transcript or assign a task, it only creates a proposal, and the data changes only after the user approves it. The assistant combines an existing large language model with retrieval-augmented generation, and it can only read what the person asking is allowed to see.
+The AI assistant answers questions with citations, so users can replay the exact part of the recording. When asked to edit a transcript or assign a task, it only creates a proposal, and the data changes only after the user approves it. The assistant combines an existing LLM with RAG, and it can only read what the person asking is allowed to see.
 
 Besides the assistant, the thesis focuses on keeping data correct when several people work together. Turn-based recording does not lose audio when the network drops, transcripts have versions and can be restored, background jobs survive a queue failure, and access rights are checked in a single place.
 

@@ -2,7 +2,7 @@
 \begin{document}
 \section{Kết luận}\label{sec:c6-1}
 
-Đồ án đã xây dựng Meeting Voice Assistant, một ứng dụng web hỗ trợ cuộc họp tiếng Việt từ lúc chuẩn bị đến khi giao việc. Đối chiếu với các mục tiêu ở mục \ref{sec:c1-2}, hệ thống đã có phòng họp để nhóm thay nhau ghi âm và xem bản nháp, chuyển bản ghi thành transcript có tên người nói kèm tóm tắt và đầu việc, trợ lý AI trả lời có trích dẫn, cùng các chức năng tìm kiếm, giao việc, xuất tài liệu và quản lý theo dự án.
+Đồ án đã xây dựng Meeting Voice Assistant, một ứng dụng web hỗ trợ cuộc họp tiếng Việt từ lúc chuẩn bị đến khi giao việc. Đối chiếu với các mục tiêu ở \hyperref[sec:c1-2]{mục~\ref*{sec:c1-2}}, hệ thống đã có phòng họp để nhóm thay nhau ghi âm và xem bản nháp, chuyển bản ghi thành transcript có tên người nói kèm tóm tắt và đầu việc, trợ lý AI trả lời có trích dẫn, cùng các chức năng tìm kiếm, giao việc, xuất tài liệu và quản lý theo dự án.
 
 So với các sản phẩm đã khảo sát, hệ thống chưa có bot tham gia cuộc họp trên nền tảng khác, người dùng phải ghi âm trong phòng họp của ứng dụng hoặc tải tệp lên. Bù lại, hệ thống có thể tự triển khai, câu trả lời của trợ lý nghe lại được từ âm thanh gốc và mọi thay đổi do trợ lý đề xuất đều phải được người dùng duyệt.
 
@@ -12,7 +12,7 @@ Quá trình thực hiện đồ án rút ra ba bài học. Bài học đầu ti�
 
 \section{Hướng phát triển}\label{sec:c6-2}
 
-Trước hết, chất lượng của trợ lý cần được cải thiện. Tìm kiếm toàn văn hiện yêu cầu mọi từ trong câu hỏi đều phải xuất hiện, nên cần nới lỏng để câu hỏi dài vẫn tìm được kết quả. Với câu hỏi trên nhiều cuộc họp, trợ lý nên liệt kê các buổi cần đọc trước rồi mới trả lời. Thẻ nhắc quyết định cũ có thể so thêm theo nghĩa thay vì chỉ so từ ngữ.
+Trước hết, chất lượng của trợ lý cần được cải thiện. Full-text search hiện yêu cầu mọi từ trong câu hỏi đều phải xuất hiện, nên cần nới lỏng để câu hỏi dài vẫn tìm được kết quả. Với câu hỏi trên nhiều cuộc họp, trợ lý nên liệt kê các buổi cần đọc trước rồi mới trả lời. Thẻ nhắc quyết định cũ có thể so thêm theo ngữ nghĩa thay vì chỉ so từ ngữ.
 
 Về lâu dài, hệ thống có thể thay Gladia bằng PhoWhisper~\cite{phowhisper} và pyannote.audio~\cite{pyannote} cho những tổ chức có máy chủ GPU và không muốn gửi âm thanh ra ngoài. Bản nháp có thể nhận ra từng người nói để một máy ghi được cho cả phòng. Một bot tham gia Google Meet hoặc Zoom sẽ giúp ứng dụng dùng được cho cả các cuộc họp trực tuyến. Cuối cùng, những đề xuất bị người dùng từ chối hoặc sửa lại là nguồn dữ liệu tốt để cải thiện trợ lý, nếu người dùng đồng ý cho sử dụng.
 \end{document}

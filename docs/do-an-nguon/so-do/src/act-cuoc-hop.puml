@@ -28,7 +28,7 @@ repeat while () is ([chuyển lượt]) not ([kết thúc họp])
 fork
   :Tóm tắt cuộc họp;
 fork again
-  :Lập chỉ mục;
+  :Lập index;
 end fork
 |Thành viên|
 :Hiệu đính transcript, hỏi trợ lý;

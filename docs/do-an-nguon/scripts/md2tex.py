@@ -7,7 +7,7 @@ The Markdown dialect is deliberately small so that every construct maps to one L
 * ``![Caption](path){#fig:key width=0.8 height=0.6}``: ``figure`` with the caption below;
   ``landscape=1`` rotates it on a page of its own.
 * ``$$ ... $$ {#eq:key}``: numbered equation.
-* ``[@key1; @key2]``: ``\\cite`` (clickable link to the bibliography entry); ``[[fig:key]]``: ``\\ref``.
+* ``[@key1; @key2]``: ``\\cite`` (clickable link to the bibliography entry); ``Hình [[fig:key]]``: link over the whole reference.
 * Inline ``**bold**``, ``*italic*``, `` `code` ``, ``$math$``, ``<https://url>``.
 * ``- item`` and ``1. item`` lists, fenced code blocks, ``<!-- comments -->`` (dropped).
 
@@ -115,7 +115,7 @@ INLINE_TOKEN_RE = re.compile(
     r"(?P<code>`[^`]+`)"
     r"|(?P<math>\$[^$\n]+\$)"
     r"|(?P<cite>\[@[^\]]+\])"
-    r"|(?P<ref>\[\[[\w:.-]+\]\])"
+    r"|(?P<ref>(?:(?:Bảng|Hình|Chương|Phụ lục|[Mm]ục) )?\[\[[\w:.-]+\]\])"
     r"|(?P<url><https?://[^>\s]+>)"
 )
 
@@ -148,7 +148,11 @@ def convert_inline(text: str) -> str:
                 prefix = "~"
             pieces.append(prefix + r"\cite{" + ",".join(keys) + "}")
         elif kind == "ref":
-            pieces.append(r"\ref{" + token[2:-2] + "}")
+            word, _, key = token[:-2].rpartition("[[")
+            if word:  # "Bảng 2.1" is one link, not only the number
+                pieces.append(rf"\hyperref[{key}]{{{word.strip()}~\ref*{{{key}}}}}")
+            else:
+                pieces.append(r"\ref{" + key + "}")
         else:
             pieces.append(r"\url{" + token[1:-1] + "}")
         position = match.end()

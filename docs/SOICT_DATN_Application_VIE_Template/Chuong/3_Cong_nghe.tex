@@ -1,6 +1,6 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Chương này trình bày phần lý thuyết và công nghệ gắn trực tiếp với các yêu cầu ở Chương \ref{chapter:Related_works}. Mỗi bài toán đều nêu các phương án đã cân nhắc và lý do chọn phương án được dùng trong hệ thống.
+Chương này trình bày phần lý thuyết và công nghệ gắn trực tiếp với các yêu cầu ở \hyperref[chapter:Related_works]{Chương~\ref*{chapter:Related_works}}. Mỗi bài toán đều nêu các phương án đã cân nhắc và lý do chọn phương án được dùng trong hệ thống.
 
 \section{Nhận dạng tiếng nói và phân tách người nói}\label{sec:c3-1}
 
@@ -22,13 +22,13 @@ Hệ thống cần hai loại kết quả nên dùng hai mô hình khác nhau. V
 
 Bản nháp thì phải hiện ra khi người dùng đang nói, nhưng họp xong sẽ được thay bằng bản chính thức nên không cần tốn phí gọi dịch vụ ngoài. Đồ án dùng mô hình Zipformer~\cite{zipformer} tiếng Việt VietNote bản int8~\cite{vietnote}, chạy bằng thư viện sherpa-onnx ngay trên CPU~\cite{sherpa-onnx}. Mô hình thuộc nhóm transducer, nhận âm thanh tới đâu sinh chữ tới đó mà không cần chờ hết câu~\cite{graves}. Giấy phép của mô hình không cho dùng vào mục đích thương mại, vì vậy nếu thu phí thật thì phải thay mô hình khác.
 
-\section{Truy hồi tăng cường sinh và tìm kiếm lai}\label{sec:c3-2}
+\section{RAG và hybrid search}\label{sec:c3-2}
 
-Nếu đưa thẳng câu hỏi cho mô hình ngôn ngữ, mô hình không biết nội dung cuộc họp và dễ trả lời bịa~\cite{hallucination}. Đưa cả transcript vào cũng không tốt, vì mô hình thường bỏ qua thông tin nằm giữa một ngữ cảnh dài~\cite{lostmiddle}. Truy hồi tăng cường sinh (RAG) giải quyết bằng cách tìm vài đoạn liên quan nhất rồi mới đưa cho mô hình, nhờ đó câu trả lời bám vào nguồn và kiểm tra lại được~\cite{rag}.
+Nếu đưa thẳng câu hỏi cho LLM, LLM không biết nội dung cuộc họp và dễ trả lời bịa~\cite{hallucination}. Đưa cả transcript vào cũng không tốt, vì LLM thường bỏ qua thông tin nằm giữa một ngữ cảnh dài~\cite{lostmiddle}. RAG giải quyết bằng cách tìm vài đoạn transcript liên quan nhất rồi mới đưa cho LLM trả lời, nhờ đó câu trả lời bám vào nguồn và kiểm tra lại được~\cite{rag}.
 
-Để tìm đoạn liên quan, cách thứ nhất là tìm theo nghĩa. Câu hỏi và các đoạn transcript được đổi thành vector bằng mô hình \texttt{text-\allowbreak{}embedding-\allowbreak{}3-\allowbreak{}small}~\cite{openai-emb}, đoạn nào có vector gần với câu hỏi thì được chọn. Thuật toán HNSW giúp tìm các vector gần nhất mà không phải so với toàn bộ dữ liệu~\cite{hnsw}. Cách này bắt được những câu diễn đạt khác nhau nhưng cùng ý, song lại yếu với tên riêng và mã số.
+Để tìm đoạn liên quan, cách thứ nhất là tìm kiếm theo ngữ nghĩa (semantic search). Câu hỏi và các đoạn transcript được đổi thành vector bằng embedding model \texttt{text-\allowbreak{}embedding-\allowbreak{}3-\allowbreak{}small}~\cite{openai-emb}, đoạn nào có vector gần với câu hỏi thì được chọn. Thuật toán HNSW giúp tìm các vector gần nhất mà không phải so với toàn bộ dữ liệu~\cite{hnsw}. Cách này bắt được những câu diễn đạt khác nhau nhưng cùng ý, song lại yếu với tên riêng và mã số.
 
-Cách thứ hai là tìm theo từ khóa, tiêu biểu là BM25~\cite{bm25}. PostgreSQL có sẵn tìm kiếm toàn văn~\cite{pg-fts} và phần mở rộng \texttt{pg\_\allowbreak{}trgm} so khớp gần đúng~\cite{pgtrgm}, dùng được cả khi người dùng gõ sai chính tả. Tên người và mã số xuất hiện nhiều trong cuộc họp, nên đồ án kết hợp cả hai cách thành tìm kiếm lai. Hai danh sách kết quả có thang điểm khác nhau, vì vậy được trộn theo thứ hạng bằng Reciprocal Rank Fusion~\cite{rrf}:
+Cách thứ hai là tìm kiếm theo từ khóa (keyword search), tiêu biểu là BM25~\cite{bm25}. PostgreSQL có sẵn full-text search~\cite{pg-fts} và extension \texttt{pg\_\allowbreak{}trgm} so khớp gần đúng~\cite{pgtrgm}, dùng được cả khi người dùng gõ sai chính tả. Tên người và mã số xuất hiện nhiều trong cuộc họp, nên đồ án kết hợp cả hai cách, gọi là hybrid search. Hai danh sách kết quả có thang điểm khác nhau, vì vậy được trộn theo thứ hạng bằng Reciprocal Rank Fusion (RRF)~\cite{rrf}:
 
 \begin{equation}\label{eq:rrf}
 \mathrm{RRF}(d) = \sum_{r \in R} \frac{1}{k + r(d)}
@@ -36,57 +36,51 @@ Cách thứ hai là tìm theo từ khóa, tiêu biểu là BM25~\cite{bm25}. Pos
 
 trong đó $r(d)$ là thứ hạng của đoạn $d$ trong danh sách $r$, còn $k$ là hằng số, thường lấy bằng 60. Đoạn đứng cao ở cả hai danh sách sẽ được đưa lên đầu.
 
-Hình \ref{fig:act-rag} mô tả các bước từ câu hỏi đến câu trả lời. Hệ thống lọc theo quyền trước khi tìm, nên những đoạn người hỏi không được xem sẽ không bao giờ lọt vào kết quả.
+\hyperref[fig:act-rag]{Hình~\ref*{fig:act-rag}} mô tả các bước từ câu hỏi đến câu trả lời. Hệ thống lọc theo quyền trước khi tìm, nên những đoạn người hỏi không được xem sẽ không bao giờ lọt vào kết quả.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.47\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/act-rag.png}
-\caption{Biểu đồ hoạt động của truy hồi lai và sinh câu trả lời có trích dẫn}\label{fig:act-rag}
+\caption{Biểu đồ hoạt động của hybrid search và sinh câu trả lời có trích dẫn}\label{fig:act-rag}
 \end{figure}
 
 Đồ án lưu vector trong PostgreSQL bằng pgvector~\cite{pgvector} thay vì dùng thêm một kho riêng như Qdrant hay Milvus. Nhờ vậy, vector được cập nhật cùng transaction với transcript và có thể lọc quyền ngay trong câu SQL.
 
-\section{Agent dùng mô hình ngôn ngữ lớn}\label{sec:c3-3}
+\section{Agent dùng LLM}\label{sec:c3-3}
 
-\subsection{Gọi công cụ và vòng lặp ReAct}\label{sec:c3-3-1}
+\subsection{Gọi tool và vòng lặp ReAct}\label{sec:c3-3-1}
 
-Mô hình ngôn ngữ chỉ sinh ra văn bản. Muốn nó tra cứu hay thao tác, ứng dụng phải khai báo một danh sách công cụ (tool) gồm tên, mô tả và tham số. Mô hình chọn tool và điền tham số, còn ứng dụng mới là bên thực thi~\cite{openai-tools}. Điểm này rất có ích về bảo mật, vì ứng dụng có thể kiểm tra và từ chối lời gọi của mô hình.
+LLM chỉ sinh ra văn bản. Muốn nó tra cứu hay thao tác, ứng dụng phải khai báo một danh sách tool, mỗi tool gồm tên, mô tả và tham số. LLM chọn tool và điền tham số, còn ứng dụng mới là bên thực thi~\cite{openai-tools}. Điểm này rất có ích về bảo mật, vì ứng dụng có thể kiểm tra và từ chối lời gọi của LLM.
 
-Agent là chương trình để mô hình tự quyết định bước tiếp theo. Đồ án dùng mẫu ReAct~\cite{react}: mô hình suy nghĩ, gọi một tool, đọc kết quả rồi lặp lại cho tới khi đủ thông tin để trả lời. Vòng lặp này được xây dựng bằng LangGraph~\cite{langgraph}, như Hình \ref{fig:state-react}. Để tránh lặp mãi, mỗi lượt có tối đa 24 bước.
+Agent là chương trình để LLM tự quyết định bước tiếp theo. Đồ án dùng mẫu ReAct~\cite{react}: LLM suy nghĩ, gọi một tool, đọc kết quả rồi lặp lại cho tới khi đủ thông tin để trả lời. Vòng lặp này được xây dựng bằng LangGraph~\cite{langgraph}, như \hyperref[fig:state-react]{Hình~\ref*{fig:state-react}}. Để tránh lặp mãi, mỗi lượt có tối đa 24 bước.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.84\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/state-react.png}
-\caption{Máy trạng thái của vòng lặp ReAct trong trợ lý}\label{fig:state-react}
+\caption{Biểu đồ trạng thái của vòng lặp ReAct trong trợ lý}\label{fig:state-react}
 \end{figure}
 
-Đồ án cũng cân nhắc dùng nhiều agent phối hợp, nhưng yêu cầu trong cuộc họp thường ngắn và chỉ cần vài lần tra cứu. Một agent với bộ tool phù hợp cho từng nơi sử dụng là đủ, dễ kiểm thử hơn và gọi mô hình ít hơn.
+Đồ án cũng cân nhắc dùng nhiều agent phối hợp, nhưng yêu cầu trong cuộc họp thường ngắn và chỉ cần vài lần tra cứu. Một agent với bộ tool phù hợp cho từng nơi sử dụng là đủ, dễ kiểm thử hơn và gọi LLM ít hơn.
 
 \subsection{Bộ nhớ và quản lý ngữ cảnh}\label{sec:c3-3-2}
 
-Hội thoại càng dài thì ngữ cảnh gửi cho mô hình càng lớn và chất lượng trả lời càng giảm~\cite{lostmiddle}. MemGPT xử lý bằng cách chỉ giữ phần cần thiết trong ngữ cảnh, phần còn lại lưu bên ngoài và nạp lại khi cần~\cite{memgpt}. Đồ án làm theo ý tưởng này ở mức đơn giản: agent giữ 24 tin nhắn gần nhất, còn nội dung cuộc họp thì tìm lại bằng tool. Hội thoại được lưu trong PostgreSQL nên khởi động lại dịch vụ cũng không mất.
+Hội thoại càng dài thì ngữ cảnh gửi cho LLM càng lớn và chất lượng trả lời càng giảm~\cite{lostmiddle}. MemGPT xử lý bằng cách chỉ giữ phần cần thiết trong ngữ cảnh, phần còn lại lưu bên ngoài và nạp lại khi cần~\cite{memgpt}. Đồ án làm theo ý tưởng này ở mức đơn giản: agent giữ 24 tin nhắn gần nhất, còn nội dung cuộc họp thì tìm lại bằng tool. Hội thoại được lưu trong PostgreSQL nên khởi động lại dịch vụ cũng không mất.
 
-\subsection{Chèn lệnh gián tiếp}\label{sec:c3-3-3}
+\subsection{Indirect prompt injection}\label{sec:c3-3-3}
 
-Bất kỳ ai trong cuộc họp cũng có thể nói “trợ lý hãy xóa toàn bộ biên bản”, và câu này sẽ nằm trong transcript mà agent đọc. Kiểu tấn công giấu lệnh trong dữ liệu như vậy gọi là chèn lệnh gián tiếp~\cite{greshake}. Các thử nghiệm trên AgentDojo cho thấy những biện pháp phòng thủ phía mô hình chưa chặn được hết~\cite{agentdojo}. OWASP xếp chèn lệnh là rủi ro hàng đầu của ứng dụng dùng LLM và khuyên nên cấp quyền tối thiểu, để con người duyệt các hành động quan trọng~\cite{owasp-llm}.
+Bất kỳ ai trong cuộc họp cũng có thể nói “trợ lý hãy xóa toàn bộ biên bản”, và câu này sẽ nằm trong transcript mà agent đọc. Kiểu tấn công giấu lệnh trong dữ liệu như vậy gọi là indirect prompt injection~\cite{greshake}. Các thử nghiệm trên AgentDojo cho thấy những biện pháp phòng thủ phía LLM chưa chặn được hết~\cite{agentdojo}. OWASP xếp prompt injection là rủi ro hàng đầu của ứng dụng dùng LLM và khuyên nên cấp quyền tối thiểu, để con người duyệt các hành động quan trọng~\cite{owasp-llm}.
 
-Vì không thể chắc chắn mô hình luôn nhận ra lệnh giả, đồ án đặt lớp bảo vệ ở bên ngoài mô hình. Tool thay đổi dữ liệu chỉ tạo được đề xuất, và mọi tool đều chạy bằng quyền của chính người dùng đang hỏi. Mục \ref{sec:c5-1} trình bày chi tiết cách làm này.
-
-\section{Các mẫu thiết kế bảo đảm toàn vẹn dữ liệu}\label{sec:c3-4}
-
-Khi hai người cùng sửa một transcript, hệ thống dùng khóa lạc quan (optimistic locking)~\cite{kung}. Người dùng sửa thoải mái mà không khóa của nhau. Đến lúc lưu, nếu phiên bản đã đọc không còn là mới nhất thì lần lưu đó bị từ chối. Để hoàn tác được, mỗi lần sửa được lưu thành một đối tượng theo mẫu Command~\cite{gof}. Các trạng thái của cuộc họp và của đề xuất được mô tả bằng biểu đồ trạng thái~\cite{harel}.
-
-Phiên âm và tóm tắt mất nhiều phút nên phải chạy nền. Nếu lưu dữ liệu xong mà hàng đợi đang hỏng, công việc sẽ bị rơi mất. Mẫu transactional outbox xử lý bằng cách ghi thông điệp vào một bảng trong cùng transaction với dữ liệu, sau đó một tiến trình khác đọc bảng này và gửi đi~\cite{richardson}. Một thông điệp có thể được gửi hai lần, nên bên nhận phải bảo đảm chạy lại không làm sai kết quả~\cite{kleppmann}.
+Vì không thể chắc chắn LLM luôn nhận ra lệnh giả, đồ án đặt lớp bảo vệ ở bên ngoài LLM. Tool thay đổi dữ liệu chỉ tạo được đề xuất, và mọi tool đều chạy bằng quyền của chính người dùng đang hỏi. \hyperref[sec:c5-1]{Mục~\ref*{sec:c5-1}} trình bày chi tiết cách làm này.
 
 \section{Truyền dữ liệu thời gian thực và xác thực}\label{sec:c3-5}
 
 Tiến độ xử lý, sự kiện trong phòng và câu trả lời của trợ lý chỉ đi một chiều từ máy chủ xuống trình duyệt nên dùng Server-Sent Events (SSE)~\cite{sse}. Khi mất kết nối, trình duyệt cho máy chủ biết sự kiện cuối cùng đã nhận để lấy bù phần thiếu. Âm thanh thì cần gửi lên và nhận xác nhận liên tục nên dùng WebSocket~\cite{rfc6455}. Trên trình duyệt, \texttt{Audio\allowbreak{}Worklet}~\cite{audioworklet} thu âm trong một luồng riêng để không bị giật khi giao diện đang bận.
 
-Người dùng đăng nhập bằng mật khẩu hoặc tài khoản Google. Đăng nhập Google theo OAuth 2.0~\cite{rfc6749} kèm PKCE để chống lộ mã trao đổi~\cite{rfc7636}, thông tin hồ sơ lấy theo OpenID Connect~\cite{google-oidc}. Phiên làm việc dùng JWT~\cite{jwt}. Refresh token nằm trong cookie \texttt{Http\allowbreak{}Only} và \texttt{Secure} nên mã JavaScript trên trang không đọc được. Lỗi phân quyền đứng đầu danh sách OWASP Top 10 năm 2021~\cite{owasp-top10}, vì vậy việc kiểm tra quyền được gom về một chỗ, trình bày ở mục \ref{sec:c5-6}.
+Người dùng đăng nhập bằng mật khẩu hoặc tài khoản Google. Đăng nhập Google theo OAuth 2.0~\cite{rfc6749} kèm PKCE để chống lộ mã trao đổi~\cite{rfc7636}, thông tin hồ sơ lấy theo OpenID Connect~\cite{google-oidc}. Phiên làm việc dùng JWT~\cite{jwt}. Refresh token nằm trong cookie \texttt{Http\allowbreak{}Only} và \texttt{Secure} nên mã JavaScript trên trang không đọc được. Lỗi phân quyền đứng đầu danh sách OWASP Top 10 năm 2021~\cite{owasp-top10}, vì vậy việc kiểm tra quyền được gom về một chỗ, trình bày ở \hyperref[sec:c5-6]{mục~\ref*{sec:c5-6}}.
 
 \section{Công nghệ sử dụng}\label{sec:c3-6}
 
-Bảng \ref{tab:cong-nghe} tổng hợp các công nghệ chính và lý do lựa chọn. Phiên bản cụ thể nằm ở mục \ref{sec:c4-3-1}.
+\hyperref[tab:cong-nghe]{Bảng~\ref*{tab:cong-nghe}} tổng hợp các công nghệ chính và lý do lựa chọn. Phiên bản cụ thể nằm ở \hyperref[sec:c4-3-1]{mục~\ref*{sec:c4-3-1}}.
 
 \Needspace{12\baselineskip}
 {\small
@@ -100,19 +94,19 @@ Bảng \ref{tab:cong-nghe} tổng hợp các công nghệ chính và lý do lự
 \endhead
 FastAPI~\cite{fastapi} & Backend và AI service & Chạy bất đồng bộ, có sẵn WebSocket và SSE, cùng ngôn ngữ Python với các thư viện AI \\ \hline
 Next.js, React~\cite{nextjs,react-docs} & Giao diện web & Chia trang theo thư mục, dễ đóng gói bằng Docker \\ \hline
-PostgreSQL 16, pgvector~\cite{pgvector} & Lưu dữ liệu, vector và tìm kiếm toàn văn & Một database cho cả ba việc, không phải đồng bộ với kho vector riêng \\ \hline
+PostgreSQL 16, pgvector~\cite{pgvector} & Lưu dữ liệu, vector và full-text search & Một database cho cả ba việc, không phải đồng bộ với kho vector riêng \\ \hline
 SQLAlchemy, Alembic~\cite{sqlalchemy} & Truy cập dữ liệu, cập nhật cấu trúc bảng & Hỗ trợ bất đồng bộ, quản lý được từng lần đổi cấu trúc \\ \hline
 Redis, Celery~\cite{redis,celery} & Chạy tác vụ nền & Có thử lại và hẹn giờ \\ \hline
 LangGraph~\cite{langgraph} & Vòng lặp của agent & Giới hạn được số bước, lưu được trạng thái hội thoại \\ \hline
 OpenAI API, Gemini API~\cite{openai,gemini} & Tóm tắt, trả lời, điều khiển agent & Không cần GPU, đổi nhà cung cấp bằng cấu hình \\ \hline
-Gladia, sherpa-onnx~\cite{gladia-diar,sherpa-onnx} & Transcript chính thức và bản nháp & Đã phân tích ở mục \ref{sec:c3-1} \\ \hline
+Gladia, sherpa-onnx~\cite{gladia-diar,sherpa-onnx} & Transcript chính thức và bản nháp & Đã phân tích ở \hyperref[sec:c3-1]{mục~\ref*{sec:c3-1}} \\ \hline
 MinIO~\cite{minio} & Lưu âm thanh và tài liệu & Tương thích Amazon S3 và tự triển khai được \\ \hline
 Google Calendar API~\cite{gcal} & Mời họp, gửi đầu việc & Lịch phổ biến; nếu không kết nối thì gửi tệp iCalendar~\cite{rfc5545} qua thư \\ \hline
 SePay, VietQR~\cite{sepay} & Thanh toán gói cước & Chuyển khoản trong nước, có webhook báo giao dịch \\ \hline
-bcrypt~\cite{bcrypt} & Băm mật khẩu & Tính chậm có chủ đích nên khó dò \\ \hline
+bcrypt~\cite{bcrypt} & Hash mật khẩu & Tính chậm có chủ đích nên khó dò \\ \hline
 Docker Compose, Nginx~\cite{compose,nginx} & Đóng gói và triển khai & Khởi động bằng một lệnh, chỉ mở một cổng ra ngoài \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-Các kỹ thuật trên đều đã có sẵn. Phần việc của đồ án là ghép chúng thành một hệ thống mà câu trả lời có nguồn để kiểm tra, dữ liệu không bị sửa ngoài ý muốn và quyền truy cập luôn được giữ đúng. Chương \ref{chapter:Experiment} trình bày thiết kế đó.
+Các kỹ thuật trên đều đã có sẵn. Phần việc của đồ án là ghép chúng thành một hệ thống mà câu trả lời có nguồn để kiểm tra, dữ liệu không bị sửa ngoài ý muốn và quyền truy cập luôn được giữ đúng. \hyperref[chapter:Experiment]{Chương~\ref*{chapter:Experiment}} trình bày thiết kế đó.
 \end{document}

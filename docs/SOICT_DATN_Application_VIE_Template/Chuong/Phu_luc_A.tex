@@ -1,31 +1,31 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Phụ lục này bổ sung cho Chương \ref{chapter:Experiment} danh sách công cụ của trợ lý và một số màn hình khác của ứng dụng.
+Phụ lục này bổ sung cho \hyperref[chapter:Experiment]{Chương~\ref*{chapter:Experiment}} danh sách tool của trợ lý và một số màn hình khác của ứng dụng.
 
-\section{Công cụ của trợ lý theo hồ sơ}\label{sec:cA-1}
+\section{Tool của trợ lý theo từng nơi sử dụng}\label{sec:cA-1}
 
-Bảng \ref{tab:cong-cu} liệt kê công cụ mà trợ lý được dùng ở từng nơi, theo thiết kế ở mục \ref{sec:c4-2-3}.
+\hyperref[tab:cong-cu]{Bảng~\ref*{tab:cong-cu}} liệt kê tool mà trợ lý được gọi ở từng nơi, theo thiết kế ở \hyperref[sec:c4-2-3]{mục~\ref*{sec:c4-2-3}}.
 
 \Needspace{9\baselineskip}
 {\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.159\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.400\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.422\textwidth-2\tabcolsep}|}
-\caption{Công cụ của trợ lý theo hồ sơ}\label{tab:cong-cu}\\
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.212\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.378\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.390\textwidth-2\tabcolsep}|}
+\caption{Tool của trợ lý theo từng nơi sử dụng}\label{tab:cong-cu}\\
 \hline
-\textbf{Hồ sơ} & \textbf{Công cụ chỉ đọc} & \textbf{Công cụ tạo đề xuất hoặc tài liệu} \\ \hline
+\textbf{Nơi sử dụng} & \textbf{Tool chỉ đọc} & \textbf{Tool tạo đề xuất hoặc tài liệu} \\ \hline
 \endfirsthead
 \hline
-\textbf{Hồ sơ} & \textbf{Công cụ chỉ đọc} & \textbf{Công cụ tạo đề xuất hoặc tài liệu} \\ \hline
+\textbf{Nơi sử dụng} & \textbf{Tool chỉ đọc} & \textbf{Tool tạo đề xuất hoặc tài liệu} \\ \hline
 \endhead
-Cuộc họp: transcript & \texttt{get\_\allowbreak{}meeting\_\allowbreak{}overview}, \texttt{search\_\allowbreak{}transcript}, \texttt{read\_\allowbreak{}segments}, \texttt{find\_\allowbreak{}text}, \texttt{get\_\allowbreak{}summary} & \texttt{propose\_\allowbreak{}transcript\_\allowbreak{}edits}, \texttt{propose\_\allowbreak{}redaction}, \texttt{propose\_\allowbreak{}redaction\_\allowbreak{}scan}, \texttt{propose\_\allowbreak{}proofread}, \texttt{request\_\allowbreak{}summary\_\allowbreak{}regeneration} \\ \hline
-Cuộc họp: sau họp & Năm công cụ đọc của hồ sơ thư viện & \texttt{propose\_\allowbreak{}action\_\allowbreak{}item\_\allowbreak{}changes}, \texttt{propose\_\allowbreak{}tasks}, \texttt{propose\_\allowbreak{}send\_\allowbreak{}tasks}, \texttt{propose\_\allowbreak{}follow\_\allowbreak{}up\_\allowbreak{}email}, \texttt{propose\_\allowbreak{}follow\_\allowbreak{}up\_\allowbreak{}meeting}, \texttt{propose\_\allowbreak{}tags}; \texttt{create\_\allowbreak{}artifact}, \texttt{export\_\allowbreak{}minutes} \\ \hline
-Thư viện & \texttt{search\_\allowbreak{}meetings}, \texttt{search\_\allowbreak{}transcripts}, \texttt{list\_\allowbreak{}action\_\allowbreak{}items}, \texttt{aggregate\_\allowbreak{}meetings}, \texttt{get\_\allowbreak{}meeting\_\allowbreak{}summary}, \texttt{search\_\allowbreak{}deleted\_\allowbreak{}recordings} & \texttt{propose\_\allowbreak{}remind} \\ \hline
+Trang chi tiết cuộc họp, phần transcript & \texttt{get\_\allowbreak{}meeting\_\allowbreak{}overview}, \texttt{search\_\allowbreak{}transcript}, \texttt{read\_\allowbreak{}segments}, \texttt{find\_\allowbreak{}text}, \texttt{get\_\allowbreak{}summary} & \texttt{propose\_\allowbreak{}transcript\_\allowbreak{}edits}, \texttt{propose\_\allowbreak{}redaction}, \texttt{propose\_\allowbreak{}redaction\_\allowbreak{}scan}, \texttt{propose\_\allowbreak{}proofread}, \texttt{request\_\allowbreak{}summary\_\allowbreak{}regeneration} \\ \hline
+Trang chi tiết cuộc họp, phần sau họp & Các tool chỉ đọc của trang chủ, trừ \texttt{search\_\allowbreak{}deleted\_\allowbreak{}recordings} & \texttt{propose\_\allowbreak{}action\_\allowbreak{}item\_\allowbreak{}changes}, \texttt{propose\_\allowbreak{}tasks}, \texttt{propose\_\allowbreak{}send\_\allowbreak{}tasks}, \texttt{propose\_\allowbreak{}follow\_\allowbreak{}up\_\allowbreak{}email}, \texttt{propose\_\allowbreak{}follow\_\allowbreak{}up\_\allowbreak{}meeting}, \texttt{propose\_\allowbreak{}tags}; \texttt{create\_\allowbreak{}artifact}, \texttt{export\_\allowbreak{}minutes} \\ \hline
+Trang chủ, trang trợ lý chung & \texttt{search\_\allowbreak{}meetings}, \texttt{search\_\allowbreak{}transcripts}, \texttt{list\_\allowbreak{}action\_\allowbreak{}items}, \texttt{aggregate\_\allowbreak{}meetings}, \texttt{get\_\allowbreak{}meeting\_\allowbreak{}summary}, \texttt{search\_\allowbreak{}deleted\_\allowbreak{}recordings} & \texttt{propose\_\allowbreak{}remind} \\ \hline
 Phòng họp & \texttt{get\_\allowbreak{}live\_\allowbreak{}window}, \texttt{get\_\allowbreak{}room\_\allowbreak{}state}, \texttt{find\_\allowbreak{}mentions}, \texttt{read\_\allowbreak{}segments}, \texttt{search\_\allowbreak{}transcript}, \texttt{search\_\allowbreak{}transcripts} & \texttt{propose\_\allowbreak{}tasks}, \texttt{propose\_\allowbreak{}agenda} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
 \section{Màn hình bổ sung}\label{sec:cA-3}
 
-Hình \ref{fig:tl-trang-chu} là trang chủ, nơi người dùng thấy cuộc họp sắp tới, cuộc họp gần đây và việc cần làm.
+\hyperref[fig:tl-trang-chu]{Hình~\ref*{fig:tl-trang-chu}} là trang chủ, nơi người dùng thấy cuộc họp sắp tới, cuộc họp gần đây và việc cần làm.
 
 \begin{figure}[H]
 \centering
@@ -33,7 +33,7 @@ Hình \ref{fig:tl-trang-chu} là trang chủ, nơi người dùng thấy cuộc 
 \caption{Trang chủ}\label{fig:tl-trang-chu}
 \end{figure}
 
-Trước mỗi buổi họp, trang chuẩn bị (Hình \ref{fig:tl-chuan-bi}) nhắc lại việc còn mở, nội dung buổi trước và gợi ý chương trình.
+Trước mỗi buổi họp, trang chuẩn bị (\hyperref[fig:tl-chuan-bi]{Hình~\ref*{fig:tl-chuan-bi}}) nhắc lại việc còn mở, nội dung buổi trước và gợi ý chương trình.
 
 \begin{figure}[H]
 \centering
@@ -41,7 +41,7 @@ Trước mỗi buổi họp, trang chuẩn bị (Hình \ref{fig:tl-chuan-bi}) nh
 \caption{Trang chuẩn bị cuộc họp}\label{fig:tl-chuan-bi}
 \end{figure}
 
-Hình \ref{fig:tl-viec-cua-toi} gom việc được giao cho người dùng từ nhiều cuộc họp.
+\hyperref[fig:tl-viec-cua-toi]{Hình~\ref*{fig:tl-viec-cua-toi}} gom việc được giao cho người dùng từ nhiều cuộc họp.
 
 \begin{figure}[H]
 \centering

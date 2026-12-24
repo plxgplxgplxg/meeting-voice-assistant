@@ -1,19 +1,19 @@
 # CÔNG CỤ VÀ MÀN HÌNH BỔ SUNG
 
-Phụ lục này bổ sung cho Chương [[chapter:Experiment]] danh sách công cụ của trợ lý và một số màn hình khác của ứng dụng.
+Phụ lục này bổ sung cho Chương [[chapter:Experiment]] danh sách tool của trợ lý và một số màn hình khác của ứng dụng.
 
-## Công cụ của trợ lý theo hồ sơ {#sec:cA-1}
+## Tool của trợ lý theo từng nơi sử dụng {#sec:cA-1}
 
-Bảng [[tab:cong-cu]] liệt kê công cụ mà trợ lý được dùng ở từng nơi, theo thiết kế ở mục [[sec:c4-2-3]].
+Bảng [[tab:cong-cu]] liệt kê tool mà trợ lý được gọi ở từng nơi, theo thiết kế ở mục [[sec:c4-2-3]].
 
-| Hồ sơ | Công cụ chỉ đọc | Công cụ tạo đề xuất hoặc tài liệu |
+| Nơi sử dụng | Tool chỉ đọc | Tool tạo đề xuất hoặc tài liệu |
 |---|---|---|
-| Cuộc họp: transcript | `get_meeting_overview`, `search_transcript`, `read_segments`, `find_text`, `get_summary` | `propose_transcript_edits`, `propose_redaction`, `propose_redaction_scan`, `propose_proofread`, `request_summary_regeneration` |
-| Cuộc họp: sau họp | Năm công cụ đọc của hồ sơ thư viện | `propose_action_item_changes`, `propose_tasks`, `propose_send_tasks`, `propose_follow_up_email`, `propose_follow_up_meeting`, `propose_tags`; `create_artifact`, `export_minutes` |
-| Thư viện | `search_meetings`, `search_transcripts`, `list_action_items`, `aggregate_meetings`, `get_meeting_summary`, `search_deleted_recordings` | `propose_remind` |
+| Trang chi tiết cuộc họp, phần transcript | `get_meeting_overview`, `search_transcript`, `read_segments`, `find_text`, `get_summary` | `propose_transcript_edits`, `propose_redaction`, `propose_redaction_scan`, `propose_proofread`, `request_summary_regeneration` |
+| Trang chi tiết cuộc họp, phần sau họp | Các tool chỉ đọc của trang chủ, trừ `search_deleted_recordings` | `propose_action_item_changes`, `propose_tasks`, `propose_send_tasks`, `propose_follow_up_email`, `propose_follow_up_meeting`, `propose_tags`; `create_artifact`, `export_minutes` |
+| Trang chủ, trang trợ lý chung | `search_meetings`, `search_transcripts`, `list_action_items`, `aggregate_meetings`, `get_meeting_summary`, `search_deleted_recordings` | `propose_remind` |
 | Phòng họp | `get_live_window`, `get_room_state`, `find_mentions`, `read_segments`, `search_transcript`, `search_transcripts` | `propose_tasks`, `propose_agenda` |
 
-: Công cụ của trợ lý theo hồ sơ {#tab:cong-cu}
+: Tool của trợ lý theo từng nơi sử dụng {#tab:cong-cu}
 
 ## Màn hình bổ sung {#sec:cA-3}
 

@@ -33,7 +33,7 @@ Bảng [[tab:uc01]] đặc tả việc tạo tài khoản bằng email.
 | Tiền điều kiện | | Email chưa được dùng để đăng ký. |
 | **Luồng chính** | | |
 | 1 | Khách | Nhập họ tên, email và mật khẩu. |
-| 2 | Hệ thống | Kiểm tra dữ liệu, băm mật khẩu, tạo tài khoản với gói Free và mở phiên làm việc. |
+| 2 | Hệ thống | Kiểm tra dữ liệu, hash mật khẩu, tạo tài khoản với gói Free và mở phiên làm việc. |
 | 3 | Người dùng | Yêu cầu mã xác minh email và nhập mã 6 số nhận qua thư. |
 | 4 | Hệ thống | Đánh dấu email đã xác minh, mở các chức năng chia sẻ, mời thành viên và mua gói. |
 | **Luồng thay thế** | | |
@@ -241,7 +241,7 @@ Bảng [[tab:uc11]] đặc tả việc chia sẻ cuộc họp cho người khôn
 | Tiền điều kiện | | Người dùng có quyền quản lý cuộc họp và email đã xác minh. |
 | **Luồng chính** | | |
 | 1 | Người dùng | Chọn quyền xem hoặc quyền sửa và tạo liên kết. |
-| 2 | Hệ thống | Sinh token ngẫu nhiên, chỉ lưu băm của token và trả đường dẫn một lần. |
+| 2 | Hệ thống | Sinh token ngẫu nhiên, chỉ lưu hash của token và trả đường dẫn một lần. |
 | 3 | Người dùng | Gửi đường dẫn cho người cần xem. |
 | **Luồng thay thế** | | |
 | 3a | Người dùng | Thu hồi liên kết khi không cần nữa: đường dẫn cũ mất hiệu lực ngay. |
@@ -251,7 +251,7 @@ Bảng [[tab:uc11]] đặc tả việc chia sẻ cuộc họp cho người khôn
 
 ## Đặc tả UC-12 "Tìm kiếm cuộc họp" {#sec:cB-uc12}
 
-Bảng [[tab:uc12]] đặc tả việc tìm lại thông tin trong toàn bộ thư viện.
+Bảng [[tab:uc12]] đặc tả việc tìm lại thông tin trong tất cả cuộc họp.
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
@@ -261,10 +261,10 @@ Bảng [[tab:uc12]] đặc tả việc tìm lại thông tin trong toàn bộ th
 | **Luồng chính** | | |
 | 1 | Người dùng | Mở ô tìm kiếm và nhập từ khóa, có thể không dấu hoặc kèm tên người, khoảng thời gian. |
 | 2 | Hệ thống | Tách bộ lọc khỏi từ khóa, tìm đồng thời trên cuộc họp, đoạn hội thoại và đầu việc mà người dùng được xem. |
-| 3 | Hệ thống | Hợp nhất thứ hạng, trả kết quả theo nhóm với phần khớp được tô nổi bật. |
+| 3 | Hệ thống | Trộn kết quả theo thứ hạng, trả kết quả theo nhóm với phần khớp được tô nổi bật. |
 | 4 | Người dùng | Chọn kết quả để mở đúng cuộc họp, đúng đoạn. |
 | **Luồng thay thế** | | |
-| 2a | Hệ thống | Dịch vụ embedding lỗi: chỉ dùng tìm kiếm từ vựng. |
+| 2a | Hệ thống | Dịch vụ embedding lỗi: chỉ dùng tìm kiếm theo từ khóa. |
 | 3a | Hệ thống | Không có kết quả: hiển thị trạng thái trống. |
 | Hậu điều kiện | | Không có kết quả nào thuộc cuộc họp ngoài quyền của người dùng. |
 
@@ -289,6 +289,6 @@ Bảng [[tab:uc13]] đặc tả việc lấy kết quả cuộc họp ra thành 
 | 2a | Hệ thống | Gói không có định dạng này (`PLAN_FEATURE_REQUIRED`, 402). |
 | 2b | Hệ thống | Định dạng không được hỗ trợ (`UNSUPPORTED_EXPORT_FORMAT`, 422). |
 | 5a | Hệ thống | Tài liệu do trợ lý soạn có nội dung bị che sau đó: không cho tải bản cũ (`ARTIFACT_REDACTION_STALE`). |
-| Hậu điều kiện | | Tài liệu là dữ liệu dẫn xuất, không làm thay đổi cuộc họp. |
+| Hậu điều kiện | | Người dùng có tệp tài liệu; việc xuất tệp không làm thay đổi cuộc họp. |
 
 : Đặc tả UC-13 "Xuất tài liệu" {#tab:uc13}

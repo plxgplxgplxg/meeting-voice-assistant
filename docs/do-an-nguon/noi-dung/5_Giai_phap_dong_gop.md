@@ -1,22 +1,22 @@
 # CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT
 
-Chương này trình bày sáu giải pháp được dành nhiều công sức nhất. Hai giải pháp đầu thuộc về trợ lý AI. Bốn giải pháp sau là phần nền giữ cho dữ liệu đúng và an toàn, nhờ đó trợ lý mới có thể thao tác trên dữ liệu thật. Mỗi mục nêu vấn đề gặp phải, cách giải quyết và điểm còn hạn chế.
+Chương này trình bày sáu giải pháp được dành nhiều công sức nhất. Hai giải pháp đầu thuộc về trợ lý AI. Bốn giải pháp sau là phần nền giữ cho dữ liệu đúng và an toàn, nhờ đó trợ lý mới có thể thao tác trên dữ liệu thật. Mỗi mục nêu vấn đề gặp phải và cách giải quyết.
 
 ## Trợ lý chỉ đề xuất, người dùng quyết định {#sec:c5-1}
 
-Người dùng muốn ra lệnh bằng lời như "đổi Speaker 1 thành An" hay "giao việc này cho Minh". Cách nhanh nhất là cho agent ghi thẳng vào database, nhưng cách này có nhiều rủi ro. Mô hình có thể hiểu sai và dữ liệu đã đổi trước khi người dùng kịp nhận ra. Một câu nói trong cuộc họp cũng có thể trở thành lệnh giả điều khiển agent [@greshake]. Nếu agent dùng một khóa có toàn quyền thì khi bị lợi dụng, nó đọc được cả cuộc họp của người khác.
+Người dùng muốn ra lệnh bằng lời như "đổi Speaker 1 thành An" hay "giao việc này cho Minh". Cách nhanh nhất là cho agent ghi thẳng vào database, nhưng cách này có nhiều rủi ro. LLM có thể hiểu sai và dữ liệu đã đổi trước khi người dùng kịp nhận ra. Một câu nói trong cuộc họp cũng có thể trở thành lệnh giả điều khiển agent [@greshake]. Nếu agent dùng một API key có toàn quyền thì khi bị lợi dụng, nó đọc được cả cuộc họp của người khác.
 
-Vì vậy, các tool thay đổi dữ liệu trong hệ thống chỉ tạo ra đề xuất. Với yêu cầu sửa transcript, backend tính sẵn bản so sánh trước và sau, ghi lại phiên bản transcript mà agent đã đọc, rồi lưu đề xuất ở trạng thái chờ. Người dùng có thể sửa hoặc bỏ bớt thao tác trước khi duyệt. Khi duyệt, backend kiểm tra người duyệt có đúng là chủ hội thoại không, đề xuất còn trong hạn 30 phút không và transcript có vừa bị sửa không, sau đó mới áp dụng. LangGraph có sẵn cơ chế tạm dừng agent để chờ người duyệt, nhưng đồ án không dùng. Người dùng có thể nhiều phút sau mới xem, nên lưu đề xuất vào database rồi cho agent kết thúc sẽ gọn hơn.
+Vì vậy, các tool thay đổi dữ liệu trong hệ thống chỉ tạo ra đề xuất. Với yêu cầu sửa transcript, backend tạo sẵn bản đề xuất chỉnh sửa gồm nội dung trước và sau, ghi lại phiên bản transcript mà agent đã đọc, rồi lưu đề xuất ở trạng thái chờ. Người dùng có thể sửa hoặc bỏ bớt thao tác trước khi duyệt. Khi duyệt, backend kiểm tra người duyệt có đúng là chủ hội thoại không, đề xuất còn trong hạn 30 phút không và transcript có vừa bị sửa không, sau đó mới áp dụng. LangGraph có sẵn cơ chế tạm dừng agent để chờ người duyệt, nhưng đồ án không dùng. Người dùng có thể nhiều phút sau mới xem, nên lưu đề xuất vào database rồi cho agent kết thúc sẽ gọn hơn.
 
-Quyền của agent cũng được giới hạn. Với mỗi tin nhắn, backend cấp cho agent một token có hiệu lực 5 phút, chỉ dùng cho cuộc họp đang mở hoặc thư viện của người hỏi. Mã cuộc họp lấy từ token chứ không lấy từ tham số do mô hình viết ra, và quyền được tính lại ở mỗi lần gọi. Token không nằm trong nội dung gửi cho mô hình nên mô hình không thể làm lộ nó. Nội dung transcript đưa cho mô hình được bọc riêng và ghi rõ đây là dữ liệu, không phải lệnh.
+Quyền của agent cũng được giới hạn. Với mỗi tin nhắn, backend cấp cho agent một token có hiệu lực 5 phút, chỉ dùng cho cuộc họp đang mở hoặc các cuộc họp mà người hỏi được xem. Mã cuộc họp lấy từ token chứ không lấy từ tham số do LLM viết ra, và quyền được tính lại ở mỗi lần gọi. Token không nằm trong nội dung gửi cho LLM nên LLM không thể làm lộ nó. Nội dung transcript đưa cho LLM được bọc riêng và ghi rõ đây là dữ liệu, không phải lệnh.
 
 Với cách làm này, trong trường hợp xấu nhất là agent bị điều khiển, nó vẫn chỉ đọc được những gì người dùng vốn đọc được và chỉ tạo được đề xuất. Đổi lại, người dùng phải thêm một lần bấm duyệt. Để bớt phiền, thẻ đề xuất nằm ngay trong khung hội thoại và cho phép duyệt từng phần.
 
 ## Trợ lý bám theo diễn biến cuộc họp {#sec:c5-2}
 
-Người dùng cần những thứ khác nhau ở từng thời điểm. Trước buổi họp, họ muốn biết lần trước chốt gì. Đang họp, họ cần bắt kịp phần vừa bàn. Họp xong, họ cần biên bản và đầu việc. Nếu chỉ có một khung chat chung với tất cả tool thì mô hình dễ chọn nhầm, còn người đang họp lại không có thời gian nghĩ xem nên hỏi gì.
+Người dùng cần những thứ khác nhau ở từng thời điểm. Trước buổi họp, họ muốn biết lần trước chốt gì. Đang họp, họ cần bắt kịp phần vừa bàn. Họp xong, họ cần biên bản và đầu việc. Nếu chỉ có một khung chat chung với tất cả tool thì LLM dễ chọn nhầm, còn người đang họp lại không có thời gian nghĩ xem nên hỏi gì.
 
-Hệ thống chọn sẵn bộ tool và gợi ý theo nơi người dùng mở trợ lý. Trong phòng họp, mười phút hội thoại gần nhất được đưa sẵn vào ngữ cảnh để trả lời nhanh hơn. Các yêu cầu hay dùng được soạn thành mười hai công thức hiện dưới dạng nút bấm, ví dụ "Tôi đã bỏ lỡ gì" trong phòng họp hoặc "Lập biên bản" sau khi họp xong. Người dùng cũng tự lưu được công thức riêng.
+Hệ thống chọn sẵn bộ tool và gợi ý theo nơi người dùng mở trợ lý. Trong phòng họp, mười phút hội thoại gần nhất được đưa sẵn vào ngữ cảnh để trả lời nhanh hơn. Các yêu cầu hay dùng được soạn sẵn thành mười hai câu lệnh mẫu hiện dưới dạng nút bấm, ví dụ "Tôi đã bỏ lỡ gì" trong phòng họp hoặc "Lập biên bản" sau khi họp xong. Người dùng cũng tự lưu được câu lệnh mẫu của riêng mình.
 
 Trợ lý còn chủ động nhắc trong phòng họp. Khi nhóm nói tới một việc đã chốt trước đó, hệ thống hiện thẻ nhắc lại quyết định cũ kèm liên kết tới cuộc họp gốc. Để phát hiện, hệ thống so đoạn hội thoại khoảng 60 giây gần nhất với các quyết định và đầu việc trong cùng dự án bằng hệ số Jaccard:
 
@@ -42,13 +42,9 @@ Bản nháp được tách khỏi việc lưu âm thanh. Nếu máy chủ quá t
 
 Một transcript có thể được sửa bởi nhiều người, bởi khách có liên kết được phép sửa và bởi trợ lý sau khi đề xuất được duyệt. Nếu chỉ lưu đè, người lưu sau sẽ xóa mất phần sửa của người lưu trước mà không ai hay. Biên bản cũng cần cho biết ai đã sửa gì và khi cần thì lấy lại được nội dung cũ.
 
-Đồ án gom mọi thao tác sửa về một class duy nhất là `TranscriptEditor`, áp dụng mẫu Command [@gof] và khóa lạc quan [@kung]. Mỗi yêu cầu sửa gửi kèm phiên bản transcript mà người dùng đang nhìn thấy. Nếu trong lúc đó có người khác đã lưu, phiên bản không còn khớp và hệ thống từ chối, tải lại bản mới để người dùng sửa tiếp, như Hình [[fig:seq-xung-dot]]. Nếu khớp, nội dung mới, lịch sử và số phiên bản được lưu trong cùng một transaction.
+Đồ án gom mọi thao tác sửa về một class duy nhất là `TranscriptEditor`, trong đó mỗi lần sửa là một đối tượng theo mẫu Command [@gof]. Để không ghi đè lên nhau, hệ thống dùng optimistic locking [@kung]: nhiều người cùng mở và sửa được, tới lúc lưu hệ thống mới kiểm tra đã có ai lưu trước hay chưa. Mỗi yêu cầu sửa gửi kèm phiên bản transcript mà người dùng đang nhìn thấy. Nếu trong lúc đó có người khác đã lưu, phiên bản không còn khớp và hệ thống từ chối, tải lại bản mới để người dùng sửa tiếp, như Hình [[fig:seq-xung-dot]]. Nếu khớp, nội dung mới, lịch sử và số phiên bản được lưu trong cùng một transaction. Lịch sử này cho biết ai đã sửa gì và được dùng để hoàn tác.
 
 ![Biểu đồ tuần tự phát hiện xung đột khi hai người cùng sửa transcript](Hinhve/so-do/seq-xung-dot.png){#fig:seq-xung-dot width=0.65}
-
-Mỗi lần sửa đều lưu nội dung trước và sau của từng đoạn. Hoàn tác là lấy nội dung trước đó và ghi thành một lần sửa mới, nên lịch sử không bị xóa. Nếu đoạn ấy đã được người khác sửa tiếp, hệ thống không cho hoàn tác để tránh làm mất phần sửa sau. Che nội dung nhạy cảm cũng đi theo đường này. Bản gốc được giữ lại cho người có quyền quản lý, còn tóm tắt, tìm kiếm và tệp xuất ra chỉ thấy phần đã che.
-
-Sau khi transcript thay đổi, tóm tắt và index trở nên cũ. Hệ thống chờ vài giây rồi mới lập lại index, nhờ vậy sửa liền nhiều đoạn chỉ tốn một lần chạy. Bản tóm tắt không tự tạo lại vì mỗi lần tạo đều tốn phí gọi mô hình, người dùng thấy thông báo và chủ động bấm khi cần. Hạn chế của giải pháp là hệ thống chưa tự gộp được hai thay đổi ở hai đoạn khác nhau, người lưu sau phải sửa lại trên bản mới.
 
 ## Xử lý nền không mất việc {#sec:c5-5}
 

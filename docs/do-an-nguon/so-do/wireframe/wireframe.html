@@ -1,0 +1,39 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Wireframe</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:17px/1.35 "Liberation Sans",Arial,sans-serif;color:#222;background:#fff;padding:20px}
+.wf{display:flex;width:1180px;height:690px;border:2px solid #444;margin-bottom:30px;background:#fff}
+.side{width:178px;border-right:2px solid #444;padding:16px 12px;display:flex;flex-direction:column;gap:7px}
+.side p{padding:8px 10px}.side p.on{background:#ddd;border:1.5px solid #777;font-weight:700}.side .logo{border:1.5px dashed #777;text-align:center;margin-bottom:12px}.side .end{margin-top:auto}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:58px;border-bottom:2px solid #444;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 20px}
+.in{border:1.5px solid #777;padding:7px 14px;color:#555}.top .in{width:290px}.av{width:36px;height:36px;border:1.5px solid #777;border-radius:50%}
+.body{flex:1;padding:18px 20px;display:flex;flex-direction:column;gap:16px;min-height:0}
+.row{display:flex;gap:16px;align-items:center}.sp{flex:1}h1{font-size:23px}h2{font-size:18px;margin-bottom:8px}
+.btn{border:1.5px solid #444;padding:7px 14px;background:#eee;white-space:nowrap}.box{border:1.5px solid #777;padding:13px 15px}
+.cols{display:flex;gap:16px;flex:1;min-height:0}.col{flex:1;display:flex;flex-direction:column;min-width:0}
+.ln{height:9px;background:#ccc;margin:9px 0}.tabs{display:flex;gap:16px;border-bottom:1.5px solid #777;padding:11px 14px;white-space:nowrap}.tabs b{border-bottom:3px solid #222}
+.pad{padding:13px 15px;flex:1;overflow:hidden}.list>div{border:1.5px solid #777;border-bottom:0;padding:11px 15px;display:flex;justify-content:space-between}.list>div:last-child{border-bottom:1.5px solid #777}
+.mut{color:#666}.fr{border:1.5px solid #777}
+</style>
+<script>
+const nav=(on)=>`<div class="side"><p class="logo">Logo</p>${["Trang chủ","Cuộc họp","Dự án","Việc của tôi","Trợ lý"].map((n,i)=>`<p class="${i==on?"on":""}">${n}</p>`).join("")}<p class="end">Thùng rác</p><p class="mut">VI / EN</p></div>`;
+const top_=`<div class="top"><div class="in">Tìm hoặc hỏi về cuộc họp</div><span>Số phút đã dùng</span><div class="av"></div></div>`;
+const l=(...w)=>w.map(x=>`<div class="ln" style="width:${x}%"></div>`).join("");
+const seg=(n,...w)=>`<p><b>${n}</b> <span class="mut">mốc thời gian</span></p>${l(...w)}<div style="height:8px"></div>`;
+const wf=(id,on,b)=>`<div class="wf" id="${id}">${nav(on)}<div class="main">${top_}<div class="body">${b}</div></div></div>`;
+document.write(
+wf("wf-trang-chu",0,`<div class="row"><h1>Trang chủ</h1><span class="sp"></span><span class="btn">Nhập mã</span><span class="btn">+ Cuộc họp mới</span></div>
+<div class="box row"><div><p class="mut">Đang diễn ra</p><p><b>Tên cuộc họp</b></p><p class="mut">Dự án</p></div><span class="sp"></span><span class="btn">Vào phòng</span></div>
+<div class="row" style="align-items:flex-start"><div class="col"><h2>Sắp tới</h2><div class="box row"><div><p><b>Tên cuộc họp</b></p><p class="mut">Ngày giờ</p></div><span class="sp"></span><span class="btn">Chuẩn bị</span></div></div>
+<div class="col"><h2>Việc đến hạn</h2><div class="list"><div><span>Tên đầu việc</span><span class="mut">Hạn</span></div><div><span>Tên đầu việc</span><span class="mut">Hạn</span></div></div></div></div>
+<div><h2>Gần đây</h2><div class="list"><div><span>Tên cuộc họp</span><span class="mut">Ngày</span></div><div><span>Tên cuộc họp</span><span class="mut">Ngày</span></div><div><span>Tên cuộc họp</span><span class="mut">Ngày</span></div></div></div>`)+
+wf("wf-phong-hop",1,`<div class="row"><h1>Tên cuộc họp</h1><span class="sp"></span><span class="btn">Chép link mời</span><span class="btn">Kết thúc họp</span></div>
+<div class="fr col" style="min-height:0"><div class="row" style="padding:12px 15px;border-bottom:1.5px solid #777"><b>● Người đang ghi</b><span class="mut">Người xin lượt</span><span class="sp"></span><span class="btn">Chuyển lượt</span><span class="btn">Dừng</span></div>
+<div style="display:flex;flex:1;min-height:0"><div class="pad" style="border-right:1.5px solid #777"><h2>Bản nháp</h2>${seg("Người nói",92,70)}${seg("Người nói",88,95,45)}${seg("Người nói",80,60)}</div>
+<div style="width:500px;display:flex;flex-direction:column"><div class="tabs"><span>Trợ lý</span><b>Trò chuyện</b><span>Ghi chú</span><span>Chương trình</span><span>Thành viên</span></div><div class="pad"><p><b>Thành viên</b></p>${l(80,55)}<p style="margin-top:16px"><b>Thành viên</b></p>${l(68)}</div>
+<div class="row" style="padding:12px 15px;border-top:1.5px solid #777"><span class="in sp">Nhắn cho mọi người</span><span class="btn">Gửi</span></div></div></div></div>`)+
+wf("wf-chi-tiet",1,`<div class="row"><h1>Tên cuộc họp</h1><span class="mut">Ngày, thời lượng</span><span class="sp"></span><span class="btn">Duyệt việc</span><span class="btn">Chia sẻ</span><span class="btn">Xuất</span></div>
+<div class="cols"><div class="col fr"><div style="padding:11px 15px;border-bottom:1.5px solid #777"><div class="in">Tìm nội dung hoặc người nói</div></div><div class="pad"><h2>Transcript</h2>${seg("Người nói",90,62)}${seg("Người nói",85,94)}${seg("Người nói",75,50)}</div></div>
+<div class="col fr"><div class="tabs"><b>Tóm tắt</b><span>Trợ lý</span><span>Tài liệu</span><span>Chi tiết</span></div><div class="pad"><h2>Tóm tắt</h2>${l(96,90,60)}<h2 style="margin-top:14px">Quyết định</h2>${l(85,70)}<h2 style="margin-top:14px">Việc cần làm</h2><p>☐ Tên đầu việc</p><p class="mut">Người phụ trách, hạn</p></div></div></div>
+<div class="box row"><span class="btn">▶</span><span class="mut">00:00 / 00:00</span><div style="flex:1;height:9px;background:#ccc"></div><span class="mut">Tốc độ phát</span></div>`));
+</script></html>
