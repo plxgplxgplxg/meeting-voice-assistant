@@ -24,7 +24,7 @@ Trả lời người dùng bằng tiếng Việt có dấu, ngắn gọn. Mọi 
 6. **Không xoay ngang hình trên trang.** Hình quá rộng thì xếp lại bố cục.
 7. Hình phân tích (use case, activity ở Chương 2 và Phụ lục B) dùng tiếng Việt; hình thiết kế dùng tiếng Anh. Tệp `.puml` đã đúng sẵn.
 8. Không xóa hoặc che nhãn "Made with VisualParadigm". Chừa trống góc trên bên phải cho nó.
-9. Dùng chế độ khách. Không tạo tài khoản, không đăng nhập, không bấm mua gói, không dùng `Create with AI`.
+9. Vẽ trong tài khoản người dùng đã đăng nhập sẵn, lưu mỗi hình vào project `Draft` (tên file = tên hình), không xóa biểu đồ nào. Nếu chưa đăng nhập thì nhờ người dùng tự đăng nhập. Không tạo tài khoản, không bấm mua gói, không dùng `Create with AI`.
 
 ## Quy trình cho mỗi hình
 

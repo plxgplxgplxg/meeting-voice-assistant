@@ -34,10 +34,9 @@ async def test_auth_register_and_login_flow(client: AsyncClient) -> None:
     assert reg_data["user"]["email"] == "testuser@example.com"
     assert reg_data["user"]["full_name"] == "Test User"
     assert "access_token" in reg_data["tokens"]
-    assert "refresh_token" in reg_data["tokens"]
+    assert "refresh_token" not in reg_data["tokens"]
 
     access_token = reg_data["tokens"]["access_token"]
-    refresh_token = reg_data["tokens"]["refresh_token"]
 
     # 2. Duplicate registration should fail with 409 Conflict
     dup_response = await client.post("/api/v1/auth/register", json=register_payload)
@@ -72,10 +71,7 @@ async def test_auth_register_and_login_flow(client: AsyncClient) -> None:
     assert me_data["full_name"] == "Test User"
 
     # 6. Refresh token
-    refresh_response = await client.post(
-        "/api/v1/auth/refresh",
-        json={"refresh_token": refresh_token},
-    )
+    refresh_response = await client.post("/api/v1/auth/refresh")
     assert refresh_response.status_code == 200
     refreshed_tokens = refresh_response.json()
     assert "access_token" in refreshed_tokens

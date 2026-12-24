@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fetchApi } from "../src/lib/api/client.ts";
 
 test("an expired token on auth/me is refreshed once and retried", async () => {
-  const values = new Map([["access_token", "expired"], ["refresh_token", "refresh"]]);
+  const values = new Map([["access_token", "expired"], ["refresh_token", "left by an old release"]]);
   const storage = {
     getItem: (key: string): string | null => values.get(key) ?? null,
     setItem: (key: string, value: string): void => { values.set(key, value); },
@@ -16,8 +16,10 @@ test("an expired token on auth/me is refreshed once and retried", async () => {
   globalThis.fetch = async (input, init): Promise<Response> => {
     if (String(input).endsWith("/auth/refresh")) {
       refreshes += 1;
+      assert.equal(init?.credentials, "include");
+      assert.equal(init?.body, undefined);
       await new Promise((resolve) => setTimeout(resolve, 10));
-      return Response.json({ access_token: "new", refresh_token: "new-refresh" });
+      return Response.json({ access_token: "new" });
     }
     const token = new Headers(init?.headers).get("Authorization");
     return token === "Bearer new" ? Response.json({ ok: true }) : new Response(null, { status: 401 });
@@ -26,7 +28,7 @@ test("an expired token on auth/me is refreshed once and retried", async () => {
     const results = await Promise.all([fetchApi("/auth/me"), fetchApi("/users/me")]);
     assert.deepEqual(results, [{ ok: true }, { ok: true }]);
     assert.equal(refreshes, 1);
-    assert.equal(storage.getItem("refresh_token"), "new-refresh");
+    assert.equal(storage.getItem("refresh_token"), null);
   } finally {
     globalThis.fetch = originalFetch;
     Reflect.deleteProperty(globalThis, "window");

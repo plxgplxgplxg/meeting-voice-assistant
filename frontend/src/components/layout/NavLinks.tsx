@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./navigation";
+import { NAV_ITEMS, type NavItem } from "./navigation";
 
 interface NavLinksProps {
   orientation: "vertical" | "horizontal";
   collapsed?: boolean;
+  items?: readonly NavItem[];
 }
 
 /**
@@ -18,10 +19,10 @@ interface NavLinksProps {
  * In the collapsed sidebar only the icons remain; the label stays available as ``title`` and
  * ``aria-label``.
  *
- * @param props - Layout direction and whether labels are hidden.
+ * @param props - Layout direction, whether labels are hidden and the destinations.
  * @returns The nav element.
  */
-export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
+export function NavLinks({ orientation, collapsed = false, items = NAV_ITEMS }: NavLinksProps) {
   const pathname = usePathname();
   const { t } = useI18n();
   const isVertical = orientation === "vertical";
@@ -33,7 +34,7 @@ export function NavLinks({ orientation, collapsed = false }: NavLinksProps) {
         isVertical ? "flex-col" : "-mx-1 w-full items-center overflow-x-auto"
       )}
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
           <Link

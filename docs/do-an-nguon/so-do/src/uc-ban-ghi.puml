@@ -2,39 +2,27 @@
 !include _style.iuml
 skinparam wrapWidth 240
 left to right direction
-actor "Người có\nquyền sửa" as Editor
-actor "Người có\nquyền xem" as Viewer
-Editor -right-|> Viewer
+actor "Người dùng" as U
 rectangle "Hệ thống Meeting Voice Assistant" {
-  usecase "Tải lên tệp ghi âm" as U1
-  usecase "Sửa đoạn transcript" as E1
-  usecase "Đổi tên người nói" as E2
-  usecase "Che nội dung\nnhạy cảm" as E4
-  usecase "Theo dõi tiến độ\nxử lý" as U4
-  usecase "Nghe lại âm thanh" as V2
-  usecase "Xem lịch sử\nthay đổi" as V3
-  usecase "Kiểm tra tệp\nvà hạn mức" as U2
-  usecase "Xử lý bản ghi" as U3
-  usecase "Kiểm tra phiên bản\ntranscript" as E6
-  usecase "Xử lý lại" as U5
-  usecase "Hoàn tác thay đổi" as E5
+  usecase "UC-14: Tải lên tệp ghi âm" as U14
+  usecase "UC-15: Biên tập transcript" as U15
+  usecase "Xử lý bản ghi" as C1
+  usecase "Xử lý lại bản ghi" as C2
+  usecase "Sửa nội dung đoạn" as C3
+  usecase "Đổi tên người nói" as C4
+  usecase "Che nội dung nhạy cảm" as C5
+  usecase "Hoàn tác thay đổi" as C6
 }
-actor "Gladia" as Gladia <<hệ thống>>
-actor "Dịch vụ LLM" as LLM <<hệ thống>>
-Editor -- U1
-Editor -- E1
-Editor -- E2
-Editor -- E4
-Viewer -- U4
-Viewer -- V2
-Viewer -- V3
-U1 ..> U2 : <<include>>
-U1 ..> U3 : <<include>>
-E1 ..> E6 : <<include>>
-E2 ..> E6 : <<include>>
-E4 ..> E6 : <<include>>
-U4 <.. U5 : <<extend>>
-V3 <.. E5 : <<extend>>
-U3 -- Gladia
-U3 -- LLM
+actor "Gladia" as D <<hệ thống>>
+actor "Dịch vụ LLM" as L <<hệ thống>>
+U -- U14
+U -- U15
+U14 ..> C1 : <<include>>
+U14 <.. C2 : <<extend>>
+U15 <.. C3 : <<extend>>
+U15 <.. C4 : <<extend>>
+U15 <.. C5 : <<extend>>
+U15 <.. C6 : <<extend>>
+C1 -- D
+C1 -- L
 @enduml

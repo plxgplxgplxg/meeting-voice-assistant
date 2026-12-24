@@ -3,7 +3,6 @@
 import React, { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FileAudio, FolderKanban } from "lucide-react";
-import { LibraryTabs } from "@/components/trash/LibraryTabs";
 import { MeetingTrashPanel } from "@/components/trash/MeetingTrashPanel";
 import { ProjectTrashPanel } from "@/components/trash/ProjectTrashPanel";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -36,8 +35,7 @@ function Trash() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Thùng Rác" />
-      <LibraryTabs active="trash" />
+      <PageHeader title="Thùng rác" />
       <SegmentedControl
         semantics="tabs"
         items={KINDS}

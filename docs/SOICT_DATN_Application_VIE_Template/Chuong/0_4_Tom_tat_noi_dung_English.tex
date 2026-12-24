@@ -2,11 +2,13 @@
 \begin{document}
 \chapter*{ABSTRACT}
 
-Teams spend considerable time writing minutes, recovering past decisions and following up on tasks after each meeting. Existing products already automate transcription and summarization, but most are closed services, their support for Vietnamese is uneven, and they do not tie the answers of an AI assistant closely enough to evidence and human control. This thesis therefore builds a self-hostable web application that combines available AI models with data integrity mechanisms, instead of training new models.
+After every meeting, teams spend a lot of time replaying recordings, writing minutes, looking for past decisions and reminding each other of assigned tasks. Several products already transcribe and summarize meetings, but most of them are closed services and their support for Vietnamese is uneven. When an AI assistant is allowed to edit content, users also need to know what it changed and be able to restore the previous version.
 
-The solution, Meeting Voice Assistant, supports the whole meeting life cycle: scheduling, joining a room, turn-based recording with a live draft, transcription with speaker diarization, transcript editing, search and task assignment. The AI assistant is a ReAct agent combined with retrieval-augmented generation. It works inside a live room, on a single meeting and across the whole library. It answers with citations that can be played back, and carries out natural-language requests as proposals that wait for user approval.
+This thesis builds Meeting Voice Assistant, a self-hostable web application that supports Vietnamese meetings from preparation to follow-up. Users schedule a meeting, join the room with a code, take turns recording and read a live draft while people are speaking. When the meeting ends, the system produces a transcript with speaker names, a summary and a list of tasks. The team can then edit the transcript, search across meetings, assign tasks and export documents.
 
-The main contributions are a propose-then-commit mechanism with delegated tokens for the agent, an assistant that follows the meeting life cycle, a turn-based recording protocol that does not lose audio, versioned transcripts with undo, durable background processing, and a single authorization point. The system runs end to end and passes all 1,386 automated tests. With real models, Vietnamese speech recognition reaches a word error rate of 8.6\% on read speech, and the assistant passes 50 of 62 evaluation cases. Citation precision, at 81.5\%, and reasoning across several meetings remain below target.
+The AI assistant answers questions with citations, so users can replay the exact part of the recording. When asked to edit a transcript or assign a task, it only creates a proposal, and the data changes only after the user approves it. The assistant combines an existing large language model with retrieval-augmented generation, and it can only read what the person asking is allowed to see.
+
+Besides the assistant, the thesis focuses on keeping data correct when several people work together. Turn-based recording does not lose audio when the network drops, transcripts have versions and can be restored, background jobs survive a queue failure, and access rights are checked in a single place.
 
 \vspace{1cm}
 \hfill\begin{minipage}{0.4\textwidth}

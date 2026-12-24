@@ -1,51 +1,97 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Chương \ref{chapter:Introduction} đã nêu bài toán và mục tiêu của đồ án. Chương này chuyển chúng thành yêu cầu phần mềm. Trước hết, mục \ref{sec:c2-1} khảo sát người dùng và các sản phẩm tương tự. Mục \ref{sec:c2-2} mô tả chức năng bằng biểu đồ use case và biểu đồ hoạt động theo UML 2.5.1~\cite{uml}. Mục \ref{sec:c2-3} đặc tả năm use case quan trọng nhất theo khuôn mẫu của Cockburn~\cite{cockburn}, các use case còn lại nằm ở Phụ lục \ref{chapter:PhuLucUC}. Cuối cùng, mục \ref{sec:c2-4} nêu yêu cầu phi chức năng theo ISO/IEC 25010~\cite{iso25010}.
+Chương này khảo sát các công cụ hỗ trợ cuộc họp đang được dùng phổ biến, so sánh cách làm biên bản thủ công với quy trình khi có hệ thống, từ đó xác định các chức năng cần xây dựng. Chức năng được mô tả bằng biểu đồ use case và biểu đồ hoạt động theo UML 2.5.1~\cite{uml}, sau đó đặc tả theo khuôn mẫu của Cockburn~\cite{cockburn}.
 
-\section{Khảo sát hiện trạng}\label{sec:c2-1}
+\section{Khảo sát các công cụ liên quan}\label{sec:c2-1}
 
-Khảo sát dựa trên ba nguồn: người dùng mục tiêu, sản phẩm tương tự và thử nghiệm mô hình nhận dạng tiếng nói.
+Phần khảo sát xem xét ba công cụ là Microsoft Teams, Fireflies.ai và Otter.ai, dựa trên trang hướng dẫn sử dụng công khai của từng hãng. Teams đại diện cho nhóm nền tảng họp có sẵn tính năng AI, hai công cụ còn lại đại diện cho nhóm dịch vụ ghi chú độc lập.
 
-Yêu cầu của người dùng được thu thập chủ yếu qua các buổi trao đổi với giảng viên hướng dẫn, người đóng vai trò đại diện cho nhóm chủ trì cuộc họp. Transcript phải cho biết ai nói câu nào và phải sửa được; những đoạn ngoài lề hoặc số liệu chưa xác nhận cần xóa hoặc che được; bản tóm tắt phải nêu rõ quyết định và đầu việc. Với sinh viên và các nhóm dự án, nhu cầu là tổ chức cuộc họp theo dự án, thấy chữ hiện ra ngay khi nói, hỏi lại nội dung đã bàn và theo dõi việc được giao qua nhiều buổi.
+Microsoft Teams đặt phần tổng kết ngay trong cuộc họp đã lên lịch. Sau buổi họp, người dùng mở mục Recap để xem bản ghi hình, transcript, ghi chú do AI viết và các việc cần làm; bản ghi được chia theo chủ đề và theo người nói~\cite{teams}. Lịch, danh sách người dự và kết quả nằm cùng một nơi nên người dùng không phải nhập lại thông tin. Đổi lại, cuộc họp phải diễn ra trên Teams và được bật transcript, phần ghi chú AI cần giấy phép Teams Premium hoặc Microsoft Copilot. Danh sách ngôn ngữ trên trang hướng dẫn này cũng chưa có tiếng Việt.
 
-Về sản phẩm, hai nhóm giải pháp có điểm mạnh và điểm yếu khác nhau. Tính năng gắn trong nền tảng họp có sẵn lịch, danh sách người tham dự và âm thanh, nhưng chỉ dùng được với cuộc họp diễn ra trên chính nền tảng đó. Dịch vụ độc lập nhận âm thanh từ nhiều nguồn và tìm kiếm tốt trên kho cuộc họp, nhưng người dùng phải giao toàn bộ nội dung cho bên thứ ba. Bảng \ref{tab:so-sanh} so sánh ba sản phẩm đại diện với đồ án, dựa trên tài liệu công khai của nhà cung cấp. Những điểm mà tài liệu không mô tả đủ, chẳng hạn cơ chế duyệt thay đổi do AI thực hiện, không được đưa vào so sánh.
+Fireflies.ai đưa một bot vào phòng họp trực tuyến để ghi âm, hoặc nhận tệp ghi âm do người dùng tải lên. Kết quả gồm transcript, tóm tắt và đầu việc nằm trên cùng một trang; người dùng sửa được transcript và hỏi trợ lý AskFred về nội dung đã họp~\cite{fireflies-notepad}. Công cụ này hỗ trợ tiếng Việt~\cite{fireflies}. Cách dùng bot phù hợp với họp trực tuyến, còn khi cả nhóm ngồi chung một phòng thì phải có người tự ghi âm rồi tải tệp lên.
 
-\Needspace{9\baselineskip}
+Otter.ai ghi âm trực tiếp trên điện thoại hoặc trình duyệt và hiện chữ trong lúc nói, nên dùng được cả khi họp trực tiếp. Trợ lý của Otter trả lời câu hỏi dựa trên các cuộc họp đã lưu~\cite{otter-chat}. Tiếng Việt đã có trong danh sách ngôn ngữ, nhưng người dùng phải chọn trước khi ghi~\cite{otter}. Người dùng sửa được transcript sau khi xử lý xong, còn bản tóm tắt phải tự yêu cầu tạo lại thì mới khớp với nội dung vừa sửa.
+
+Bảng \ref{tab:so-sanh} đối chiếu ba công cụ với hướng thiết kế của Meeting Voice Assistant theo năm tiêu chí.
+
+\Needspace{10\baselineskip}
 {\footnotesize
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.177\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.282\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.270\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.251\textwidth-2\tabcolsep}|}
-\caption{Khảo sát các sản phẩm hỗ trợ cuộc họp (truy cập ngày 09/12/2026)}\label{tab:so-sanh}\\
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.121\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.194\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.187\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.192\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.286\textwidth-2\tabcolsep}|}
+\caption{Đối chiếu các công cụ hỗ trợ cuộc họp với hướng thiết kế của đồ án (truy cập ngày 24/12/2026)}\label{tab:so-sanh}\\
 \hline
-\textbf{Sản phẩm} & \textbf{Điểm vào và chức năng chính} & \textbf{Hỗ trợ tiếng Việt} & \textbf{Bài học cho thiết kế} \\ \hline
+\textbf{Tiêu chí} & \textbf{Microsoft Teams} & \textbf{Fireflies.ai} & \textbf{Otter.ai} & \textbf{Hướng thiết kế của đồ án} \\ \hline
 \endfirsthead
 \hline
-\textbf{Sản phẩm} & \textbf{Điểm vào và chức năng chính} & \textbf{Hỗ trợ tiếng Việt} & \textbf{Bài học cho thiết kế} \\ \hline
+\textbf{Tiêu chí} & \textbf{Microsoft Teams} & \textbf{Fireflies.ai} & \textbf{Otter.ai} & \textbf{Hướng thiết kế của đồ án} \\ \hline
 \endhead
-Microsoft Teams Premium~\cite{teams} & Tóm tắt thông minh gắn với cuộc họp trên Teams & Không có trong 25 ngôn ngữ của tính năng tóm tắt & Giữ lịch, phòng họp và kết quả trong cùng một thực thể \\ \hline
-Fireflies.ai~\cite{fireflies} & Dịch vụ độc lập, phiên âm và tìm kiếm trên các cuộc họp & Có, mã \texttt{vi} trong hơn 100 ngôn ngữ & Tìm lại dữ kiện xuyên nhiều cuộc họp \\ \hline
-Otter.ai~\cite{otter} & Dịch vụ độc lập, ghi chú và trợ lý hỏi đáp & Có, trong 17 ngôn ngữ phiên âm & Gắn câu trả lời với đoạn nguồn \\ \hline
-Đồ án & Ứng dụng tự triển khai: phòng họp chia lượt ghi, tệp tải lên, trợ lý AI & Có, Gladia cho bản chính thức~\cite{gladia-lang}, Zipformer cục bộ cho bản nháp & Đưa hiệu đính, phân quyền và duyệt vào cùng quy trình \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+Nguồn âm thanh & Cuộc họp trên Teams & Bot vào họp trực tuyến; tải tệp lên & Ghi trực tiếp; bot vào họp trực tuyến; tải tệp lên & Các thành viên thay nhau ghi trong phòng họp; tải tệp lên \\ \hline
+Tiếng Việt & Chưa có trong danh sách ngôn ngữ của trang hướng dẫn & Có & Có, chọn trước khi ghi & Có~\cite{gladia-lang}, giao diện mặc định cũng là tiếng Việt \\ \hline
+Sửa transcript & Trang hướng dẫn không nêu & Sửa trực tiếp, tìm và thay thế, hoàn tác khi đang sửa & Người có quyền cộng tác được sửa & Lưu lịch sử từng lần sửa, hoàn tác được, báo khi hai người sửa trùng nhau \\ \hline
+Hỏi đáp bằng AI & Qua Copilot, cần giấy phép & Trợ lý AskFred & Hỏi trên các cuộc họp đã lưu & Hỏi trong phòng họp, trong một hoặc nhiều cuộc họp; câu trả lời kèm trích dẫn nghe lại được \\ \hline
+Triển khai & Dịch vụ của Microsoft & Dịch vụ của Fireflies & Dịch vụ của Otter & Tự triển khai trên máy chủ riêng; chỉ gọi dịch vụ ngoài để phiên âm và sinh văn bản \\* \multispan{5}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-Ở giai đoạn đầu, sinh viên chạy thử trên Kaggle phương án tự vận hành gồm PhoWhisper~\cite{phowhisper} để nhận dạng và pyannote.audio~\cite{pyannote} để phân tách người nói. Phương án này chạy được nhưng cần GPU, trong khi đồ án hướng tới một máy chủ chỉ có CPU. Vì vậy, bản chính thức được giao cho dịch vụ Gladia, còn bản nháp do mô hình Zipformer streaming~\cite{zipformer} chạy cục bộ. Kết quả đo các mô hình được trình bày ở mục \ref{sec:c4-5}.
+Các công cụ trên đã làm tốt việc ghi chép và tóm tắt, nên đồ án không đặt mục tiêu thay thế chúng. Phần đồ án tập trung là cuộc họp tiếng Việt của nhóm ngồi cùng nhau, việc sửa transcript có kiểm soát khi nhiều người cùng làm, và một trợ lý AI chỉ thay đổi dữ liệu khi người dùng đã duyệt.
 
-Từ khảo sát, hệ thống cần có bảy nhóm tính năng: (i) chuẩn bị cuộc họp và ghi âm theo lượt trong phòng họp; (ii) chuyển bản ghi thành transcript, tóm tắt và đầu việc; (iii) biên tập transcript có lịch sử và hoàn tác; (iv) hỏi đáp có trích dẫn với trợ lý AI; (v) thao tác qua trợ lý, chỉ áp dụng khi người dùng duyệt; (vi) tìm kiếm, giao việc, sinh tài liệu và chia sẻ; (vii) gói cước để giới hạn chi phí gọi dịch vụ AI.
+\section{Quy trình nghiệp vụ trước và sau khi áp dụng hệ thống}\label{sec:c2-5}
 
-\section{Tổng quan chức năng}\label{sec:c2-2}
+\subsection{Cách làm thủ công}\label{sec:c2-5-1}
 
-\subsection{Biểu đồ use case tổng quát}\label{sec:c2-2-1}
+Khi chưa có hệ thống, chủ trì thường gửi lịch họp qua thư hoặc nhóm chat rồi nhờ một thành viên làm thư ký. Thư ký vừa dự họp vừa ghi ý chính, đồng thời dùng điện thoại ghi âm để phòng khi sót. Sau buổi họp, thư ký nghe lại bản ghi, soạn biên bản và gửi vào nhóm chat; mỗi người tự nhớ phần việc của mình. Bảng \ref{tab:kho-khan} liệt kê những chỗ dễ hỏng của cách làm này và use case tương ứng trong hệ thống.
 
-Hình \ref{fig:uc-tong-quat} trình bày 14 use case của hệ thống. Năm tác nhân là con người được mô tả ở Bảng \ref{tab:tac-nhan}. Năm tác nhân còn lại là hệ thống ngoài: Gladia phiên âm và phân tách người nói; dịch vụ LLM (OpenAI hoặc Gemini) sinh tóm tắt, câu trả lời và điều khiển tác tử; Google xác thực OAuth và đồng bộ lịch; máy chủ thư chuyển thư mời, mã xác thực và thư tổng kết; SePay báo giao dịch ngân hàng để kích hoạt gói cước. Biểu đồ phân tích ghi nhãn tiếng Việt như bảng đặc tả; biểu đồ thiết kế ở các chương sau ghi nhãn tiếng Anh theo mã nguồn.
+\Needspace{12\baselineskip}
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.165\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.312\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.344\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.159\textwidth-2\tabcolsep}|}
+\caption{Khó khăn của cách làm thủ công và use case tương ứng}\label{tab:kho-khan}\\
+\hline
+\textbf{Bước} & \textbf{Khó khăn khi làm thủ công} & \textbf{Cách hệ thống xử lý} & \textbf{Use case} \\ \hline
+\endfirsthead
+\hline
+\textbf{Bước} & \textbf{Khó khăn khi làm thủ công} & \textbf{Cách hệ thống xử lý} & \textbf{Use case} \\ \hline
+\endhead
+Chuẩn bị & Lịch, nội dung cần bàn và danh sách người dự nằm ở nhiều nơi & Lên lịch, mời người và soạn chương trình họp trên cùng một trang & UC-04 \\ \hline
+Trong lúc họp & Thư ký khó vừa nghe vừa ghi; người vào muộn không biết đã bàn gì & Các thành viên thay nhau ghi âm, cả phòng xem bản nháp và hỏi được trợ lý & UC-05, UC-06, UC-16 \\ \hline
+Soạn biên bản & Phải nghe lại từ đầu, dễ ghi nhầm người nói & Tự động phiên âm, tách người nói, tóm tắt và nêu đầu việc & UC-06, UC-14 \\ \hline
+Sửa biên bản & Nhiều bản sao, không rõ ai đã sửa gì & Sửa trên một bản chung, có lịch sử và hoàn tác & UC-15, UC-17 \\ \hline
+Theo dõi việc & Việc được giao trôi trong nhóm chat & Mỗi đầu việc có người phụ trách và hạn, cần được xác nhận & UC-07 \\ \hline
+Tra cứu & Phải nhớ đúng buổi họp rồi tua lại bản ghi & Tìm kiếm và hỏi đáp trên nhiều cuộc họp, mở lại đúng đoạn âm thanh & UC-12, UC-16 \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
 
-\begin{figure}[!htbp]
+\subsection{Quy trình khi có hệ thống}\label{sec:c2-2-7}
+
+Hình \ref{fig:act-cuoc-hop} mô tả một cuộc họp từ lúc lên lịch đến khi gửi tổng kết. Chủ trì lên lịch, hệ thống gửi thư mời kèm mã tham gia. Người được mời nhập mã để vào phòng, người chưa được mời phải chờ chủ trì duyệt. Khi cuộc họp bắt đầu, mỗi thời điểm chỉ có một người ghi âm, những người khác cùng xem bản nháp. Chủ trì kết thúc cuộc họp thì hệ thống ghép âm thanh thành một tệp rồi phiên âm, tóm tắt và tách đầu việc. Nhóm đọc lại, sửa chỗ sai; chủ trì xác nhận đầu việc và gửi tổng kết. Nếu âm thanh được thu bằng thiết bị khác, người dùng tải tệp lên và quy trình bắt đầu từ bước phiên âm.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.80\textwidth,height=0.8\textheight,keepaspectratio]{Hinhve/so-do/uc-tong-quat.png}
-\caption{Biểu đồ use case tổng quát}\label{fig:uc-tong-quat}
+\includegraphics[width=1.00\textwidth,height=0.80\textheight,keepaspectratio]{Hinhve/so-do/act-cuoc-hop.png}
+\caption{Biểu đồ hoạt động quy trình vòng đời một cuộc họp}\label{fig:act-cuoc-hop}
 \end{figure}
 
-\Needspace{10\baselineskip}
+Hình \ref{fig:act-duyet-de-xuat} mô tả những gì xảy ra khi người dùng nhờ trợ lý sửa dữ liệu. Trợ lý gửi danh sách thao tác, hệ thống kiểm tra rồi hiển thị bản so sánh trước và sau. Người dùng bấm duyệt thì thay đổi mới được áp dụng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/act-duyet-de-xuat.png}
+\caption{Biểu đồ hoạt động quy trình thao tác có sự hỗ trợ của trợ lý}\label{fig:act-duyet-de-xuat}
+\end{figure}
+
+\subsection{Các tình huống ngoại lệ}\label{sec:c2-5-3}
+
+Ngoài luồng thông thường, quy trình còn phải xử lý được những tình huống hay gặp khi họp thật. Người đang ghi bị mất mạng thì trình duyệt giữ lại phần âm thanh chưa gửi và gửi bù khi có mạng; nếu mất kết nối quá lâu, hệ thống đóng lượt để người khác ghi tiếp. Dịch vụ phiên âm gặp lỗi thì tệp ghi âm vẫn được giữ để xử lý lại. Hai người cùng sửa một transcript thì người lưu sau được báo để tải bản mới, không ghi đè lên bản của người trước. Đề xuất của trợ lý đã quá hạn, hoặc nội dung vừa bị người khác sửa, thì không áp dụng được nữa. Các tình huống này được đưa vào luồng thay thế của phần đặc tả ở Mục \ref{sec:c2-3}.
+
+\section{Tác nhân và use case}\label{sec:c2-2}
+
+Từ quy trình trên, hệ thống cần các chức năng cho cả ba giai đoạn trước, trong và sau cuộc họp. Ngoài ra còn có nhóm chức năng về tài khoản, dự án và gói cước; gói cước dùng để giới hạn mức sử dụng vì mỗi lần phiên âm và gọi mô hình đều tốn phí.
+
+\subsection{Tác nhân và biểu đồ use case tổng quát}\label{sec:c2-2-1}
+
+Bảng \ref{tab:tac-nhan} nêu vai trò của từng tác nhân con người. Trợ lý AI nằm trong hệ thống và làm việc thay cho người gửi yêu cầu nên không phải là tác nhân.
+
+\Needspace{9\baselineskip}
 {\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.268\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.712\textwidth-2\tabcolsep}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.258\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.722\textwidth-2\tabcolsep}|}
 \caption{Các tác nhân là con người}\label{tab:tac-nhan}\\
 \hline
 \textbf{Tác nhân} & \textbf{Vai trò} \\ \hline
@@ -53,126 +99,140 @@ Hình \ref{fig:uc-tong-quat} trình bày 14 use case của hệ thống. Năm t�
 \hline
 \textbf{Tác nhân} & \textbf{Vai trò} \\ \hline
 \endhead
-Khách & Người không có tài khoản, mở cuộc họp bằng liên kết chia sẻ để xem, hỏi đáp và xuất biên bản; được biên tập transcript nếu liên kết có quyền sửa. \\ \hline
+Khách & Người chưa đăng nhập. Khách đăng ký, đăng nhập, hoặc mở cuộc họp bằng liên kết chia sẻ để xem, hỏi đáp và xuất biên bản; được biên tập transcript nếu liên kết có quyền sửa. \\ \hline
 Người dùng & Người đã đăng ký. Với mỗi cuộc họp, người dùng là thành viên hoặc người xem; với mỗi dự án, là chủ sở hữu, biên tập viên hoặc người xem. \\ \hline
-Chủ trì cuộc họp & Người dùng tạo cuộc họp hoặc được trao vai trò chủ trì; mời người, duyệt phòng chờ, điều phối lượt ghi, kết thúc cuộc họp. \\ \hline
-Người dùng gói trả phí & Người dùng gói Pro hoặc Business, được dùng thêm các công cụ thao tác của trợ lý. \\ \hline
-Người vận hành & Người triển khai, theo dõi trạng thái dịch vụ và nhật ký. \\* \multispan{2}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+Chủ trì cuộc họp & Người dùng tạo cuộc họp hoặc được trao vai trò chủ trì, có quyền điều hành phòng họp. \\ \hline
+Người dùng gói trả phí & Người dùng gói Pro hoặc Business, được dùng thêm các công cụ thao tác của trợ lý. \\* \multispan{2}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-Trợ lý AI không phải là tác nhân vì nó nằm trong hệ thống và luôn hành động thay mặt người đã gửi yêu cầu. UC-03 đến UC-08 đi theo diễn biến của một cuộc họp nên được phân rã ngay dưới đây. Danh mục use case con (Bảng \ref{tab:uc-con}) và biểu đồ phân rã của các nhóm còn lại nằm ở Phụ lục \ref{chapter:PhuLucUC}.
+Hình \ref{fig:uc-tong-quat} trình bày 17 use case của hệ thống, đánh mã từ UC-01 đến UC-17. Bên trái là bốn tác nhân con người, trong đó Chủ trì cuộc họp và Người dùng gói trả phí kế thừa mọi use case của Người dùng. Bên phải là các hệ thống ngoài gồm máy chủ thư, Google, SePay, Gladia và dịch vụ LLM.
 
-\subsection{Biểu đồ use case phân rã “Chuẩn bị và tham gia cuộc họp”}\label{sec:c2-2-2}
-
-Hình \ref{fig:uc-cuoc-hop} phân rã UC-03 và UC-04. Chủ trì lên lịch, mời người tham dự, soạn chương trình và điều khiển phòng họp. Người tham dự vào phòng bằng mã; ai chưa được mời thì chờ duyệt. Mỗi lần ghi âm đều cần sự đồng ý của người ghi. Trong lúc họp, thành viên có thể xin lượt ghi, theo dõi bản nháp, trò chuyện và ghi chú chung.
-
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-cuoc-hop.png}
-\caption{Biểu đồ use case phân rã “Chuẩn bị và tham gia cuộc họp”}\label{fig:uc-cuoc-hop}
+\includegraphics[width=1.00\textwidth,height=0.755\textheight,keepaspectratio]{Hinhve/so-do/uc-tong-quat.png}
+\caption{Biểu đồ use case tổng quát}\label{fig:uc-tong-quat}
 \end{figure}
 
-\subsection{Biểu đồ use case phân rã “Xử lý bản ghi và biên tập transcript”}\label{sec:c2-2-3}
+Bảng \ref{tab:uc-ds} liệt kê các use case cùng vị trí biểu đồ phân rã và bảng đặc tả. Mã và tên trong bảng được dùng thống nhất trong toàn bộ báo cáo.
 
-Hình \ref{fig:uc-ban-ghi} phân rã UC-05 và UC-06. Tệp tải lên được kiểm tra định dạng, kích thước và hạn mức trước khi xử lý. Ba nhóm thao tác biên tập là sửa đoạn, đổi tên người nói và che nội dung nhạy cảm đều phải kiểm tra phiên bản transcript để phát hiện hai người cùng sửa.
+\Needspace{12\baselineskip}
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.133\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.268\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.221\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.179\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.179\textwidth-2\tabcolsep}|}
+\caption{Danh sách use case của hệ thống}\label{tab:uc-ds}\\
+\hline
+\textbf{Mã} & \textbf{Tên use case} & \textbf{Tác nhân chính} & \textbf{Phân rã} & \textbf{Đặc tả} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Tên use case} & \textbf{Tác nhân chính} & \textbf{Phân rã} & \textbf{Đặc tả} \\ \hline
+\endhead
+UC-01 & Đăng ký tài khoản & Khách & Hình \ref{fig:uc-tai-khoan} & Bảng \ref{tab:uc01} \\ \hline
+UC-02 & Đăng nhập & Khách & Hình \ref{fig:uc-tai-khoan} & Bảng \ref{tab:uc02} \\ \hline
+UC-03 & Xem cuộc họp được chia sẻ & Khách & Hình \ref{fig:uc-khai-thac} & Bảng \ref{tab:uc03} \\ \hline
+UC-04 & Lên lịch cuộc họp & Chủ trì cuộc họp & Hình \ref{fig:uc-cuoc-hop} & Bảng \ref{tab:uc04} \\ \hline
+UC-05 & Điều hành phòng họp & Chủ trì cuộc họp & Hình \ref{fig:uc-cuoc-hop} & Bảng \ref{tab:uc05} \\ \hline
+UC-06 & Tham gia phòng họp và ghi âm & Người dùng & Hình \ref{fig:uc-cuoc-hop} & Bảng \ref{tab:uc06} \\ \hline
+UC-07 & Quản lý đầu việc & Người dùng & Hình \ref{fig:uc-khai-thac} & Bảng \ref{tab:uc07} \\ \hline
+UC-08 & Quản lý dự án & Người dùng & Hình \ref{fig:uc-du-an} & Bảng \ref{tab:uc08} \\ \hline
+UC-09 & Quản lý tài khoản & Người dùng & Hình \ref{fig:uc-tai-khoan} & Bảng \ref{tab:uc09} \\ \hline
+UC-10 & Mua gói cước & Người dùng & Hình \ref{fig:uc-tai-khoan} & Bảng \ref{tab:uc10} \\ \hline
+UC-11 & Chia sẻ cuộc họp & Người dùng & Hình \ref{fig:uc-khai-thac} & Bảng \ref{tab:uc11} \\ \hline
+UC-12 & Tìm kiếm cuộc họp & Người dùng & Hình \ref{fig:uc-khai-thac} & Bảng \ref{tab:uc12} \\ \hline
+UC-13 & Xuất tài liệu & Người dùng & Hình \ref{fig:uc-khai-thac} & Bảng \ref{tab:uc13} \\ \hline
+UC-14 & Tải lên tệp ghi âm & Người dùng & Hình \ref{fig:uc-ban-ghi} & Bảng \ref{tab:uc14} \\ \hline
+UC-15 & Biên tập transcript & Người dùng & Hình \ref{fig:uc-ban-ghi} & Bảng \ref{tab:uc15} \\ \hline
+UC-16 & Hỏi đáp với trợ lý AI & Người dùng & Hình \ref{fig:uc-tro-ly} & Bảng \ref{tab:uc16} \\ \hline
+UC-17 & Yêu cầu trợ lý thao tác & Người dùng gói trả phí & Hình \ref{fig:uc-tro-ly} & Bảng \ref{tab:uc17} \\* \multispan{5}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+\end{longtable}
+}
 
-\begin{figure}[!htbp]
+\subsection{Phân rã UC-04, UC-05 và UC-06}\label{sec:c2-2-2}
+
+Hình \ref{fig:uc-cuoc-hop} phân rã ba use case “Lên lịch cuộc họp”, “Điều hành phòng họp” và “Tham gia phòng họp và ghi âm”. Khi lên lịch, chủ trì có thể mời người qua thư hoặc Google Calendar và soạn chương trình họp. Trong phòng họp, chủ trì bắt đầu và kết thúc cuộc họp, duyệt người chưa được mời và chuyển lượt ghi. Người tham gia ghi âm khi đến lượt, trò chuyện và ghi chú chung.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-ban-ghi.png}
-\caption{Biểu đồ use case phân rã “Xử lý bản ghi và biên tập transcript”}\label{fig:uc-ban-ghi}
+\includegraphics[width=0.88\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-cuoc-hop.png}
+\caption{Biểu đồ use case phân rã UC-04, UC-05 và UC-06}\label{fig:uc-cuoc-hop}
 \end{figure}
 
-\subsection{Biểu đồ use case phân rã “Sử dụng trợ lý AI”}\label{sec:c2-2-4}
+\subsection{Phân rã UC-14 và UC-15}\label{sec:c2-2-3}
 
-Hình \ref{fig:uc-tro-ly} phân rã UC-07 và UC-08. Người dùng có thể hỏi trong một cuộc họp, trong phòng đang họp hoặc trên cả thư viện; Khách chỉ hỏi được trong cuộc họp được chia sẻ. Mọi câu trả lời đều kèm trích dẫn để nghe lại. Người dùng cũng có thể chọn công thức, tức câu hỏi soạn sẵn như “Tôi đã bỏ lỡ gì”, hoặc xem các thẻ gợi ý mà trợ lý chủ động đưa ra trong phòng.
+Hình \ref{fig:uc-ban-ghi} phân rã hai use case “Tải lên tệp ghi âm” và “Biên tập transcript”. Tệp tải lên luôn được phiên âm và tóm tắt; nếu lỗi, người dùng yêu cầu xử lý lại. Khi đã có transcript, người dùng sửa nội dung từng đoạn, đổi tên người nói, che nội dung nhạy cảm và hoàn tác nếu sửa nhầm.
 
-Người dùng gói trả phí còn có thể nhờ trợ lý sửa transcript, giao việc, soạn thư hay tạo cuộc họp tiếp theo. Các yêu cầu này luôn đi qua bước duyệt, tại đó người dùng được sửa hoặc chỉ chấp nhận một phần đề xuất.
-
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-tro-ly.png}
-\caption{Biểu đồ use case phân rã “Sử dụng trợ lý AI”}\label{fig:uc-tro-ly}
+\includegraphics[width=0.88\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-ban-ghi.png}
+\caption{Biểu đồ use case phân rã UC-14 và UC-15}\label{fig:uc-ban-ghi}
 \end{figure}
 
-\subsection{Quy trình nghiệp vụ}\label{sec:c2-2-7}
+\subsection{Phân rã UC-16 và UC-17}\label{sec:c2-2-4}
 
-Hình \ref{fig:act-cuoc-hop} mô tả vòng đời một cuộc họp. Người được mời hoặc thuộc dự án vào phòng ngay, người khác chờ chủ trì duyệt. Trong cuộc họp, mỗi thời điểm chỉ một người giữ lượt ghi và cả phòng cùng xem bản nháp. Khi kết thúc, âm thanh được ghép lại để xử lý chính thức, sau đó nhóm hiệu đính, xác nhận đầu việc và gửi tổng kết. Với âm thanh thu ở nơi khác, quy trình bắt đầu từ bước xử lý.
+Hình \ref{fig:uc-tro-ly} phân rã hai use case “Hỏi đáp với trợ lý AI” và “Yêu cầu trợ lý thao tác”. Việc hỏi đáp có ba trường hợp: hỏi ngay trong phòng đang họp, hỏi trong một cuộc họp đã xong hoặc hỏi trên nhiều cuộc họp. Người dùng gói trả phí còn yêu cầu được trợ lý sửa transcript, giao việc hay soạn thư và tài liệu, nhưng luôn phải duyệt đề xuất thì thay đổi mới được áp dụng.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=1.00\textwidth,height=0.8\textheight,keepaspectratio]{Hinhve/so-do/act-cuoc-hop.png}
-\caption{Biểu đồ hoạt động quy trình vòng đời một cuộc họp}\label{fig:act-cuoc-hop}
-\end{figure}
-
-Hình \ref{fig:act-duyet-de-xuat} mô tả cách trợ lý thao tác trên dữ liệu. Trợ lý chỉ gửi danh sách thao tác; hệ thống kiểm tra, tính bản so sánh và lưu thành đề xuất. Dữ liệu chỉ thay đổi khi người dùng duyệt, đề xuất còn hạn và nội dung nguồn chưa bị sửa.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=1.00\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/act-duyet-de-xuat.png}
-\caption{Biểu đồ hoạt động quy trình thao tác có sự hỗ trợ của trợ lý}\label{fig:act-duyet-de-xuat}
+\includegraphics[width=0.94\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/so-do/uc-tro-ly.png}
+\caption{Biểu đồ use case phân rã UC-16 và UC-17}\label{fig:uc-tro-ly}
 \end{figure}
 
 \section{Đặc tả chức năng}\label{sec:c2-3}
 
-Mục này đặc tả năm use case trọng tâm. Bước thay thế mang số của bước chính mà nó rẽ nhánh; mã trong ngoặc là mã lỗi của API.
+Mục này đặc tả năm use case trọng tâm: UC-06 và từ UC-14 đến UC-17. Bước thay thế mang số của bước chính mà nó rẽ nhánh, mã trong ngoặc là mã lỗi API.
 
-\subsection{Đặc tả use case “Tham gia phòng họp và ghi âm theo lượt”}\label{sec:c2-3-1}
+\subsection{Đặc tả UC-06 “Tham gia phòng họp và ghi âm”}\label{sec:c2-3-1}
 
-Điểm đặc biệt của use case ở Bảng \ref{tab:uc04} là nhiều người nối tiếp nhau ghi cùng một cuộc họp, nên việc chuyển lượt không được làm mất hay chồng âm thanh.
+Ở use case này (Bảng \ref{tab:uc06}), nhiều người nối tiếp nhau ghi cùng một cuộc họp, nên khi chuyển lượt không được để mất hoặc chồng âm thanh.
 
 \Needspace{8\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
-\caption{Đặc tả use case “Tham gia phòng họp và ghi âm theo lượt”}\label{tab:uc04}\\
+\caption{Đặc tả UC-06 “Tham gia phòng họp và ghi âm”}\label{tab:uc06}\\
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Tham gia phòng họp và ghi âm theo lượt (UC-04)} \\ \hline
-Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Chủ trì cuộc họp} \\ \hline
+Mã, tên & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{UC-06: Tham gia phòng họp và ghi âm} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng} \\ \hline
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã đăng nhập, có mã tham gia; trình duyệt có micro và chạy trên HTTPS hoặc \texttt{localhost}.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Người dùng & Nhập mã tham gia 8 ký tự hoặc mở liên kết trong thư mời. \\ \hline
 2 & Hệ thống & Xác định người dùng đã được mời hoặc thuộc dự án của cuộc họp, chuyển trạng thái tham dự sang \texttt{joined}, mở phòng họp. \\ \hline
-3 & Chủ trì & Bắt đầu cuộc họp. \\ \hline
-4 & Người dùng & Đồng ý ghi âm và mở lượt ghi, hoặc xin lượt nếu có người đang ghi. \\ \hline
-5 & Hệ thống & Nhận các khung âm thanh có số thứ tự, lưu từng phần 5 giây rồi xác nhận; phát bản nháp cho cả phòng. \\ \hline
-6 & Người dùng & Trò chuyện, ghi chú, đánh dấu đoạn hoặc hỏi trợ lý trong khi theo dõi bản nháp. \\ \hline
-7 & Chủ trì & Chuyển lượt cho người kế tiếp (người đang ghi cũng làm được). \\ \hline
-8 & Hệ thống & Đóng lượt cũ, mở lượt mới trong một giao dịch, báo cho cả phòng; người mới ghi tiếp từ khung kế tiếp. \\ \hline
-9 & Chủ trì & Kết thúc cuộc họp. \\ \hline
-10 & Hệ thống & Ghép các phần thành một tệp FLAC và chuyển sang xử lý như UC-05. \\ \hline
+3 & Người dùng & Khi cuộc họp đã bắt đầu, đồng ý ghi âm và mở lượt ghi, hoặc xin lượt nếu có người đang ghi. \\ \hline
+4 & Hệ thống & Nhận các khung âm thanh có số thứ tự, lưu từng phần 5 giây rồi xác nhận; phát bản nháp cho cả phòng. \\ \hline
+5 & Người dùng & Trò chuyện, ghi chú hoặc hỏi trợ lý trong khi theo dõi bản nháp. \\ \hline
+6 & Người dùng & Người đang ghi chuyển lượt cho người kế tiếp. \\ \hline
+7 & Hệ thống & Đóng lượt cũ, mở lượt mới trong một transaction, báo cho cả phòng; người mới ghi tiếp từ khung kế tiếp. \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1a & Hệ thống & Nhập sai mã quá 10 lần mỗi phút: tạm khóa (429). \\ \hline
-2a & Hệ thống & Người lạ: đưa vào phòng chờ; chủ trì duyệt hoặc từ chối. Người bị từ chối không vào lại được. \\ \hline
-4a & Hệ thống & Đã có lượt đang mở: từ chối mở lượt thứ hai (\texttt{TURN\_\allowbreak{}ALREADY\_\allowbreak{}OPEN}, 409). \\ \hline
-4b & Hệ thống & Người chỉ có quyền xem: không được ghi (\texttt{CANNOT\_\allowbreak{}RECORD}, 403). \\ \hline
-5a & Hệ thống & Mất mạng: trình duyệt giữ khung chưa xác nhận, nối lại và gửi bù. \\ \hline
-5b & Hệ thống & Nhận dạng cục bộ quá tải: tiếp tục ghi, báo không có bản nháp. \\ \hline
-5c & Hệ thống & Người ghi mất kết nối quá 90 giây: tự đóng lượt (\texttt{timeout}). Hết hạn mức: dừng ghi. \\ \hline
-10a & Hệ thống & Không có âm thanh nào: hủy bản ghi, không xử lý. \\ \hline
-Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp có tệp âm thanh liền mạch và danh sách lượt ghi; bản nháp được thay bằng transcript chính thức sau khi xử lý.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+2a & Hệ thống & Người chưa được mời: đưa vào phòng chờ để chủ trì duyệt. Người bị từ chối không vào lại được. \\ \hline
+3a & Hệ thống & Đã có lượt đang mở: từ chối mở lượt thứ hai (\texttt{TURN\_\allowbreak{}ALREADY\_\allowbreak{}OPEN}, 409). \\ \hline
+3b & Hệ thống & Người chỉ có quyền xem: không được ghi (\texttt{CANNOT\_\allowbreak{}RECORD}, 403). \\ \hline
+3c & Hệ thống & Người ghi chưa đồng ý ghi âm: không mở lượt và không nhận âm thanh. \\ \hline
+4a & Hệ thống & Mất mạng: trình duyệt giữ khung chưa xác nhận, nối lại và gửi bù. \\ \hline
+4b & Hệ thống & Nhận dạng cục bộ quá tải: tiếp tục ghi, báo không có bản nháp. \\ \hline
+4c & Hệ thống & Người ghi mất kết nối quá 90 giây: tự đóng lượt (\texttt{timeout}). Hết hạn mức: dừng ghi. \\ \hline
+Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp có âm thanh liền mạch và danh sách lượt ghi; bản nháp được thay bằng transcript chính thức sau khi xử lý.} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-\subsection{Đặc tả use case “Tải lên và xử lý tệp ghi âm”}\label{sec:c2-3-2}
+\subsection{Đặc tả UC-14 “Tải lên tệp ghi âm”}\label{sec:c2-3-2}
 
-Trong Bảng \ref{tab:uc05}, các bước từ 5 trở đi dùng chung cho tệp tải lên và âm thanh từ phòng họp.
+Bảng \ref{tab:uc14} đặc tả việc xử lý một tệp ghi âm. Âm thanh thu trong phòng họp cũng đi qua các bước từ 5 trở đi.
 
 \Needspace{8\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
-\caption{Đặc tả use case “Tải lên và xử lý tệp ghi âm”}\label{tab:uc05}\\
+\caption{Đặc tả UC-14 “Tải lên tệp ghi âm”}\label{tab:uc14}\\
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Tải lên và xử lý tệp ghi âm (UC-05)} \\ \hline
+Mã, tên & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{UC-14: Tải lên tệp ghi âm} \\ \hline
 Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng; phụ: Gladia, Dịch vụ LLM} \\ \hline
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng đã đăng nhập; nếu tải vào cuộc họp có sẵn thì có quyền sửa và cuộc họp không đang xử lý.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
@@ -195,22 +255,22 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 \end{longtable}
 }
 
-\subsection{Đặc tả use case “Biên tập transcript”}\label{sec:c2-3-3}
+\subsection{Đặc tả UC-15 “Biên tập transcript”}\label{sec:c2-3-3}
 
-Bảng \ref{tab:uc06} đặc tả việc biên tập, với yêu cầu không ghi đè thay đổi của người khác và luôn khôi phục được văn bản cũ.
+Với việc biên tập (Bảng \ref{tab:uc15}), yêu cầu quan trọng nhất là không ghi đè lên thay đổi của người khác và luôn lấy lại được bản cũ.
 
 \Needspace{8\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
-\caption{Đặc tả use case “Biên tập transcript”}\label{tab:uc06}\\
+\caption{Đặc tả UC-15 “Biên tập transcript”}\label{tab:uc15}\\
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Biên tập transcript (UC-06)} \\ \hline
-Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có quyền sửa, Khách có liên kết quyền sửa} \\ \hline
+Mã, tên & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{UC-15: Biên tập transcript} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng (có quyền sửa); Khách khi liên kết cho phép sửa, qua UC-03} \\ \hline
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Cuộc họp đã có transcript.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Người dùng & Mở cuộc họp, nghe lại âm thanh đồng bộ với đoạn đang đọc. \\ \hline
@@ -228,27 +288,27 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 \end{longtable}
 }
 
-\subsection{Đặc tả use case “Hỏi đáp với trợ lý AI có trích dẫn”}\label{sec:c2-3-4}
+\subsection{Đặc tả UC-16 “Hỏi đáp với trợ lý AI”}\label{sec:c2-3-4}
 
-Bảng \ref{tab:uc07} áp dụng cho cả ba phạm vi hỏi. Phạm vi được cố định theo hội thoại, trợ lý không tự mở rộng được.
+Bảng \ref{tab:uc16} dùng chung cho cả ba nơi hỏi trợ lý. Phạm vi hỏi được cố định khi mở hội thoại và trợ lý không tự mở rộng được.
 
 \Needspace{8\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
-\caption{Đặc tả use case “Hỏi đáp với trợ lý AI có trích dẫn”}\label{tab:uc07}\\
+\caption{Đặc tả UC-16 “Hỏi đáp với trợ lý AI”}\label{tab:uc16}\\
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Hỏi đáp với trợ lý AI có trích dẫn (UC-07)} \\ \hline
-Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng, Khách (chỉ trong một cuộc họp); phụ: Dịch vụ LLM} \\ \hline
+Mã, tên & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{UC-16: Hỏi đáp với trợ lý AI} \\ \hline
+Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng; Khách khi mở cuộc họp được chia sẻ, qua UC-03; phụ: Dịch vụ LLM} \\ \hline
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Có quyền xem nội dung trong phạm vi hỏi; với cuộc họp đã xử lý, chỉ mục ở trạng thái sẵn sàng hoặc cũ.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
-1 & Người dùng & Mở trợ lý trong phòng họp, trong một cuộc họp hoặc ở trang trợ lý chung; nhập câu hỏi hoặc chọn công thức. \\ \hline
+1 & Người dùng & Mở trợ lý trong phòng họp, trong một cuộc họp hoặc ở trang trợ lý chung; nhập câu hỏi hoặc chọn câu hỏi soạn sẵn. \\ \hline
 2 & Hệ thống & Kiểm tra quyền và số câu hỏi còn lại, lưu tin nhắn, chọn bộ công cụ theo phạm vi. \\ \hline
-3 & Hệ thống & Tác tử tìm kiếm và đọc các đoạn liên quan bằng quyền của người hỏi; giao diện hiển thị từng bước tra cứu. \\ \hline
+3 & Hệ thống & Agent tìm kiếm và đọc các đoạn liên quan bằng quyền của người hỏi; giao diện hiển thị từng bước tra cứu. \\ \hline
 4 & Dịch vụ LLM & Sinh câu trả lời, gắn nhãn của đoạn, cuộc họp hoặc đầu việc làm căn cứ. \\ \hline
 5 & Hệ thống & Chỉ giữ nhãn có thật trong kết quả tra cứu, đổi thành trích dẫn gồm người nói và mốc thời gian. \\ \hline
 6 & Người dùng & Bấm trích dẫn để mở cuộc họp và nghe lại đúng đoạn. \\ \hline
@@ -256,7 +316,7 @@ Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr
 2a & Hệ thống & Gói Free hết 20 câu hỏi trong tháng: từ chối (\texttt{RAG\_\allowbreak{}QUESTION\_\allowbreak{}LIMIT}, 402). \\ \hline
 2b & Hệ thống & Gói Free và Khách hỏi trong một cuộc họp: dùng luồng RAG cố định với 5 đoạn, không có công cụ thao tác. \\ \hline
 2c & Hệ thống & Chủ trì đã tắt trợ lý trong phòng: từ chối (\texttt{ROOM\_\allowbreak{}AI\_\allowbreak{}DISABLED}). \\ \hline
-3a & Hệ thống & Tác tử vượt 24 bước: dừng lượt và báo lỗi. \\ \hline
+3a & Hệ thống & Agent vượt 24 bước: dừng lượt và báo lỗi. \\ \hline
 4a & Hệ thống & Dịch vụ LLM lỗi: lưu lượt ở trạng thái lỗi, cho phép thử lại mà không lặp thao tác đã ghi. \\ \hline
 5a & Hệ thống & Không có căn cứ: nêu rõ nội dung chưa được đề cập, không gắn trích dẫn. \\ \hline
 6a & Người dùng & Trong phòng họp: chia sẻ câu trả lời vào khung trò chuyện; nội dung bị che nếu có thành viên không được xem nguồn. \\ \hline
@@ -264,33 +324,33 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 \end{longtable}
 }
 
-\subsection{Đặc tả use case “Yêu cầu trợ lý thao tác và duyệt đề xuất”}\label{sec:c2-3-5}
+\subsection{Đặc tả UC-17 “Yêu cầu trợ lý thao tác”}\label{sec:c2-3-5}
 
-Bảng \ref{tab:uc08} đặc tả luồng thao tác đã minh họa ở Hình \ref{fig:act-duyet-de-xuat}.
+Bảng \ref{tab:uc17} đặc tả chi tiết quy trình đã minh họa ở Hình \ref{fig:act-duyet-de-xuat}.
 
 \Needspace{8\baselineskip}
 {\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{0.190\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.205\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.585\textwidth-2\tabcolsep}|}
-\caption{Đặc tả use case “Yêu cầu trợ lý thao tác và duyệt đề xuất”}\label{tab:uc08}\\
+\caption{Đặc tả UC-17 “Yêu cầu trợ lý thao tác”}\label{tab:uc17}\\
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endfirsthead
 \hline
 \textbf{Mục} & \textbf{Thực hiện bởi} & \textbf{Nội dung} \\ \hline
 \endhead
-Tên, mã & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Yêu cầu trợ lý thao tác và duyệt đề xuất (UC-08)} \\ \hline
+Mã, tên & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{UC-17: Yêu cầu trợ lý thao tác} \\ \hline
 Tác nhân & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng gói trả phí; phụ: Dịch vụ LLM} \\ \hline
 Tiền điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 0.790\textwidth-2\tabcolsep+\arrayrulewidth\relax}|}{Người dùng có quyền sửa cuộc họp; gói có tính năng công cụ trợ lý.} \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng chính}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 1 & Người dùng & Nhập yêu cầu, ví dụ “đổi Speaker 1 thành An” hoặc “giao việc kiểm thử tải cho Minh, hạn thứ Sáu”. \\ \hline
-2 & Hệ thống & Cấp cho tác tử token ủy quyền hiệu lực 5 phút, chỉ dùng cho phạm vi hiện tại. \\ \hline
-3 & Hệ thống & Tác tử đọc dữ liệu liên quan rồi gọi công cụ đề xuất với danh sách thao tác. \\ \hline
+2 & Hệ thống & Cấp cho agent token ủy quyền hiệu lực 5 phút, chỉ dùng cho phạm vi hiện tại. \\ \hline
+3 & Hệ thống & Agent đọc dữ liệu liên quan rồi gọi công cụ đề xuất với danh sách thao tác. \\ \hline
 4 & Hệ thống & Kiểm tra quyền, gói và thao tác; tính bản so sánh; lưu đề xuất ở trạng thái \texttt{proposed}. \\ \hline
 5 & Người dùng & Xem bản so sánh, sửa hoặc bỏ bớt thao tác, nhấn “Duyệt”. \\ \hline
 6 & Hệ thống & Kiểm tra người duyệt là chủ hội thoại, đề xuất còn hạn và dữ liệu nguồn chưa đổi. \\ \hline
 7 & Hệ thống & Áp dụng qua cùng tầng dịch vụ mà giao diện dùng, ghi tác nhân là trợ lý, chuyển đề xuất sang \texttt{applied}. \\ \hline
 \multicolumn{3}{|l|}{\textbf{Luồng thay thế}} \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
-4a & Hệ thống & Người dùng chỉ có quyền xem hoặc thao tác sai: trả lý do để tác tử giải thích hoặc sửa. \\ \hline
+4a & Hệ thống & Người dùng chỉ có quyền xem hoặc thao tác sai: trả lý do để agent giải thích hoặc sửa. \\ \hline
 5a & Người dùng & Nhấn “Từ chối”: đề xuất chuyển \texttt{rejected}, dữ liệu không đổi. \\ \hline
 6a & Hệ thống & Quá 30 phút (\texttt{PROPOSAL\_\allowbreak{}EXPIRED}) hoặc nội dung đã đổi (\texttt{PROPOSAL\_\allowbreak{}STALE}): trả 409, chuyển \texttt{expired}. \\ \hline
 6b & Hệ thống & Đề xuất đã được quyết định: báo lỗi (\texttt{ALREADY\_\allowbreak{}DECIDED}). \\ \hline
@@ -300,38 +360,36 @@ Hậu điều kiện & \multicolumn{2}{>{\raggedright\arraybackslash}p{\dimexpr 
 
 \section{Yêu cầu phi chức năng}\label{sec:c2-4}
 
-Bảng \ref{tab:nfr} nêu các yêu cầu phi chức năng tiêu biểu, phân loại theo ISO/IEC 25010~\cite{iso25010} và viết ở dạng kiểm chứng được theo ISO/IEC/IEEE 29148~\cite{iso29148}, kèm hiện trạng khi hoàn thành đồ án.
+Các yêu cầu phi chức năng ở Bảng \ref{tab:nfr} được phân loại theo ISO/IEC 25010~\cite{iso25010} và viết sao cho kiểm tra được~\cite{iso29148}.
 
 \Needspace{12\baselineskip}
-{\footnotesize
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.186\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.126\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.412\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.257\textwidth-2\tabcolsep}|}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.251\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.170\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.558\textwidth-2\tabcolsep}|}
 \caption{Các yêu cầu phi chức năng tiêu biểu}\label{tab:nfr}\\
 \hline
-\textbf{Đặc tính} & \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Hiện trạng} \\ \hline
+\textbf{Đặc tính} & \textbf{Mã} & \textbf{Yêu cầu} \\ \hline
 \endfirsthead
 \hline
-\textbf{Đặc tính} & \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Hiện trạng} \\ \hline
+\textbf{Đặc tính} & \textbf{Mã} & \textbf{Yêu cầu} \\ \hline
 \endhead
-Hiệu năng & PERF-01 & Tìm kiếm liên cuộc họp đạt p95 không quá 300 ms trên 1.000 cuộc họp & Đạt trên máy phát triển, 295 ms với tìm theo từ vựng \\ \hline
-Hiệu năng & PERF-02 & Tải tệp tới 500 MB, ghi luồng xuống đĩa thay vì nạp vào bộ nhớ & Đạt \\ \hline
-Hiệu năng & PERF-03 & Hệ số thời gian thực của nhận dạng cục bộ không quá 0,3 & Đạt, 0,027 \\ \hline
-Tin cậy & REL-01 & Không mất tác vụ khi Redis ngừng hoạt động & Đạt qua kiểm thử \\ \hline
-Tin cậy & REL-02 & Mất mạng 30 giây khi ghi không làm mất âm thanh đã thu & Đạt qua kiểm thử E2E \\ \hline
-Tin cậy & REL-03 & Không lưu hay hiển thị nội dung do hệ thống tự bịa khi dịch vụ ngoài lỗi & Đạt \\ \hline
-Bảo mật & SEC-01 & Mọi API theo cuộc họp kiểm tra quyền qua một điểm duy nhất; trợ lý không vượt quyền người dùng & Đạt qua kiểm thử \\ \hline
-Bảo mật & SEC-02 & Trợ lý không ghi trực tiếp dữ liệu; nội dung cuộc họp được coi là dữ liệu không tin cậy & Đạt qua kiểm thử \\ \hline
-Bảo mật & SEC-03 & Chỉ Nginx mở cổng ra ngoài; API nội bộ không truy cập được từ Internet & Đạt qua kiểm tra cấu hình \\ \hline
-Khả dụng & USE-01 & Trạng thái xử lý luôn hiển thị; lỗi có lý do và hành động tiếp theo & Đạt \\ \hline
-Khả dụng & USE-02 & Các màn hình chính không vi phạm quy tắc kiểm tra tự động về khả năng tiếp cận & Đạt, 16 lượt quét \\ \hline
-Tương thích & CMP-01 & Đổi nhà cung cấp LLM bằng biến môi trường & Đạt một phần \\ \hline
-Chất lượng AI & AIQ-01 & WER tiếng Việt của bản chính thức không quá 20\% & Đạt, 8,6\% trên giọng đọc \\ \hline
-Chất lượng AI & AIQ-02 & Recall@5 của truy hồi không thấp hơn 0,80 & 0,752 và 0,900 trên hai bộ dữ liệu \\ \hline
-Chất lượng AI & AIQ-03 & Độ chính xác trích dẫn không thấp hơn 0,90 & Chưa đạt, 81,5\% \\ \hline
-Chất lượng AI & AIQ-04 & Tỷ lệ đạt của bộ ca đánh giá trợ lý không thấp hơn 90\% & Chưa đạt, 80,6\% \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
+Hiệu năng & PERF-01 & Tìm kiếm liên cuộc họp đạt p95 không quá 300 ms trên 1.000 cuộc họp \\ \hline
+Hiệu năng & PERF-02 & Tải tệp tới 500 MB, ghi luồng xuống đĩa thay vì nạp vào bộ nhớ \\ \hline
+Hiệu năng & PERF-03 & Hệ số thời gian thực của nhận dạng cục bộ không quá 0,3 \\ \hline
+Tin cậy & REL-01 & Không mất tác vụ khi Redis ngừng hoạt động \\ \hline
+Tin cậy & REL-02 & Mất mạng 30 giây khi ghi không làm mất âm thanh đã thu \\ \hline
+Tin cậy & REL-03 & Không lưu hay hiển thị nội dung do hệ thống tự bịa khi dịch vụ ngoài lỗi \\ \hline
+Bảo mật & SEC-01 & Mọi API theo cuộc họp kiểm tra quyền qua một điểm duy nhất; trợ lý không vượt quyền người dùng \\ \hline
+Bảo mật & SEC-02 & Trợ lý không ghi trực tiếp dữ liệu; nội dung cuộc họp được coi là dữ liệu không tin cậy \\ \hline
+Bảo mật & SEC-03 & Chỉ Nginx mở cổng ra ngoài; API nội bộ không truy cập được từ Internet \\ \hline
+Khả dụng & USE-01 & Trạng thái xử lý luôn hiển thị; lỗi có lý do và hành động tiếp theo \\ \hline
+Khả dụng & USE-02 & Các màn hình chính không vi phạm quy tắc kiểm tra tự động về khả năng tiếp cận \\ \hline
+Tương thích & CMP-01 & Đổi nhà cung cấp LLM bằng biến môi trường \\ \hline
+Chất lượng AI & AIQ-01 & WER tiếng Việt của bản chính thức không quá 20\% \\ \hline
+Chất lượng AI & AIQ-02 & Recall@5 của truy hồi không thấp hơn 0,80 \\ \hline
+Chất lượng AI & AIQ-03 & Độ chính xác trích dẫn không thấp hơn 0,90 \\ \hline
+Chất lượng AI & AIQ-04 & Tỷ lệ đạt của bộ ca đánh giá trợ lý không thấp hơn 90\% \\* \multispan{3}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
 \end{longtable}
 }
 
-Ngoài ra, phần tự vận hành phải chạy được trên một máy chủ CPU bằng Docker Compose; giao diện mặc định bằng tiếng Việt, dùng được trên máy tính và điện thoại; ghi âm ngoài \texttt{localhost} bắt buộc qua HTTPS.
-
-Chương này đã xác định phạm vi chức năng, quy trình nghiệp vụ và các ràng buộc chất lượng của hệ thống. Trong đó, hai yêu cầu chi phối thiết kế nhiều nhất là trợ lý chỉ được thay đổi dữ liệu khi con người đồng ý, và âm thanh cùng transcript phải toàn vẹn khi nhiều người cùng thao tác. Chương \ref{chapter:Methodology} trình bày lý thuyết và công nghệ được chọn để đáp ứng các yêu cầu này.
+Trong bảng, WER là tỷ lệ từ bị nhận dạng sai, Recall@5 là tỷ lệ đoạn đúng có trong năm kết quả tìm kiếm đầu tiên. Hệ thống còn phải chạy được trên máy chủ chỉ có CPU và dùng được trên cả máy tính lẫn điện thoại. Chương \ref{chapter:Methodology} trình bày công nghệ được chọn để đáp ứng các yêu cầu này.
 \end{document}

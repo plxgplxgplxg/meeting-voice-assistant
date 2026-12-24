@@ -69,7 +69,6 @@ class Account:
     key: str
     email: str
     token: str = ""
-    refresh: str = ""
     user_id: str = ""
 
     @property
@@ -261,7 +260,7 @@ class Runner:
                 continue
             response.raise_for_status()
             body = response.json()
-            account.token, account.refresh = body["access_token"], body["refresh_token"]
+            account.token = body["access_token"]
             return
         raise RuntimeError("login rate limited")
 

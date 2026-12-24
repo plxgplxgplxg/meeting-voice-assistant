@@ -27,7 +27,9 @@ async def login(client: AsyncClient, email: str, user_agent: str, password: str 
         headers={"User-Agent": user_agent},
     )
     assert response.status_code == 200, response.text
-    return response.json()
+    tokens = {**response.json(), "refresh_token": response.cookies["refresh_token"]}
+    client.cookies.clear()
+    return tokens
 
 
 def bearer(tokens: dict[str, str]) -> dict[str, str]:
@@ -92,7 +94,9 @@ async def test_revoking_a_session_stops_its_tokens_at_once(
     assert (await client.get("/api/v1/auth/me", headers=bearer(laptop))).json()["error"][
         "code"
     ] == "SESSION_REVOKED"
-    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": laptop["refresh_token"]})
+    refreshed = await client.post(
+        "/api/v1/auth/refresh", headers={"Cookie": f"refresh_token={laptop['refresh_token']}"}
+    )
     assert refreshed.status_code == 401
     assert (await client.get("/api/v1/auth/me", headers=bearer(phone))).status_code == 200
 

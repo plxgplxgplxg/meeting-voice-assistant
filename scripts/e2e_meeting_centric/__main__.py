@@ -149,7 +149,7 @@ class Run:
         snapshot = await self.request("GET", base + "/room", self.host)
         pending = next(row for row in snapshot["participants"] if row["user_id"] == visitor.id)
         await self.request("POST", base + f"/participants/{pending['id']}:admit", self.host)
-        for person in (member, visitor):
+        for person in (self.host, member, visitor):
             consent = await self.request("POST", base + "/consent", person)
             assert consent["consent_at"]
         first = await self.request("POST", base + "/turns", self.host, 201, json={"label": "Thiết kế"})
@@ -188,7 +188,8 @@ class Run:
         })
         await self.request("POST", API + "/meetings/join", member, json={"code": meeting["join_code"]})
         base = f"{API}/meetings/{meeting['id']}"
-        await self.request("POST", base + "/consent", member)
+        for person in (self.host, member):
+            await self.request("POST", base + "/consent", person)
         responses = await asyncio.gather(*(
             self.http.post(base + "/turns", headers=person.headers, json={"label": label})
             for person, label in [(self.host, "Thiết kế"), (member, "Phát triển")]
@@ -529,7 +530,9 @@ class Run:
             """)
             page = await context.new_page()
             await page.goto(self.args.web + f"/meetings/{meeting['id']}/room")
-            await page.get_by_role("button", name="Ghi phần của tôi").click()
+            await page.get_by_role("checkbox", name="Tôi đồng ý ghi âm").check()
+            await page.get_by_role("button", name="Xác nhận", exact=True).click()
+            await page.get_by_role("button", name="Ghi âm", exact=True).click()
             await expect(page.get_by_role("button", name="Dừng", exact=True)).to_be_visible()
             initial = await self.eventually(
                 lambda: self.request("GET", base + "/live-session", self.host),

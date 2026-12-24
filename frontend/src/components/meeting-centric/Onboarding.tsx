@@ -50,7 +50,7 @@ export function Onboarding({ userId, meetings }: { userId: string; meetings: Mee
         <option value="customer">{locale === "vi" ? "Khách hàng" : "Customer meetings"}</option>
         <option value="study">{locale === "vi" ? "Học tập" : "Study"}</option>
       </select>
-      <ModalActions><Button onClick={() => setStep(2)}>{locale === "vi" ? "Tiếp tục" : "Continue"}</Button></ModalActions>
+      <ModalActions><Button variant="primary" onClick={() => setStep(2)}>{locale === "vi" ? "Tiếp tục" : "Continue"}</Button></ModalActions>
     </Modal>}
     {step === 2 && <Modal title={t("gcal")} onClose={finish}>
       <ModalActions><Button variant="ghost" onClick={finish}>{t("dismiss")}</Button>

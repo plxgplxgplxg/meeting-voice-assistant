@@ -46,7 +46,7 @@ export function ShareDialog({
   const { copiedKey, failed, copy } = useCopyToClipboard<"link">();
 
   return (
-    <Modal title="Chia Sẻ Bản Ghi" onClose={onClose}>
+    <Modal title="Chia sẻ bản ghi" onClose={onClose}>
       <div role="radiogroup" aria-label="Quyền của liên kết" className="mb-4 space-y-2">
         {PERMISSION_OPTIONS.map((option) => (
           <label
@@ -75,7 +75,7 @@ export function ShareDialog({
       </div>
 
       <Button variant="primary" size="lg" onClick={onGenerate} disabled={isLoading} className="mb-4 w-full">
-        {shareUrl ? "Tạo Liên Kết Mới" : "Tạo Liên Kết"}
+        {shareUrl ? "Tạo liên kết mới" : "Tạo liên kết"}
       </Button>
 
       {isLoading && (
@@ -89,7 +89,7 @@ export function ShareDialog({
         <Alert
           action={
             <Button size="sm" onClick={onGenerate} className="shrink-0">
-              Thử Lại
+              Thử lại
             </Button>
           }
         >
@@ -111,12 +111,12 @@ export function ShareDialog({
               {copiedKey === "link" ? (
                 <>
                   <Check aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>Đã Chép</span>
+                  <span>Đã chép</span>
                 </>
               ) : (
                 <>
                   <Copy aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>Sao Chép</span>
+                  <span>Sao chép</span>
                 </>
               )}
             </Button>

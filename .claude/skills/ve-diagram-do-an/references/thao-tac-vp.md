@@ -14,7 +14,7 @@ Dùng công cụ Claude in Chrome (`mcp__claude-in-chrome__*`), không dùng Com
 | Class | `ClassDiagram` | | Package | `PackageDiagram` |
 | ERD | `ERDiagram` | | | |
 
-- Bản vẽ của khách **không được lưu**. Không tải lại, không điều hướng tab đang vẽ. Vẽ xong hình nào xuất ngay hình đó.
+- Bản vẽ chưa `File` > `Save` sẽ **mất** khi tải lại hoặc điều hướng tab. Vẽ xong hình nào lưu ngay hình đó.
 - Tab còn bản vẽ chưa lưu sẽ không đóng được bằng công cụ. Cứ để đó và báo người dùng tự đóng.
 - Dán XML của draw.io không hoạt động, menu File cũng không có Import. Phải vẽ bằng chuột.
 
@@ -88,3 +88,17 @@ Nếu Chrome bật hộp thoại chọn nơi lưu, nhờ người dùng tắt "H
 - Scale 300% (mới thử 200%).
 - Kéo khung System trùm lên các hình đã vẽ. Nên vẽ khung **trước**, rồi đặt use case lên trên.
 - Vẽ aggregation, composition, realization, reply message: chưa rõ chiều kéo, vẽ một đường rồi nhìn đầu ký hiệu.
+
+## Cách nhanh đã dùng (23/12/2026), ưu tiên hơn thao tác chuột
+
+Tài khoản của người dùng đã đăng nhập sẵn. Người dùng yêu cầu **lưu mỗi hình** (`File` > `Save`, tên file = tên hình, project `Draft`) và **không xóa** biểu đồ nào.
+
+1. Trang dùng mxGraph. Lấy đối tượng graph bằng `javascript_tool`: bọc `mxGraph.prototype.getSelectionCell`, `isEnabled`, `getCellAt` để gán `window.__g = this`, rồi bấm vào canvas và `cmd+a`.
+2. Kéo mỗi loại hình và mỗi loại đường một lần bằng chuột để có mẫu mặc định của VP. Dựng phần còn lại bằng `g.model.cloneCell(mẫu)`, `g.addCell`, `g.addEdge`, đổi `label` bằng `value.setAttribute`. Không đụng style màu.
+3. Elip cần `perimeter=ellipsePerimeter` để đầu đường chạm mép. Nhãn include, extend đặt `label` là `\n ` để chữ nằm trên đường. Actor bỏ `whiteSpace=wrap`.
+4. **Lấy ảnh bằng chụp màn hình** (người dùng yêu cầu, nhanh hơn tải về): phóng hình cho vừa bề ngang vùng chụp, `computer zoom` với `save_to_disk: true`; hình cao hơn một khung thì chụp hai phần rồi ghép bằng `python3 -I scripts/ghep_anh.py <tên> <trái> <rộng> <cao> <png>@<top> ...`. Xuất SVG rồi `scripts/svg2png.py` chỉ dùng khi cần nhãn "Made with VisualParadigm".
+5. VP chỉ giữ **dòng con gốc** (thuộc tính, phương thức, cột) sau khi tải lại: thêm bằng mục menu `Add Attribute`, `Add Operation`, `Add Column` (bọc `mxPopupMenu.prototype.addItem` để lấy hàm), đặt tên bằng trình sửa tại chỗ. Nạp XML hoặc tự tạo cell con thì tải lại sẽ vỡ.
+6. ERD: VP không cho thả đường quan hệ rời, tạo đường bằng `g.insertEdge` với `startArrow`, `endArrow` là `ERmandOne`, `ERzeroToOne`, `ERzeroToMany`, `ERoneToMany`.
+7. Association của VP không vẽ được đầu mũi tên; dùng đường thường `endArrow=open`. Không dùng ô `Line end` trên đường Association (làm hỏng hình).
+8. Node lồng nhau (deployment): nhân bản từ một mẫu **chưa có con** (`cloneCells([mẫu], false)`), nếu không số node tăng theo cấp số nhân. Waypoint của đường giữa hai node con tính tương đối theo node cha.
+9. Sau khi lưu luôn tải lại trang một lần để chắc hình còn nguyên.

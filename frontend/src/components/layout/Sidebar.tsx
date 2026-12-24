@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 import { BrandLink } from "./BrandLink";
 import { LanguageToggle } from "./LanguageToggle";
 import { NavLinks } from "./NavLinks";
+import { TRASH_ITEM } from "./navigation";
+
+const SECONDARY_ITEMS = [TRASH_ITEM];
 
 interface SidebarProps {
   collapsed: boolean;
@@ -48,7 +51,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </div>
 
       <NavLinks orientation="vertical" collapsed={collapsed} />
-      <div className="mt-auto"><LanguageToggle /></div>
+      <div className="mt-auto space-y-2">
+        <NavLinks orientation="vertical" collapsed={collapsed} items={SECONDARY_ITEMS} />
+        <LanguageToggle />
+      </div>
     </aside>
   );
 }

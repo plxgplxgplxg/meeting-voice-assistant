@@ -1,7 +1,7 @@
-import { ClipboardList, FolderKanban, House, LayoutList, Sparkles, type LucideIcon } from "lucide-react";
+import { ClipboardList, FolderKanban, House, LayoutList, Sparkles, Trash2, type LucideIcon } from "lucide-react";
 import type { I18nKey } from "@/lib/i18n";
 
-interface NavItem {
+export interface NavItem {
   href: string;
   label: I18nKey;
   icon: LucideIcon;
@@ -15,3 +15,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/tasks", label: "nav_tasks", icon: ClipboardList },
   { href: "/assistant", label: "nav_assistant", icon: Sparkles },
 ];
+
+/** Rarely used destination, kept at the bottom of the sidebar and in the account menu. */
+export const TRASH_ITEM: NavItem = { href: "/trash", label: "trash", icon: Trash2 };

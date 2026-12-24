@@ -151,11 +151,6 @@ export async function deleteAccount(confirmation: {
   await fetchApi("/users/me", { method: "DELETE", body: JSON.stringify(confirmation) });
 }
 
-/** @returns Which third-party sign-in methods the deployment offers. */
-export function getAuthProviders(): Promise<{ google: boolean }> {
-  return fetchApi<{ google: boolean }>("/auth/providers");
-}
-
 /** @returns The Google consent URL to send the browser to. */
 export async function getGoogleAuthorizeUrl(): Promise<string> {
   return (await fetchApi<{ url: string }>("/auth/google")).url;

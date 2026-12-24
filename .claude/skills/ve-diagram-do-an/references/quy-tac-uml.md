@@ -7,9 +7,11 @@ Tên biểu tượng theo bảng hình của VP Online. Guard viết trong `[ ]`
 - Tác nhân ngoài khung hệ thống: người bên trái, hệ thống ngoài bên phải. Tác nhân hệ thống ghi `<<hệ thống>>` ở dòng trên tên.
 - Khung là hình `System`, tên "Hệ thống Meeting Voice Assistant", chứa mọi use case.
 - Use case là động từ cộng danh từ. Mọi elip cùng cỡ, đủ rộng cho nhãn dài nhất. Nhãn dài ngắt hai dòng thay vì kéo elip quá rộng.
-- Tác nhân nối use case bằng Association nét liền, không mũi tên. **Không có nét liền giữa hai use case.**
+- Tác nhân nối use case bằng Association nét liền, không mũi tên. **Không có Association giữa hai use case**; nét liền duy nhất được phép giữa hai use case là Generalization.
 - `<<Include>>`: mũi tên từ use case gốc tới use case được include. `<<Extend>>`: mũi tên từ use case mở rộng về use case gốc. Trong `.puml`, `A ..> B : <<include>>` và `A <.. B : <<extend>>` đã đúng chiều này.
-- Generalization chỉ giữa tác nhân: `Con -|> Cha`, tam giác rỗng ở cha. Đường này dễ cắt qua nhãn của tác nhân phía trên: nối từ cạnh bên bằng đường gấp khúc, hoặc kéo đầu dưới ra khỏi nhãn.
+- Use case chính mang mã `UC-01` đến `UC-17`, tên đúng như Bảng "Danh sách use case" ở Chương 2; dùng cùng tên đó trong mọi hình, bảng và câu chữ. Tác nhân chỉ lấy trong bảng tác nhân.
+- Chỉ vẽ use case là mục tiêu của người dùng. Thao tác giao diện hoặc bước bên trong (nghe đoạn trích dẫn, chọn câu hỏi soạn sẵn, kiểm tra phiên bản) thì ghi trong bảng đặc tả, không vẽ thành elip.
+- Generalization giữa hai tác nhân, hoặc giữa use case cha và các trường hợp cụ thể của nó: `Con -|> Cha`, tam giác rỗng ở cha. Đường này dễ cắt qua nhãn của tác nhân phía trên: nối từ cạnh bên bằng đường gấp khúc, hoặc kéo đầu dưới ra khỏi nhãn.
 - Xếp cột: use case nối với tác nhân ở cột trái, use case include hoặc extend ở cột phải, ngang hàng với use case gốc.
 
 ## Activity (tiếng Việt; riêng act-rag tiếng Anh)

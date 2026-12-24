@@ -4,10 +4,10 @@ Sinh tự động bởi `python3 -m scripts.ui_autotest.build`; không sửa tay
 
 ## 1. Tóm tắt
 
-- Yêu cầu trong SRS: 414 (FR, FR-UI, NFR).
+- Yêu cầu trong SRS: 415 (FR, FR-UI, NFR).
 - Có ít nhất một test case: 299.
 - Ngoài phạm vi bộ UI, có lý do: 114 (mục 4).
-- Chưa phủ và chưa có lý do: 1 (FR-AGENT-24).
+- Chưa phủ và chưa có lý do: 2 (FR-AGENT-24, FR-UI-TRS-19).
 - Tổng số test case: 359.
 
 | Nhóm | Số ca | Ưu tiên H | Ưu tiên M | Ưu tiên L |

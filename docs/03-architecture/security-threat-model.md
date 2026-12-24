@@ -39,7 +39,7 @@ Production Compose chỉ public Nginx; service nội bộ và data store ở Doc
 
 | ID | Loại | Đe dọa | Kiểm soát hiện có | Gap/hành động |
 |---|---|---|---|---|
-| S-01 | Spoofing | Đánh cắp JWT trong browser | JWT expiry, bcrypt, `token_version`, refresh rotation + phát hiện reuse | Token vẫn ở localStorage; chuyển HttpOnly Secure cookie, CSP/XSS hardening |
+| S-01 | Spoofing | Đánh cắp JWT trong browser | JWT expiry, bcrypt, `token_version`, refresh rotation + phát hiện reuse, refresh token trong cookie HttpOnly, SameSite=Strict, Secure ở production | Access token (60 phút) vẫn ở localStorage; CSP/XSS hardening |
 | S-02 | Spoofing | Đoán/lộ share token | Token URL-safe ngẫu nhiên, so sánh constant-time, áp dụng cho mọi route con, không bao giờ MANAGE, không dùng được cho trợ lý | Chưa expiry/revoke/audit |
 | S-03 | Spoofing | Webhook SePay giả | API key bắt buộc (thiếu/sai trả 401, `compare_digest`), order hết hạn bị từ chối | Rate limit, IP/signature validation theo khả năng provider |
 | S-04 | Spoofing | Giả mạo lời gọi công cụ agent từ bên ngoài | `X-Service-Token` bắt buộc (`compare_digest`), token ủy quyền ký riêng với `aud=agent`, `/internal/*` bị chặn ở Nginx và không publish cổng | Đã xử lý |

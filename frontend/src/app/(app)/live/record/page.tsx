@@ -107,7 +107,7 @@ export default function LiveMeetingPage() {
           isRecording && (
             <Badge tone={isPaused ? "warning" : "danger"} pulse={!isPaused} className="h-8 px-3 text-[13px]">
               <Radio aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{isFinalizing ? "Đang Kết Thúc" : isPaused ? "Đang Tạm Dừng" : "Đang Ghi Âm"}</span>
+              <span>{isFinalizing ? "Đang kết thúc" : isPaused ? "Đang tạm dừng" : "Đang ghi âm"}</span>
             </Badge>
           )
         }
@@ -145,7 +145,7 @@ export default function LiveMeetingPage() {
           <div className="space-y-6 p-6 sm:p-8">
             <div className="border-b border-line pb-5"><h2 className="text-lg font-semibold text-ink">Phiên ghi âm mới</h2><p className="mt-1 text-sm text-ink-muted">Thiết lập bản ghi và bắt đầu khi mọi người đã sẵn sàng.</p></div>
             <TextField
-              label="Tiêu Đề"
+              label="Tiêu đề"
               type="text"
               value={meetingTitle}
               onChange={(e) => setMeetingTitle(e.target.value)}
@@ -169,7 +169,7 @@ export default function LiveMeetingPage() {
               </label>
             )}
             <p className="text-[13px] leading-relaxed text-ink-muted">
-              Hãy xin phép mọi người tham gia trước khi ghi âm. Bấm Bắt Đầu Ghi Âm nghĩa là bạn xác nhận
+              Hãy xin phép mọi người tham gia trước khi ghi âm. Bấm Bắt đầu ghi âm nghĩa là bạn xác nhận
               những người tham gia đã đồng ý.
             </p>
             <div className="flex justify-end border-t border-line pt-5">
@@ -183,7 +183,7 @@ export default function LiveMeetingPage() {
                 }}
               >
                 <Mic aria-hidden="true" className="h-4 w-4" />
-                <span>Bắt Đầu Ghi Âm</span>
+                <span>Bắt đầu ghi âm</span>
               </Button>
             </div>
           </div>
@@ -199,15 +199,15 @@ export default function LiveMeetingPage() {
 
             <div className="flex items-center justify-center gap-3">
               <Button size="lg" disabled={isFinalizing} onClick={recorder.togglePause}>
-                {isPaused ? "Tiếp Tục Thu" : "Tạm Dừng"}
+                {isPaused ? "Tiếp tục thu" : "Tạm dừng"}
               </Button>
               <Button variant="danger" size="lg" loading={isFinalizing} onClick={() => void recorder.stopAndFinish()}>
                 {isFinalizing ? (
-                  "Đang Xử Lý"
+                  "Đang xử lý"
                 ) : (
                   <>
                     <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-                    <span>Dừng & Xử Lý</span>
+                    <span>Dừng & xử lý</span>
                   </>
                 )}
               </Button>

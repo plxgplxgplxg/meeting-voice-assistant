@@ -1,10 +1,10 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Phụ lục này bổ sung cho Chương \ref{chapter:Experiment} danh sách công cụ của trợ lý, kết quả so sánh các mô hình nhận dạng cục bộ và một số màn hình của ứng dụng.
+Phụ lục này bổ sung cho Chương \ref{chapter:Experiment} danh sách công cụ của trợ lý và một số màn hình khác của ứng dụng.
 
 \section{Công cụ của trợ lý theo hồ sơ}\label{sec:cA-1}
 
-Bảng \ref{tab:cong-cu} liệt kê công cụ mà tác tử được dùng trong từng phạm vi hội thoại, theo thiết kế ở mục \ref{sec:c4-2-3}.
+Bảng \ref{tab:cong-cu} liệt kê công cụ mà trợ lý được dùng ở từng nơi, theo thiết kế ở mục \ref{sec:c4-2-3}.
 
 \Needspace{9\baselineskip}
 {\small
@@ -23,47 +23,29 @@ Phòng họp & \texttt{get\_\allowbreak{}live\_\allowbreak{}window}, \texttt{get
 \end{longtable}
 }
 
-\section{So sánh mô hình nhận dạng cho bản nháp}\label{sec:cA-2}
-
-Ba mô hình Zipformer streaming được chạy trên CPU Apple Silicon với một tệp hội thoại hai người dài 530 giây. Do không có bản chép tay, bản phiên âm của Gladia được dùng làm tham chiếu, nên WER trong Bảng \ref{tab:asr-local} là độ lệch so với Gladia chứ không phải sai số tuyệt đối. RTF là thời gian giải mã chia cho thời lượng âm thanh.
-
-\Needspace{7\baselineskip}
-{\footnotesize
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.364\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.213\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.241\textwidth-2\tabcolsep}|>{\raggedright\arraybackslash}p{0.162\textwidth-2\tabcolsep}|}
-\caption{Kết quả nhận dạng streaming cục bộ}\label{tab:asr-local}\\
-\hline
-\textbf{Mô hình} & \textbf{Dung lượng} & \textbf{WER so với Gladia} & \textbf{RTF} \\ \hline
-\endfirsthead
-\hline
-\textbf{Mô hình} & \textbf{Dung lượng} & \textbf{WER so với Gladia} & \textbf{RTF} \\ \hline
-\endhead
-VietNote-Zipformer-78M, int8 & 87 MB & 13,8\% & 0,027 \\ \hline
-VietNote-Zipformer-78M, fp32 & 287 MB & 14,1\% & 0,040 \\ \hline
-Zipformer-30M-RNNT-6000h & 51 MB & 11,3\% & 0,031 \\* \multispan{4}\leaders\hrule height\arrayrulewidth\hfill\kern0pt\cr\noalign{\nobreak}
-\end{longtable}
-}
-
-Đồ án chọn bản int8 vì nhẹ, nhận được từ tiếng Anh xen trong câu và gần như không kém bản fp32. Mô hình thứ ba có WER thấp nhất nhưng xuất toàn chữ hoa và giấy phép không cho tạo bản phái sinh.
-
 \section{Màn hình bổ sung}\label{sec:cA-3}
 
-Hình \ref{fig:tl-trang-chu} là trang chủ với cuộc họp sắp tới, cuộc họp gần đây và việc cần làm. Hình \ref{fig:tl-chuan-bi} là tóm lược trước cuộc họp, được tạo từ các buổi liên quan. Hình \ref{fig:tl-viec-cua-toi} tập hợp việc được giao cho người dùng từ nhiều cuộc họp.
+Hình \ref{fig:tl-trang-chu} là trang chủ, nơi người dùng thấy cuộc họp sắp tới, cuộc họp gần đây và việc cần làm.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.68\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-trang-chu.png}
+\includegraphics[width=0.7\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-trang-chu.png}
 \caption{Trang chủ}\label{fig:tl-trang-chu}
 \end{figure}
 
-\begin{figure}[!htbp]
+Trước mỗi buổi họp, trang chuẩn bị (Hình \ref{fig:tl-chuan-bi}) nhắc lại việc còn mở, nội dung buổi trước và gợi ý chương trình.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.62\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-chuan-bi.png}
-\caption{Tóm lược trước cuộc họp}\label{fig:tl-chuan-bi}
+\includegraphics[width=0.7\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-chuan-bi.png}
+\caption{Trang chuẩn bị cuộc họp}\label{fig:tl-chuan-bi}
 \end{figure}
 
-\begin{figure}[!htbp]
+Hình \ref{fig:tl-viec-cua-toi} gom việc được giao cho người dùng từ nhiều cuộc họp.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.68\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-viec-cua-toi.png}
+\includegraphics[width=0.7\textwidth,height=0.82\textheight,keepaspectratio]{Hinhve/man-hinh/tl-viec-cua-toi.png}
 \caption{Danh sách việc của tôi}\label{fig:tl-viec-cua-toi}
 \end{figure}
 \end{document}

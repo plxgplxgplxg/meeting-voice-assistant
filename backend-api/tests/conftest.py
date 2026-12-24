@@ -482,6 +482,9 @@ def register_user(client: AsyncClient, db_session: AsyncSession, mailer: Recordi
         )
         assert response.status_code == 201, response.text
         body = response.json()
+        refresh_token = response.cookies["refresh_token"]
+        # One client plays several people, so no account may leave its cookie in the shared jar.
+        client.cookies.clear()
         if verified:
             await db_session.execute(
                 update(UserModel).where(UserModel.id == uuid.UUID(body["user"]["id"])).values(email_verified_at=utc_now())
@@ -492,7 +495,7 @@ def register_user(client: AsyncClient, db_session: AsyncSession, mailer: Recordi
             id=uuid.UUID(body["user"]["id"]),
             email=email,
             headers={"Authorization": f"Bearer {body['tokens']['access_token']}"},
-            refresh_token=body["tokens"]["refresh_token"],
+            refresh_token=refresh_token,
         )
 
     return _register

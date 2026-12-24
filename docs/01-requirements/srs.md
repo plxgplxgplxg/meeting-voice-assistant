@@ -57,7 +57,6 @@ Mỗi yêu cầu được viết theo dạng "Hệ thống phải ..." ở mức
 
 - Phiên âm streaming có phân biệt người nói và độ chính xác của bản chính thức bằng nhà cung cấp ASR thời gian thực (bản chính thức vẫn chạy Gladia sau khi kết thúc; bản nháp chạy model local, không có người nói).
 - Mật khẩu link chia sẻ và nhật ký truy cập link.
-- Cookie HttpOnly thay cho `localStorage`.
 - Tìm kiếm xuyên nhiều cuộc họp trong một project.
 - Object storage S3; bản hiện tại dùng Docker named volume trên một máy.
 - Quản trị hệ thống (trang admin, chạy lại job hỏng thủ công).
@@ -108,7 +107,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | FR-AUTH-01 | Hệ thống phải cho đăng ký bằng email duy nhất không phân biệt hoa/thường, họ tên (2–255 ký tự) và mật khẩu (6–128 ký tự; khuyến nghị nâng tối thiểu lên 8 theo OWASP ASVS 2.1.1); email trùng trả 409 `EMAIL_ALREADY_REGISTERED`; tài khoản mới nhận gói Free | `POST /api/v1/auth/register`, `/register` | M | T, D | Implemented |
 | FR-AUTH-02 | Hệ thống phải cấp cặp access/refresh JWT khi đăng nhập đúng, với email không phân biệt hoa/thường; sai thông tin trả 401 `INVALID_CREDENTIALS` không tiết lộ email có tồn tại hay không; tài khoản bị khóa trả 403 `ACCOUNT_DISABLED` | `POST /api/v1/auth/login`, `/login` | M | T, D | Implemented |
-| FR-AUTH-03 | Hệ thống phải đổi refresh token lấy cặp mới; refresh token chỉ dùng một lần, dùng lại sẽ thu hồi cả chuỗi (`REFRESH_TOKEN_REUSED`) | `POST /api/v1/auth/refresh` | M | T | Implemented |
+| FR-AUTH-03 | Hệ thống phải đổi refresh token lấy cặp mới; refresh token chỉ dùng một lần, dùng lại sẽ thu hồi cả chuỗi (`REFRESH_TOKEN_REUSED`). Refresh token chỉ đi trong cookie HttpOnly, SameSite=Strict, Path `/api/v1/auth`, có Secure ở production; không xuất hiện trong nội dung phản hồi | `POST /api/v1/auth/refresh` | M | T | Implemented |
 | FR-AUTH-04 | Hệ thống phải trả hồ sơ của người dùng hiện tại | `GET /api/v1/auth/me` | M | T | Implemented |
 | FR-AUTH-05 | Frontend phải tự refresh access token khi gặp 401 (single-flight) và thử lại request đúng một lần | `lib/api/client.ts` | M | T, D | Implemented |
 | FR-AUTH-06 | Người dùng phải đăng xuất được; frontend xóa token và toàn bộ cache truy vấn rồi chuyển về `/login` | `AppHeader.tsx` (nút Đăng xuất), `auth-context.tsx` (`logout`) | M | D | Implemented (EV-21) |

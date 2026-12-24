@@ -219,10 +219,10 @@ function ConversationPane({
   const placeholder = canUseAgentTools ? "Hỏi hoặc nhờ chỉnh sửa" : "Đặt câu hỏi về bản ghi";
 
   return (
-    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden">
+    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden rounded-none shadow-none lg:max-h-none">
       <div className="flex items-center gap-2.5 border-b border-line px-5 py-3">
         <Bot aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <h3 className="flex-1 text-sm font-medium text-ink">Trợ Lý Bản Ghi</h3>
+        <h3 className="flex-1 text-sm font-medium text-ink">Trợ lý bản ghi</h3>
         {menu}
       </div>
 
@@ -279,7 +279,7 @@ function ConversationPane({
                     cards={message.blocks}
                   />
                   <AssistantCards cards={(message.blocks ?? []).filter((card) => message.content.includes(`[${card.label}]`))} />
-                  <CitationChips citations={message.citations} onCitation={onCitation} />
+                  <CitationChips text={message.content} citations={message.citations} onCitation={onCitation} />
                   {message.status === "cancelled" && (
                     <p className="mt-1.5 text-xs text-ink-muted">Câu trả lời đã bị gián đoạn.</p>
                   )}

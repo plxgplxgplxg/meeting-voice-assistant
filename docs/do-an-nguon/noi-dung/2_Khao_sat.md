@@ -1,122 +1,166 @@
 # KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU
 
-Chương [[chapter:Introduction]] đã nêu bài toán và mục tiêu của đồ án. Chương này chuyển chúng thành yêu cầu phần mềm. Trước hết, mục [[sec:c2-1]] khảo sát người dùng và các sản phẩm tương tự. Mục [[sec:c2-2]] mô tả chức năng bằng biểu đồ use case và biểu đồ hoạt động theo UML 2.5.1 [@uml]. Mục [[sec:c2-3]] đặc tả năm use case quan trọng nhất theo khuôn mẫu của Cockburn [@cockburn], các use case còn lại nằm ở Phụ lục [[chapter:PhuLucUC]]. Cuối cùng, mục [[sec:c2-4]] nêu yêu cầu phi chức năng theo ISO/IEC 25010 [@iso25010].
+Chương này khảo sát các công cụ hỗ trợ cuộc họp đang được dùng phổ biến, so sánh cách làm biên bản thủ công với quy trình khi có hệ thống, từ đó xác định các chức năng cần xây dựng. Chức năng được mô tả bằng biểu đồ use case và biểu đồ hoạt động theo UML 2.5.1 [@uml], sau đó đặc tả theo khuôn mẫu của Cockburn [@cockburn].
 
-## Khảo sát hiện trạng {#sec:c2-1}
+## Khảo sát các công cụ liên quan {#sec:c2-1}
 
-Khảo sát dựa trên ba nguồn: người dùng mục tiêu, sản phẩm tương tự và thử nghiệm mô hình nhận dạng tiếng nói.
+Phần khảo sát xem xét ba công cụ là Microsoft Teams, Fireflies.ai và Otter.ai, dựa trên trang hướng dẫn sử dụng công khai của từng hãng. Teams đại diện cho nhóm nền tảng họp có sẵn tính năng AI, hai công cụ còn lại đại diện cho nhóm dịch vụ ghi chú độc lập.
 
-Yêu cầu của người dùng được thu thập chủ yếu qua các buổi trao đổi với giảng viên hướng dẫn, người đóng vai trò đại diện cho nhóm chủ trì cuộc họp. Transcript phải cho biết ai nói câu nào và phải sửa được; những đoạn ngoài lề hoặc số liệu chưa xác nhận cần xóa hoặc che được; bản tóm tắt phải nêu rõ quyết định và đầu việc. Với sinh viên và các nhóm dự án, nhu cầu là tổ chức cuộc họp theo dự án, thấy chữ hiện ra ngay khi nói, hỏi lại nội dung đã bàn và theo dõi việc được giao qua nhiều buổi.
+Microsoft Teams đặt phần tổng kết ngay trong cuộc họp đã lên lịch. Sau buổi họp, người dùng mở mục Recap để xem bản ghi hình, transcript, ghi chú do AI viết và các việc cần làm; bản ghi được chia theo chủ đề và theo người nói [@teams]. Lịch, danh sách người dự và kết quả nằm cùng một nơi nên người dùng không phải nhập lại thông tin. Đổi lại, cuộc họp phải diễn ra trên Teams và được bật transcript, phần ghi chú AI cần giấy phép Teams Premium hoặc Microsoft Copilot. Danh sách ngôn ngữ trên trang hướng dẫn này cũng chưa có tiếng Việt.
 
-Về sản phẩm, hai nhóm giải pháp có điểm mạnh và điểm yếu khác nhau. Tính năng gắn trong nền tảng họp có sẵn lịch, danh sách người tham dự và âm thanh, nhưng chỉ dùng được với cuộc họp diễn ra trên chính nền tảng đó. Dịch vụ độc lập nhận âm thanh từ nhiều nguồn và tìm kiếm tốt trên kho cuộc họp, nhưng người dùng phải giao toàn bộ nội dung cho bên thứ ba. Bảng [[tab:so-sanh]] so sánh ba sản phẩm đại diện với đồ án, dựa trên tài liệu công khai của nhà cung cấp. Những điểm mà tài liệu không mô tả đủ, chẳng hạn cơ chế duyệt thay đổi do AI thực hiện, không được đưa vào so sánh.
+Fireflies.ai đưa một bot vào phòng họp trực tuyến để ghi âm, hoặc nhận tệp ghi âm do người dùng tải lên. Kết quả gồm transcript, tóm tắt và đầu việc nằm trên cùng một trang; người dùng sửa được transcript và hỏi trợ lý AskFred về nội dung đã họp [@fireflies-notepad]. Công cụ này hỗ trợ tiếng Việt [@fireflies]. Cách dùng bot phù hợp với họp trực tuyến, còn khi cả nhóm ngồi chung một phòng thì phải có người tự ghi âm rồi tải tệp lên.
 
-| Sản phẩm | Điểm vào và chức năng chính | Hỗ trợ tiếng Việt | Bài học cho thiết kế |
+Otter.ai ghi âm trực tiếp trên điện thoại hoặc trình duyệt và hiện chữ trong lúc nói, nên dùng được cả khi họp trực tiếp. Trợ lý của Otter trả lời câu hỏi dựa trên các cuộc họp đã lưu [@otter-chat]. Tiếng Việt đã có trong danh sách ngôn ngữ, nhưng người dùng phải chọn trước khi ghi [@otter]. Người dùng sửa được transcript sau khi xử lý xong, còn bản tóm tắt phải tự yêu cầu tạo lại thì mới khớp với nội dung vừa sửa.
+
+Bảng [[tab:so-sanh]] đối chiếu ba công cụ với hướng thiết kế của Meeting Voice Assistant theo năm tiêu chí.
+
+| Tiêu chí | Microsoft Teams | Fireflies.ai | Otter.ai | Hướng thiết kế của đồ án |
+|---|---|---|---|---|
+| Nguồn âm thanh | Cuộc họp trên Teams | Bot vào họp trực tuyến; tải tệp lên | Ghi trực tiếp; bot vào họp trực tuyến; tải tệp lên | Các thành viên thay nhau ghi trong phòng họp; tải tệp lên |
+| Tiếng Việt | Chưa có trong danh sách ngôn ngữ của trang hướng dẫn | Có | Có, chọn trước khi ghi | Có [@gladia-lang], giao diện mặc định cũng là tiếng Việt |
+| Sửa transcript | Trang hướng dẫn không nêu | Sửa trực tiếp, tìm và thay thế, hoàn tác khi đang sửa | Người có quyền cộng tác được sửa | Lưu lịch sử từng lần sửa, hoàn tác được, báo khi hai người sửa trùng nhau |
+| Hỏi đáp bằng AI | Qua Copilot, cần giấy phép | Trợ lý AskFred | Hỏi trên các cuộc họp đã lưu | Hỏi trong phòng họp, trong một hoặc nhiều cuộc họp; câu trả lời kèm trích dẫn nghe lại được |
+| Triển khai | Dịch vụ của Microsoft | Dịch vụ của Fireflies | Dịch vụ của Otter | Tự triển khai trên máy chủ riêng; chỉ gọi dịch vụ ngoài để phiên âm và sinh văn bản |
+
+: Đối chiếu các công cụ hỗ trợ cuộc họp với hướng thiết kế của đồ án (truy cập ngày 24/12/2026) {#tab:so-sanh}
+
+Các công cụ trên đã làm tốt việc ghi chép và tóm tắt, nên đồ án không đặt mục tiêu thay thế chúng. Phần đồ án tập trung là cuộc họp tiếng Việt của nhóm ngồi cùng nhau, việc sửa transcript có kiểm soát khi nhiều người cùng làm, và một trợ lý AI chỉ thay đổi dữ liệu khi người dùng đã duyệt.
+
+## Quy trình nghiệp vụ trước và sau khi áp dụng hệ thống {#sec:c2-5}
+
+### Cách làm thủ công {#sec:c2-5-1}
+
+Khi chưa có hệ thống, chủ trì thường gửi lịch họp qua thư hoặc nhóm chat rồi nhờ một thành viên làm thư ký. Thư ký vừa dự họp vừa ghi ý chính, đồng thời dùng điện thoại ghi âm để phòng khi sót. Sau buổi họp, thư ký nghe lại bản ghi, soạn biên bản và gửi vào nhóm chat; mỗi người tự nhớ phần việc của mình. Bảng [[tab:kho-khan]] liệt kê những chỗ dễ hỏng của cách làm này và use case tương ứng trong hệ thống.
+
+| Bước | Khó khăn khi làm thủ công | Cách hệ thống xử lý | Use case |
 |---|---|---|---|
-| Microsoft Teams Premium [@teams] | Tóm tắt thông minh gắn với cuộc họp trên Teams | Không có trong 25 ngôn ngữ của tính năng tóm tắt | Giữ lịch, phòng họp và kết quả trong cùng một thực thể |
-| Fireflies.ai [@fireflies] | Dịch vụ độc lập, phiên âm và tìm kiếm trên các cuộc họp | Có, mã `vi` trong hơn 100 ngôn ngữ | Tìm lại dữ kiện xuyên nhiều cuộc họp |
-| Otter.ai [@otter] | Dịch vụ độc lập, ghi chú và trợ lý hỏi đáp | Có, trong 17 ngôn ngữ phiên âm | Gắn câu trả lời với đoạn nguồn |
-| Đồ án | Ứng dụng tự triển khai: phòng họp chia lượt ghi, tệp tải lên, trợ lý AI | Có, Gladia cho bản chính thức [@gladia-lang], Zipformer cục bộ cho bản nháp | Đưa hiệu đính, phân quyền và duyệt vào cùng quy trình |
+| Chuẩn bị | Lịch, nội dung cần bàn và danh sách người dự nằm ở nhiều nơi | Lên lịch, mời người và soạn chương trình họp trên cùng một trang | UC-04 |
+| Trong lúc họp | Thư ký khó vừa nghe vừa ghi; người vào muộn không biết đã bàn gì | Các thành viên thay nhau ghi âm, cả phòng xem bản nháp và hỏi được trợ lý | UC-05, UC-06, UC-16 |
+| Soạn biên bản | Phải nghe lại từ đầu, dễ ghi nhầm người nói | Tự động phiên âm, tách người nói, tóm tắt và nêu đầu việc | UC-06, UC-14 |
+| Sửa biên bản | Nhiều bản sao, không rõ ai đã sửa gì | Sửa trên một bản chung, có lịch sử và hoàn tác | UC-15, UC-17 |
+| Theo dõi việc | Việc được giao trôi trong nhóm chat | Mỗi đầu việc có người phụ trách và hạn, cần được xác nhận | UC-07 |
+| Tra cứu | Phải nhớ đúng buổi họp rồi tua lại bản ghi | Tìm kiếm và hỏi đáp trên nhiều cuộc họp, mở lại đúng đoạn âm thanh | UC-12, UC-16 |
 
-: Khảo sát các sản phẩm hỗ trợ cuộc họp (truy cập ngày 09/12/2026) {#tab:so-sanh}
+: Khó khăn của cách làm thủ công và use case tương ứng {#tab:kho-khan}
 
-Ở giai đoạn đầu, sinh viên chạy thử trên Kaggle phương án tự vận hành gồm PhoWhisper [@phowhisper] để nhận dạng và pyannote.audio [@pyannote] để phân tách người nói. Phương án này chạy được nhưng cần GPU, trong khi đồ án hướng tới một máy chủ chỉ có CPU. Vì vậy, bản chính thức được giao cho dịch vụ Gladia, còn bản nháp do mô hình Zipformer streaming [@zipformer] chạy cục bộ. Kết quả đo các mô hình được trình bày ở mục [[sec:c4-5]].
+### Quy trình khi có hệ thống {#sec:c2-2-7}
 
-Từ khảo sát, hệ thống cần có bảy nhóm tính năng: (i) chuẩn bị cuộc họp và ghi âm theo lượt trong phòng họp; (ii) chuyển bản ghi thành transcript, tóm tắt và đầu việc; (iii) biên tập transcript có lịch sử và hoàn tác; (iv) hỏi đáp có trích dẫn với trợ lý AI; (v) thao tác qua trợ lý, chỉ áp dụng khi người dùng duyệt; (vi) tìm kiếm, giao việc, sinh tài liệu và chia sẻ; (vii) gói cước để giới hạn chi phí gọi dịch vụ AI.
+Hình [[fig:act-cuoc-hop]] mô tả một cuộc họp từ lúc lên lịch đến khi gửi tổng kết. Chủ trì lên lịch, hệ thống gửi thư mời kèm mã tham gia. Người được mời nhập mã để vào phòng, người chưa được mời phải chờ chủ trì duyệt. Khi cuộc họp bắt đầu, mỗi thời điểm chỉ có một người ghi âm, những người khác cùng xem bản nháp. Chủ trì kết thúc cuộc họp thì hệ thống ghép âm thanh thành một tệp rồi phiên âm, tóm tắt và tách đầu việc. Nhóm đọc lại, sửa chỗ sai; chủ trì xác nhận đầu việc và gửi tổng kết. Nếu âm thanh được thu bằng thiết bị khác, người dùng tải tệp lên và quy trình bắt đầu từ bước phiên âm.
 
-## Tổng quan chức năng {#sec:c2-2}
+![Biểu đồ hoạt động quy trình vòng đời một cuộc họp](Hinhve/so-do/act-cuoc-hop.png){#fig:act-cuoc-hop width=1.00 height=0.80}
 
-### Biểu đồ use case tổng quát {#sec:c2-2-1}
+Hình [[fig:act-duyet-de-xuat]] mô tả những gì xảy ra khi người dùng nhờ trợ lý sửa dữ liệu. Trợ lý gửi danh sách thao tác, hệ thống kiểm tra rồi hiển thị bản so sánh trước và sau. Người dùng bấm duyệt thì thay đổi mới được áp dụng.
 
-Hình [[fig:uc-tong-quat]] trình bày 14 use case của hệ thống. Năm tác nhân là con người được mô tả ở Bảng [[tab:tac-nhan]]. Năm tác nhân còn lại là hệ thống ngoài: Gladia phiên âm và phân tách người nói; dịch vụ LLM (OpenAI hoặc Gemini) sinh tóm tắt, câu trả lời và điều khiển tác tử; Google xác thực OAuth và đồng bộ lịch; máy chủ thư chuyển thư mời, mã xác thực và thư tổng kết; SePay báo giao dịch ngân hàng để kích hoạt gói cước. Biểu đồ phân tích ghi nhãn tiếng Việt như bảng đặc tả; biểu đồ thiết kế ở các chương sau ghi nhãn tiếng Anh theo mã nguồn.
+![Biểu đồ hoạt động quy trình thao tác có sự hỗ trợ của trợ lý](Hinhve/so-do/act-duyet-de-xuat.png){#fig:act-duyet-de-xuat width=0.88}
 
-![Biểu đồ use case tổng quát](Hinhve/so-do/uc-tong-quat.png){#fig:uc-tong-quat width=0.80 height=0.8}
+### Các tình huống ngoại lệ {#sec:c2-5-3}
+
+Ngoài luồng thông thường, quy trình còn phải xử lý được những tình huống hay gặp khi họp thật. Người đang ghi bị mất mạng thì trình duyệt giữ lại phần âm thanh chưa gửi và gửi bù khi có mạng; nếu mất kết nối quá lâu, hệ thống đóng lượt để người khác ghi tiếp. Dịch vụ phiên âm gặp lỗi thì tệp ghi âm vẫn được giữ để xử lý lại. Hai người cùng sửa một transcript thì người lưu sau được báo để tải bản mới, không ghi đè lên bản của người trước. Đề xuất của trợ lý đã quá hạn, hoặc nội dung vừa bị người khác sửa, thì không áp dụng được nữa. Các tình huống này được đưa vào luồng thay thế của phần đặc tả ở Mục [[sec:c2-3]].
+
+## Tác nhân và use case {#sec:c2-2}
+
+Từ quy trình trên, hệ thống cần các chức năng cho cả ba giai đoạn trước, trong và sau cuộc họp. Ngoài ra còn có nhóm chức năng về tài khoản, dự án và gói cước; gói cước dùng để giới hạn mức sử dụng vì mỗi lần phiên âm và gọi mô hình đều tốn phí.
+
+### Tác nhân và biểu đồ use case tổng quát {#sec:c2-2-1}
+
+Bảng [[tab:tac-nhan]] nêu vai trò của từng tác nhân con người. Trợ lý AI nằm trong hệ thống và làm việc thay cho người gửi yêu cầu nên không phải là tác nhân.
 
 | Tác nhân | Vai trò |
 |---|---|
-| Khách | Người không có tài khoản, mở cuộc họp bằng liên kết chia sẻ để xem, hỏi đáp và xuất biên bản; được biên tập transcript nếu liên kết có quyền sửa. |
+| Khách | Người chưa đăng nhập. Khách đăng ký, đăng nhập, hoặc mở cuộc họp bằng liên kết chia sẻ để xem, hỏi đáp và xuất biên bản; được biên tập transcript nếu liên kết có quyền sửa. |
 | Người dùng | Người đã đăng ký. Với mỗi cuộc họp, người dùng là thành viên hoặc người xem; với mỗi dự án, là chủ sở hữu, biên tập viên hoặc người xem. |
-| Chủ trì cuộc họp | Người dùng tạo cuộc họp hoặc được trao vai trò chủ trì; mời người, duyệt phòng chờ, điều phối lượt ghi, kết thúc cuộc họp. |
+| Chủ trì cuộc họp | Người dùng tạo cuộc họp hoặc được trao vai trò chủ trì, có quyền điều hành phòng họp. |
 | Người dùng gói trả phí | Người dùng gói Pro hoặc Business, được dùng thêm các công cụ thao tác của trợ lý. |
-| Người vận hành | Người triển khai, theo dõi trạng thái dịch vụ và nhật ký. |
 
 : Các tác nhân là con người {#tab:tac-nhan}
 
-Trợ lý AI không phải là tác nhân vì nó nằm trong hệ thống và luôn hành động thay mặt người đã gửi yêu cầu. UC-03 đến UC-08 đi theo diễn biến của một cuộc họp nên được phân rã ngay dưới đây. Danh mục use case con (Bảng [[tab:uc-con]]) và biểu đồ phân rã của các nhóm còn lại nằm ở Phụ lục [[chapter:PhuLucUC]].
+Hình [[fig:uc-tong-quat]] trình bày 17 use case của hệ thống, đánh mã từ UC-01 đến UC-17. Bên trái là bốn tác nhân con người, trong đó Chủ trì cuộc họp và Người dùng gói trả phí kế thừa mọi use case của Người dùng. Bên phải là các hệ thống ngoài gồm máy chủ thư, Google, SePay, Gladia và dịch vụ LLM.
 
-### Biểu đồ use case phân rã "Chuẩn bị và tham gia cuộc họp" {#sec:c2-2-2}
+![Biểu đồ use case tổng quát](Hinhve/so-do/uc-tong-quat.png){#fig:uc-tong-quat width=1.00 height=0.755}
 
-Hình [[fig:uc-cuoc-hop]] phân rã UC-03 và UC-04. Chủ trì lên lịch, mời người tham dự, soạn chương trình và điều khiển phòng họp. Người tham dự vào phòng bằng mã; ai chưa được mời thì chờ duyệt. Mỗi lần ghi âm đều cần sự đồng ý của người ghi. Trong lúc họp, thành viên có thể xin lượt ghi, theo dõi bản nháp, trò chuyện và ghi chú chung.
+Bảng [[tab:uc-ds]] liệt kê các use case cùng vị trí biểu đồ phân rã và bảng đặc tả. Mã và tên trong bảng được dùng thống nhất trong toàn bộ báo cáo.
 
-![Biểu đồ use case phân rã "Chuẩn bị và tham gia cuộc họp"](Hinhve/so-do/uc-cuoc-hop.png){#fig:uc-cuoc-hop width=1.00}
+| Mã | Tên use case | Tác nhân chính | Phân rã | Đặc tả |
+|---|---|---|---|---|
+| UC-01 | Đăng ký tài khoản | Khách | Hình [[fig:uc-tai-khoan]] | Bảng [[tab:uc01]] |
+| UC-02 | Đăng nhập | Khách | Hình [[fig:uc-tai-khoan]] | Bảng [[tab:uc02]] |
+| UC-03 | Xem cuộc họp được chia sẻ | Khách | Hình [[fig:uc-khai-thac]] | Bảng [[tab:uc03]] |
+| UC-04 | Lên lịch cuộc họp | Chủ trì cuộc họp | Hình [[fig:uc-cuoc-hop]] | Bảng [[tab:uc04]] |
+| UC-05 | Điều hành phòng họp | Chủ trì cuộc họp | Hình [[fig:uc-cuoc-hop]] | Bảng [[tab:uc05]] |
+| UC-06 | Tham gia phòng họp và ghi âm | Người dùng | Hình [[fig:uc-cuoc-hop]] | Bảng [[tab:uc06]] |
+| UC-07 | Quản lý đầu việc | Người dùng | Hình [[fig:uc-khai-thac]] | Bảng [[tab:uc07]] |
+| UC-08 | Quản lý dự án | Người dùng | Hình [[fig:uc-du-an]] | Bảng [[tab:uc08]] |
+| UC-09 | Quản lý tài khoản | Người dùng | Hình [[fig:uc-tai-khoan]] | Bảng [[tab:uc09]] |
+| UC-10 | Mua gói cước | Người dùng | Hình [[fig:uc-tai-khoan]] | Bảng [[tab:uc10]] |
+| UC-11 | Chia sẻ cuộc họp | Người dùng | Hình [[fig:uc-khai-thac]] | Bảng [[tab:uc11]] |
+| UC-12 | Tìm kiếm cuộc họp | Người dùng | Hình [[fig:uc-khai-thac]] | Bảng [[tab:uc12]] |
+| UC-13 | Xuất tài liệu | Người dùng | Hình [[fig:uc-khai-thac]] | Bảng [[tab:uc13]] |
+| UC-14 | Tải lên tệp ghi âm | Người dùng | Hình [[fig:uc-ban-ghi]] | Bảng [[tab:uc14]] |
+| UC-15 | Biên tập transcript | Người dùng | Hình [[fig:uc-ban-ghi]] | Bảng [[tab:uc15]] |
+| UC-16 | Hỏi đáp với trợ lý AI | Người dùng | Hình [[fig:uc-tro-ly]] | Bảng [[tab:uc16]] |
+| UC-17 | Yêu cầu trợ lý thao tác | Người dùng gói trả phí | Hình [[fig:uc-tro-ly]] | Bảng [[tab:uc17]] |
 
-### Biểu đồ use case phân rã "Xử lý bản ghi và biên tập transcript" {#sec:c2-2-3}
+: Danh sách use case của hệ thống {#tab:uc-ds}
 
-Hình [[fig:uc-ban-ghi]] phân rã UC-05 và UC-06. Tệp tải lên được kiểm tra định dạng, kích thước và hạn mức trước khi xử lý. Ba nhóm thao tác biên tập là sửa đoạn, đổi tên người nói và che nội dung nhạy cảm đều phải kiểm tra phiên bản transcript để phát hiện hai người cùng sửa.
+### Phân rã UC-04, UC-05 và UC-06 {#sec:c2-2-2}
 
-![Biểu đồ use case phân rã "Xử lý bản ghi và biên tập transcript"](Hinhve/so-do/uc-ban-ghi.png){#fig:uc-ban-ghi width=1.00}
+Hình [[fig:uc-cuoc-hop]] phân rã ba use case "Lên lịch cuộc họp", "Điều hành phòng họp" và "Tham gia phòng họp và ghi âm". Khi lên lịch, chủ trì có thể mời người qua thư hoặc Google Calendar và soạn chương trình họp. Trong phòng họp, chủ trì bắt đầu và kết thúc cuộc họp, duyệt người chưa được mời và chuyển lượt ghi. Người tham gia ghi âm khi đến lượt, trò chuyện và ghi chú chung.
 
-### Biểu đồ use case phân rã "Sử dụng trợ lý AI" {#sec:c2-2-4}
+![Biểu đồ use case phân rã UC-04, UC-05 và UC-06](Hinhve/so-do/uc-cuoc-hop.png){#fig:uc-cuoc-hop width=0.88}
 
-Hình [[fig:uc-tro-ly]] phân rã UC-07 và UC-08. Người dùng có thể hỏi trong một cuộc họp, trong phòng đang họp hoặc trên cả thư viện; Khách chỉ hỏi được trong cuộc họp được chia sẻ. Mọi câu trả lời đều kèm trích dẫn để nghe lại. Người dùng cũng có thể chọn công thức, tức câu hỏi soạn sẵn như "Tôi đã bỏ lỡ gì", hoặc xem các thẻ gợi ý mà trợ lý chủ động đưa ra trong phòng.
+### Phân rã UC-14 và UC-15 {#sec:c2-2-3}
 
-Người dùng gói trả phí còn có thể nhờ trợ lý sửa transcript, giao việc, soạn thư hay tạo cuộc họp tiếp theo. Các yêu cầu này luôn đi qua bước duyệt, tại đó người dùng được sửa hoặc chỉ chấp nhận một phần đề xuất.
+Hình [[fig:uc-ban-ghi]] phân rã hai use case "Tải lên tệp ghi âm" và "Biên tập transcript". Tệp tải lên luôn được phiên âm và tóm tắt; nếu lỗi, người dùng yêu cầu xử lý lại. Khi đã có transcript, người dùng sửa nội dung từng đoạn, đổi tên người nói, che nội dung nhạy cảm và hoàn tác nếu sửa nhầm.
 
-![Biểu đồ use case phân rã "Sử dụng trợ lý AI"](Hinhve/so-do/uc-tro-ly.png){#fig:uc-tro-ly width=1.00}
+![Biểu đồ use case phân rã UC-14 và UC-15](Hinhve/so-do/uc-ban-ghi.png){#fig:uc-ban-ghi width=0.88}
 
-### Quy trình nghiệp vụ {#sec:c2-2-7}
+### Phân rã UC-16 và UC-17 {#sec:c2-2-4}
 
-Hình [[fig:act-cuoc-hop]] mô tả vòng đời một cuộc họp. Người được mời hoặc thuộc dự án vào phòng ngay, người khác chờ chủ trì duyệt. Trong cuộc họp, mỗi thời điểm chỉ một người giữ lượt ghi và cả phòng cùng xem bản nháp. Khi kết thúc, âm thanh được ghép lại để xử lý chính thức, sau đó nhóm hiệu đính, xác nhận đầu việc và gửi tổng kết. Với âm thanh thu ở nơi khác, quy trình bắt đầu từ bước xử lý.
+Hình [[fig:uc-tro-ly]] phân rã hai use case "Hỏi đáp với trợ lý AI" và "Yêu cầu trợ lý thao tác". Việc hỏi đáp có ba trường hợp: hỏi ngay trong phòng đang họp, hỏi trong một cuộc họp đã xong hoặc hỏi trên nhiều cuộc họp. Người dùng gói trả phí còn yêu cầu được trợ lý sửa transcript, giao việc hay soạn thư và tài liệu, nhưng luôn phải duyệt đề xuất thì thay đổi mới được áp dụng.
 
-![Biểu đồ hoạt động quy trình vòng đời một cuộc họp](Hinhve/so-do/act-cuoc-hop.png){#fig:act-cuoc-hop width=1.00 height=0.8}
-
-Hình [[fig:act-duyet-de-xuat]] mô tả cách trợ lý thao tác trên dữ liệu. Trợ lý chỉ gửi danh sách thao tác; hệ thống kiểm tra, tính bản so sánh và lưu thành đề xuất. Dữ liệu chỉ thay đổi khi người dùng duyệt, đề xuất còn hạn và nội dung nguồn chưa bị sửa.
-
-![Biểu đồ hoạt động quy trình thao tác có sự hỗ trợ của trợ lý](Hinhve/so-do/act-duyet-de-xuat.png){#fig:act-duyet-de-xuat width=1.00}
+![Biểu đồ use case phân rã UC-16 và UC-17](Hinhve/so-do/uc-tro-ly.png){#fig:uc-tro-ly width=0.94}
 
 ## Đặc tả chức năng {#sec:c2-3}
 
-Mục này đặc tả năm use case trọng tâm. Bước thay thế mang số của bước chính mà nó rẽ nhánh; mã trong ngoặc là mã lỗi của API.
+Mục này đặc tả năm use case trọng tâm: UC-06 và từ UC-14 đến UC-17. Bước thay thế mang số của bước chính mà nó rẽ nhánh, mã trong ngoặc là mã lỗi API.
 
-### Đặc tả use case "Tham gia phòng họp và ghi âm theo lượt" {#sec:c2-3-1}
+### Đặc tả UC-06 "Tham gia phòng họp và ghi âm" {#sec:c2-3-1}
 
-Điểm đặc biệt của use case ở Bảng [[tab:uc04]] là nhiều người nối tiếp nhau ghi cùng một cuộc họp, nên việc chuyển lượt không được làm mất hay chồng âm thanh.
+Ở use case này (Bảng [[tab:uc06]]), nhiều người nối tiếp nhau ghi cùng một cuộc họp, nên khi chuyển lượt không được để mất hoặc chồng âm thanh.
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
-| Tên, mã | | Tham gia phòng họp và ghi âm theo lượt (UC-04) |
-| Tác nhân | | Người dùng, Chủ trì cuộc họp |
+| Mã, tên | | UC-06: Tham gia phòng họp và ghi âm |
+| Tác nhân | | Người dùng |
 | Tiền điều kiện | | Người dùng đã đăng nhập, có mã tham gia; trình duyệt có micro và chạy trên HTTPS hoặc `localhost`. |
 | **Luồng chính** | | |
 | 1 | Người dùng | Nhập mã tham gia 8 ký tự hoặc mở liên kết trong thư mời. |
 | 2 | Hệ thống | Xác định người dùng đã được mời hoặc thuộc dự án của cuộc họp, chuyển trạng thái tham dự sang `joined`, mở phòng họp. |
-| 3 | Chủ trì | Bắt đầu cuộc họp. |
-| 4 | Người dùng | Đồng ý ghi âm và mở lượt ghi, hoặc xin lượt nếu có người đang ghi. |
-| 5 | Hệ thống | Nhận các khung âm thanh có số thứ tự, lưu từng phần 5 giây rồi xác nhận; phát bản nháp cho cả phòng. |
-| 6 | Người dùng | Trò chuyện, ghi chú, đánh dấu đoạn hoặc hỏi trợ lý trong khi theo dõi bản nháp. |
-| 7 | Chủ trì | Chuyển lượt cho người kế tiếp (người đang ghi cũng làm được). |
-| 8 | Hệ thống | Đóng lượt cũ, mở lượt mới trong một giao dịch, báo cho cả phòng; người mới ghi tiếp từ khung kế tiếp. |
-| 9 | Chủ trì | Kết thúc cuộc họp. |
-| 10 | Hệ thống | Ghép các phần thành một tệp FLAC và chuyển sang xử lý như UC-05. |
+| 3 | Người dùng | Khi cuộc họp đã bắt đầu, đồng ý ghi âm và mở lượt ghi, hoặc xin lượt nếu có người đang ghi. |
+| 4 | Hệ thống | Nhận các khung âm thanh có số thứ tự, lưu từng phần 5 giây rồi xác nhận; phát bản nháp cho cả phòng. |
+| 5 | Người dùng | Trò chuyện, ghi chú hoặc hỏi trợ lý trong khi theo dõi bản nháp. |
+| 6 | Người dùng | Người đang ghi chuyển lượt cho người kế tiếp. |
+| 7 | Hệ thống | Đóng lượt cũ, mở lượt mới trong một transaction, báo cho cả phòng; người mới ghi tiếp từ khung kế tiếp. |
 | **Luồng thay thế** | | |
 | 1a | Hệ thống | Nhập sai mã quá 10 lần mỗi phút: tạm khóa (429). |
-| 2a | Hệ thống | Người lạ: đưa vào phòng chờ; chủ trì duyệt hoặc từ chối. Người bị từ chối không vào lại được. |
-| 4a | Hệ thống | Đã có lượt đang mở: từ chối mở lượt thứ hai (`TURN_ALREADY_OPEN`, 409). |
-| 4b | Hệ thống | Người chỉ có quyền xem: không được ghi (`CANNOT_RECORD`, 403). |
-| 5a | Hệ thống | Mất mạng: trình duyệt giữ khung chưa xác nhận, nối lại và gửi bù. |
-| 5b | Hệ thống | Nhận dạng cục bộ quá tải: tiếp tục ghi, báo không có bản nháp. |
-| 5c | Hệ thống | Người ghi mất kết nối quá 90 giây: tự đóng lượt (`timeout`). Hết hạn mức: dừng ghi. |
-| 10a | Hệ thống | Không có âm thanh nào: hủy bản ghi, không xử lý. |
-| Hậu điều kiện | | Cuộc họp có tệp âm thanh liền mạch và danh sách lượt ghi; bản nháp được thay bằng transcript chính thức sau khi xử lý. |
+| 2a | Hệ thống | Người chưa được mời: đưa vào phòng chờ để chủ trì duyệt. Người bị từ chối không vào lại được. |
+| 3a | Hệ thống | Đã có lượt đang mở: từ chối mở lượt thứ hai (`TURN_ALREADY_OPEN`, 409). |
+| 3b | Hệ thống | Người chỉ có quyền xem: không được ghi (`CANNOT_RECORD`, 403). |
+| 3c | Hệ thống | Người ghi chưa đồng ý ghi âm: không mở lượt và không nhận âm thanh. |
+| 4a | Hệ thống | Mất mạng: trình duyệt giữ khung chưa xác nhận, nối lại và gửi bù. |
+| 4b | Hệ thống | Nhận dạng cục bộ quá tải: tiếp tục ghi, báo không có bản nháp. |
+| 4c | Hệ thống | Người ghi mất kết nối quá 90 giây: tự đóng lượt (`timeout`). Hết hạn mức: dừng ghi. |
+| Hậu điều kiện | | Cuộc họp có âm thanh liền mạch và danh sách lượt ghi; bản nháp được thay bằng transcript chính thức sau khi xử lý. |
 
-: Đặc tả use case "Tham gia phòng họp và ghi âm theo lượt" {#tab:uc04}
+: Đặc tả UC-06 "Tham gia phòng họp và ghi âm" {#tab:uc06}
 
-### Đặc tả use case "Tải lên và xử lý tệp ghi âm" {#sec:c2-3-2}
+### Đặc tả UC-14 "Tải lên tệp ghi âm" {#sec:c2-3-2}
 
-Trong Bảng [[tab:uc05]], các bước từ 5 trở đi dùng chung cho tệp tải lên và âm thanh từ phòng họp.
+Bảng [[tab:uc14]] đặc tả việc xử lý một tệp ghi âm. Âm thanh thu trong phòng họp cũng đi qua các bước từ 5 trở đi.
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
-| Tên, mã | | Tải lên và xử lý tệp ghi âm (UC-05) |
+| Mã, tên | | UC-14: Tải lên tệp ghi âm |
 | Tác nhân | | Người dùng; phụ: Gladia, Dịch vụ LLM |
 | Tiền điều kiện | | Người dùng đã đăng nhập; nếu tải vào cuộc họp có sẵn thì có quyền sửa và cuộc họp không đang xử lý. |
 | **Luồng chính** | | |
@@ -137,16 +181,16 @@ Trong Bảng [[tab:uc05]], các bước từ 5 trở đi dùng chung cho tệp t
 | 9a | Người dùng | Cuộc họp `failed`: nhấn "Thử lại" để tạo tác vụ mới. |
 | Hậu điều kiện | | Có transcript, tóm tắt, đầu việc và chỉ mục, hoặc trạng thái lỗi có lý do. Chạy lại một tác vụ không tạo kết quả trùng. |
 
-: Đặc tả use case "Tải lên và xử lý tệp ghi âm" {#tab:uc05}
+: Đặc tả UC-14 "Tải lên tệp ghi âm" {#tab:uc14}
 
-### Đặc tả use case "Biên tập transcript" {#sec:c2-3-3}
+### Đặc tả UC-15 "Biên tập transcript" {#sec:c2-3-3}
 
-Bảng [[tab:uc06]] đặc tả việc biên tập, với yêu cầu không ghi đè thay đổi của người khác và luôn khôi phục được văn bản cũ.
+Với việc biên tập (Bảng [[tab:uc15]]), yêu cầu quan trọng nhất là không ghi đè lên thay đổi của người khác và luôn lấy lại được bản cũ.
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
-| Tên, mã | | Biên tập transcript (UC-06) |
-| Tác nhân | | Người dùng có quyền sửa, Khách có liên kết quyền sửa |
+| Mã, tên | | UC-15: Biên tập transcript |
+| Tác nhân | | Người dùng (có quyền sửa); Khách khi liên kết cho phép sửa, qua UC-03 |
 | Tiền điều kiện | | Cuộc họp đã có transcript. |
 | **Luồng chính** | | |
 | 1 | Người dùng | Mở cuộc họp, nghe lại âm thanh đồng bộ với đoạn đang đọc. |
@@ -162,21 +206,21 @@ Bảng [[tab:uc06]] đặc tả việc biên tập, với yêu cầu không ghi 
 | 6a | Người dùng | Nhấn "Hoàn tác": hệ thống áp dụng phép nghịch đảo thành một thay đổi mới. |
 | Hậu điều kiện | | Transcript có phiên bản mới; lịch sử ghi ai đã sửa, sửa gì và khi nào. |
 
-: Đặc tả use case "Biên tập transcript" {#tab:uc06}
+: Đặc tả UC-15 "Biên tập transcript" {#tab:uc15}
 
-### Đặc tả use case "Hỏi đáp với trợ lý AI có trích dẫn" {#sec:c2-3-4}
+### Đặc tả UC-16 "Hỏi đáp với trợ lý AI" {#sec:c2-3-4}
 
-Bảng [[tab:uc07]] áp dụng cho cả ba phạm vi hỏi. Phạm vi được cố định theo hội thoại, trợ lý không tự mở rộng được.
+Bảng [[tab:uc16]] dùng chung cho cả ba nơi hỏi trợ lý. Phạm vi hỏi được cố định khi mở hội thoại và trợ lý không tự mở rộng được.
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
-| Tên, mã | | Hỏi đáp với trợ lý AI có trích dẫn (UC-07) |
-| Tác nhân | | Người dùng, Khách (chỉ trong một cuộc họp); phụ: Dịch vụ LLM |
+| Mã, tên | | UC-16: Hỏi đáp với trợ lý AI |
+| Tác nhân | | Người dùng; Khách khi mở cuộc họp được chia sẻ, qua UC-03; phụ: Dịch vụ LLM |
 | Tiền điều kiện | | Có quyền xem nội dung trong phạm vi hỏi; với cuộc họp đã xử lý, chỉ mục ở trạng thái sẵn sàng hoặc cũ. |
 | **Luồng chính** | | |
-| 1 | Người dùng | Mở trợ lý trong phòng họp, trong một cuộc họp hoặc ở trang trợ lý chung; nhập câu hỏi hoặc chọn công thức. |
+| 1 | Người dùng | Mở trợ lý trong phòng họp, trong một cuộc họp hoặc ở trang trợ lý chung; nhập câu hỏi hoặc chọn câu hỏi soạn sẵn. |
 | 2 | Hệ thống | Kiểm tra quyền và số câu hỏi còn lại, lưu tin nhắn, chọn bộ công cụ theo phạm vi. |
-| 3 | Hệ thống | Tác tử tìm kiếm và đọc các đoạn liên quan bằng quyền của người hỏi; giao diện hiển thị từng bước tra cứu. |
+| 3 | Hệ thống | Agent tìm kiếm và đọc các đoạn liên quan bằng quyền của người hỏi; giao diện hiển thị từng bước tra cứu. |
 | 4 | Dịch vụ LLM | Sinh câu trả lời, gắn nhãn của đoạn, cuộc họp hoặc đầu việc làm căn cứ. |
 | 5 | Hệ thống | Chỉ giữ nhãn có thật trong kết quả tra cứu, đổi thành trích dẫn gồm người nói và mốc thời gian. |
 | 6 | Người dùng | Bấm trích dẫn để mở cuộc họp và nghe lại đúng đoạn. |
@@ -184,65 +228,63 @@ Bảng [[tab:uc07]] áp dụng cho cả ba phạm vi hỏi. Phạm vi được c
 | 2a | Hệ thống | Gói Free hết 20 câu hỏi trong tháng: từ chối (`RAG_QUESTION_LIMIT`, 402). |
 | 2b | Hệ thống | Gói Free và Khách hỏi trong một cuộc họp: dùng luồng RAG cố định với 5 đoạn, không có công cụ thao tác. |
 | 2c | Hệ thống | Chủ trì đã tắt trợ lý trong phòng: từ chối (`ROOM_AI_DISABLED`). |
-| 3a | Hệ thống | Tác tử vượt 24 bước: dừng lượt và báo lỗi. |
+| 3a | Hệ thống | Agent vượt 24 bước: dừng lượt và báo lỗi. |
 | 4a | Hệ thống | Dịch vụ LLM lỗi: lưu lượt ở trạng thái lỗi, cho phép thử lại mà không lặp thao tác đã ghi. |
 | 5a | Hệ thống | Không có căn cứ: nêu rõ nội dung chưa được đề cập, không gắn trích dẫn. |
 | 6a | Người dùng | Trong phòng họp: chia sẻ câu trả lời vào khung trò chuyện; nội dung bị che nếu có thành viên không được xem nguồn. |
 | Hậu điều kiện | | Câu hỏi, câu trả lời và trích dẫn được lưu trong hội thoại riêng của người hỏi. |
 
-: Đặc tả use case "Hỏi đáp với trợ lý AI có trích dẫn" {#tab:uc07}
+: Đặc tả UC-16 "Hỏi đáp với trợ lý AI" {#tab:uc16}
 
-### Đặc tả use case "Yêu cầu trợ lý thao tác và duyệt đề xuất" {#sec:c2-3-5}
+### Đặc tả UC-17 "Yêu cầu trợ lý thao tác" {#sec:c2-3-5}
 
-Bảng [[tab:uc08]] đặc tả luồng thao tác đã minh họa ở Hình [[fig:act-duyet-de-xuat]].
+Bảng [[tab:uc17]] đặc tả chi tiết quy trình đã minh họa ở Hình [[fig:act-duyet-de-xuat]].
 
 | Mục | Thực hiện bởi | Nội dung |
 |---|---|---|
-| Tên, mã | | Yêu cầu trợ lý thao tác và duyệt đề xuất (UC-08) |
+| Mã, tên | | UC-17: Yêu cầu trợ lý thao tác |
 | Tác nhân | | Người dùng gói trả phí; phụ: Dịch vụ LLM |
 | Tiền điều kiện | | Người dùng có quyền sửa cuộc họp; gói có tính năng công cụ trợ lý. |
 | **Luồng chính** | | |
 | 1 | Người dùng | Nhập yêu cầu, ví dụ "đổi Speaker 1 thành An" hoặc "giao việc kiểm thử tải cho Minh, hạn thứ Sáu". |
-| 2 | Hệ thống | Cấp cho tác tử token ủy quyền hiệu lực 5 phút, chỉ dùng cho phạm vi hiện tại. |
-| 3 | Hệ thống | Tác tử đọc dữ liệu liên quan rồi gọi công cụ đề xuất với danh sách thao tác. |
+| 2 | Hệ thống | Cấp cho agent token ủy quyền hiệu lực 5 phút, chỉ dùng cho phạm vi hiện tại. |
+| 3 | Hệ thống | Agent đọc dữ liệu liên quan rồi gọi công cụ đề xuất với danh sách thao tác. |
 | 4 | Hệ thống | Kiểm tra quyền, gói và thao tác; tính bản so sánh; lưu đề xuất ở trạng thái `proposed`. |
 | 5 | Người dùng | Xem bản so sánh, sửa hoặc bỏ bớt thao tác, nhấn "Duyệt". |
 | 6 | Hệ thống | Kiểm tra người duyệt là chủ hội thoại, đề xuất còn hạn và dữ liệu nguồn chưa đổi. |
 | 7 | Hệ thống | Áp dụng qua cùng tầng dịch vụ mà giao diện dùng, ghi tác nhân là trợ lý, chuyển đề xuất sang `applied`. |
 | **Luồng thay thế** | | |
-| 4a | Hệ thống | Người dùng chỉ có quyền xem hoặc thao tác sai: trả lý do để tác tử giải thích hoặc sửa. |
+| 4a | Hệ thống | Người dùng chỉ có quyền xem hoặc thao tác sai: trả lý do để agent giải thích hoặc sửa. |
 | 5a | Người dùng | Nhấn "Từ chối": đề xuất chuyển `rejected`, dữ liệu không đổi. |
 | 6a | Hệ thống | Quá 30 phút (`PROPOSAL_EXPIRED`) hoặc nội dung đã đổi (`PROPOSAL_STALE`): trả 409, chuyển `expired`. |
 | 6b | Hệ thống | Đề xuất đã được quyết định: báo lỗi (`ALREADY_DECIDED`). |
 | Hậu điều kiện | | Nếu duyệt, dữ liệu thay đổi đúng như bản so sánh và truy vết được; nếu không, dữ liệu giữ nguyên. |
 
-: Đặc tả use case "Yêu cầu trợ lý thao tác và duyệt đề xuất" {#tab:uc08}
+: Đặc tả UC-17 "Yêu cầu trợ lý thao tác" {#tab:uc17}
 
 ## Yêu cầu phi chức năng {#sec:c2-4}
 
-Bảng [[tab:nfr]] nêu các yêu cầu phi chức năng tiêu biểu, phân loại theo ISO/IEC 25010 [@iso25010] và viết ở dạng kiểm chứng được theo ISO/IEC/IEEE 29148 [@iso29148], kèm hiện trạng khi hoàn thành đồ án.
+Các yêu cầu phi chức năng ở Bảng [[tab:nfr]] được phân loại theo ISO/IEC 25010 [@iso25010] và viết sao cho kiểm tra được [@iso29148].
 
-| Đặc tính | Mã | Yêu cầu | Hiện trạng |
-|---|---|---|---|
-| Hiệu năng | PERF-01 | Tìm kiếm liên cuộc họp đạt p95 không quá 300 ms trên 1.000 cuộc họp | Đạt trên máy phát triển, 295 ms với tìm theo từ vựng |
-| Hiệu năng | PERF-02 | Tải tệp tới 500 MB, ghi luồng xuống đĩa thay vì nạp vào bộ nhớ | Đạt |
-| Hiệu năng | PERF-03 | Hệ số thời gian thực của nhận dạng cục bộ không quá 0,3 | Đạt, 0,027 |
-| Tin cậy | REL-01 | Không mất tác vụ khi Redis ngừng hoạt động | Đạt qua kiểm thử |
-| Tin cậy | REL-02 | Mất mạng 30 giây khi ghi không làm mất âm thanh đã thu | Đạt qua kiểm thử E2E |
-| Tin cậy | REL-03 | Không lưu hay hiển thị nội dung do hệ thống tự bịa khi dịch vụ ngoài lỗi | Đạt |
-| Bảo mật | SEC-01 | Mọi API theo cuộc họp kiểm tra quyền qua một điểm duy nhất; trợ lý không vượt quyền người dùng | Đạt qua kiểm thử |
-| Bảo mật | SEC-02 | Trợ lý không ghi trực tiếp dữ liệu; nội dung cuộc họp được coi là dữ liệu không tin cậy | Đạt qua kiểm thử |
-| Bảo mật | SEC-03 | Chỉ Nginx mở cổng ra ngoài; API nội bộ không truy cập được từ Internet | Đạt qua kiểm tra cấu hình |
-| Khả dụng | USE-01 | Trạng thái xử lý luôn hiển thị; lỗi có lý do và hành động tiếp theo | Đạt |
-| Khả dụng | USE-02 | Các màn hình chính không vi phạm quy tắc kiểm tra tự động về khả năng tiếp cận | Đạt, 16 lượt quét |
-| Tương thích | CMP-01 | Đổi nhà cung cấp LLM bằng biến môi trường | Đạt một phần |
-| Chất lượng AI | AIQ-01 | WER tiếng Việt của bản chính thức không quá 20% | Đạt, 8,6% trên giọng đọc |
-| Chất lượng AI | AIQ-02 | Recall@5 của truy hồi không thấp hơn 0,80 | 0,752 và 0,900 trên hai bộ dữ liệu |
-| Chất lượng AI | AIQ-03 | Độ chính xác trích dẫn không thấp hơn 0,90 | Chưa đạt, 81,5% |
-| Chất lượng AI | AIQ-04 | Tỷ lệ đạt của bộ ca đánh giá trợ lý không thấp hơn 90% | Chưa đạt, 80,6% |
+| Đặc tính | Mã | Yêu cầu |
+|---|---|---|
+| Hiệu năng | PERF-01 | Tìm kiếm liên cuộc họp đạt p95 không quá 300 ms trên 1.000 cuộc họp |
+| Hiệu năng | PERF-02 | Tải tệp tới 500 MB, ghi luồng xuống đĩa thay vì nạp vào bộ nhớ |
+| Hiệu năng | PERF-03 | Hệ số thời gian thực của nhận dạng cục bộ không quá 0,3 |
+| Tin cậy | REL-01 | Không mất tác vụ khi Redis ngừng hoạt động |
+| Tin cậy | REL-02 | Mất mạng 30 giây khi ghi không làm mất âm thanh đã thu |
+| Tin cậy | REL-03 | Không lưu hay hiển thị nội dung do hệ thống tự bịa khi dịch vụ ngoài lỗi |
+| Bảo mật | SEC-01 | Mọi API theo cuộc họp kiểm tra quyền qua một điểm duy nhất; trợ lý không vượt quyền người dùng |
+| Bảo mật | SEC-02 | Trợ lý không ghi trực tiếp dữ liệu; nội dung cuộc họp được coi là dữ liệu không tin cậy |
+| Bảo mật | SEC-03 | Chỉ Nginx mở cổng ra ngoài; API nội bộ không truy cập được từ Internet |
+| Khả dụng | USE-01 | Trạng thái xử lý luôn hiển thị; lỗi có lý do và hành động tiếp theo |
+| Khả dụng | USE-02 | Các màn hình chính không vi phạm quy tắc kiểm tra tự động về khả năng tiếp cận |
+| Tương thích | CMP-01 | Đổi nhà cung cấp LLM bằng biến môi trường |
+| Chất lượng AI | AIQ-01 | WER tiếng Việt của bản chính thức không quá 20% |
+| Chất lượng AI | AIQ-02 | Recall@5 của truy hồi không thấp hơn 0,80 |
+| Chất lượng AI | AIQ-03 | Độ chính xác trích dẫn không thấp hơn 0,90 |
+| Chất lượng AI | AIQ-04 | Tỷ lệ đạt của bộ ca đánh giá trợ lý không thấp hơn 90% |
 
 : Các yêu cầu phi chức năng tiêu biểu {#tab:nfr}
 
-Ngoài ra, phần tự vận hành phải chạy được trên một máy chủ CPU bằng Docker Compose; giao diện mặc định bằng tiếng Việt, dùng được trên máy tính và điện thoại; ghi âm ngoài `localhost` bắt buộc qua HTTPS.
-
-Chương này đã xác định phạm vi chức năng, quy trình nghiệp vụ và các ràng buộc chất lượng của hệ thống. Trong đó, hai yêu cầu chi phối thiết kế nhiều nhất là trợ lý chỉ được thay đổi dữ liệu khi con người đồng ý, và âm thanh cùng transcript phải toàn vẹn khi nhiều người cùng thao tác. Chương [[chapter:Methodology]] trình bày lý thuyết và công nghệ được chọn để đáp ứng các yêu cầu này.
+Trong bảng, WER là tỷ lệ từ bị nhận dạng sai, Recall@5 là tỷ lệ đoạn đúng có trong năm kết quả tìm kiếm đầu tiên. Hệ thống còn phải chạy được trên máy chủ chỉ có CPU và dùng được trên cả máy tính lẫn điện thoại. Chương [[chapter:Methodology]] trình bày công nghệ được chọn để đáp ứng các yêu cầu này.

@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthFormShell
-      title="Quên Mật Khẩu"
+      title="Quên mật khẩu"
       subtitle={step === "email" ? "Nhập email để nhận mã xác nhận" : "Nhập mã trong email và mật khẩu mới"}
       error={error}
       footer={
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
       )}
       {step === "email" ? (
         <form onSubmit={sendCode} className="space-y-4">
-          <TextField label="Địa Chỉ Email" type="email" autoComplete="email" required leadingIcon={Mail} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <TextField label="Địa chỉ email" type="email" autoComplete="email" required leadingIcon={Mail} value={email} onChange={(e) => setEmail(e.target.value)} />
           <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full">
             Gửi mã xác nhận
           </Button>
@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
           />
           <TextField
-            label="Mật Khẩu Mới (Tối thiểu 6 ký tự)"
+            label="Mật khẩu mới (Tối thiểu 6 ký tự)"
             type="password"
             autoComplete="new-password"
             minLength={6}

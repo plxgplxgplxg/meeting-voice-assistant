@@ -20,7 +20,7 @@ interface MeetingRowProps {
 }
 
 /**
- * One line of the meeting list: checkbox, icon, title with id, badges, duration, creation date
+ * One line of the meeting list: checkbox, icon, title with its project, badges, duration, date
  * and a move-to-trash button.
  *
  * Memoised so typing in the search box re-renders only the rows whose data changed.
@@ -64,23 +64,23 @@ export const MeetingRow = memo(function MeetingRow({ meeting, selected = false, 
               </span>
             </div>
           ) : (
-            <span className="font-mono text-xs text-ink-muted">#{meeting.id.slice(0, 8)}</span>
+            meeting.project && <span className="block truncate text-xs text-ink-muted">{meeting.project.name}</span>
           )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {meeting.is_demo && <Badge tone="info">Dữ Liệu Mẫu</Badge>}
-          <MeetingStatusBadge status={meeting.status} />
+          {meeting.is_demo && <Badge tone="info">Dữ liệu mẫu</Badge>}
+          <MeetingStatusBadge meeting={meeting} />
         </div>
 
         <div className="flex shrink-0 items-center gap-4 text-[13px] tabular-nums text-ink-muted sm:w-48 sm:justify-end">
-          <span className="flex items-center gap-1.5">
+          {meeting.duration_seconds > 0 && <span className="flex items-center gap-1.5">
             <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-            {formatDuration(meeting.duration_seconds || 0)}
-          </span>
+            {formatDuration(meeting.duration_seconds)}
+          </span>}
           <span className="flex items-center gap-1.5">
             <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
-            {new Date(meeting.created_at).toLocaleDateString("vi-VN")}
+            {new Date(meeting.scheduled_start ?? meeting.created_at).toLocaleDateString("vi-VN")}
           </span>
         </div>
       </Link>

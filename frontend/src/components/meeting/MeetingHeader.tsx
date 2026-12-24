@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Share2, Trash2 } from "lucide-react";
+import { ListChecks, Share2, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCreateShareLink } from "@/hooks/useMeeting";
 import { useTrashMeetings } from "@/hooks/useMeetingTrash";
 import { getErrorMessage } from "@/lib/api";
 import { buildShareUrl } from "@/lib/share-token";
 import type { Meeting, SharePermission } from "@/types/api";
+import { ReviewTasksDialog } from "@/components/meeting-centric/ReviewTasksDialog";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatDuration } from "@/lib/utils";
 import { ExportDropdown } from "./ExportDropdown";
 import { ShareDialog } from "./ShareDialog";
 
@@ -19,15 +23,17 @@ interface MeetingHeaderProps {
 }
 
 /**
- * Title bar of a meeting: back link, badges, metadata, share and export actions.
+ * Row under the page title: when the meeting took place, then review, share and export.
  *
  * @param props - The meeting to describe.
- * @returns The header with its share dialog.
+ * @returns The row with the dialogs it opens.
  */
 export function MeetingHeader({ meeting }: MeetingHeaderProps) {
   const createShare = useCreateShareLink(meeting.id);
   const router = useRouter();
   const { trash } = useTrashMeetings();
+  const { t, locale } = useI18n();
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [sharePermission, setSharePermission] = useState<SharePermission>("viewer");
@@ -52,11 +58,25 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
   return (
     <>
       {trash.isError && <Alert className="mb-3">{getErrorMessage(trash.error, "Không thể chuyển vào thùng rác.")}</Alert>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm tabular-nums text-ink-muted">
+          {new Date(meeting.scheduled_start ?? meeting.created_at).toLocaleDateString(locale === "vi" ? "vi-VN" : "en", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })}
+          {meeting.duration_seconds > 0 && `, ${locale === "vi" ? "dài " : ""}${formatDuration(meeting.duration_seconds)}`}
+        </p>
         <div className="flex items-center gap-2">
+          {meeting.phase === "live" && (
+            <Link href={`/meetings/${meeting.id}/room`} className={buttonStyles({ variant: "primary" })}>{t("join")}</Link>
+          )}
+          {meeting.my_permission === "manage" && meeting.phase === "ready" && (
+            <Button variant="primary" onClick={() => setIsReviewOpen(true)}>
+              <ListChecks aria-hidden="true" className="h-4 w-4" />
+              <span>{t("review_tasks")}</span>
+            </Button>
+          )}
           {meeting.my_permission === "manage" && (
             <Button onClick={handleOpenShare}>
               <Share2 aria-hidden="true" className="h-4 w-4" />
-              <span>Chia Sẻ</span>
+              <span className="hidden sm:inline">{t("share")}</span>
             </Button>
           )}
 
@@ -75,6 +95,11 @@ export function MeetingHeader({ meeting }: MeetingHeaderProps) {
             </Button>
           )}
         </div>
+      </div>
+
+      {isReviewOpen && (
+        <ReviewTasksDialog meetingId={meeting.id} participants={meeting.participants ?? []} onClose={() => setIsReviewOpen(false)} />
+      )}
 
       {isTrashOpen && (
         <ConfirmDialog

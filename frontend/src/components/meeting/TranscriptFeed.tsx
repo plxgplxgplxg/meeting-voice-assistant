@@ -186,13 +186,6 @@ const SegmentRow = memo(function SegmentRow({
     >
       <div className="mb-1 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          {onToggleSelect && (
-            <SegmentSelectToggle
-              selected={selected}
-              label={`đoạn lúc ${formatDuration(segment.start_time)}`}
-              onToggle={() => onToggleSelect([segment.id])}
-            />
-          )}
           <button
             type="button"
             onClick={() => !readOnly && onRename(speakerRef(segment))}
@@ -212,13 +205,20 @@ const SegmentRow = memo(function SegmentRow({
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
             <span>
-              {formatDuration(segment.start_time)} - {formatDuration(segment.end_time)}
+              {formatDuration(segment.start_time)}
             </span>
           </button>
+          {onToggleSelect && (
+            <SegmentSelectToggle
+              selected={selected}
+              label={`đoạn lúc ${formatDuration(segment.start_time)}`}
+              onToggle={() => onToggleSelect([segment.id])}
+            />
+          )}
         </div>
 
         {!readOnly && (
-          <div className="flex items-center gap-0.5 opacity-70 transition-opacity hover:opacity-100">
+          <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70">
             <Button variant="ghost" size="icon-sm" onClick={startEdit} title="Chỉnh sửa nội dung">
               <Edit2 aria-hidden="true" className="h-3.5 w-3.5" />
             </Button>
@@ -297,13 +297,6 @@ const GroupRow = memo(function GroupRow({
     >
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          {onToggleSelect && (
-            <SegmentSelectToggle
-              selected={turnSelected}
-              label={`lượt nói lúc ${formatDuration(group.start)}`}
-              onToggle={() => onToggleSelect(turnIds)}
-            />
-          )}
           <button
             type="button"
             onClick={() => !readOnly && onRename({ key: group.key, label: group.speaker })}
@@ -320,15 +313,22 @@ const GroupRow = memo(function GroupRow({
             className="flex min-h-6 items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium tabular-nums text-ink-muted transition-colors hover:text-brand"
           >
             <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
-            {formatDuration(group.start)} - {formatDuration(group.end)}
+            {formatDuration(group.start)}
           </button>
+          {onToggleSelect && (
+            <SegmentSelectToggle
+              selected={turnSelected}
+              label={`lượt nói lúc ${formatDuration(group.start)}`}
+              onToggle={() => onToggleSelect(turnIds)}
+            />
+          )}
         </div>
         {!readOnly && (
           <button
             type="button"
             onClick={() => setShowSegments((value) => !value)}
             aria-expanded={showSegments}
-            className="inline-flex min-h-6 items-center text-xs font-medium text-ink-muted underline underline-offset-2 hover:text-ink"
+            className="inline-flex min-h-6 items-center text-xs font-medium text-ink-muted underline underline-offset-2 opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 aria-expanded:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
           >
             {showSegments ? "Đóng chỉnh sửa" : "Sửa từng đoạn"}
           </button>
@@ -436,7 +436,7 @@ function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeaker
 
   return (
     <Modal
-      title="Đổi Tên Người Nói"
+      title="Đổi tên người nói"
       subtitle={<strong className="text-ink">{displaySpeaker(speaker)}</strong>}
       size="sm"
       showCloseButton={false}
@@ -455,7 +455,7 @@ function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeaker
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Ví dụ: Giám Đốc An"
+          placeholder="Ví dụ: giám đốc An"
         />
         {error && (
           <p role="alert" className="text-[13px] font-medium text-danger-ink">
@@ -467,7 +467,7 @@ function RenameSpeakerModal({ speaker, error, onSubmit, onClose }: RenameSpeaker
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={!name.trim()}>
-            Cập Nhật
+            Cập nhật
           </Button>
         </ModalActions>
       </form>
@@ -508,16 +508,12 @@ function SelectionBar({ ids, selectedIds, searching, onSelectAll, onClear }: Sel
         <span>{searching ? "Chọn tất cả kết quả" : "Chọn tất cả"}</span>
         {capped && <span className="text-ink-muted">(tối đa {MAX_SELECTED_SEGMENTS} đoạn)</span>}
       </label>
-      {selectedIds.size > 0 ? (
-        <span className="flex items-center gap-2" aria-live="polite">
-          <span data-testid="selected-count">Đã chọn {selectedIds.size} đoạn</span>
-          <button type="button" onClick={onClear} className="font-medium text-brand underline underline-offset-2 hover:text-ink">
-            Bỏ chọn
-          </button>
-        </span>
-      ) : (
-        <span className="text-ink-muted">Rê chuột vào đoạn và bấm + để hỏi trợ lý về đoạn đó</span>
-      )}
+      <span className="flex items-center gap-2" aria-live="polite">
+        <span data-testid="selected-count">Đã chọn {selectedIds.size} đoạn</span>
+        <button type="button" onClick={onClear} className="font-medium text-brand underline underline-offset-2 hover:text-ink">
+          Bỏ chọn
+        </button>
+      </span>
     </div>
   );
 }
@@ -738,8 +734,8 @@ export function TranscriptFeed({
   const showBackToPlaying = !follow && playingId !== null;
 
   return (
-    <Card padded={false} className="flex h-full max-h-[700px] flex-col overflow-hidden rounded-xl">
-      <div className="flex items-center justify-between gap-3 border-b border-line p-4">
+    <Card padded={false} className="flex h-full max-h-[700px] flex-col lg:max-h-none overflow-hidden rounded-xl">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="max-w-sm flex-1">
           <Input
             type="text"
@@ -756,7 +752,7 @@ export function TranscriptFeed({
               jumpToMatch(e.shiftKey ? -1 : 1);
             }}
             aria-label="Tìm trong phiên âm"
-            placeholder="Tìm kiếm nội dung hoặc người nói..."
+            placeholder="Tìm nội dung hoặc người nói"
             className="h-9"
           />
         </div>
@@ -767,14 +763,15 @@ export function TranscriptFeed({
         )}
 
         <Button
-          variant={follow ? "primary" : "secondary"}
-          size="sm"
+          variant="ghost"
+          size="icon-sm"
           aria-pressed={follow}
+          aria-label="Cuộn theo tiếng"
           onClick={handleFollowToggle}
-          title="Tự động cuộn theo tiến trình phát"
+          title={follow ? "Đang cuộn theo tiếng" : "Cuộn theo tiếng"}
+          className={follow ? "text-brand" : "text-ink-muted"}
         >
-          <ArrowDownCircle aria-hidden="true" className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Cuộn Tự Động</span>
+          <ArrowDownCircle aria-hidden="true" className="h-4 w-4" />
         </Button>
       </div>
 
@@ -795,7 +792,7 @@ export function TranscriptFeed({
         <Alert className="mx-4 mt-3">Không tìm thấy đoạn trích dẫn trong phiên âm hiện tại.</Alert>
       )}
 
-      {onToggleSelect && onSelectAll && onClearSelection && (
+      {selectedIds.size > 0 && onToggleSelect && onSelectAll && onClearSelection && (
         <SelectionBar
           ids={visibleIds}
           selectedIds={selectedIds}
@@ -813,7 +810,7 @@ export function TranscriptFeed({
           className="h-full space-y-0.5 overflow-y-auto p-3"
         >
           {filteredGroups.length === 0 ? (
-            <div className="py-12 text-center text-sm text-ink-muted">Không có đoạn phù hợp</div>
+            <div className="py-12 text-center text-sm text-ink-muted">{query ? "Không có đoạn phù hợp" : "Chưa có transcript"}</div>
           ) : (
             pagedGroups.map((group) => {
               const turnActiveId = group.segments.some((segment) => segment.id === playingId) ? playingId : null;

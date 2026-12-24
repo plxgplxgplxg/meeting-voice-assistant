@@ -20,7 +20,7 @@ interface AuthFormShellProps {
 export function AuthFormShell({ title, subtitle, error, footer, children }: AuthFormShellProps) {
   return (
     <div className="w-full">
-      <h1 className="text-[26px] font-normal leading-tight tracking-tight text-ink sm:text-[32px] sm:font-light">
+      <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-3xl sm:font-semibold">
         {title}
       </h1>
       <p className="mt-1.5 text-[13px] text-ink-muted sm:text-sm">{subtitle}</p>

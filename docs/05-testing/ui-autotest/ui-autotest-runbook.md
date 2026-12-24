@@ -24,7 +24,7 @@ Runner reads `fixtures.json`: `web`, `api`, `password`, `sepay_key`, `users` (id
 
 ## 4. Variables
 
-`$WEB $API $PW $SEPAY $RUN` (run id) `$EPOCH` (current epoch ms, new each use); `$U.K.email|id|name`, K in FREE PRO VIEW PEDIT OTHER LOWQ; `$M.K.id|id8|title|segments|speakers[i]|status`, K in M_VIEW M_EDIT M_AGENT M_SHARE M_PROJ M_FREE M_FAIL M_DRAFT M_REAL; `$SH.K` (URL) and `$SH.K.token` (value of the `share` query parameter), K in SH_V SH_E SH_REVOKED SH_WRONG_MEETING SH_BAD; `$F.K` file path, K in A_VI (real 64 s speech) A_SHORT (3 s wav) A_NOAUDIO (mp4 without audio) A_FAKE (text named mp3) A_TXT; `$PROJ.id|name`; `$PLAN.FREE.limit_minutes`; `$NEW` a fresh email `uat.new.<epoch>@e2e-mail.com`, new for each row; `$T0 $L0 $C0 ...` values stored by `rec`; `$last.json...` and `$last.status` of the last API call. Filter `|upper` upper-cases a value. Value `{c*n}` is character c repeated n times (`{ *3}` is three spaces).
+`$WEB $API $PW $SEPAY $RUN` (run id) `$EPOCH` (current epoch ms, new each use); `$U.K.email|id|name`, K in FREE PRO VIEW PEDIT OTHER LOWQ; `$M.K.id|id8|title|segments|speakers[i]|status`, K in M_VIEW M_EDIT M_AGENT M_SHARE M_PROJ M_FREE M_FAIL M_DRAFT M_REAL; `$SH.K` (URL) and `$SH.K.token` (value of the `share` query parameter), K in SH_V SH_E SH_REVOKED SH_WRONG_MEETING SH_BAD; `$F.K` file path, K in A_VI (real 64 s speech) A_SHORT (3 s wav) A_NOAUDIO (mp4 without audio) A_FAKE (text named mp3) A_TXT; `$PROJ.id|name`; `$PLAN.FREE.limit_minutes`; `$NEW` a fresh email `uat.new.<epoch>@e2e-mail.com`, new for each row; `$T0 $L0 $C0 ...` values stored by `rec`; `$last.json...`, `$last.cookie.NAME` (value set by `Set-Cookie`) and `$last.status` of the last API call. Filter `|upper` upper-cases a value. Value `{c*n}` is character c repeated n times (`{ *3}` is three spaces).
 
 Seeded facts: `PRO` is on Pro, `FREE` on Free, `LOWQ` (Free) has no minutes left, `VIEW` is viewer and `PEDIT` editor of `$PROJ`, which contains `M_PROJ` (speakers SPEAKER_00 and SPEAKER_01, stale summary). Other ready meetings are pristine, single speaker. `M_FAIL` failed (no audio stream), `M_DRAFT` has no audio, `M_REAL` is the 530 s test recording (long transcript, two speakers, off-the-record passages) processed by the real providers. All passwords are `$PW`.
 
@@ -90,9 +90,9 @@ An expectation list is evaluated in order. `after S1; S2: A1; A2` runs steps S1,
 | `$DIALOGINVIEW` | `(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.top>=0&&r.bottom<=window.innerHeight})()` |
 | `$BACKDROP` | `document.querySelector('[data-overlay]').click()` |
 | `$BADACCESS` | `localStorage.setItem('access_token','x.y.z')` |
-| `$BADTOKENS` | `(localStorage.setItem('access_token','x'),localStorage.setItem('refresh_token','x'))` |
+| `$BADTOKENS` | `fetch($API+'/api/v1/auth/logout',{method:'POST',credentials:'include'}).then(()=>localStorage.setItem('access_token','x'))` (the refresh cookie is HttpOnly, only the server can end it) |
 
-Login shortcut for `as K`: sign in with the UI form once, or run in the page `fetch($API+'/api/v1/auth/login',...)` and store `access_token` and `refresh_token` in `localStorage`, then reload. Group LGN, REG and SHL always use the real form.
+Login shortcut for `as K`: sign in with the UI form once, or run in the page `fetch($API+'/api/v1/auth/login',{credentials:'include',...})` and store `access_token` in `localStorage` (the refresh token arrives as an HttpOnly cookie), then reload. Group LGN, REG and SHL always use the real form.
 
 ## 8. Status and results
 

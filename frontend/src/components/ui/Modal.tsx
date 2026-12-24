@@ -68,7 +68,7 @@ export function Modal({
               </Button>
             )}
           </div>
-          <div className="overflow-y-auto px-6 pb-6">{children}</div>
+          <div className="overflow-y-auto px-6 pb-6 pt-1.5">{children}</div>
         </div>
       </Overlay>
     </ModalPortal>

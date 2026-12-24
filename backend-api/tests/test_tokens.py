@@ -23,7 +23,8 @@ from tests.conftest import RegisterUser
 
 
 async def refresh(client: AsyncClient, token: str):
-    return await client.post("/api/v1/auth/refresh", json={"refresh_token": token})
+    client.cookies.clear()
+    return await client.post("/api/v1/auth/refresh", headers={"Cookie": f"refresh_token={token}"})
 
 
 @pytest.mark.asyncio
@@ -58,7 +59,7 @@ async def test_refresh_token_is_single_use_and_reuse_revokes_the_family(
 
     first = await refresh(client, user.refresh_token)
     assert first.status_code == 200
-    rotated = first.json()["refresh_token"]
+    rotated = first.cookies["refresh_token"]
 
     replay = await refresh(client, user.refresh_token)
     assert replay.status_code == 401
@@ -70,6 +71,63 @@ async def test_refresh_token_is_single_use_and_reuse_revokes_the_family(
     rows = (await db_session.scalars(select(RefreshTokenModel))).all()
     assert len({r.family_id for r in rows}) == 1
     assert all(r.revoked_at is not None for r in rows)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("production", [False, True])
+async def test_refresh_token_only_travels_in_a_protected_cookie(
+    client: AsyncClient, register_user: RegisterUser, monkeypatch: pytest.MonkeyPatch, production: bool
+) -> None:
+    """Scripts never see the refresh token; production cookies also require HTTPS."""
+    user = await register_user("u@example.com")
+    if production:
+        monkeypatch.setattr(settings, "environment", "production")
+
+    signed_in = await client.post(
+        "/api/v1/auth/login", json={"email": user.email, "password": "Password123!"}
+    )
+
+    assert "refresh_token" not in signed_in.json()
+    attributes = {part.strip().lower() for part in signed_in.headers["set-cookie"].split(";")[1:]}
+    assert {
+        "httponly",
+        "samesite=strict",
+        "path=/api/v1/auth",
+        f"max-age={settings.refresh_token_expire_days * 86400}",
+    } <= attributes
+    assert ("secure" in attributes) is production
+
+
+@pytest.mark.asyncio
+async def test_refresh_without_the_cookie_is_rejected(
+    client: AsyncClient, register_user: RegisterUser
+) -> None:
+    """The old request body is no longer accepted in place of the cookie."""
+    user = await register_user("u@example.com")
+    response = await client.post("/api/v1/auth/refresh", json={"refresh_token": user.refresh_token})
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_TOKEN"
+
+
+@pytest.mark.asyncio
+async def test_logout_ends_the_session_after_the_access_token_expired(
+    client: AsyncClient, register_user: RegisterUser
+) -> None:
+    """The cookie alone identifies the session, and the browser is told to drop it."""
+    user = await register_user("u@example.com")
+    claims = decode_jwt_token(user.headers["Authorization"].removeprefix("Bearer "))
+    expired = forge({**claims, "exp": datetime.now(UTC) - timedelta(seconds=5)})
+
+    response = await client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {expired}", "Cookie": f"refresh_token={user.refresh_token}"},
+    )
+
+    assert response.status_code == 204
+    cleared = response.headers["set-cookie"].lower()
+    assert "max-age=0" in cleared and "path=/api/v1/auth" in cleared
+    assert (await refresh(client, user.refresh_token)).status_code == 401
+    assert (await client.get("/api/v1/auth/me", headers=user.headers)).status_code == 401
 
 
 @pytest.mark.asyncio

@@ -13,10 +13,10 @@ Vùng chữ của quyển rộng 15 cm, cao khoảng 25 cm. Hình càng rộng t
 
 | # | Tên | Chương | Chú thích trong quyển | Tỉ lệ | Đích (rộng x cao) | Rộng tối đa | Bố cục |
 |---|---|---|---|---|---|---|---|
-| 1 | `uc-cuoc-hop` | 2 | Biểu đồ use case phân rã “Chuẩn bị và tham gia cuộc họp” | 1 | 740 x 670 | 790 | Hai cột use case. Chủ trì trên, Người dùng dưới. Bản thử trước rộng 1180 đơn vị là quá rộng: elip khoảng 170 x 44, thu hẹp khoảng cách cột. |
-| 2 | `uc-tong-quat` | 2 | Biểu đồ use case tổng quát | 0.8 | 530 x 1020 | 630 | Một cột 14 use case theo thứ tự nguồn; Chủ trì, Người dùng, gói trả phí, Khách, Người vận hành bên trái; 5 hệ thống ngoài bên phải. |
-| 3 | `uc-ban-ghi` | 2 | Biểu đồ use case phân rã “Xử lý bản ghi và biên tập transcript” | 1 | 700 x 510 | 790 | Hai cột. Người có quyền sửa trên, Người có quyền xem dưới. Ba use case sửa cùng include Kiểm tra phiên bản. |
-| 4 | `uc-tro-ly` | 2 | Biểu đồ use case phân rã “Sử dụng trợ lý AI” | 1 | 830 x 460 | 830 (*) | Ba cột: hỏi và yêu cầu, sinh câu trả lời và duyệt, phần extend. Dịch vụ LLM bên phải. |
+| 1 | `uc-cuoc-hop` | 2 | Biểu đồ use case phân rã UC-04, UC-05 và UC-06 | 0.94 | 776 x 497 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
+| 2 | `uc-tong-quat` | 2 | Biểu đồ use case tổng quát | 1 | 758 x 957 | 790 | Một cột 17 use case có mã; 4 tác nhân người bên trái, 5 hệ thống ngoài bên phải, mỗi tác nhân vẽ một lần. |
+| 3 | `uc-ban-ghi` | 2 | Biểu đồ use case phân rã UC-14 và UC-15 | 0.94 | 776 x 381 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
+| 4 | `uc-tro-ly` | 2 | Biểu đồ use case phân rã UC-16 và UC-17 | 0.94 | 776 x 474 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
 | 5 | `act-cuoc-hop` | 2 | Biểu đồ hoạt động quy trình vòng đời một cuộc họp | 1 | 690 x 1100 | 790 | Ba làn: Chủ trì, Hệ thống, Thành viên. Có vòng lặp lượt ghi và fork tóm tắt, lập chỉ mục. |
 | 6 | `act-duyet-de-xuat` | 2 | Biểu đồ hoạt động quy trình thao tác có sự hỗ trợ của trợ lý | 1 | 840 x 890 | 840 (*) | Ba làn: Người dùng, Trợ lý AI, Hệ thống. Vòng lặp kiểm tra đề xuất quay lên từ bên phải. |
 | 7 | `act-rag` | 3 | Biểu đồ hoạt động của truy hồi lai và sinh câu trả lời có trích dẫn | 0.5 | 410 x 660 | 410 (*) | Một cột dọc, không làn. Fork hai nhánh vector và full text. |
@@ -40,8 +40,8 @@ Vùng chữ của quyển rộng 15 cm, cao khoảng 25 cm. Hình càng rộng t
 | 25 | `erd-tro-ly` | 4 | Biểu đồ thực thể liên kết nhóm trợ lý, đầu việc và gói cước | 1 | 760 x 730 | 790 | users và meetings bên trái, nhóm agent ở giữa, nhóm gói cước dưới. |
 | 26 | `deployment` | 4 | Biểu đồ triển khai | 0.62 | 810 x 480 | 810 (*) | Client và hai node external hàng trên, Application Server lớn ở dưới chứa 7 node. |
 | 27 | `seq-xung-dot` | 5 | Biểu đồ tuần tự phát hiện xung đột khi hai người cùng sửa transcript | 0.84 | 830 x 780 | 830 (*) | 6 lifeline, hai actor. Note đầu hình ghi "Both users open revision 7". |
-| 28 | `uc-khai-thac` | PL B | Biểu đồ use case phân rã “Khai thác kết quả cuộc họp” | 0.76 | 710 x 620 | 710 (*) | Hai cột. Người dùng nối 10 use case, Khách chỉ nối Xuất transcript và biên bản. |
-| 29 | `uc-tai-khoan` | PL B | Biểu đồ use case phân rã “Tài khoản và gói cước” | 0.76 | 680 x 510 | 680 (*) | Hai cột, một tác nhân người. Ba hệ thống ngoài bên phải. |
-| 30 | `uc-du-an` | PL B | Biểu đồ use case phân rã “Dự án và thành viên” | 0.6 | 550 x 700 | 550 (*) | Một cột chính 10 use case, Khôi phục dự án ở cột phải. Chủ sở hữu trên, Người dùng dưới. |
+| 28 | `uc-khai-thac` | PL B | Biểu đồ use case phân rã UC-03, UC-07, UC-11, UC-12 và UC-13 | 0.95 | 776 x 555 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
+| 29 | `uc-tai-khoan` | PL B | Biểu đồ use case phân rã UC-01, UC-02, UC-09 và UC-10 | 0.95 | 776 x 511 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
+| 30 | `uc-du-an` | PL B | Biểu đồ use case phân rã UC-08 | 0.95 | 776 x 323 | 790 | Use case chính có mã ở cột trái, use case con (include, extend, trường hợp cụ thể) ở cột phải. |
 
 (*) Hình hiện có đã vượt mức 7,5 pt. Cố thu hẹp; không được thì giữ cỡ đích và báo người dùng, có thể cần tăng tỉ lệ trong quyển.

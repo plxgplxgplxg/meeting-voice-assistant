@@ -2,11 +2,13 @@
 \begin{document}
 \chapter*{TÓM TẮT NỘI DUNG ĐỒ ÁN}
 
-Các nhóm làm việc mất nhiều thời gian để lập biên bản, tìm lại quyết định và theo dõi đầu việc sau mỗi cuộc họp. Những sản phẩm hiện có đã tự động hóa phiên âm và tóm tắt, nhưng phần lớn là dịch vụ đóng, hỗ trợ tiếng Việt không đồng đều, và chưa gắn chặt câu trả lời của trợ lý AI với bằng chứng cũng như quyền kiểm soát của con người. Đồ án chọn hướng xây dựng một ứng dụng web tự triển khai được, kết hợp các mô hình AI có sẵn với những cơ chế bảo đảm toàn vẹn dữ liệu, thay vì huấn luyện mô hình mới.
+Sau mỗi cuộc họp, các nhóm mất nhiều thời gian để nghe lại bản ghi, viết biên bản, tìm lại quyết định cũ và nhắc nhau những việc đã giao. Một số sản phẩm đã tự động phiên âm và tóm tắt, nhưng phần lớn là dịch vụ đóng, hỗ trợ tiếng Việt chưa đồng đều. Khi trợ lý AI được phép sửa nội dung, người dùng cũng cần biết nó đã sửa gì và có thể lấy lại bản cũ.
 
-Giải pháp là Meeting Voice Assistant, hệ thống hỗ trợ trọn vòng đời cuộc họp: lên lịch, vào phòng, ghi âm theo lượt với bản nháp tức thời, phiên âm có phân tách người nói, hiệu đính, tìm kiếm và giao việc. Trợ lý AI là một tác tử theo mẫu ReAct kết hợp truy hồi tăng cường sinh, hoạt động trong phòng họp, trên từng cuộc họp và trên cả thư viện. Trợ lý trả lời kèm trích dẫn nghe lại được và thực hiện yêu cầu bằng ngôn ngữ tự nhiên dưới dạng đề xuất chờ người dùng duyệt.
+Đồ án xây dựng Meeting Voice Assistant, một ứng dụng web có thể tự triển khai, hỗ trợ cuộc họp tiếng Việt từ lúc chuẩn bị đến sau khi họp xong. Người dùng lên lịch, vào phòng bằng mã, thay nhau ghi âm và xem bản nháp ngay khi đang nói. Khi kết thúc, hệ thống chuyển bản ghi thành transcript có tên người nói, viết tóm tắt và tách đầu việc. Nhóm có thể sửa lại transcript, tìm kiếm trên nhiều cuộc họp, giao việc và xuất tài liệu.
 
-Đóng góp chính của đồ án gồm cơ chế đề xuất trước, ghi sau cùng token ủy quyền cho tác tử; trợ lý bám theo vòng đời cuộc họp; giao thức ghi âm theo lượt không mất âm thanh; transcript có phiên bản và hoàn tác; xử lý nền bền vững; và điểm phân quyền duy nhất. Hệ thống đã chạy được đầu cuối và đạt toàn bộ 1.386 ca kiểm thử tự động. Trên mô hình thật, nhận dạng tiếng Việt có tỷ lệ lỗi từ 8,6\% với giọng đọc, trợ lý đạt 50 trên 62 ca đánh giá. Hai kết quả chưa đạt chỉ tiêu là độ chính xác trích dẫn 81,5\% và năng lực suy luận xuyên nhiều cuộc họp.
+Trợ lý AI trong ứng dụng trả lời câu hỏi kèm trích dẫn để người dùng nghe lại đúng đoạn trong bản ghi. Khi được nhờ sửa transcript hoặc giao việc, trợ lý chỉ tạo đề xuất và dữ liệu chỉ thay đổi sau khi người dùng duyệt. Trợ lý sử dụng mô hình ngôn ngữ lớn có sẵn kết hợp truy hồi tăng cường sinh, và chỉ đọc được những gì người hỏi có quyền xem.
+
+Bên cạnh trợ lý, đồ án tập trung giữ cho dữ liệu đúng khi nhiều người cùng làm việc: ghi âm theo lượt không mất âm thanh khi mất mạng, transcript có phiên bản và hoàn tác, tác vụ nền không bị rơi khi hàng đợi gặp sự cố, và quyền truy cập được kiểm tra ở một nơi duy nhất.
 
 \vspace{1cm}
 \hfill\begin{minipage}{0.4\textwidth}

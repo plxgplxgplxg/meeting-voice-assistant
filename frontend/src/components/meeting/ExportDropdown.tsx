@@ -95,13 +95,12 @@ export function ExportDropdown({ meetingId }: ExportDropdownProps) {
   return (
     <div className="relative" ref={containerRef}>
       <Button
-        variant="primary"
         onClick={() => setIsOpen(!isOpen)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
       >
         <Download aria-hidden="true" className="h-4 w-4" />
-        <span>Xuất Bản Ghi</span>
+        <span className="hidden sm:inline">Xuất</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 opacity-70" />
       </Button>
 

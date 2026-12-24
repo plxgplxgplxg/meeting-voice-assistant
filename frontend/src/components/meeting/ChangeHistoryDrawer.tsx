@@ -82,7 +82,7 @@ export function ChangeHistoryDrawer({ meetingId, onClose, canEdit }: ChangeHisto
   };
 
   return (
-    <Sheet title="Lịch Sử Thay Đổi" onClose={onClose}>
+    <Sheet title="Lịch sử thay đổi" onClose={onClose}>
       <div className="space-y-2.5">
         {isLoading && <Spinner className="text-ink-muted" />}
         {error && <p className="text-sm text-danger-ink">Không thể tải lịch sử. {getErrorMessage(error, "")}</p>}

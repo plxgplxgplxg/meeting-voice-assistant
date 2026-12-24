@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileAudio, FolderKanban, Plus, Users } from "lucide-react";
 import { CreateProjectModal } from "@/components/project/CreateProjectModal";
-import { LibraryTabs } from "@/components/trash/LibraryTabs";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -73,8 +72,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dự Án" actions={createButton} />
-      <LibraryTabs active="projects" />
+      <PageHeader title="Dự án" actions={createButton} />
       {renderBody()}
       {isCreateOpen && (
         <CreateProjectModal

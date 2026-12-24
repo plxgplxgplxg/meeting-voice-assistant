@@ -209,6 +209,7 @@ def column_widths(rows: list[list[str]]) -> list[float]:
     """
     if rows[0] == USE_CASE_HEADER:
         return USE_CASE_WIDTHS
+    rows = [[re.sub(r"\[\[[^\]]*\]\]", "0.00", cell) for cell in row] for row in rows]  # references print as short numbers
     count = len(rows[0])
     weights: list[float] = []
     for index in range(count):
@@ -318,7 +319,7 @@ def render_figure(caption: str, path: str, label: Label) -> str:
         )
     return "\n".join(
         [
-            r"\begin{figure}[!htbp]",
+            r"\begin{figure}[H]",  # keep each figure right after the paragraph that introduces it
             r"\centering",
             f"\\includegraphics[width={width}\\textwidth,height={height}\\textheight,keepaspectratio]{{{path}}}",
             f"\\caption{{{convert_inline(caption)}}}{label_tex}",

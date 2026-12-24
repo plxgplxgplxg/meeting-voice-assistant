@@ -5,6 +5,7 @@ Tài liệu mô tả các chức năng đưa từ TECHTACK-VOICE vào hệ thố
 ## Phiên đăng nhập và Redis
 
 - `family_id` của refresh token chính là mã phiên và là claim `sid` trong access token.
+- Refresh token chỉ đi trong cookie `refresh_token` (HttpOnly, SameSite=Strict, Path `/api/v1/auth`, Secure ở production). `POST /auth/refresh` chỉ đọc cookie; `POST /auth/logout` nhận access token hoặc cookie nên vẫn chạy khi access token hết hạn.
 - Thu hồi phiên đánh dấu dòng `auth_sessions`, thu hồi refresh token và ghi khóa denylist vào Redis với TTL bằng thời hạn access token cộng 60 giây. Nếu Redis lỗi, việc kiểm tra phiên rơi về cơ sở dữ liệu.
 - `EphemeralStore` (`app/core/ephemeral_store.py`) là giao diện chung cho dữ liệu ngắn hạn: `put`, `put_if_absent`, `get`, `pop` (GETDEL), `delete`, `increment`. Bản Redis dùng tiền tố `mva:eph:`; bản trong bộ nhớ dùng cho test.
 - Dùng chung kho này: state OAuth (600 giây), mã trao đổi một lần của Google (60 giây), mã đặt lại mật khẩu (600 giây, tối đa 5 lần thử, chờ 60 giây giữa hai lần gửi) và denylist phiên.

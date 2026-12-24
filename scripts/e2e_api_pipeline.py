@@ -45,7 +45,6 @@ class Context:
     email: str = ""
     password: str = "E2e-Passw0rd!"
     headers: dict[str, str] = field(default_factory=dict)
-    refresh_token: str = ""
     meeting_id: str = ""
     results: list[StepResult] = field(default_factory=list)
 
@@ -63,7 +62,7 @@ def run_step(ctx: Context, name: str, action: Callable[[], str]) -> bool:
     """
     started = time.monotonic()
     try:
-        if ctx.refresh_token:
+        if ctx.headers:
             ensure_auth(ctx)
         detail = action()
         ok = True
@@ -118,10 +117,7 @@ def ensure_auth(ctx: Context) -> None:
     expires = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["exp"]
     if expires > time.time() + 30:
         return
-    tokens = expect(post_with_rate_limit(
-        ctx.client, "/api/v1/auth/refresh", json={"refresh_token": ctx.refresh_token}
-    ), 200)
-    ctx.refresh_token = tokens["refresh_token"]
+    tokens = expect(post_with_rate_limit(ctx.client, "/api/v1/auth/refresh"), 200)
     ctx.headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 
 
@@ -161,7 +157,6 @@ def step_register_login(ctx: Context) -> str:
         200,
     )
     ctx.headers = {"Authorization": f"Bearer {tokens['access_token']}"}
-    ctx.refresh_token = tokens["refresh_token"]
     me = expect(ctx.client.get("/api/v1/auth/me", headers=ctx.headers), 200)
     assert me["email"] == ctx.email
     return f"user {ctx.email}"

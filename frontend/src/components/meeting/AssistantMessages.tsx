@@ -13,14 +13,17 @@ import type { AssistantCard, Citation } from "@/types/api";
 
 type Role = "user" | "assistant";
 
+/** Sources under an answer, shown only when the text itself does not link to them. */
 export function CitationChips({
+  text,
   citations,
   onCitation,
 }: {
+  text: string;
   citations: Citation[];
   onCitation: (citation: Citation) => void;
 }) {
-  if (citations.length === 0) return null;
+  if (citations.length === 0 || /\[S\d+\]/.test(text)) return null;
   return (
     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-black/5 pt-2.5">
       {citations.map((citation, index) => (
@@ -33,7 +36,6 @@ export function CitationChips({
         >
           <Clock aria-hidden="true" className="h-3 w-3" />
           <span>
-            {citation.label ? `[${citation.label}] ` : ""}
             {citation.meeting_title ? `${citation.meeting_title} • ` : ""}
             {citation.speaker_label ? `${displaySpeaker(citation.speaker_label)} • ` : ""}
             {formatDuration(citation.start_time)}
@@ -73,9 +75,9 @@ export function CitationText({
             key={`${keyPrefix}-${index}-${part}`}
             href={cardHref(card)}
             aria-label={`Mở ${card.type === "meeting" ? card.title : card.meeting_title}`}
-            className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
+            className="mx-0.5 rounded bg-brand-light px-1 text-[0.85em] font-medium text-brand hover:bg-brand-hover"
           >
-            {part}
+            Mở
           </Link>
         );
       }
@@ -86,10 +88,11 @@ export function CitationText({
           key={`${keyPrefix}-${index}-${part}`}
           type="button"
           onClick={() => onCitation(source)}
-          aria-label={`Xem đoạn phiên âm được trích dẫn ${part}`}
-          className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
+          aria-label={`Xem đoạn lúc ${formatDuration(source.start_time)}`}
+          title={[source.meeting_title, source.speaker_label && displaySpeaker(source.speaker_label)].filter(Boolean).join(", ")}
+          className="mx-0.5 rounded bg-brand-light px-1 text-[0.85em] font-medium tabular-nums text-brand hover:bg-brand-hover"
         >
-          {part}
+          {formatDuration(source.start_time)}
         </button>
       ) : (
         part
@@ -265,7 +268,7 @@ export function LiveTurnView({ turn, onCitation, onDismissError, onRetry }: Live
                 cards={turn.cards}
               />
               {!turn.error && <AssistantCards cards={turn.cards} />}
-              {!turn.error && <CitationChips citations={turn.citations} onCitation={onCitation} />}
+              {!turn.error && <CitationChips text={turn.text} citations={turn.citations} onCitation={onCitation} />}
               {!turn.error && <UngroundedNotice grounded={turn.grounded} />}
               {turn.error && (
                 <div className="mt-2 flex items-center gap-3">

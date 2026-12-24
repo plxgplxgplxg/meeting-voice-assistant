@@ -29,6 +29,13 @@ async def live_meeting(
     return response.json()
 
 
+async def agree(client: AsyncClient, meeting_id: str, *people) -> None:
+    """Record the recording consent of each person."""
+    for person in people:
+        response = await client.post(f"/api/v1/meetings/{meeting_id}/consent", headers=person.headers)
+        assert response.status_code == 200, response.text
+
+
 async def kinds(db: AsyncSession, meeting_id: str) -> list[str]:
     rows = await db.scalars(
         select(MeetingRoomEventModel.kind)
@@ -46,6 +53,7 @@ async def test_open_pass_and_stop_turns_keep_a_single_open_turn(
     minh = await register_user("minh@example.com")
     meeting = await live_meeting(client, ha, [minh.email])
     base = f"/api/v1/meetings/{meeting['id']}"
+    await agree(client, meeting["id"], ha, minh)
 
     first = await client.post(f"{base}/turns", headers=ha.headers, json={"label": "Thiết kế"})
     second = await client.post(f"{base}/turns", headers=minh.headers, json={"label": "Dev"})
@@ -81,6 +89,7 @@ async def test_member_cannot_pass_a_turn_they_do_not_hold_or_end_the_meeting(
     linh = await register_user("linh2@example.com")
     meeting = await live_meeting(client, ha, [minh.email, linh.email])
     base = f"/api/v1/meetings/{meeting['id']}"
+    await agree(client, meeting["id"], ha, minh)
     await client.post(f"{base}/turns", headers=ha.headers, json={"label": "A"})
 
     stolen = await client.post(f"{base}/turns:pass", headers=minh.headers, json={"to_user_id": str(minh.id)})
@@ -92,6 +101,33 @@ async def test_member_cannot_pass_a_turn_they_do_not_hold_or_end_the_meeting(
     await client.post(f"{base}/turns:pass", headers=ha.headers, json={"to_user_id": str(minh.id)})
     host_revoke = await client.post(f"{base}/turns:revoke", headers=ha.headers)
     assert host_revoke.status_code == 200 and host_revoke.json()["ended_reason"] == "revoked"
+
+
+@pytest.mark.asyncio
+async def test_nobody_records_before_agreeing_to_be_recorded(
+    client: AsyncClient, register_user: RegisterUser
+) -> None:
+    """Opening, asking for and receiving a turn all need consent, from the host as well."""
+    ha = await register_user("ha5@example.com")
+    minh = await register_user("minh5@example.com")
+    meeting = await live_meeting(client, ha, [minh.email])
+    base = f"/api/v1/meetings/{meeting['id']}"
+
+    refused = [
+        await client.post(f"{base}/turns", headers=ha.headers, json={"label": "A"}),
+        await client.post(f"{base}/turns:request", headers=minh.headers),
+    ]
+    await agree(client, meeting["id"], ha)
+    opened = await client.post(f"{base}/turns", headers=ha.headers, json={"label": "A"})
+    refused.append(
+        await client.post(f"{base}/turns:pass", headers=ha.headers, json={"to_user_id": str(minh.id)})
+    )
+
+    assert [r.status_code for r in refused] == [403, 403, 403]
+    assert {r.json()["error"]["code"] for r in refused} == {"RECORDING_CONSENT_REQUIRED"}
+    assert opened.status_code == 201
+    still_open = (await client.get(f"{base}/room", headers=ha.headers)).json()["open_turn"]
+    assert still_open["recorder_user_id"] == str(ha.id)
 
 
 @pytest.mark.asyncio
@@ -303,6 +339,7 @@ async def test_transcript_lines_and_meeting_detail_expose_the_turns(
     meeting = await live_meeting(client, ha, [minh.email])
     base = f"/api/v1/meetings/{meeting['id']}"
     utter = f"/api/v1/dev/meetings/{meeting['id']}/utterances"
+    await agree(client, meeting["id"], ha, minh)
     first = (await client.post(f"{base}/turns", headers=ha.headers, json={"label": "Thiết kế"})).json()
     await client.post(utter, headers=ha.headers, json={"text": "Câu của Hà", "duration_seconds": 5})
     second = (

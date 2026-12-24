@@ -1,28 +1,21 @@
 \makenoidxglossaries
+\newglossaryentry{termagent}{type=\acronymtype,sort={000a},name={Agent},description={Chương trình để mô hình ngôn ngữ tự chọn công cụ và bước tiếp theo}}
 \newglossaryentry{term0}{type=\acronymtype,sort={000},name={API},description={Giao diện lập trình ứng dụng (Application Programming Interface)}}
 \newglossaryentry{term1}{type=\acronymtype,sort={001},name={ASR},description={Nhận dạng tiếng nói tự động (Automatic Speech Recognition)}}
-\newglossaryentry{term2}{type=\acronymtype,sort={002},name={CER},description={Tỷ lệ lỗi ký tự (Character Error Rate)}}
-\newglossaryentry{term3}{type=\acronymtype,sort={003},name={Change set},description={Một lần thay đổi transcript gồm trạng thái trước và sau của các đoạn bị tác động}}
-\newglossaryentry{term4}{type=\acronymtype,sort={004},name={Checkpoint},description={Bản lưu trạng thái hội thoại của tác tử LangGraph}}
-\newglossaryentry{term5}{type=\acronymtype,sort={005},name={CSDL},description={Cơ sở dữ liệu}}
+\newglossaryentry{term4}{type=\acronymtype,sort={004},name={Checkpoint},description={Bản lưu trạng thái hội thoại của agent}}
 \newglossaryentry{term6}{type=\acronymtype,sort={006},name={Đề xuất},description={Thao tác do trợ lý soạn, chỉ được áp dụng sau khi người dùng duyệt}}
 \newglossaryentry{term7}{type=\acronymtype,sort={007},name={DER},description={Tỷ lệ lỗi phân tách người nói (Diarization Error Rate)}}
 \newglossaryentry{term8}{type=\acronymtype,sort={008},name={Diarization},description={Phân tách người nói: xác định “ai nói khi nào” trong bản ghi}}
 \newglossaryentry{term9}{type=\acronymtype,sort={009},name={DOCX},description={Định dạng tệp văn bản Microsoft Word (Office Open XML)}}
-\newglossaryentry{term10}{type=\acronymtype,sort={010},name={E2E},description={Kiểm thử đầu cuối, đi xuyên qua các thành phần của hệ thống (End-to-End)}}
 \newglossaryentry{term11}{type=\acronymtype,sort={011},name={FLAC},description={Định dạng nén âm thanh không mất dữ liệu (Free Lossless Audio Codec)}}
-\newglossaryentry{term12}{type=\acronymtype,sort={012},name={GIN},description={Chỉ mục đảo tổng quát của PostgreSQL (Generalized Inverted Index)}}
 \newglossaryentry{term13}{type=\acronymtype,sort={013},name={HNSW},description={Đồ thị nhỏ thế giới phân cấp cho tìm láng giềng gần đúng (Hierarchical Navigable Small World)}}
-\newglossaryentry{term14}{type=\acronymtype,sort={014},name={Hồ sơ công cụ},description={Tập công cụ và câu lệnh hệ thống dành cho một phạm vi hội thoại của trợ lý}}
 \newglossaryentry{term15}{type=\acronymtype,sort={015},name={HTTP, HTTPS},description={Giao thức truyền siêu văn bản và phiên bản bảo mật (HyperText Transfer Protocol, Secure)}}
 \newglossaryentry{term16}{type=\acronymtype,sort={016},name={iCalendar},description={Định dạng trao đổi lịch theo RFC 5545, dùng cho tệp đính kèm thư mời}}
-\newglossaryentry{term17}{type=\acronymtype,sort={017},name={IDOR},description={Tham chiếu đối tượng trực tiếp không an toàn (Insecure Direct Object Reference)}}
 \newglossaryentry{term18}{type=\acronymtype,sort={018},name={JSON, JSONB},description={Định dạng dữ liệu JavaScript Object Notation; JSONB là kiểu lưu JSON dạng nhị phân của PostgreSQL}}
 \newglossaryentry{term19}{type=\acronymtype,sort={019},name={JWT},description={Mã thông báo web dạng JSON (JSON Web Token)}}
 \newglossaryentry{term20}{type=\acronymtype,sort={020},name={LLM},description={Mô hình ngôn ngữ lớn (Large Language Model)}}
 \newglossaryentry{term21}{type=\acronymtype,sort={021},name={Lượt ghi},description={Khoảng thời gian một người giữ quyền ghi âm trong phòng họp}}
 \newglossaryentry{term22}{type=\acronymtype,sort={022},name={MinIO},description={Kho đối tượng tương thích giao diện Amazon S3, dùng để lưu tệp âm thanh}}
-\newglossaryentry{term23}{type=\acronymtype,sort={023},name={MRR},description={Trung bình nghịch đảo thứ hạng (Mean Reciprocal Rank)}}
 \newglossaryentry{term24}{type=\acronymtype,sort={024},name={OAuth, OIDC},description={Giao thức ủy quyền OAuth 2.0 và lớp định danh OpenID Connect}}
 \newglossaryentry{term25}{type=\acronymtype,sort={025},name={ONNX},description={Định dạng mô hình học máy mở (Open Neural Network Exchange)}}
 \newglossaryentry{term26}{type=\acronymtype,sort={026},name={ORM},description={Ánh xạ đối tượng – quan hệ (Object-Relational Mapping)}}
@@ -32,13 +25,10 @@
 \newglossaryentry{term30}{type=\acronymtype,sort={030},name={Phòng chờ},description={Trạng thái của người có mã tham gia nhưng chưa được chủ trì duyệt}}
 \newglossaryentry{term31}{type=\acronymtype,sort={031},name={PKCE},description={Khóa chứng minh cho trao đổi mã ủy quyền (Proof Key for Code Exchange)}}
 \newglossaryentry{term32}{type=\acronymtype,sort={032},name={RAG},description={Truy hồi tăng cường sinh (Retrieval-Augmented Generation)}}
-\newglossaryentry{term33}{type=\acronymtype,sort={033},name={ReAct},description={Mẫu tác tử xen kẽ suy luận và hành động (Reasoning and Acting)}}
+\newglossaryentry{term33}{type=\acronymtype,sort={033},name={ReAct},description={Mẫu agent xen kẽ suy luận và gọi công cụ (Reasoning and Acting)}}
 \newglossaryentry{term34}{type=\acronymtype,sort={034},name={REST},description={Kiểu kiến trúc chuyển trạng thái biểu diễn (Representational State Transfer)}}
-\newglossaryentry{term35}{type=\acronymtype,sort={035},name={RNN-T},description={Bộ chuyển đổi mạng nơ-ron hồi quy dùng cho nhận dạng tiếng nói streaming (RNN Transducer)}}
 \newglossaryentry{term36}{type=\acronymtype,sort={036},name={RRF},description={Hợp nhất thứ hạng nghịch đảo (Reciprocal Rank Fusion)}}
-\newglossaryentry{term37}{type=\acronymtype,sort={037},name={RTF},description={Hệ số thời gian thực: thời gian giải mã chia cho thời lượng âm thanh (Real-Time Factor)}}
 \newglossaryentry{term38}{type=\acronymtype,sort={038},name={SQL},description={Ngôn ngữ truy vấn có cấu trúc (Structured Query Language)}}
-\newglossaryentry{term39}{type=\acronymtype,sort={039},name={SRT, VTT},description={Định dạng tệp phụ đề SubRip và WebVTT}}
 \newglossaryentry{term40}{type=\acronymtype,sort={040},name={SSE},description={Sự kiện gửi từ máy chủ (Server-Sent Events)}}
 \newglossaryentry{term41}{type=\acronymtype,sort={041},name={Transcript},description={Bản ghi văn bản của cuộc họp, gồm các đoạn có người nói và mốc thời gian}}
 \newglossaryentry{term42}{type=\acronymtype,sort={042},name={UC},description={Ca sử dụng (Use Case)}}

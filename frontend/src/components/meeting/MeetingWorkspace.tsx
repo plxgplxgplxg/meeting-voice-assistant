@@ -35,7 +35,6 @@ import { pruneSelection, selectSegments, toggleSegments } from "@/lib/segment-se
 import { findPlayingSegment } from "@/lib/transcript-playback";
 import { ChangeHistoryDrawer } from "./ChangeHistoryDrawer";
 import { MeetingDetailsPanel } from "./MeetingDetailsPanel";
-import { MeetingHeader } from "./MeetingHeader";
 import { SpeakerTimeline, SpeakerTimelineHandle, type TimelineSegment } from "./SpeakerTimeline";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptFeed } from "./TranscriptFeed";
@@ -60,10 +59,10 @@ const PLAYER_DEFAULT_HEIGHT = 300;
 const PLAYER_HEIGHT_KEY = "meeting_player_height";
 
 const TABS: readonly Segment<WorkspaceTab>[] = [
-  { key: "details", label: "Chi Tiết" },
-  { key: "summary", label: "Tóm Tắt & Việc Cần Làm" },
-  { key: "chat", label: "Trợ Lý" },
-  { key: "docs", label: "Tài Liệu" },
+  { key: "summary", label: "Tóm tắt" },
+  { key: "chat", label: "Trợ lý" },
+  { key: "docs", label: "Tài liệu" },
+  { key: "details", label: "Chi tiết" },
 ];
 
 /**
@@ -99,7 +98,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   const [currentTime, setCurrentTime] = useState(0);
   const searchParams = useSearchParams();
   const taskId = parseMeetingTarget(searchParams).taskId;
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(taskId ? "summary" : "details");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("summary");
   const [lastTaskId, setLastTaskId] = useState(taskId);
   if (lastTaskId !== taskId) {
     setLastTaskId(taskId);
@@ -107,7 +106,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
   }
   const [isPlaying, setIsPlaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [tracksOpen, setTracksOpen] = useState(true);
+  const [tracksOpen, setTracksOpen] = useState(false);
   const { ref: workspaceRef, height: workspaceHeight } = useViewportFillHeight<HTMLDivElement>({
     bottomMargin: WORKSPACE_BOTTOM_MARGIN,
     minHeight: MIN_WORKSPACE_HEIGHT,
@@ -316,7 +315,7 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
               action={
                 <Button size="sm" onClick={() => void transcript.refetch()} className="shrink-0">
                   <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>Thử Lại</span>
+                  <span>Thử lại</span>
                 </Button>
               }
             >
@@ -444,7 +443,6 @@ export function MeetingWorkspace({ meeting, streamed = NO_STREAMED }: MeetingWor
         className={cn("min-h-0 lg:shrink-0", tracksOpen ? "lg:h-[var(--player-h)]" : "lg:mt-4")}
       >
         <SpeakerTimeline
-          actions={<MeetingHeader meeting={meeting} />}
           tracksOpen={tracksOpen}
           onTracksOpenChange={setTracksOpen}
           ref={timelineRef}

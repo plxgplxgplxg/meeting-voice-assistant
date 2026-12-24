@@ -109,7 +109,7 @@ flowchart LR
 - **Kích hoạt:** User mở trang bảo vệ; access token hết hạn; User bấm "Đăng xuất".
 - **Luồng chính (đăng xuất):**
   1. User bấm "Đăng xuất" ở header.
-  2. Frontend xóa access/refresh token khỏi `localStorage` và toàn bộ cache truy vấn.
+  2. Server thu hồi phiên và xóa cookie refresh token; frontend xóa access token khỏi `localStorage` và toàn bộ cache truy vấn.
   3. Hệ thống chuyển tới `/login`.
   4. User bấm Back: trang bảo vệ không hiện dữ liệu, chuyển lại `/login?next=...`.
 - **Luồng mở rộng:**
@@ -118,7 +118,7 @@ flowchart LR
   - 0c. Access token hết hạn: frontend tự đổi refresh token (single-flight) và thử lại đúng một lần; trang không bị đăng xuất.
   - 0d. Refresh token đã dùng: toàn chuỗi bị thu hồi (`REFRESH_TOKEN_REUSED`), về `/login`.
   - 0e. Vượt 30 request refresh mỗi phút/IP: trả 429 với `Retry-After`.
-- **Giới hạn:** token nằm trong `localStorage`; refresh token không bị thu hồi phía server khi đăng xuất.
+- **Lưu trữ token:** access token nằm trong `localStorage`; refresh token nằm trong cookie HttpOnly, JavaScript không đọc được. Đăng xuất vẫn thu hồi được phiên khi access token đã hết hạn.
 - **Yêu cầu:** FR-AUTH-03..08, FR-UI-SHL-01..05, FR-UI-SHL-08.
 
 ### UC-02 — Quản lý dự án và thành viên

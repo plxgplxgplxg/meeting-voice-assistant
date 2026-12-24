@@ -1,11 +1,13 @@
 import uuid
 
 import structlog
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
+from app.api.auth_cookies import RefreshCookie, clear_refresh_cookie, deliver_tokens
 from app.api.deps import (
     AuthServiceDep,
+    BearerCredentials,
     CurrentSessionId,
     CurrentUser,
     DbSession,
@@ -34,7 +36,6 @@ from app.schemas.account import (
     VerifyResetOtpRequest,
 )
 from app.schemas.auth import (
-    RefreshTokenRequest,
     TokenResponse,
     UserLoginRequest,
     UserRegisterRequest,
@@ -56,6 +57,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register_user(
     payload: UserRegisterRequest,
     request: Request,
+    response: Response,
     service: AuthServiceDep,
     db: DbSession,
     verification: EmailVerificationServiceDep,
@@ -71,7 +73,7 @@ async def register_user(
         code_sent = False
     return {
         "user": UserResponse.model_validate(user),
-        "tokens": tokens,
+        "tokens": deliver_tokens(response, tokens),
         "email_verification_required": True,
         "verification_code_sent": code_sent,
     }
@@ -79,24 +81,39 @@ async def register_user(
 
 @router.post("/login", response_model=TokenResponse, dependencies=[Depends(limit_login)])
 async def login_user(
-    payload: UserLoginRequest, request: Request, service: AuthServiceDep, db: DbSession,
+    payload: UserLoginRequest,
+    request: Request,
+    response: Response,
+    service: AuthServiceDep,
+    db: DbSession,
 ) -> TokenResponse:
     """Authenticate credentials and obtain JWT tokens."""
     _, tokens = await service.login(payload, device_from_request(request))
     await db.commit()
-    return tokens
+    return deliver_tokens(response, tokens)
 
 
 @router.post("/refresh", response_model=TokenResponse, dependencies=[Depends(limit_refresh)])
-async def refresh_token(payload: RefreshTokenRequest, service: AuthServiceDep) -> TokenResponse:
-    """Obtain a new access token using a refresh token."""
-    return await service.refresh_token(payload.refresh_token)
+async def refresh_token(
+    response: Response, service: AuthServiceDep, refresh_cookie: RefreshCookie = None
+) -> TokenResponse:
+    """Obtain a new access token with the refresh token in the HttpOnly cookie, which is rotated."""
+    return deliver_tokens(response, await service.refresh_token(refresh_cookie))
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(current_user: CurrentUser, session_id: CurrentSessionId, service: AuthServiceDep) -> None:
-    """Sign the current device out: its refresh token and access token stop working at once."""
-    await service.logout(session_id)
+async def logout(
+    response: Response,
+    credentials: BearerCredentials,
+    service: AuthServiceDep,
+    refresh_cookie: RefreshCookie = None,
+) -> None:
+    """Sign the current device out: its refresh token and access token stop working at once.
+
+    Works with an expired access token too, because scripts cannot remove the HttpOnly cookie.
+    """
+    await service.logout(credentials.credentials if credentials else None, refresh_cookie)
+    clear_refresh_cookie(response)
 
 
 @router.get("/me", response_model=UserResponse)
@@ -249,6 +266,7 @@ async def google_callback(
 async def google_exchange(
     payload: GoogleExchangeRequest,
     request: Request,
+    response: Response,
     db: DbSession,
     store: Ephemeral,
     service: AuthServiceDep,
@@ -256,4 +274,5 @@ async def google_exchange(
 ) -> TokenResponse:
     """Trade the one-time code from the redirect for tokens; it works once within a minute."""
     user = await _google_service(db, store, google).redeem_login_code(payload.code)
-    return await service.issue_tokens(user, device=device_from_request(request), method="google")
+    tokens = await service.issue_tokens(user, device=device_from_request(request), method="google")
+    return deliver_tokens(response, tokens)

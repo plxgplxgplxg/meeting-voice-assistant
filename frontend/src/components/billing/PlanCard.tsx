@@ -1,7 +1,7 @@
 import React from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { buttonStyles } from "@/components/ui/Button";
 import { describePlanFeatures } from "@/lib/plan-display";
 import { cn } from "@/lib/utils";
 import type { Plan } from "@/types/api";
@@ -9,94 +9,43 @@ import type { Plan } from "@/types/api";
 interface PlanCardProps {
   plan: Plan;
   isCurrent: boolean;
-  isCheckingOut: boolean;
-  onCheckout: (slug: string) => void;
+  /** Whether the plan costs more than the one in use; only those can be bought. */
+  isUpgrade: boolean;
 }
 
 const PRICE_FORMAT = new Intl.NumberFormat("vi-VN");
 
 /**
- * One column of the pricing dialog: name, price, feature list and the purchase action.
+ * One plan of the billing page: name, price, what it grants and the upgrade link.
  *
- * The Pro plan is emphasised with a black outline and a "most popular" tag.
- *
- * @param props - The plan, whether it is the user's plan, checkout state and handler.
+ * @param props - The plan, whether it is in use and whether it is an upgrade.
  * @returns The plan card.
  */
-export function PlanCard({ plan, isCurrent, isCheckingOut, onCheckout }: PlanCardProps) {
-  const isPro = plan.slug === "pro";
-  const isFree = plan.price_amount === 0;
-
+export function PlanCard({ plan, isCurrent, isUpgrade }: PlanCardProps) {
   return (
-    <div
-      className={cn(
-        "relative flex flex-col justify-between rounded-2xl bg-white p-6",
-        isPro ? "shadow-[0_0_0_1.5px_#0f0f10]" : "shadow-hairline"
-      )}
-    >
-      {isPro && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ink px-3 py-0.5 text-xs font-medium text-white">
-          Phổ Biến Nhất
-        </span>
-      )}
-
-      <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="text-base font-medium text-ink">{plan.name}</h3>
-          {isCurrent && <Badge>Đang Dùng</Badge>}
-        </div>
-
-        <p className="min-h-[40px] text-sm text-ink-muted">{plan.description}</p>
-
-        <div className="mb-6 mt-4">
-          <span className="text-3xl font-light tracking-tight text-ink">
-            {plan.price_amount > 0 ? PRICE_FORMAT.format(plan.price_amount) : "0"}
-          </span>
-          <span className="ml-1 text-[13px] text-ink-muted">₫ / tháng</span>
-        </div>
-
-        <ul className="space-y-3 border-t border-line pt-4 text-sm">
-          {describePlanFeatures(plan).map((line) => (
-            <li
-              key={line.label}
-              className={cn("flex items-center gap-2 text-ink-soft", line.highlighted && "font-medium text-ink")}
-            >
-              {line.highlighted ? (
-                <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-ink" />
-              ) : (
-                <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
-              )}
-              <span>{line.label}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-8">
+    <article className={cn("flex flex-col rounded-2xl bg-white p-5", isCurrent ? "shadow-[0_0_0_1.5px_#0f0f10]" : "shadow-hairline")}>
+      <h3 className="text-sm font-medium text-ink">{plan.name}</h3>
+      <p className="mt-2">
+        <span className="text-2xl font-medium tracking-tight text-ink">{PRICE_FORMAT.format(plan.price_amount)}₫</span>
+        <span className="text-[13px] text-ink-muted">/tháng</span>
+      </p>
+      <ul className="mt-4 flex-1 space-y-2 text-[13px] text-ink-soft">
+        {describePlanFeatures(plan).map((line) => (
+          <li key={line.label} className="flex items-start gap-2">
+            <Check aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" />
+            {line.label}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex h-9 items-center">
         {isCurrent ? (
-          <Button variant="secondary" disabled className="w-full">
-            Gói Hiện Tại
-          </Button>
-        ) : isFree ? (
-          <Button variant="secondary" disabled className="w-full">
-            Mặc Định
-          </Button>
-        ) : (
-          <Button
-            variant={isPro ? "primary" : "secondary"}
-            onClick={() => onCheckout(plan.slug)}
-            loading={isCheckingOut}
-            className="w-full"
-          >
-            {!isCheckingOut && (
-              <>
-                <span>Thanh Toán VietQR</span>
-                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-              </>
-            )}
-          </Button>
-        )}
+          <p className="w-full text-center text-sm text-ink-muted">Đang dùng</p>
+        ) : isUpgrade ? (
+          <Link href={`/checkout?plan=${encodeURIComponent(plan.slug)}`} className={buttonStyles({ variant: "primary", className: "w-full" })}>
+            Nâng cấp
+          </Link>
+        ) : null}
       </div>
-    </div>
+    </article>
   );
 }

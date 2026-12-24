@@ -13,7 +13,8 @@ export const AUTH_EXPIRED_EVENT = "auth:expired";
 const SERVER_ERROR_MESSAGE = "Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.";
 
 const ACCESS_TOKEN_KEY = "access_token";
-const REFRESH_TOKEN_KEY = "refresh_token";
+// Written by releases that kept the refresh token in script-readable storage; only ever removed.
+const LEGACY_REFRESH_TOKEN_KEY = "refresh_token";
 
 export interface ApiError {
   message: string;
@@ -65,9 +66,8 @@ interface ErrorPayload {
   message?: string;
 }
 
-interface TokenPair {
+interface AccessToken {
   access_token: string;
-  refresh_token: string;
 }
 
 let shareToken: string | null = null;
@@ -100,13 +100,15 @@ export function buildBackendUrl(path: string): string {
 }
 
 /**
- * Persist a token pair issued by the backend.
+ * Persist the access token issued by the backend.
  *
- * @param tokens - Access and refresh tokens.
+ * The refresh token is never visible here: the backend keeps it in an HttpOnly cookie.
+ *
+ * @param tokens - Response carrying the access token.
  */
-export function storeTokens(tokens: TokenPair): void {
+export function storeTokens(tokens: AccessToken): void {
   localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
-  localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
+  localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
 }
 
 /**
@@ -127,33 +129,30 @@ export function hasStoredSession(): boolean {
   return typeof window !== "undefined" && localStorage.getItem(ACCESS_TOKEN_KEY) !== null;
 }
 
-/** Remove stored tokens. */
+/** Remove the stored access token; the backend clears the refresh cookie on sign-out. */
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
 }
 
 /**
- * Exchange the refresh token for a new pair, shared by all concurrent callers.
+ * Trade the refresh cookie for a new access token, shared by all concurrent callers.
  *
  * Refresh tokens are single use, so parallel refreshes would trip the backend
  * reuse detection and sign the user out.
  *
- * @returns True when new tokens were stored.
+ * @returns True when a new access token was stored.
  */
 function refreshAccessToken(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
-      const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-      if (!refreshToken) return false;
       try {
         const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refreshToken }),
+          credentials: "include",
         });
         if (!response.ok) return false;
-        storeTokens((await response.json()) as TokenPair);
+        storeTokens((await response.json()) as AccessToken);
         return true;
       } catch {
         return false;
@@ -215,7 +214,7 @@ async function authorizedFetch(
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    return fetch(url, { ...options, headers }).catch(() => {
+    return fetch(url, { ...options, headers, credentials: "include" }).catch(() => {
       throw { ...NETWORK_ERROR } satisfies ApiError;
     });
   };

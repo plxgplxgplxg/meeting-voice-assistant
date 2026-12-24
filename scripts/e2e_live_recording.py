@@ -138,7 +138,6 @@ class Run:
         self.results: list[StepResult] = []
         self.headers: dict[str, str] = {}
         self.token = ""
-        self.refresh_token = ""
         self.meeting_id = ""
         self.pcm = b""
         self.metrics: dict[str, Any] = {}
@@ -147,7 +146,7 @@ class Run:
         """Run one step; a failure is recorded and the run continues with the next independent step."""
         started = time.monotonic()
         try:
-            if self.refresh_token:
+            if self.token:
                 await self.ensure_auth()
             detail = await action()
             ok = True
@@ -173,7 +172,6 @@ class Run:
         expect(await post_auth("/api/v1/auth/register", {"email": email, "full_name": "Live Tester", "password": PASSWORD}), 201)
         tokens = expect(await post_auth("/api/v1/auth/login", {"email": email, "password": PASSWORD}), 200)
         self.token = tokens["access_token"]
-        self.refresh_token = tokens["refresh_token"]
         self.headers = {"Authorization": f"Bearer {self.token}"}
         return email
 
@@ -181,18 +179,15 @@ class Run:
         """Refresh the test user's access token before a long-running check expires it.
 
         Raises:
-            AssertionError: If the refresh endpoint rejects the stored refresh token.
+            AssertionError: If the refresh endpoint rejects the refresh cookie.
         """
         payload = self.token.split(".")[1]
         payload += "=" * (-len(payload) % 4)
         expires = json.loads(base64.urlsafe_b64decode(payload))["exp"]
         if expires > time.time() + 30:
             return
-        tokens = expect(await self.client.post(
-            "/api/v1/auth/refresh", json={"refresh_token": self.refresh_token}
-        ), 200)
+        tokens = expect(await self.client.post("/api/v1/auth/refresh"), 200)
         self.token = tokens["access_token"]
-        self.refresh_token = tokens["refresh_token"]
         self.headers = {"Authorization": f"Bearer {self.token}"}
 
     async def start_session(self, title: str) -> dict[str, Any]:

@@ -1,5 +1,7 @@
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -17,12 +19,27 @@ from app.core.security import (
 )
 from app.models.refresh_token import RefreshTokenModel
 from app.models.user import UserModel
-from app.schemas.auth import TokenResponse, UserLoginRequest, UserRegisterRequest
+from app.schemas.auth import UserLoginRequest, UserRegisterRequest
 from app.services.billing.subscription_service import SubscriptionService
 from app.services.device_info import DeviceInfo, parse_user_agent
 from app.services.session_service import SessionService
 
 UNKNOWN_DEVICE = parse_user_agent(None)
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedTokens:
+    """Token pair issued for one sign-in or rotation.
+
+    Attributes:
+        access_token: Signed JWT sent in the Authorization header.
+        refresh_token: Signed single-use JWT that obtains the next pair.
+        expires_in: Access token lifetime in seconds.
+    """
+
+    access_token: str
+    refresh_token: str
+    expires_in: int
 
 
 class AuthService:
@@ -47,7 +64,7 @@ class AuthService:
 
     async def register(
         self, payload: UserRegisterRequest, device: DeviceInfo = UNKNOWN_DEVICE
-    ) -> tuple[UserModel, TokenResponse]:
+    ) -> tuple[UserModel, IssuedTokens]:
         """Register a new user account with a Free subscription.
 
         Args:
@@ -90,7 +107,7 @@ class AuthService:
 
     async def login(
         self, payload: UserLoginRequest, device: DeviceInfo = UNKNOWN_DEVICE
-    ) -> tuple[UserModel, TokenResponse]:
+    ) -> tuple[UserModel, IssuedTokens]:
         """Authenticate credentials and issue a new token family.
 
         Args:
@@ -123,7 +140,7 @@ class AuthService:
 
         return user, await self.issue_tokens(user, device=device)
 
-    async def refresh_token(self, refresh_token: str) -> TokenResponse:
+    async def refresh_token(self, refresh_token: str | None) -> IssuedTokens:
         """Rotate a refresh token and issue a new token pair.
 
         Each refresh token is single use. Presenting one that was already used
@@ -131,7 +148,7 @@ class AuthService:
         token.
 
         Args:
-            refresh_token: Signed JWT refresh token.
+            refresh_token: Signed JWT refresh token, or None when the client sent none.
 
         Returns:
             New token pair in the same family.
@@ -139,8 +156,10 @@ class AuthService:
         Raises:
             AuthenticationError: If the token is invalid, revoked, reused, or stale.
         """
-        payload = decode_jwt_token(refresh_token)
         invalid = AuthenticationError("Invalid or expired token.", code="INVALID_TOKEN")
+        if not refresh_token:
+            raise invalid
+        payload = decode_jwt_token(refresh_token)
         if payload.get("type") != "refresh" or not payload.get("jti"):
             raise invalid
 
@@ -166,9 +185,26 @@ class AuthService:
         await self.sessions.touch(record.family_id)
         return await self.issue_tokens(user, family_id=record.family_id)
 
-    async def logout(self, family_id: str | None) -> None:
-        """End the session the caller signed in with; a token without a session is ignored."""
-        if family_id:
+    async def logout(self, access_token: str | None, refresh_token: str | None) -> None:
+        """End the session the caller signed in with.
+
+        Either token is enough, so signing out also works after the access token expired.
+        Invalid or expired tokens are ignored: there is no session left to end.
+
+        Args:
+            access_token: Encoded access token, if the client sent one.
+            refresh_token: Encoded refresh token, if the client sent one.
+        """
+        access = self._claims(access_token, "access")
+        refresh = self._claims(refresh_token, "refresh")
+        families = {str(access["sid"])} if access.get("sid") else set()
+        if refresh.get("jti"):
+            family = await self.session.scalar(
+                select(RefreshTokenModel.family_id).where(RefreshTokenModel.jti == refresh["jti"])
+            )
+            if family:
+                families.add(family)
+        for family_id in families:
             await self.sessions.revoke_family(family_id)
 
     async def issue_tokens(
@@ -177,7 +213,7 @@ class AuthService:
         family_id: str | None = None,
         device: DeviceInfo = UNKNOWN_DEVICE,
         method: str = "password",
-    ) -> TokenResponse:
+    ) -> IssuedTokens:
         """Create an access token and a persisted, rotatable refresh token.
 
         A new family is a new signed-in device: it is recorded as a session and in the login history.
@@ -189,7 +225,7 @@ class AuthService:
             method: ``password`` or ``google``, used only for a new family.
 
         Returns:
-            Token pair response.
+            The new token pair.
         """
         jti = uuid.uuid4().hex
         family = family_id or uuid.uuid4().hex
@@ -217,12 +253,21 @@ class AuthService:
         refresh_token = create_refresh_token(
             {"sub": str(user.id), "jti": jti, "tv": user.token_version}, lifetime
         )
-        return TokenResponse(
+        return IssuedTokens(
             access_token=access_token,
             refresh_token=refresh_token,
-            token_type="bearer",
             expires_in=settings.access_token_expire_minutes * 60,
         )
+
+    @staticmethod
+    def _claims(token: str | None, kind: str) -> dict[str, Any]:
+        if not token:
+            return {}
+        try:
+            payload = decode_jwt_token(token)
+        except AuthenticationError:
+            return {}
+        return payload if payload.get("type") == kind else {}
 
     async def _revoke_family(self, family_id: str) -> None:
         await self.sessions.revoke_family(family_id)

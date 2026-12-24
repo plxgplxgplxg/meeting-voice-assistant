@@ -10,15 +10,13 @@ import { ProcessingBanner } from "@/components/dashboard/ProcessingBanner";
 import { UploadMeetingModal } from "@/components/dashboard/UploadMeetingModal";
 import { AddToProjectModal } from "@/components/project/AddToProjectModal";
 import { ProjectSelector } from "@/components/project/ProjectSelector";
-import { LibraryTabs } from "@/components/trash/LibraryTabs";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { UndoToast } from "@/components/ui/UndoToast";
-import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { useMeetingListParams } from "@/hooks/useMeetingListParams";
 import { useMeetingProgressStream } from "@/hooks/useMeetingProgressStream";
 import { useMeetings } from "@/hooks/useMeetings";
@@ -35,12 +33,6 @@ import {
 import { isProcessingStatus } from "@/lib/meeting-status";
 import type { Meeting, Project } from "@/types/api";
 
-const STATUS_FILTERS: readonly Segment<StatusFilter>[] = [
-  { key: "all", label: "Tất Cả" },
-  { key: "ready", label: "Đã Xong" },
-  { key: "processing", label: "Đang Xử Lý" },
-];
-
 const SORT_LABELS: Record<SortKey, string> = {
   newest: "Mới nhất",
   oldest: "Cũ nhất",
@@ -49,9 +41,9 @@ const SORT_LABELS: Record<SortKey, string> = {
 };
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
-  all: "Tất Cả",
-  ready: "Đã Xong",
-  processing: "Đang Xử Lý",
+  all: "Tất cả",
+  ready: "Đã xong",
+  processing: "Đang xử lý",
 };
 
 const SELECT_CLASS =
@@ -145,7 +137,7 @@ function MeetingsDashboard() {
   const uploadButton = (
     <Button variant="primary" onClick={openUpload}>
       <UploadCloud aria-hidden="true" className="h-4 w-4" />
-      <span>Tải Lên</span>
+      <span>Tải lên</span>
     </Button>
   );
 
@@ -157,7 +149,7 @@ function MeetingsDashboard() {
         <Alert
           action={
             <Button size="sm" onClick={() => void meetingsQuery.refetch()}>
-              Thử Lại
+              Thử lại
             </Button>
           }
         >
@@ -264,21 +256,20 @@ function MeetingsDashboard() {
           )
         }
         actions={<div className="flex flex-wrap gap-2">
-          <Link href="/home?new=1" className="self-center rounded-xl border border-line px-3 py-2 text-sm">
+          <Link href="/home?new=1" className={buttonStyles({})}>
             {t("new_meeting")}
           </Link>
           {uploadButton}
         </div>}
       />
 
-      <LibraryTabs active="meetings" />
 
       {trashError && <Alert>{trashError}</Alert>}
       {activeProcessingMeeting && <ProcessingBanner meeting={activeProcessingMeeting} />}
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="w-full max-w-sm flex-1">
+          <div className="w-full sm:max-w-sm sm:flex-1">
             <Input
               type="text"
               leadingIcon={Search}
@@ -291,22 +282,9 @@ function MeetingsDashboard() {
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label={t("status")} value={params.phase ?? ""} className={SELECT_CLASS}
               onChange={(event) => update({ phase: (event.target.value || undefined) as Meeting["phase"] })}>
-              <option value="">{locale === "vi" ? "Mọi giai đoạn" : "All phases"}</option>
+              <option value="">{locale === "vi" ? "Mọi trạng thái" : "Any status"}</option>
               {MEETING_PHASES.map((phase, index) => <option value={phase} key={phase}>{phases[index]}</option>)}
             </select>
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              const tag = String(new FormData(event.currentTarget).get("tag") ?? "").trim();
-              update({ tag: tag || undefined });
-            }}>
-              <Input key={params.tag ?? ""} name="tag" aria-label={t("tags")} placeholder="#tag" defaultValue={params.tag} maxLength={60} />
-            </form>
-            <SegmentedControl
-              semantics="toggle"
-              items={STATUS_FILTERS}
-              value={params.status}
-              onChange={(status) => update({ status })}
-            />
             <select
               aria-label="Sắp xếp"
               className={SELECT_CLASS}
@@ -327,6 +305,7 @@ function MeetingsDashboard() {
             {params.query && (
               <FilterChip label={`Từ khóa: ${params.query}`} onRemove={() => update({ query: "" })} />
             )}
+            {params.tag && <FilterChip label={`${t("tags")}: ${params.tag}`} onRemove={() => update({ tag: undefined })} />}
             {params.status !== "all" && (
               <FilterChip label={`Trạng thái: ${STATUS_LABELS[params.status]}`} onRemove={() => update({ status: "all" })} />
             )}

@@ -2,49 +2,41 @@
 !include _style.iuml
 skinparam wrapWidth 240
 left to right direction
-actor "Người dùng" as User
+actor "Khách" as K
+actor "Người dùng" as U
 rectangle "Hệ thống Meeting Voice Assistant" {
-  usecase "Đặt lại mật khẩu" as A3
-  usecase "Cập nhật hồ sơ" as A7
-  usecase "Quản lý thiết bị" as A4
-  usecase "Đăng ký tài khoản" as A0
-  usecase "Đăng nhập" as A1
-  usecase "Kết nối\nGoogle Calendar" as A5
-  usecase "Xem gói và hạn mức" as G1
-  usecase "Mua gói cước" as G2
-  usecase "Xóa tài khoản" as A8
-  usecase "Xác minh email" as A6
-  usecase "Đăng nhập\nbằng Google" as A2
-  usecase "Đối chiếu giao dịch" as G4
-  usecase "Nhập mã xác nhận" as A9
+  usecase "UC-01: Đăng ký tài khoản" as U1
+  usecase "UC-02: Đăng nhập" as U2
+  usecase "UC-09: Quản lý tài khoản" as U9
+  usecase "UC-10: Mua gói cước" as U10
+  usecase "Xác minh email" as C1
+  usecase "Đặt lại mật khẩu" as C2
+  usecase "Đăng nhập bằng Google" as C3
+  usecase "Xóa tài khoản" as C4
+  usecase "Kết nối Google Calendar" as C5
+  usecase "Cập nhật hồ sơ" as C6
+  usecase "Quản lý thiết bị đăng nhập" as C7
+  usecase "Thanh toán bằng mã VietQR" as C8
 }
-actor "Máy chủ thư" as Mail <<hệ thống>>
-actor "Google" as Google <<hệ thống>>
-actor "SePay" as SePay <<hệ thống>>
-User -- A3
-User -- A7
-User -- A4
-User -- A0
-User -- A1
-User -- A5
-User -- G1
-User -- G2
-User -- A8
-A0 ..> A6 : <<include>>
-A1 <.. A2 : <<extend>>
-G2 ..> G4 : <<include>>
-A8 ..> A9 : <<include>>
-A6 -- Mail
-A2 -- Google
-A5 -- Google
-G4 -- SePay
-A9 -- Mail
-A3 -right[hidden]- A7
-A7 -right[hidden]- A4
-A4 -right[hidden]- A0
-A0 -right[hidden]- A1
-A1 -right[hidden]- A5
-A5 -right[hidden]- G1
-G1 -right[hidden]- G2
-G2 -right[hidden]- A8
+actor "Máy chủ thư" as M <<hệ thống>>
+actor "Google" as G <<hệ thống>>
+actor "SePay" as S <<hệ thống>>
+K -- U1
+K -- U2
+U -- U9
+U -- U10
+U1 <.. C1 : <<extend>>
+U2 <.. C2 : <<extend>>
+U2 <.. C3 : <<extend>>
+U9 <.. C4 : <<extend>>
+U9 <.. C5 : <<extend>>
+U9 <.. C6 : <<extend>>
+U9 <.. C7 : <<extend>>
+U10 ..> C8 : <<include>>
+C1 -- M
+C2 -- M
+C3 -- G
+C4 -- M
+C5 -- G
+C8 -- S
 @enduml

@@ -38,7 +38,7 @@ export default function LoginPage() {
 
   return (
     <AuthFormShell
-      title="Đăng Nhập"
+      title="Đăng nhập"
       subtitle="Đăng nhập để tiếp tục với các bản ghi của bạn"
       error={error}
       footer={
@@ -53,9 +53,10 @@ export default function LoginPage() {
         </>
       }
     >
+      <GoogleSignInButton next={next} onError={setError} />
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
-          label="Địa Chỉ Email"
+          label="Địa chỉ email"
           type="email"
           autoComplete="email"
           required
@@ -65,7 +66,7 @@ export default function LoginPage() {
           placeholder="ten@congty.com"
         />
         <TextField
-          label="Mật Khẩu"
+          label="Mật khẩu"
           type="password"
           autoComplete="current-password"
           required
@@ -80,10 +81,9 @@ export default function LoginPage() {
           </Link>
         </div>
         <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="mt-2 w-full">
-          {isSubmitting ? "Đang xác thực..." : "Đăng Nhập"}
+          {isSubmitting ? "Đang xác thực..." : "Đăng nhập"}
         </Button>
       </form>
-      <GoogleSignInButton next={next} onError={setError} />
     </AuthFormShell>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Modal, ModalActions } from "@/components/ui/Modal";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { getErrorMessage } from "@/lib/api";
 import { createRoom } from "@/lib/api/meeting-centric";
 import { listProjects } from "@/lib/api/projects";
@@ -56,13 +57,11 @@ export function CreateMeetingDialog({ onClose }: { onClose: () => void }) {
     <Modal title={t("new_meeting")} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)} className="space-y-4">
         <input autoFocus className={field} name="title" aria-label={t("title_ph")} placeholder={t("title_ph")} maxLength={255} required />
-        <fieldset className="flex flex-wrap gap-4 text-sm">
-          <label><input type="radio" checked={!schedule} onChange={() => setSchedule(false)} /> {t("now")}</label>
-          <label><input type="radio" checked={schedule} onChange={() => setSchedule(true)} /> {t("schedule")}</label>
-        </fieldset>
-        {schedule && <label className="block text-sm">{t("date")} · {t("time")}<input className={field} type="datetime-local" name="when" required /></label>}
+        <SegmentedControl semantics="toggle" value={schedule ? "later" : "now"} onChange={(key) => setSchedule(key === "later")}
+          items={[{ key: "now", label: t("now") }, { key: "later", label: t("schedule") }]} />
+        {schedule && <label className="block text-sm">{t("time")}<input className={`${field} mt-1`} type="datetime-local" name="when" required /></label>}
         <label className="block text-sm">{t("project")}
-          <select className={field} name="project">
+          <select className={`${field} mt-1`} name="project">
             <option value="">{t("none")}</option>
             {(projects.data ?? []).filter((project) => project.my_role !== "viewer").map((project) =>
               <option key={project.id} value={project.id}>{project.name}</option>)}
@@ -73,7 +72,7 @@ export function CreateMeetingDialog({ onClose }: { onClose: () => void }) {
         {schedule && <label className="flex gap-2 text-sm"><input name="send" type="checkbox" defaultChecked />{t("invite_gcal")}</label>}
         {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
         <ModalActions><Link href="/meetings" className="mr-auto self-center text-sm underline">{t("upload_existing")}</Link>
-          <Button type="submit" loading={busy}>{schedule ? t("schedule") : t("start")}</Button></ModalActions>
+          <Button type="submit" variant="primary" loading={busy}>{schedule ? t("schedule") : t("start")}</Button></ModalActions>
       </form>
     </Modal>
   );

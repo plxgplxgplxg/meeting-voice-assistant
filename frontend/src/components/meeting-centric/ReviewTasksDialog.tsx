@@ -64,32 +64,32 @@ export function ReviewTasksDialog({ meetingId, participants, onClose, focusIds, 
           return <tr key={item.id} className="border-b border-line">
             <td><input type="checkbox" aria-label={item.description} checked={!excluded.includes(item.id)}
               onChange={(event) => setExcluded((prior) => event.target.checked ? prior.filter((id) => id !== item.id) : [...prior, item.id])} /></td>
-            <td className="py-2 pr-2"><input aria-label={t("task")} className="w-full rounded border border-line p-2" maxLength={2000}
+            <td className="py-2 pr-2"><input aria-label={t("task")} className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-sm" maxLength={2000}
               value={current.description} onChange={(event) => patch(item.id, { description: event.target.value })} /></td>
-            <td className="pr-2"><select aria-label={t("assignee")} className="w-full rounded border border-line p-2" value={current.assignee_user_id ?? ""}
+            <td className="pr-2"><select aria-label={t("assignee")} className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-sm" value={current.assignee_user_id ?? ""}
               onChange={(event) => patch(item.id, { assignee_user_id: event.target.value || null })}>
               <option value="">{t("pick")}</option>
               {participants.filter((person) => person.user_id && ["invited", "joined", "left"].includes(person.status)).map((person) =>
                 <option value={person.user_id ?? ""} key={person.id}>{person.display_name || person.email}</option>)}
             </select></td>
-            <td><input type="date" aria-label={t("due")} className="w-full rounded border border-line p-2" value={current.due_date?.slice(0, 10) ?? ""}
+            <td><input type="date" aria-label={t("due")} className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-sm" value={current.due_date?.slice(0, 10) ?? ""}
               onChange={(event) => patch(item.id, { due_date: event.target.value ? event.target.value + "T17:00:00+07:00" : null })} /></td>
           </tr>;
         })}</tbody>
       </table>
     </div>
-    <div className="my-4 flex flex-wrap gap-4 text-sm">
-      <span>{t("email")} · {t("always_on")}</span>
+    <div className="my-4 flex flex-wrap items-center gap-4 text-sm text-ink-soft">
+      <span>{t("send_via")} {t("email")}</span>
       {connected ? <label className="flex gap-2"><input type="checkbox" checked={gcal} onChange={(event) => setGcal(event.target.checked)} />{t("gcal")}</label>
         : <Link className="underline" href="/settings/integrations">{t("connect")} {t("gcal")}</Link>}
     </div>
     {(tasks.error || error) && <p role="alert" className="text-danger-ink">{error || getErrorMessage(tasks.error, t("review_tasks"))}</p>}
     {receipt && <p role="status" className="text-sm">
-      {t("send")} {receipt.sent.length}/{receipt.sent.length + receipt.skipped.filter((entry) => !receipt.sent.includes(entry.id)).length}
-      {receipt.skipped.length ? ` · ${receipt.skipped.map((entry) => entry.reason).join(", ")}` : ""}
+      {t("sent_toast", { n: receipt.sent.length })}
+      {receipt.skipped.length > 0 && `. ${t("missing_assignee", { n: receipt.skipped.length })}`}
     </p>}
-    <ModalActions><Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>
-      <Button loading={pending} disabled={!items.length || items.length === excluded.length || !!receipt}
+    <ModalActions><Button variant="ghost" onClick={onClose}>{receipt ? "Đóng" : t("cancel")}</Button>
+      <Button variant="primary" loading={pending} disabled={!items.length || items.length === excluded.length || !!receipt}
         onClick={() => void send()}>{t("send_n", { n: items.length - excluded.length })}</Button></ModalActions>
   </Modal>;
 }

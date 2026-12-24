@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 from fastapi.responses import Response
 
+from app.api.auth_cookies import deliver_tokens
 from app.api.deps import (
     AccountSecurityServiceDep,
     AuthServiceDep,
@@ -85,6 +86,7 @@ async def update_my_profile(
 async def change_my_password(
     payload: ChangePasswordRequest,
     request: Request,
+    response: Response,
     current_user: CurrentUser,
     security: AccountSecurityServiceDep,
     auth: AuthServiceDep,
@@ -92,13 +94,14 @@ async def change_my_password(
     """Change the password (old password plus emailed code), sign every device out, return fresh tokens."""
     await security.change_password(current_user, payload)
     tokens = await auth.issue_tokens(current_user, device=device_from_request(request))
-    return {"message": "Password changed successfully.", "tokens": tokens}
+    return {"message": "Password changed successfully.", "tokens": deliver_tokens(response, tokens)}
 
 
 @router.post("/me/set-password")
 async def set_my_password(
     payload: SetPasswordRequest,
     request: Request,
+    response: Response,
     current_user: CurrentUser,
     security: AccountSecurityServiceDep,
     auth: AuthServiceDep,
@@ -106,7 +109,7 @@ async def set_my_password(
     """Create a password (emailed code required) for a Google account, then sign in again on this device."""
     await security.set_password(current_user, payload.new_password, payload.code)
     tokens = await auth.issue_tokens(current_user, device=device_from_request(request))
-    return {"message": "Password set successfully.", "tokens": tokens}
+    return {"message": "Password set successfully.", "tokens": deliver_tokens(response, tokens)}
 
 
 @router.get("/me/delete-preview", response_model=DeleteAccountPreview)

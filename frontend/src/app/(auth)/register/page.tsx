@@ -39,7 +39,7 @@ export default function RegisterPage() {
 
   return (
     <AuthFormShell
-      title="Đăng Ký Tài Khoản"
+      title="Đăng ký tài khoản"
       subtitle="Bắt đầu với gói miễn phí. Chúng tôi sẽ gửi mã xác thực tới email của bạn."
       error={error}
       footer={
@@ -54,9 +54,10 @@ export default function RegisterPage() {
         </>
       }
     >
+      <GoogleSignInButton next={next} onError={setError} />
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
-          label="Họ Và Tên"
+          label="Họ và tên"
           type="text"
           autoComplete="name"
           required
@@ -66,7 +67,7 @@ export default function RegisterPage() {
           placeholder="Nguyễn Văn A"
         />
         <TextField
-          label="Địa Chỉ Email"
+          label="Địa chỉ email"
           type="email"
           autoComplete="email"
           required
@@ -76,7 +77,7 @@ export default function RegisterPage() {
           placeholder="ten@congty.com"
         />
         <TextField
-          label="Mật Khẩu (Tối thiểu 6 ký tự)"
+          label="Mật khẩu (Tối thiểu 6 ký tự)"
           type="password"
           autoComplete="new-password"
           required
@@ -87,10 +88,9 @@ export default function RegisterPage() {
           placeholder="••••••••"
         />
         <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="mt-2 w-full">
-          {isSubmitting ? "Đang khởi tạo..." : "Tạo Tài Khoản"}
+          {isSubmitting ? "Đang khởi tạo..." : "Tạo tài khoản"}
         </Button>
       </form>
-      <GoogleSignInButton next={next} onError={setError} />
     </AuthFormShell>
   );
 }

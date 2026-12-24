@@ -150,7 +150,7 @@ function Thread({
                     cards={message.blocks}
                   />
                   <AssistantCards cards={cards} />
-                  <CitationChips citations={message.citations} onCitation={openCitation} />
+                  <CitationChips text={message.content} citations={message.citations} onCitation={openCitation} />
                   {message.status === "cancelled" && (
                     <p className="mt-1.5 text-xs text-ink-muted">Câu trả lời đã bị gián đoạn.</p>
                   )}

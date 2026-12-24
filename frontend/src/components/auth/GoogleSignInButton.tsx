@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { getErrorMessage } from "@/lib/api";
-import { getAuthProviders, getGoogleAuthorizeUrl } from "@/lib/api/account";
+import { getGoogleAuthorizeUrl } from "@/lib/api/account";
 
 const NEXT_KEY = "google_sign_in_next";
 
@@ -35,45 +35,40 @@ function GoogleMark() {
 }
 
 /**
- * "Continue with Google" button, shown only when the deployment has Google sign-in enabled.
- * It asks the backend for the consent URL and sends the browser there.
+ * "Continue with Google" button placed above the email form, followed by the divider.
+ *
+ * It asks the backend for the consent URL and sends the browser there. When the deployment has no
+ * Google credentials the backend refuses and the message appears in the form's error banner.
  *
  * @param props - The page to return to after sign-in and an error callback.
- * @returns The divider and button.
+ * @returns The button and divider.
  */
 export function GoogleSignInButton({ next, onError }: GoogleSignInButtonProps) {
   const [busy, setBusy] = useState(false);
-  const [enabled, setEnabled] = useState(false);
 
-  useEffect(() => {
-    void getAuthProviders()
-      .then((providers) => setEnabled(providers.google))
-      .catch(() => setEnabled(false));
-  }, []);
-
-  const start = async () => {
+  const start = async (): Promise<void> => {
     setBusy(true);
     try {
+      const url = await getGoogleAuthorizeUrl();
       if (next) sessionStorage.setItem(NEXT_KEY, next);
-      window.location.assign(await getGoogleAuthorizeUrl());
+      window.location.assign(url);
     } catch (error: unknown) {
-      onError(getErrorMessage(error, "Không thể bắt đầu đăng nhập Google."));
+      onError(getErrorMessage(error, "Đăng nhập bằng Google đang gặp lỗi. Vui lòng dùng email và mật khẩu."));
       setBusy(false);
     }
   };
 
-  if (!enabled) return null;
   return (
-    <div className="mt-5">
-      <div className="mb-4 flex items-center gap-3 text-xs text-ink-muted">
-        <span className="h-px flex-1 bg-line" />
-        hoặc
-        <span className="h-px flex-1 bg-line" />
-      </div>
-      <Button variant="secondary" size="lg" className="w-full" loading={busy} onClick={() => void start()}>
-        <GoogleMark />
+    <div className="mb-5">
+      <Button size="lg" className="w-full" loading={busy} onClick={() => void start()}>
+        {!busy && <GoogleMark />}
         Tiếp tục với Google
       </Button>
+      <div className="mt-5 flex items-center gap-3 text-xs text-ink-muted">
+        <span className="h-px flex-1 bg-line" />
+        hoặc dùng email
+        <span className="h-px flex-1 bg-line" />
+      </div>
     </div>
   );
 }

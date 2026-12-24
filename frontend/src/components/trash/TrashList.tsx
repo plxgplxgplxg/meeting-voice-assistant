@@ -145,7 +145,7 @@ export function TrashList<T extends TrashEntry>({
     if (isLoading) return <div className="h-40 animate-pulse rounded-2xl bg-surface" aria-label="Đang tải" />;
     if (error) {
       return (
-        <Alert action={<Button size="sm" onClick={onRetry}>Thử Lại</Button>}>
+        <Alert action={<Button size="sm" onClick={onRetry}>Thử lại</Button>}>
           {getErrorMessage(error, "Không thể tải thùng rác.")}
         </Alert>
       );

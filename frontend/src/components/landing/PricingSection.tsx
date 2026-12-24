@@ -27,7 +27,7 @@ function LandingPlanCard({ plan }: { plan: Plan }) {
     >
       {isFeatured && (
         <span className="absolute -top-3 left-5 rounded-full bg-ink px-3 py-0.5 text-[11px] font-medium text-white sm:left-7 sm:text-xs">
-          Phổ Biến Nhất
+          Phổ biến nhất
         </span>
       )}
       <h3 className="text-[17px] font-medium tracking-tight sm:text-lg">{plan.name}</h3>

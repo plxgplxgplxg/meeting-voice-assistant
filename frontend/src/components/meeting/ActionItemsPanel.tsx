@@ -1,14 +1,10 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { ListTodo } from "lucide-react";
-import { Badge, TONE_CLASSES, type Tone } from "@/components/ui/Badge";
-import { Inset } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { useActionItems, useUpdateActionItem } from "@/hooks/useSummary";
 import { getErrorMessage } from "@/lib/api";
 import { cn, formatIsoDate } from "@/lib/utils";
-import type { ActionItemStatus } from "@/types/api";
 
 interface ActionItemsPanelProps {
   meetingId: string;
@@ -16,16 +12,11 @@ interface ActionItemsPanelProps {
   targetTaskId?: string | null;
 }
 
-const statusTone = (status: ActionItemStatus): Tone => (status === "completed" ? "success" : "warning");
-
-const statusLabel = (status: ActionItemStatus): string =>
-  status === "completed" ? "Xong" : "Chờ Xử Lý";
-
 /**
  * Checklist of action items extracted from a meeting.
  *
  * Users who can edit the meeting toggle an item between pending and done; viewers
- * see the status as a plain label.
+ * see a read-only box.
  *
  * @param props - Meeting identifier and whether the viewer may change items.
  * @returns The action item list with loading, empty and error states.
@@ -45,10 +36,7 @@ export function ActionItemsPanel({ meetingId, canEdit, targetTaskId }: ActionIte
 
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2">
-        <ListTodo aria-hidden="true" className="h-4 w-4 text-ink-muted" />
-        <h3 className="text-sm font-medium text-ink">Việc Cần Làm</h3>
-      </div>
+      <h3 className="mb-1.5 text-sm font-semibold text-ink">Việc cần làm</h3>
 
       {isLoading && <Spinner className="text-ink-muted" />}
 
@@ -71,62 +59,34 @@ export function ActionItemsPanel({ meetingId, canEdit, targetTaskId }: ActionIte
       {!targetTaskId && items && items.length === 0 && <p className="text-sm text-ink-muted">Không có việc cần làm</p>}
 
       {items && items.length > 0 && (
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <Inset
-              as="li"
-              key={item.id}
-              id={`action-item-${item.id}`}
-              tabIndex={item.id === targetTaskId ? -1 : undefined}
-              aria-current={item.id === targetTaskId ? "true" : undefined}
-              className={cn(
-                "flex items-start justify-between gap-3",
-                item.id === targetTaskId && "ring-2 ring-accent"
-              )}
-            >
-              <div className="space-y-1">
-                <span className="block text-sm font-medium text-ink">{item.description}</span>
-                <span className="text-[13px] text-ink-muted">
-                  Phụ trách: <strong className="font-medium text-ink-soft">{item.assignee}</strong>
-                </span>
-                {item.due_date && (
-                  <span className="block text-[13px] text-ink-muted">
-                    Hạn: <strong className="font-medium text-ink-soft">{formatIsoDate(item.due_date)}</strong>
+        <ul className="-mx-2 space-y-0.5">
+          {items.map((item) => {
+            const isDone = item.status === "completed";
+            const meta = [item.assignee, item.due_date && `hạn ${formatIsoDate(item.due_date)}`].filter(Boolean).join(", ");
+            return (
+              <li
+                key={item.id}
+                id={`action-item-${item.id}`}
+                tabIndex={item.id === targetTaskId ? -1 : undefined}
+                aria-current={item.id === targetTaskId ? "true" : undefined}
+                className={cn("rounded-lg px-2 py-1.5", item.id === targetTaskId && "ring-2 ring-accent")}
+              >
+                <label className={cn("flex items-start gap-2.5", canEdit && "cursor-pointer")}>
+                  <input
+                    type="checkbox"
+                    checked={isDone}
+                    disabled={!canEdit || updatingId === item.id}
+                    onChange={() => updateItem.mutate({ id: item.id, status: isDone ? "pending" : "completed" })}
+                    className="mt-1 h-4 w-4 shrink-0 accent-ink"
+                  />
+                  <span className="min-w-0 text-sm leading-relaxed">
+                    <span className={cn("block text-ink", isDone && "text-ink-muted line-through")}>{item.description}</span>
+                    {meta && <span className="block text-[13px] text-ink-muted">{meta}</span>}
                   </span>
-                )}
-              </div>
-
-              {canEdit ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateItem.mutate({
-                      id: item.id,
-                      status: item.status === "completed" ? "pending" : "completed",
-                    })
-                  }
-                  disabled={updatingId === item.id}
-                  aria-pressed={item.status === "completed"}
-                  title={
-                    item.status === "completed"
-                      ? "Bấm để đánh dấu chưa xong"
-                      : "Bấm để đánh dấu đã xong"
-                  }
-                  className={cn(
-                    "flex min-h-6 shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition hover:brightness-95 disabled:opacity-60",
-                    TONE_CLASSES[statusTone(item.status)]
-                  )}
-                >
-                  {updatingId === item.id && <Spinner className="h-3 w-3" />}
-                  {statusLabel(item.status)}
-                </button>
-              ) : (
-                <Badge tone={statusTone(item.status)} className="shrink-0">
-                  {statusLabel(item.status)}
-                </Badge>
-              )}
-            </Inset>
-          ))}
+                </label>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

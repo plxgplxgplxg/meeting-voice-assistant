@@ -1,10 +1,10 @@
-# THIẾT KẾ VÀ KẾT QUẢ BỔ SUNG
+# CÔNG CỤ VÀ MÀN HÌNH BỔ SUNG
 
-Phụ lục này bổ sung cho Chương [[chapter:Experiment]] danh sách công cụ của trợ lý, kết quả so sánh các mô hình nhận dạng cục bộ và một số màn hình của ứng dụng.
+Phụ lục này bổ sung cho Chương [[chapter:Experiment]] danh sách công cụ của trợ lý và một số màn hình khác của ứng dụng.
 
 ## Công cụ của trợ lý theo hồ sơ {#sec:cA-1}
 
-Bảng [[tab:cong-cu]] liệt kê công cụ mà tác tử được dùng trong từng phạm vi hội thoại, theo thiết kế ở mục [[sec:c4-2-3]].
+Bảng [[tab:cong-cu]] liệt kê công cụ mà trợ lý được dùng ở từng nơi, theo thiết kế ở mục [[sec:c4-2-3]].
 
 | Hồ sơ | Công cụ chỉ đọc | Công cụ tạo đề xuất hoặc tài liệu |
 |---|---|---|
@@ -15,27 +15,16 @@ Bảng [[tab:cong-cu]] liệt kê công cụ mà tác tử được dùng trong 
 
 : Công cụ của trợ lý theo hồ sơ {#tab:cong-cu}
 
-## So sánh mô hình nhận dạng cho bản nháp {#sec:cA-2}
-
-Ba mô hình Zipformer streaming được chạy trên CPU Apple Silicon với một tệp hội thoại hai người dài 530 giây. Do không có bản chép tay, bản phiên âm của Gladia được dùng làm tham chiếu, nên WER trong Bảng [[tab:asr-local]] là độ lệch so với Gladia chứ không phải sai số tuyệt đối. RTF là thời gian giải mã chia cho thời lượng âm thanh.
-
-| Mô hình | Dung lượng | WER so với Gladia | RTF |
-|---|---|---|---|
-| VietNote-Zipformer-78M, int8 | 87 MB | 13,8% | 0,027 |
-| VietNote-Zipformer-78M, fp32 | 287 MB | 14,1% | 0,040 |
-| Zipformer-30M-RNNT-6000h | 51 MB | 11,3% | 0,031 |
-
-: Kết quả nhận dạng streaming cục bộ {#tab:asr-local}
-
-Đồ án chọn bản int8 vì nhẹ, nhận được từ tiếng Anh xen trong câu và gần như không kém bản fp32. Mô hình thứ ba có WER thấp nhất nhưng xuất toàn chữ hoa và giấy phép không cho tạo bản phái sinh.
-
 ## Màn hình bổ sung {#sec:cA-3}
 
-Hình [[fig:tl-trang-chu]] là trang chủ với cuộc họp sắp tới, cuộc họp gần đây và việc cần làm. Hình [[fig:tl-chuan-bi]] là tóm lược trước cuộc họp, được tạo từ các buổi liên quan. Hình [[fig:tl-viec-cua-toi]] tập hợp việc được giao cho người dùng từ nhiều cuộc họp.
+Hình [[fig:tl-trang-chu]] là trang chủ, nơi người dùng thấy cuộc họp sắp tới, cuộc họp gần đây và việc cần làm.
 
-![Trang chủ](Hinhve/man-hinh/tl-trang-chu.png){#fig:tl-trang-chu width=0.68}
+![Trang chủ](Hinhve/man-hinh/tl-trang-chu.png){#fig:tl-trang-chu width=0.7}
 
-![Tóm lược trước cuộc họp](Hinhve/man-hinh/tl-chuan-bi.png){#fig:tl-chuan-bi width=0.62}
+Trước mỗi buổi họp, trang chuẩn bị (Hình [[fig:tl-chuan-bi]]) nhắc lại việc còn mở, nội dung buổi trước và gợi ý chương trình.
 
-![Danh sách việc của tôi](Hinhve/man-hinh/tl-viec-cua-toi.png){#fig:tl-viec-cua-toi width=0.68}
+![Trang chuẩn bị cuộc họp](Hinhve/man-hinh/tl-chuan-bi.png){#fig:tl-chuan-bi width=0.7}
 
+Hình [[fig:tl-viec-cua-toi]] gom việc được giao cho người dùng từ nhiều cuộc họp.
+
+![Danh sách việc của tôi](Hinhve/man-hinh/tl-viec-cua-toi.png){#fig:tl-viec-cua-toi width=0.7}

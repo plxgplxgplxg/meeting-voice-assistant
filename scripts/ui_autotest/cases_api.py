@@ -22,11 +22,11 @@ API: list[Case] = [
           api@none POST /auth/login {"email":"$NEW","password":"SaiMatKhau1!"}''',
        "st 401; json error.code=INVALID_CREDENTIALS; json error.message=$E1", "H", "SEC"),
     tc("API-03", "FR-AUTH-03", "Refresh token dùng một lần, dùng lại thu hồi cả chuỗi", "NEW",
-       f'''{NEW_REG}; {NEW_LOGIN}; rec R1 "last.json.refresh_token"; api@none POST /auth/refresh {{"refresh_token":"$R1"}}; rec R2 "last.json.refresh_token";
-           api@none POST /auth/refresh {{"refresh_token":"$R1"}}''',
-       'st 401; json error.code=REFRESH_TOKEN_REUSED; after api@none POST /auth/refresh {"refresh_token":"$R2"}: st 401', "H", "ST"),
+       f'''{NEW_REG}; {NEW_LOGIN}; rec R1 "last.cookie.refresh_token"; api@none POST /auth/refresh H:Cookie=refresh_token=$R1; rec R2 "last.cookie.refresh_token";
+           api@none POST /auth/refresh H:Cookie=refresh_token=$R1''',
+       'st 401; json error.code=REFRESH_TOKEN_REUSED; after api@none POST /auth/refresh H:Cookie=refresh_token=$R2: st 401', "H", "ST"),
     tc("API-04", "FR-AUTH-04;FR-AUTH-07", "auth/me cần access token; refresh token không dùng thay được", "NEW",
-       f'''{NEW_REG}; {NEW_LOGIN}; rec R1 "last.json.refresh_token"; rec A1 "last.json.access_token"; api@none GET /auth/me''',
+       f'''{NEW_REG}; {NEW_LOGIN}; rec R1 "last.cookie.refresh_token"; rec A1 "last.json.access_token"; api@none GET /auth/me''',
        'st 401; after api@none GET /auth/me H:Authorization=Bearer $R1: st 401; after api@none GET /auth/me H:Authorization=Bearer $A1: st 200; json email=$NEW', "H", "SEC"),
     tc("API-05", "FR-USER-01", "Avatar URL biên 2048 và 2049 ký tự", "NEW",
        f'''{NEW_REG}; {NEW_LOGIN}; rec A1 "last.json.access_token"; api@none PATCH /users/me {{"avatar_url":"https://x.test/{{a*2033}}"}} H:Authorization=Bearer $A1''',

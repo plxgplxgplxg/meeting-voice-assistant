@@ -3228,16 +3228,6 @@ components:
       - end_char
       title: RedactSpan
       type: object
-    RefreshTokenRequest:
-      description: Schema for refreshing an expired access token.
-      properties:
-        refresh_token:
-          title: Refresh Token
-          type: string
-      required:
-      - refresh_token
-      title: RefreshTokenRequest
-      type: object
     RelatedMeetingResponse:
       description: A meeting related to the one being viewed, with the reason it was picked.
       properties:
@@ -4060,7 +4050,8 @@ components:
       title: TagRef
       type: object
     TokenResponse:
-      description: Schema for returning JWT tokens after successful authentication.
+      description: Access token returned after authentication; the refresh token travels in an HttpOnly
+        cookie.
       properties:
         access_token:
           title: Access Token
@@ -4068,16 +4059,12 @@ components:
         expires_in:
           title: Expires In
           type: integer
-        refresh_token:
-          title: Refresh Token
-          type: string
         token_type:
           default: bearer
           title: Token Type
           type: string
       required:
       - access_token
-      - refresh_token
       - expires_in
       title: TokenResponse
       type: object
@@ -5616,11 +5603,20 @@ paths:
       - Authentication
   /api/v1/auth/logout:
     post:
-      description: 'Sign the current device out: its refresh token and access token stop working at once.'
+      description: 'Sign the current device out: its refresh token and access token stop working at once.
+
+
+        Works with an expired access token too, because scripts cannot remove the HttpOnly cookie.'
       operationId: logout_api_v1_auth_logout_post
       responses:
         '204':
           description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
       security:
       - HTTPBearer: []
       summary: Logout
@@ -5802,14 +5798,8 @@ paths:
       - Authentication
   /api/v1/auth/refresh:
     post:
-      description: Obtain a new access token using a refresh token.
+      description: Obtain a new access token with the refresh token in the HttpOnly cookie, which is rotated.
       operationId: refresh_token_api_v1_auth_refresh_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshTokenRequest'
-        required: true
       responses:
         '200':
           content:

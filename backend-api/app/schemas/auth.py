@@ -15,13 +15,7 @@ class UserLoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    """Schema for returning JWT tokens after successful authentication."""
+    """Access token returned after authentication; the refresh token travels in an HttpOnly cookie."""
     access_token: str
-    refresh_token: str
     token_type: str = "bearer"
     expires_in: int
-
-
-class RefreshTokenRequest(BaseModel):
-    """Schema for refreshing an expired access token."""
-    refresh_token: str

@@ -49,14 +49,14 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
   };
 
   return (
-    <Modal title="Tải Lên Bản Ghi" size="lg" showCloseButton={false} onClose={onClose}>
+    <Modal title="Tải lên bản ghi" size="lg" showCloseButton={false} onClose={onClose}>
       {uploadMeeting.isError && (
         <Alert className="mb-4">{getErrorMessage(uploadMeeting.error, "Tải lên tệp âm thanh thất bại.")}</Alert>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
-          label="Tiêu Đề Bản Ghi"
+          label="Tiêu đề bản ghi"
           type="text"
           required
           value={meetingTitle}
@@ -66,7 +66,7 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
 
         <div>
           <label htmlFor={fileInputId} className="mb-1.5 block text-[13px] font-medium text-ink-soft">
-            Tệp Âm Thanh
+            Tệp âm thanh
           </label>
           <div className="relative cursor-pointer rounded-2xl border border-dashed border-line-strong bg-surface/60 p-6 text-center transition-colors hover:bg-surface">
             <input
@@ -96,7 +96,7 @@ export function UploadMeetingModal({ projectId, onClose }: UploadMeetingModalPro
             Hủy
           </Button>
           <Button type="submit" variant="primary" loading={uploadMeeting.isPending} disabled={!audioFile}>
-            {uploadMeeting.isPending ? "Đang Tải Lên" : "Xử Lý"}
+            {uploadMeeting.isPending ? "Đang tải lên" : "Xử lý"}
           </Button>
         </ModalActions>
       </form>

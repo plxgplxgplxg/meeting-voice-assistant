@@ -25,8 +25,7 @@ export default function IntegrationsPage() {
   });
   const account = calendar.data?.google_calendar;
   return <section className="space-y-5">
-    <h1 className="text-2xl font-semibold">{locale === "vi" ? "Tích hợp" : "Integrations"}</h1>
-    <div className="flex max-w-xl flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white p-5">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white p-5">
       <div><h2 className="font-medium">Google Calendar</h2>{account?.account_email && <p className="text-sm text-ink-muted">{account.account_email}</p>}</div>
       {account && <Button loading={change.isPending} onClick={() => change.mutate(account.connected)}>
         {account.connected ? (locale === "vi" ? "Ngắt kết nối" : "Disconnect") : t("connect")}

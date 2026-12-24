@@ -31,7 +31,7 @@ LOGIN: list[Case] = [
     tc("LGN-02", "FR-AUTH-02;FR-UI-LGN-03;FR-UI-SHL-01", "Đăng nhập đúng vào dashboard", "FREE",
        login_ui("FREE"),
        '''wait "Tất Cả Bản Ghi"; url /; see "Gói Miễn Phí"; see "Đăng xuất";
-          js !!localStorage.getItem('access_token') && !!localStorage.getItem('refresh_token')''',
+          js !!localStorage.getItem('access_token') && !localStorage.getItem('refresh_token')''',
        "H"),
     tc("LGN-03", "FR-AUTH-02;FR-UI-LGN-04", "Sai mật khẩu hiện lỗi và ở lại trang", "FREE",
        'as guest; go /login; fill "Địa Chỉ Email"=$U.FREE.email; fill "Mật Khẩu"=SaiMatKhau1!; click "Đăng Nhập"',

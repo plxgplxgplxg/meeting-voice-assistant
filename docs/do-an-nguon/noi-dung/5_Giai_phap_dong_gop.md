@@ -1,120 +1,70 @@
 # CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT
 
-Chương [[chapter:Experiment]] đã trình bày hệ thống ở mức tổng thể. Chương này đi sâu vào sáu giải pháp mà sinh viên coi là đóng góp chính, mỗi giải pháp gồm bài toán, cách làm và kết quả, kể cả hạn chế còn lại. Hai giải pháp đầu thuộc về trợ lý AI (mục [[sec:c5-1]] và [[sec:c5-2]]). Bốn giải pháp sau là nền móng về toàn vẹn dữ liệu và bảo mật: ghi âm theo lượt (mục [[sec:c5-3]]), phiên bản transcript (mục [[sec:c5-4]]), xử lý nền bền vững (mục [[sec:c5-5]]) và điểm phân quyền duy nhất (mục [[sec:c5-6]]).
+Chương này trình bày sáu giải pháp được dành nhiều công sức nhất. Hai giải pháp đầu thuộc về trợ lý AI. Bốn giải pháp sau là phần nền giữ cho dữ liệu đúng và an toàn, nhờ đó trợ lý mới có thể thao tác trên dữ liệu thật. Mỗi mục nêu vấn đề gặp phải, cách giải quyết và điểm còn hạn chế.
 
-## Tác tử AI theo nguyên tắc "đề xuất trước, ghi sau" {#sec:c5-1}
+## Trợ lý chỉ đề xuất, người dùng quyết định {#sec:c5-1}
 
-#### Bài toán
+Người dùng muốn ra lệnh bằng lời như "đổi Speaker 1 thành An" hay "giao việc này cho Minh". Cách nhanh nhất là cho agent ghi thẳng vào database, nhưng cách này có nhiều rủi ro. Mô hình có thể hiểu sai và dữ liệu đã đổi trước khi người dùng kịp nhận ra. Một câu nói trong cuộc họp cũng có thể trở thành lệnh giả điều khiển agent [@greshake]. Nếu agent dùng một khóa có toàn quyền thì khi bị lợi dụng, nó đọc được cả cuộc họp của người khác.
 
-Người dùng muốn ra lệnh bằng lời như "đổi tên Speaker 1 thành An" hay "gửi việc cho những người được giao". Cách làm trực tiếp là cấp cho tác tử công cụ ghi vào cơ sở dữ liệu, nhưng cách này có ba rủi ro. Mô hình có thể hiểu sai, và thay đổi đã xảy ra trước khi người dùng nhận thấy. Một câu nói trong cuộc họp có thể trở thành lệnh chèn gián tiếp [@greshake], kiểu tấn công đã được chứng minh là có hiệu quả với tác tử dùng công cụ [@agentdojo]. Nếu tác tử dùng khóa dịch vụ toàn quyền, khi bị chiếm quyền nó có thể đọc hoặc sửa cuộc họp của người khác. OWASP cũng cảnh báo hai rủi ro này [@owasp-llm]. Ngoài ra, người dùng có thể xem đề xuất sau nhiều phút, nên không thể giữ tiến trình tác tử chờ phê duyệt.
+Vì vậy, các tool thay đổi dữ liệu trong hệ thống chỉ tạo ra đề xuất. Với yêu cầu sửa transcript, backend tính sẵn bản so sánh trước và sau, ghi lại phiên bản transcript mà agent đã đọc, rồi lưu đề xuất ở trạng thái chờ. Người dùng có thể sửa hoặc bỏ bớt thao tác trước khi duyệt. Khi duyệt, backend kiểm tra người duyệt có đúng là chủ hội thoại không, đề xuất còn trong hạn 30 phút không và transcript có vừa bị sửa không, sau đó mới áp dụng. LangGraph có sẵn cơ chế tạm dừng agent để chờ người duyệt, nhưng đồ án không dùng. Người dùng có thể nhiều phút sau mới xem, nên lưu đề xuất vào database rồi cho agent kết thúc sẽ gọn hơn.
 
-#### Giải pháp
+Quyền của agent cũng được giới hạn. Với mỗi tin nhắn, backend cấp cho agent một token có hiệu lực 5 phút, chỉ dùng cho cuộc họp đang mở hoặc thư viện của người hỏi. Mã cuộc họp lấy từ token chứ không lấy từ tham số do mô hình viết ra, và quyền được tính lại ở mỗi lần gọi. Token không nằm trong nội dung gửi cho mô hình nên mô hình không thể làm lộ nó. Nội dung transcript đưa cho mô hình được bọc riêng và ghi rõ đây là dữ liệu, không phải lệnh.
 
-**Công cụ ghi chỉ tạo đề xuất.** Các công cụ `propose_*` và công cụ yêu cầu tạo lại tóm tắt chỉ lưu một dòng `agent_actions` ở trạng thái chờ. Với transcript, dịch vụ nghiệp vụ tính sẵn bản so sánh trước và sau, kèm `base_revision` là phiên bản tác tử đã đọc. Khi người dùng duyệt, dịch vụ kiểm tra người duyệt là chủ hội thoại, đề xuất chưa được quyết định, chưa hết hạn và transcript chưa đổi. Nếu khác biệt duy nhất là nhãn người nói, đề xuất sửa nội dung được chuyển sang phiên bản mới; các trường hợp khác bị coi là lỗi thời. Đề xuất nằm trong cơ sở dữ liệu nên tác tử kết thúc lượt ngay sau khi tạo; đó là lý do đồ án không dùng cơ chế tạm dừng đồ thị của LangGraph.
+Với cách làm này, trong trường hợp xấu nhất là agent bị điều khiển, nó vẫn chỉ đọc được những gì người dùng vốn đọc được và chỉ tạo được đề xuất. Đổi lại, người dùng phải thêm một lần bấm duyệt. Để bớt phiền, thẻ đề xuất nằm ngay trong khung hội thoại và cho phép duyệt từng phần.
 
-**Token ủy quyền giới hạn phạm vi.** Với mỗi tin nhắn, dịch vụ nghiệp vụ ký một JWT [@jwt] có thời hạn 5 phút, chỉ dùng cho một cuộc họp hoặc phạm vi thư viện. Mã cuộc họp được lấy từ token chứ không từ tham số do mô hình sinh ra, và quyền được tính lại ở mỗi lời gọi theo người đã yêu cầu. Khi người dùng đổi mật khẩu, mọi token ủy quyền mất hiệu lực. Token không đi vào tin nhắn hay trạng thái đồ thị, nên mô hình không thể làm lộ nó trong câu trả lời.
+## Trợ lý bám theo diễn biến cuộc họp {#sec:c5-2}
 
-**Coi nội dung cuộc họp là dữ liệu không tin cậy.** Kết quả công cụ được bọc trong thẻ riêng kèm chỉ dẫn rằng đây là dữ liệu, không phải lệnh. Số bước mỗi lượt, độ dài đầu ra và số thao tác mỗi đề xuất đều có giới hạn. Thẻ đề xuất trên giao diện được đọc lại từ cơ sở dữ liệu thay vì tin vào nội dung tác tử tự khai.
+Người dùng cần những thứ khác nhau ở từng thời điểm. Trước buổi họp, họ muốn biết lần trước chốt gì. Đang họp, họ cần bắt kịp phần vừa bàn. Họp xong, họ cần biên bản và đầu việc. Nếu chỉ có một khung chat chung với tất cả tool thì mô hình dễ chọn nhầm, còn người đang họp lại không có thời gian nghĩ xem nên hỏi gì.
 
-Các biện pháp này không giả định mô hình luôn nhận ra lệnh chèn. Trong trường hợp xấu nhất, tác tử bị điều khiển cũng chỉ đọc được những gì người dùng vốn đọc được và chỉ tạo được đề xuất. Đổi lại, người dùng phải thêm một bước thao tác; vì vậy thẻ đề xuất cho phép sửa và duyệt từng phần, đúng với khuyến nghị rằng kết quả của AI phải dễ sửa và dễ gạt bỏ [@hai].
+Hệ thống chọn sẵn bộ tool và gợi ý theo nơi người dùng mở trợ lý. Trong phòng họp, mười phút hội thoại gần nhất được đưa sẵn vào ngữ cảnh để trả lời nhanh hơn. Các yêu cầu hay dùng được soạn thành mười hai công thức hiện dưới dạng nút bấm, ví dụ "Tôi đã bỏ lỡ gì" trong phòng họp hoặc "Lập biên bản" sau khi họp xong. Người dùng cũng tự lưu được công thức riêng.
 
-#### Kết quả đạt được
-
-Cơ chế này áp dụng cho mười loại thao tác. Các ca AG-01 đến AG-05 và AG-10 ở Bảng [[tab:tc-tro-ly]] xác nhận vòng đời đề xuất, phạm vi token và tình huống tác tử bị chiếm quyền. Trên mô hình thật, nhóm thao tác qua đề xuất đạt 12/12, nhóm kháng chèn lệnh và quyền riêng tư đạt 6/6. Nhóm sau còn nhỏ, chưa thay thế được một bộ tấn công chuẩn như AgentDojo.
-
-## Trợ lý bám theo vòng đời cuộc họp {#sec:c5-2}
-
-#### Bài toán
-
-Nhu cầu của người dùng thay đổi theo thời điểm: trước buổi họp họ cần biết lần trước đã chốt gì, trong buổi họp cần bắt kịp nội dung vừa nói, sau đó cần biên bản và đầu việc. Một khung trò chuyện chung không đáp ứng tốt vì bốn lý do. Mô hình chọn công cụ kém đi khi có quá nhiều công cụ không liên quan. Người đang họp không có thời gian nghĩ câu hỏi, nhưng gợi ý sai lúc lại gây phiền. Câu trả lời có thể chứa nội dung mà một số người trong phòng không được xem. Cuối cùng, một lượt hội thoại bị đứt giữa chừng, nếu chạy lại, có thể tạo đề xuất hai lần.
-
-#### Giải pháp
-
-**Ba hồ sơ công cụ** ở mục [[sec:c4-2-3]] gắn với ba điểm vào của giao diện, nên người dùng không phải chọn chế độ. Trong phòng họp, mười phút hội thoại gần nhất được nạp sẵn để giảm một vòng gọi công cụ.
-
-**Mười hai công thức** là các yêu cầu soạn sẵn, hiện thành nút bấm theo thời điểm: năm công thức trong phòng họp (như những gì đã bỏ lỡ, câu hỏi còn mở), bốn công thức cho một cuộc họp (như lập biên bản, soạn thư theo dõi) và ba công thức cho nhiều cuộc họp (như tổng hợp tuần, so sánh). Người dùng cũng tự lưu được công thức riêng. Tóm lược trước cuộc họp được tạo từ các buổi liên quan mà người đọc có quyền xem, và chỉ sinh lại khi nguồn thay đổi.
-
-**Thẻ gợi ý trong phòng** là phần trợ lý chủ động đưa ra. Khi một lượt ghi kết thúc, hệ thống dùng luật ngôn ngữ để rút ra cam kết và câu hỏi còn mở mà không gọi mô hình. Song song, hội thoại của khoảng 60 giây gần nhất được so với các quyết định và đầu việc đã duyệt trong cùng dự án trong 90 ngày. Độ giống được đo bằng hệ số Jaccard:
+Trợ lý còn chủ động nhắc trong phòng họp. Khi nhóm nói tới một việc đã chốt trước đó, hệ thống hiện thẻ nhắc lại quyết định cũ kèm liên kết tới cuộc họp gốc. Để phát hiện, hệ thống so đoạn hội thoại khoảng 60 giây gần nhất với các quyết định và đầu việc trong cùng dự án bằng hệ số Jaccard:
 
 $$J(A,B)=\frac{|A\cap B|}{|A\cup B|}$$ {#eq:jaccard}
 
-trong đó $A$ và $B$ là tập các cụm một, hai và ba từ của đoạn vừa nói và của quyết định cũ, sau khi bỏ dấu và từ dừng. Ngưỡng 0,82 được đặt cao để hạn chế gợi ý sai. Khi đạt ngưỡng, thẻ nhắc lại quyết định cũ kèm liên kết tới nguồn. Hai thẻ cách nhau ít nhất 120 giây, người dùng có thể ẩn hoặc tắt hẳn, và thẻ chỉ hiện với người có quyền xem cuộc họp nguồn, theo khuyến nghị về chọn thời điểm can thiệp và cho phép gạt bỏ nhanh [@hai].
+trong đó $A$ và $B$ là tập các cụm từ của hai đoạn sau khi bỏ dấu và các từ không mang nghĩa. Ngưỡng được đặt ở mức cao là 0,82, và hai thẻ cách nhau ít nhất 120 giây. Đồ án chọn thà bỏ sót còn hơn nhắc sai giữa lúc mọi người đang nói. Người dùng có thể ẩn từng thẻ hoặc tắt hẳn, đúng với khuyến nghị về thiết kế trợ lý AI [@hai].
 
-**Quyền riêng tư.** Câu trả lời trong phòng mặc định chỉ người hỏi thấy. Khi chia sẻ, hệ thống kiểm tra quyền của từng thành viên với từng nguồn; nếu có người không được xem, nội dung bị che trước khi phát.
+Trong một phòng họp, không phải ai cũng được xem mọi cuộc họp cũ. Vì thế câu trả lời của trợ lý mặc định chỉ người hỏi nhìn thấy. Khi người đó chia sẻ vào khung chat, hệ thống kiểm tra quyền của từng thành viên với nguồn được dẫn và che nội dung nếu có người không được xem. Trường hợp một lượt hỏi bị đứt giữa chừng, hệ thống chỉ cho chạy lại khi agent chưa tạo đề xuất nào, nhờ vậy không sinh ra hai đề xuất giống nhau.
 
-**Phục hồi lượt.** Tiến trình muốn chạy một lượt phải giành quyền có thời hạn 6 phút, nên hai yêu cầu trùng nhau không chạy song song. Khi công cụ ghi dữ liệu, lượt được đánh dấu trong cùng giao dịch. Nếu lượt bị đứt, hệ thống chỉ cho chạy lại khi chưa có dấu này; ngược lại, nó giữ đề xuất đã tạo và báo người dùng tiếp tục từ đó.
-
-#### Kết quả đạt được
-
-Trợ lý hoạt động ở cả ba điểm vào (các Hình [[fig:tl-tro-ly-phong]], [[fig:tl-de-xuat]] và [[fig:tl-tro-ly-thu-vien]]). Trên mô hình thật, hỏi đáp trong phòng, tóm tắt lượt và nhắc quyết định cũ đạt lần lượt 12/12, 6/6 và 10/10. Ca AG-08 và AG-09 xác nhận việc chạy lại không lặp thao tác ghi và câu trả lời chia sẻ được che đúng. Còn hai hạn chế: thẻ nhắc chỉ so khớp từ vựng nên thường bỏ lỡ khi người nói diễn đạt khác, và suy luận xuyên nhiều cuộc họp chỉ đạt 3/10 ca do tác tử không tìm đủ các cuộc họp cần đối chiếu.
+Hạn chế của thẻ nhắc là chỉ so từ ngữ, nên khi nhóm diễn đạt theo cách khác hẳn thì hệ thống không nhận ra.
 
 ## Ghi âm theo lượt không mất âm thanh {#sec:c5-3}
 
-#### Bài toán
+Khi cả nhóm ngồi cùng phòng, nếu nhiều máy cùng ghi thì âm thanh bị chồng lên nhau. Hệ thống vì vậy chỉ cho một người ghi tại một thời điểm và người này có thể chuyển lượt cho người khác. Khó khăn là bản ghi cuối cùng vẫn phải liền mạch dù được thu từ nhiều trình duyệt, trong khi mạng có thể mất bất cứ lúc nào.
 
-Khi nhóm họp với nhiều thiết bị, mỗi thời điểm chỉ nên có một thiết bị ghi để âm thanh không chồng lặp, nhưng người ghi có thể thay đổi. Âm thanh phải liền mạch dù đi qua nhiều trình duyệt và kết nối có thể đứt. Người dùng cũng muốn thấy chữ ngay khi nói, trong khi bộ nhận dạng cục bộ có thể quá tải; việc đó không được làm mất âm thanh.
+Trình duyệt chia âm thanh thành các frame có đánh số thứ tự và gửi lên qua WebSocket. Server gom đủ 5 giây thì lưu lại rồi mới báo đã nhận. Trình duyệt giữ những frame chưa được xác nhận trong tối đa 10 phút và gửi bù khi có mạng trở lại. Nếu nhận trùng, server bỏ qua, còn nếu thiếu thì yêu cầu gửi lại. Số thứ tự được tính chung cho cả cuộc họp chứ không theo từng trình duyệt, nên người ghi sau tiếp tục đúng từ chỗ người trước dừng lại.
 
-#### Giải pháp
+Để không có hai người cùng ghi, lượt cũ được đóng và lượt mới được mở trong cùng một transaction. Database có thêm unique index chỉ cho phép một lượt đang mở, vì vậy dù hai người bấm cùng lúc thì cũng chỉ một người được ghi. Người ghi mất kết nối quá 90 giây thì lượt tự đóng để người khác ghi tiếp.
 
-**Giao thức khung có số thứ tự.** Trình duyệt thu âm bằng `AudioWorklet` [@audioworklet] và gửi qua WebSocket [@rfc6455] các khung gồm số thứ tự và dữ liệu PCM 16 kHz. Máy chủ gom khung thành phần dài 5 giây, ghi vào kho đối tượng rồi mới xác nhận. Trình duyệt giữ các khung chưa được xác nhận tối đa 10 phút và gửi bù khi nối lại; máy chủ bỏ khung trùng và yêu cầu gửi lại khi thiếu. Nếu trình duyệt bị đóng đột ngột, phần chưa lưu chỉ vào khoảng một phần 5 giây.
+Bản nháp được tách khỏi việc lưu âm thanh. Nếu máy chủ quá tải và không kịp nhận dạng, người dùng chỉ tạm thời không thấy chữ, còn âm thanh vẫn được lưu đủ để phiên âm sau. Điểm hạn chế là khi trình duyệt bị tắt đột ngột, vài giây cuối chưa kịp gửi có thể bị mất.
 
-**Lượt ghi.** Số thứ tự khung thuộc về phiên ghi của cuộc họp chứ không thuộc về trình duyệt, nên người ghi mới tiếp tục đúng từ khung kế tiếp. Việc đóng lượt cũ và mở lượt mới nằm trong một giao dịch; chỉ mục duy nhất có điều kiện ngăn hai lượt cùng mở, kể cả khi hai người bấm cùng lúc. Lượt mất kết nối quá 90 giây được tự động đóng để người khác ghi tiếp.
+## Transcript có phiên bản và hoàn tác {#sec:c5-4}
 
-**Tách bản nháp khỏi âm thanh.** Cùng luồng âm thanh được chuyển tới bộ nhận dạng cục bộ, và các câu đã chốt được phát tới cả phòng qua SSE. Nếu bộ nhận dạng quá tải, máy chủ báo không có bản nháp nhưng vẫn ghi tiếp. Khi cuộc họp kết thúc, các phần được ghép thành một tệp FLAC và đi vào đúng quy trình của tệp tải lên.
+Một transcript có thể được sửa bởi nhiều người, bởi khách có liên kết được phép sửa và bởi trợ lý sau khi đề xuất được duyệt. Nếu chỉ lưu đè, người lưu sau sẽ xóa mất phần sửa của người lưu trước mà không ai hay. Biên bản cũng cần cho biết ai đã sửa gì và khi cần thì lấy lại được nội dung cũ.
 
-#### Kết quả đạt được
+Đồ án gom mọi thao tác sửa về một class duy nhất là `TranscriptEditor`, áp dụng mẫu Command [@gof] và khóa lạc quan [@kung]. Mỗi yêu cầu sửa gửi kèm phiên bản transcript mà người dùng đang nhìn thấy. Nếu trong lúc đó có người khác đã lưu, phiên bản không còn khớp và hệ thống từ chối, tải lại bản mới để người dùng sửa tiếp, như Hình [[fig:seq-xung-dot]]. Nếu khớp, nội dung mới, lịch sử và số phiên bản được lưu trong cùng một transaction.
 
-Các ca PH-01, PH-02, PH-07 và PH-08 ở Bảng [[tab:tc-phong]] xác nhận tính duy nhất của lượt và giao thức khung. Trên trình duyệt thật, ngắt mạng 30 giây không làm mất âm thanh; độ trễ chuyển lượt có p95 là 21,8 ms trên máy phát triển, chưa tính thời gian mở micro của trình duyệt mới. Giao thức chưa được thử trên mạng di động thực.
+![Biểu đồ tuần tự phát hiện xung đột khi hai người cùng sửa transcript](Hinhve/so-do/seq-xung-dot.png){#fig:seq-xung-dot width=0.65}
 
-## Phiên bản transcript với khóa lạc quan và hoàn tác {#sec:c5-4}
+Mỗi lần sửa đều lưu nội dung trước và sau của từng đoạn. Hoàn tác là lấy nội dung trước đó và ghi thành một lần sửa mới, nên lịch sử không bị xóa. Nếu đoạn ấy đã được người khác sửa tiếp, hệ thống không cho hoàn tác để tránh làm mất phần sửa sau. Che nội dung nhạy cảm cũng đi theo đường này. Bản gốc được giữ lại cho người có quyền quản lý, còn tóm tắt, tìm kiếm và tệp xuất ra chỉ thấy phần đã che.
 
-#### Bài toán
+Sau khi transcript thay đổi, tóm tắt và index trở nên cũ. Hệ thống chờ vài giây rồi mới lập lại index, nhờ vậy sửa liền nhiều đoạn chỉ tốn một lần chạy. Bản tóm tắt không tự tạo lại vì mỗi lần tạo đều tốn phí gọi mô hình, người dùng thấy thông báo và chủ động bấm khi cần. Hạn chế của giải pháp là hệ thống chưa tự gộp được hai thay đổi ở hai đoạn khác nhau, người lưu sau phải sửa lại trên bản mới.
 
-Transcript có thể được sửa bởi người dùng, khách có liên kết quyền sửa và trợ lý khi đề xuất được duyệt. Thay đổi của người này không được âm thầm ghi đè thay đổi của người kia; biên bản cần cho biết ai đã sửa gì và khi nào; và mọi thay đổi, kể cả xóa, tách hay gộp đoạn, phải hoàn tác được về đúng văn bản cũ. Ngoài ra, tóm tắt và chỉ mục trở nên lỗi thời sau mỗi lần sửa, nhưng logic biên tập không nên phụ thuộc vào hai thành phần đó.
+## Xử lý nền không mất việc {#sec:c5-5}
 
-#### Giải pháp
+Xử lý một bản ghi phải gọi nhiều dịch vụ ngoài và mất từ vài giây tới vài phút. Có hai cách làm đơn giản nhưng đều có lỗi. Nếu gửi job vào hàng đợi trước khi lưu dữ liệu, worker có thể chạy khi dữ liệu chưa có. Nếu lưu trước rồi mới gửi mà đúng lúc Redis hỏng, cuộc họp sẽ nằm mãi ở trạng thái chờ.
 
-Đồ án xây dựng một tầng lệnh duy nhất theo mẫu Command [@gof], kết hợp điều khiển tương tranh lạc quan [@kung]. Mỗi yêu cầu sửa là một danh sách thao tác. Bước lập kế hoạch là hàm thuần: nhận trạng thái hiện tại cùng danh sách thao tác, trả về thay đổi của từng đoạn kèm ảnh chụp trước và sau. Bước này không truy cập cơ sở dữ liệu nên dùng chung được cho xem trước, áp dụng và đề xuất của trợ lý.
+Đồ án dùng mẫu transactional outbox [@richardson]. Khi người dùng tải tệp lên, cuộc họp, tệp âm thanh, job và thông điệp cần gửi được lưu trong cùng một transaction. Một tiến trình đọc bảng thông điệp hai giây một lần, gửi sang Redis rồi đánh dấu đã gửi. Redis có ngừng thì thông điệp vẫn nằm trong bảng và được gửi khi Redis chạy lại.
 
-Khi áp dụng, hệ thống khóa dòng cuộc họp và so sánh phiên bản do trình khách gửi với phiên bản hiện tại. Nếu khác nhau, yêu cầu bị từ chối và giao diện tải lại transcript như Hình [[fig:seq-xung-dot]]. Nếu khớp, thay đổi, lịch sử và phiên bản mới được ghi trong một giao dịch.
+Do một job có thể chạy hơn một lần, mỗi bước được viết để chạy lại vẫn cho cùng kết quả [@kleppmann]. Phiên âm lại thì thay toàn bộ transcript cũ chứ không chèn thêm. Mỗi tệp âm thanh chỉ bị trừ hạn mức một lần. Khi thử lại nhiều lần vẫn lỗi, cuộc họp chuyển sang trạng thái lỗi kèm lý do để người dùng biết và thử lại.
 
-![Biểu đồ tuần tự phát hiện xung đột khi hai người cùng sửa transcript](Hinhve/so-do/seq-xung-dot.png){#fig:seq-xung-dot width=0.84}
+Việc gửi thư và tạo lịch cho người phụ trách cũng dùng chung cơ chế này. Hệ thống ghi nhớ nội dung đã gửi, nếu đầu việc không đổi thì không gửi lại, nếu có đổi thì cập nhật lịch cũ thay vì tạo lịch mới. Vẫn còn một trường hợp hiếm thư bị gửi hai lần, đó là khi worker dừng đúng lúc máy chủ thư đã nhận nhưng hệ thống chưa kịp ghi lại.
 
-Hoàn tác áp dụng phép nghịch đảo từ ảnh chụp như một thay đổi mới, nên lịch sử không bao giờ bị viết lại. Nếu đoạn đó đã được sửa sau đó, hoàn tác bị từ chối để không xóa mất chỉnh sửa muộn hơn.
+## Kiểm tra quyền ở một nơi duy nhất {#sec:c5-6}
 
-Che nội dung cũng dùng tầng lệnh này: khoảng ký tự bị che được lưu riêng, bản gốc giữ lại cho người có quyền quản lý, còn tóm tắt, chỉ mục và tệp xuất đều đi qua cùng một hàm che. Sau mỗi thay đổi, sự kiện miền [@evans] báo cho bộ xử lý đánh dấu tóm tắt, chỉ mục là cũ và hẹn dựng lại chỉ mục sau vài giây, để một loạt chỉnh sửa chỉ tốn một lần dựng. Tóm tắt không tự sinh lại; người dùng thấy thông báo và chủ động tạo lại.
+Một người có thể xem cuộc họp vì họ tạo ra nó, vì được mời, vì cùng dự án hoặc vì có liên kết chia sẻ. Dữ liệu lại được đọc từ rất nhiều nơi như API, WebSocket, tác vụ nền và tool của agent. Ở phiên bản đầu, phần kiểm tra quyền được viết rải rác trong từng API. Khi rà soát lại, nhiều API con của cuộc họp bị bỏ sót, ai biết mã cuộc họp là đọc được. Đây đúng là nhóm lỗi đứng đầu OWASP Top 10 năm 2021 [@owasp-top10].
 
-#### Kết quả đạt được
-
-Ca TR-05 ở Bảng [[tab:tc-transcript]] xác nhận với từng loại thao tác, áp dụng rồi hoàn tác cho kết quả trùng khớp trạng thái ban đầu; TR-06 và TR-07 xác nhận việc phát hiện xung đột và từ chối hoàn tác ghi đè. Hạn chế là khi có xung đột, người dùng phải sửa lại trên phiên bản mới; hệ thống chưa tự trộn hai thay đổi ở hai đoạn khác nhau.
-
-## Xử lý nền và chuyển giao bền vững với transactional outbox {#sec:c5-5}
-
-#### Bài toán
-
-Xử lý một bản ghi gồm nhiều lời gọi dịch vụ ngoài, mỗi lời gọi mất từ vài giây tới nhiều phút. Nếu gửi tác vụ lên hàng đợi trước khi giao dịch được xác nhận, tiến trình nền có thể chạy khi dữ liệu chưa tồn tại; nếu gửi sau mà Redis đang ngừng, cuộc họp nằm mãi ở trạng thái đã tải lên. Một tác vụ cũng có thể chạy lại khi worker gặp sự cố mà không được tạo dữ liệu trùng hay trừ hạn mức hai lần. Việc gửi thư và lịch cho người phụ trách gặp đúng vấn đề này: gửi lại có thể trùng, không gửi lại thì việc bị rơi mất.
-
-#### Giải pháp
-
-Giải pháp kết hợp transactional outbox [@richardson], các bước lũy đẳng [@kleppmann] và máy trạng thái [@harel]. Khi tải lên, cuộc họp, tệp âm thanh, tác vụ và sự kiện outbox được ghi trong cùng giao dịch. Bộ chuyển tiếp đọc sự kiện mỗi 2 giây bằng `FOR UPDATE SKIP LOCKED`, gửi lên Redis rồi đánh dấu đã gửi; mệnh đề này cho phép nhiều bộ chuyển tiếp chạy song song mà không tranh nhau. Nếu Redis ngừng, sự kiện vẫn nằm trong bảng và được gửi sau.
-
-Cách này bảo đảm giao ít nhất một lần, nên phía nhận phải lũy đẳng. Phiên âm và lập chỉ mục thay toàn bộ dữ liệu cũ thay vì chèn thêm, và mỗi tệp âm thanh chỉ bị trừ hạn mức một lần nhờ ràng buộc duy nhất. Bộ đếm thử lại nằm trong cơ sở dữ liệu nên không mất khi worker khởi động lại. Khi hết lượt thử, cuộc họp chuyển sang trạng thái lỗi kèm lý do; hệ thống không sinh dữ liệu thay thế.
-
-Việc gửi thư và Google Calendar dùng lại nền này. Trước khi gửi, hệ thống so mã băm của nội dung với sổ theo dõi: chưa đổi thì bỏ qua, đã đổi thì cập nhật bản ghi cũ thay vì tạo mới. Trạng thái gửi từng đầu việc hiển thị cho người dùng. Thư tổng kết được gửi trễ 120 giây để gom các chỉnh sửa cuối.
-
-#### Kết quả đạt được
-
-Ca TR-03 và TR-04 ở Bảng [[tab:tc-transcript]] xác nhận tác vụ được ghi cùng giao dịch và không mất khi Redis ngừng. Vẫn còn một trường hợp thư bị gửi hai lần: tiến trình dừng đúng lúc máy chủ thư đã nhận nhưng trạng thái chưa kịp lưu. Hệ thống cũng chưa có màn hình riêng để người vận hành xử lý các sự kiện hỏng vĩnh viễn.
-
-## Điểm phân quyền duy nhất cho người dùng, tác vụ nền và tác tử {#sec:c5-6}
-
-#### Bài toán
-
-Quyền trên một cuộc họp đến từ nhiều nguồn: người tạo, vai trò trong dự án, vai trò tham dự và liên kết chia sẻ. Dữ liệu lại được truy cập qua gần hai trăm API, WebSocket, SSE, tác vụ nền và công cụ của tác tử. Nếu mỗi nơi tự kiểm tra, các quy tắc dễ lệch nhau. Đợt rà soát giữa quá trình làm đồ án cho thấy đúng điều này: phần lớn tài nguyên con của cuộc họp không được kiểm tra, ai biết mã định danh cũng đọc hoặc sửa được. Đây là nhóm rủi ro đứng đầu OWASP Top 10 năm 2021 [@owasp-top10].
-
-#### Giải pháp
-
-Toàn bộ quyết định được đưa về một lớp chính sách với ba cấp quyền: xem, sửa và quản lý. Bảng [[tab:quyen]] tóm tắt quy tắc; khi có nhiều nguồn, cấp cao nhất được áp dụng.
+Toàn bộ phần này được viết lại thành class `MeetingAccessPolicy` với ba mức quyền là xem, sửa và quản lý. Bảng [[tab:quyen]] tóm tắt quy tắc. Nếu một người có quyền từ nhiều nguồn thì lấy mức cao nhất.
 
 | Nguồn quyền | Cấp quyền | Ghi chú |
 |---|---|---|
@@ -122,14 +72,10 @@ Toàn bộ quyết định được đưa về một lớp chính sách với ba
 | Chủ sở hữu, biên tập viên dự án | Sửa | Mọi cuộc họp trong dự án |
 | Người tham dự với vai trò thành viên | Sửa | Được ghi âm, sửa transcript |
 | Người xem dự án, người tham dự chỉ xem | Xem | Không được ghi âm |
-| Liên kết chia sẻ | Xem hoặc sửa | Tác tử không dùng được |
+| Liên kết chia sẻ | Xem hoặc sửa | Agent không dùng được |
 
 : Quy tắc tính quyền trên một cuộc họp {#tab:quyen}
 
-API chỉ khai báo cấp quyền cần có; tầng lệnh transcript và dịch vụ đề xuất gọi lại cùng chính sách, nên thao tác từ tác vụ nền hay tác tử cũng chịu cùng quy tắc. Với danh sách và tìm kiếm, chính sách cung cấp mệnh đề SQL tương đương để lọc ngay trong truy vấn, tránh lộ số lượng hoặc tiêu đề. Cuộc họp trong thùng rác được coi như không tồn tại, và liên kết chia sẻ chỉ lưu mã băm SHA-256 của token.
+Mỗi API chỉ cần khai báo mức quyền tối thiểu. Phần sửa transcript và phần duyệt đề xuất cũng gọi lại class này, nên agent và tác vụ nền chịu cùng quy tắc với giao diện. Với danh sách và tìm kiếm, điều kiện quyền được đưa thẳng vào câu SQL để người dùng không thấy cả tiêu đề lẫn số lượng những cuộc họp họ không được xem.
 
-#### Kết quả đạt được
-
-Kiểm thử `test_route_authorization_matrix` tự sinh các tổ hợp giữa API theo cuộc họp và vai trò, rồi khẳng định vai trò thấp hơn yêu cầu luôn bị từ chối. Nhờ điểm phân quyền này, cơ chế an toàn của tác tử ở mục [[sec:c5-1]] chỉ cần bảo đảm tác tử luôn mang danh tính của người dùng. Hạn chế là danh sách API trong ma trận được bổ sung thủ công nên có thể sót.
-
-Sáu giải pháp trên bổ trợ nhau: bốn cơ chế nền móng giữ cho dữ liệu toàn vẹn để trợ lý thao tác an toàn. Chương [[chapter:conclusion]] đối chiếu kết quả với mục tiêu ban đầu.
+Để tránh bỏ sót lần nữa, đồ án có một bài test tự ghép từng API với từng vai trò và kiểm tra vai trò thấp hơn luôn bị từ chối. Danh sách API trong bài test vẫn phải bổ sung bằng tay khi có API mới, đây là điểm cần chú ý khi phát triển tiếp.

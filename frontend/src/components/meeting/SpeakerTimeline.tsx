@@ -33,7 +33,6 @@ export interface SpeakerTimelineHandle {
 }
 
 interface SpeakerTimelineProps {
-  actions?: React.ReactNode;
   audioUrl?: string | null;
   durationSec: number;
   segments: TimelineSegment[];
@@ -128,7 +127,7 @@ const SpeakerTracks = memo(function SpeakerTracks({
 export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimelineProps>(
   function SpeakerTimeline(
     { audioUrl, durationSec, segments, currentTime, speakerTones, onTimeUpdate, onPlayingChange, onSegmentClick,
-      onAudioError, audioLoading = false, audioUnavailable = false, tracksOpen, onTracksOpenChange, actions },
+      onAudioError, audioLoading = false, audioUnavailable = false, tracksOpen, onTracksOpenChange },
     ref
   ) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -282,7 +281,6 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {actions}
             <SegmentedControl
               semantics="toggle"
               size="sm"
@@ -291,7 +289,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
               onChange={handleSpeedChange}
             />
 
-            <div className="hidden items-center gap-2 text-ink-muted sm:flex">
+            {showTracks && <div className="hidden items-center gap-2 text-ink-muted sm:flex">
               <ZoomOut aria-hidden="true" className="h-3.5 w-3.5" />
               <input
                 type="range"
@@ -304,7 +302,7 @@ export const SpeakerTimeline = forwardRef<SpeakerTimelineHandle, SpeakerTimeline
                 className="h-6 w-20 cursor-pointer accent-ink"
               />
               <ZoomIn aria-hidden="true" className="h-3.5 w-3.5" />
-            </div>
+            </div>}
 
             <Button
               variant="ghost"

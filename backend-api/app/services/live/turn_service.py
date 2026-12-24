@@ -77,7 +77,7 @@ class TurnService:
 
         Args:
             meeting: Live meeting.
-            user_id: Participant who will record; must be an admitted non-viewer.
+            user_id: Participant who will record; must be an admitted non-viewer who agreed to recording.
             label: Short name of the part, for example ``Thiết kế``.
 
         Returns:
@@ -86,7 +86,8 @@ class TurnService:
         Raises:
             InvalidStateError: If the meeting is not live.
             ConflictError: ``TURN_ALREADY_OPEN`` if someone else records.
-            PermissionDeniedError: If the user may not record in this meeting.
+            PermissionDeniedError: If the user may not record in this meeting, or
+                ``RECORDING_CONSENT_REQUIRED`` if they have not agreed to be recorded.
         """
         self._require_live(meeting)
         await self._require_recorder(meeting.id, user_id)
@@ -153,7 +154,8 @@ class TurnService:
             The new open turn and the user whose socket must be closed (the previous recorder).
 
         Raises:
-            PermissionDeniedError: If the actor neither records nor hosts.
+            PermissionDeniedError: If the actor neither records nor hosts, or the next recorder may
+                not record or has not agreed to be recorded.
             InvalidStateError: If nobody is recording or the meeting is not live.
         """
         self._require_live(meeting)
@@ -276,12 +278,16 @@ class TurnService:
                 MeetingParticipantModel.user_id == user_id,
             )
         )
-        allowed = participant is not None and (
-            participant.status in (ParticipantStatus.JOINED, ParticipantStatus.INVITED)
-            and participant.role != ParticipantRole.VIEWER
-        )
-        if not allowed:
+        if (
+            participant is None
+            or participant.status not in (ParticipantStatus.JOINED, ParticipantStatus.INVITED)
+            or participant.role == ParticipantRole.VIEWER
+        ):
             raise PermissionDeniedError("This person cannot record in the meeting.", code="CANNOT_RECORD")
+        if participant.consent_at is None:
+            raise PermissionDeniedError(
+                "The recorder has not agreed to be recorded yet.", code="RECORDING_CONSENT_REQUIRED"
+            )
 
     async def _insert_turn(
         self, meeting: MeetingModel, user_id: uuid.UUID, label: str, offset: float

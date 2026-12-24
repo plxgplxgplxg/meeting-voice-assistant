@@ -29,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from playwright.sync_api import (
@@ -118,7 +119,7 @@ class Runner:
                     break
                 time.sleep(min(15 * (attempt + 1), 60))
             response.raise_for_status()
-            self.tokens[key] = response.json()
+            self.tokens[key] = {**response.json(), "refresh_token": response.cookies["refresh_token"]}
         return self.tokens[key]
 
     def headers(self, key: str) -> dict[str, str]:
@@ -139,8 +140,11 @@ class Runner:
             tokens = self.token(key)
             context.add_init_script(
                 f"localStorage.setItem('access_token', {json.dumps(tokens['access_token'])});"
-                f"localStorage.setItem('refresh_token', {json.dumps(tokens['refresh_token'])});"
             )
+            context.add_cookies([
+                {"name": "refresh_token", "value": tokens["refresh_token"], "domain": urlsplit(self.api).hostname,
+                 "path": "/api/v1/auth", "httpOnly": True, "sameSite": "Strict"}
+            ])
         page = context.new_page()
         page.set_default_timeout(15_000)
         return context, page

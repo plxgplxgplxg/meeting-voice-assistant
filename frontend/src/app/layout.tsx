@@ -10,8 +10,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Voice Assistant - Trợ Lý Bản Ghi",
+  title: "Voice Assistant - Trợ lý bản ghi",
   description: "Hệ thống phiên âm, tách người nói và tra cứu bản ghi thông minh",
+  icons: { icon: "/app-icon-192.png" },
 };
 
 export default function RootLayout({

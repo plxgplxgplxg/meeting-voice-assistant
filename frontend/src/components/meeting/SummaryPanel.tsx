@@ -6,13 +6,29 @@ import React from "react";
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Card, Inset } from "@/components/ui/Card";
+import { Inset } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { useRegenerateSummary, useSummary } from "@/hooks/useSummary";
+import { EMPTY_SEGMENTS, useTranscript } from "@/hooks/useTranscript";
 import { getErrorMessage } from "@/lib/api";
+import { cn, formatDuration } from "@/lib/utils";
 import type { SummaryStatus } from "@/types/api";
 import { ActionItemsPanel } from "./ActionItemsPanel";
+
+const HEADING = "text-sm font-semibold text-ink";
+
+/** One line of the summary with the moment it was said, linking to that moment. */
+function TimedLine({ start, href, children }: { start: number | null; href: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-baseline justify-between gap-4 text-sm leading-relaxed text-ink-soft">
+      <span>{children}</span>
+      {start !== null && (
+        <Link href={href} scroll={false} className="shrink-0 font-mono text-xs tabular-nums text-brand hover:underline">{formatDuration(start)}</Link>
+      )}
+    </li>
+  );
+}
 
 interface SummaryPanelProps {
   meetingId: string;
@@ -33,12 +49,15 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }
   const { data: summary, isLoading, isError, error } = useSummary(meetingId);
   const regenerate = useRegenerateSummary(meetingId);
   const { copiedKey, failed, copy } = useCopyToClipboard<"summary">();
+  const { data: segments = EMPTY_SEGMENTS } = useTranscript(meetingId);
+  const startOf = (order: number | null | undefined): number | null =>
+    segments.find((segment) => segment.sequence_order === order)?.start_time ?? null;
   const summaryText = summary
     ? [summary.executive_summary, ...summary.key_points.map((point) => `- ${typeof point === "string" ? point : point.text}`)].filter(Boolean).join("\n")
     : "";
 
   return (
-    <Card className="h-full space-y-6 overflow-y-auto">
+    <div className="h-full space-y-6 overflow-y-auto p-4">
       {(summaryStatus === "stale" || summaryStatus === "failed") && (
         <Alert
           tone={summaryStatus === "failed" ? "danger" : "warning"}
@@ -79,58 +98,54 @@ export function SummaryPanel({ meetingId, summaryStatus, canEdit, targetTaskId }
       {!isLoading && !isError && (
         <>
           <section>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-medium text-ink">Tóm Tắt</h3>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <h3 className={HEADING}>{t("summary")}</h3>
               {summaryText && (
-                <Button size="sm" variant="ghost" onClick={() => void copy("summary", summaryText)}>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={() => void copy("summary", summaryText)}
+                  aria-label="Chép tóm tắt"
+                  title={copiedKey === "summary" ? "Đã chép" : failed ? "Không chép được" : "Chép tóm tắt"}
+                >
                   {copiedKey === "summary" ? (
                     <Check aria-hidden="true" className="h-3.5 w-3.5" />
                   ) : (
                     <Copy aria-hidden="true" className="h-3.5 w-3.5" />
                   )}
-                  <span>{copiedKey === "summary" ? "Đã chép" : failed ? "Không chép được" : "Chép tóm tắt"}</span>
                 </Button>
               )}
             </div>
-            <Inset className="text-sm leading-relaxed text-ink-soft">
-              {summary?.executive_summary || "Chưa có tóm tắt"}
-            </Inset>
+            <p className="text-sm leading-relaxed text-ink-soft">{summary?.executive_summary || "Chưa có tóm tắt"}</p>
           </section>
 
-          <section>
-            <h3 className="mb-2 text-sm font-medium text-ink">Điểm Chính</h3>
-            {summary && summary.key_points.length > 0 ? (
-              <ul className="space-y-2 text-sm text-ink-soft">
-                {summary.key_points.map((point, index) => (
-                  <li key={index} className="flex items-start gap-2.5">
-                    <i aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-                    <span>{typeof point === "string" ? point : point.text}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-ink-muted">Chưa có dữ liệu</p>
-            )}
-          </section>
           {!!summary?.decisions?.length && <section>
-            <h3 className="mb-2 text-sm font-medium">{t("decisions")}</h3>
-            <ul className="space-y-2">{summary.decisions.map((decision, index) => <li key={index}>
-              {decision.text} {decision.segment_order != null &&
-                <Link className="text-sm underline" href={`?line=${decision.segment_order}`}>S{decision.segment_order}</Link>}
-            </li>)}</ul>
-          </section>}
-          {!!summary?.chapters?.length && <section>
-            <h3 className="mb-2 text-sm font-medium">{t("chapters")}</h3>
-            <ul className="space-y-2">{summary.chapters.map((chapter, index) => <li key={index}>
-              <Link className="underline" href={chapter.segment_order != null ? `?line=${chapter.segment_order}` : `?t=${chapter.start ?? 0}`}>{chapter.title}</Link>
-            </li>)}</ul>
+            <h3 className={cn(HEADING, "mb-1.5")}>{t("decisions")}</h3>
+            <ul className="space-y-1.5">{summary.decisions.map((decision, index) => (
+              <TimedLine key={index} start={startOf(decision.segment_order)} href={`?line=${decision.segment_order}`}>{decision.text}</TimedLine>
+            ))}</ul>
           </section>}
         </>
       )}
 
-      <div className="border-t border-line pt-5">
-        <ActionItemsPanel meetingId={meetingId} canEdit={canEdit} targetTaskId={targetTaskId} />
-      </div>
-    </Card>
+      <ActionItemsPanel meetingId={meetingId} canEdit={canEdit} targetTaskId={targetTaskId} />
+
+      {!!summary?.key_points.length && <section>
+        <h3 className={cn(HEADING, "mb-1.5")}>Điểm chính</h3>
+        <ul className="list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-ink-soft marker:text-ink-faint">
+          {summary.key_points.map((point, index) => <li key={index}>{typeof point === "string" ? point : point.text}</li>)}
+        </ul>
+      </section>}
+
+      {!!summary?.chapters?.length && <section>
+        <h3 className={cn(HEADING, "mb-1.5")}>{t("chapters")}</h3>
+        <ul className="space-y-1.5">{summary.chapters.map((chapter, index) => (
+          <TimedLine key={index} start={startOf(chapter.segment_order) ?? chapter.start ?? null}
+            href={chapter.segment_order != null ? `?line=${chapter.segment_order}` : `?t=${chapter.start ?? 0}`}>
+            {chapter.title}
+          </TimedLine>
+        ))}</ul>
+      </section>}
+    </div>
   );
 }

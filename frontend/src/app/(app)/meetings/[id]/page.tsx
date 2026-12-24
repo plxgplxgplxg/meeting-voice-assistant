@@ -6,7 +6,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { PageSpinner } from "@/components/ui/Spinner";
-import { MeetingFollowUp } from "@/components/meeting-centric/MeetingFollowUp";
+import { UpcomingMeeting } from "@/components/meeting-centric/UpcomingMeeting";
+import { MeetingHeader } from "@/components/meeting/MeetingHeader";
 import { MeetingStatusBanner } from "@/components/meeting/MeetingStatusBanner";
 import { MeetingWorkspace } from "@/components/meeting/MeetingWorkspace";
 import { isMeetingActive, useMeeting } from "@/hooks/useMeeting";
@@ -29,7 +30,7 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
       <div className="mx-auto max-w-md space-y-4 py-16 text-center">
         <AlertCircle aria-hidden="true" className="mx-auto h-10 w-10 text-danger" />
         <h2 className="text-xl font-medium tracking-tight text-ink">
-          {isDenied ? "Không Tìm Thấy Bản Ghi" : "Không Tải Được Bản Ghi"}
+          {isDenied ? "Không tìm thấy bản ghi" : "Không tải được bản ghi"}
         </h2>
         <p className="text-sm text-ink-muted">
           {getErrorMessage(error, "Bản ghi không tồn tại hoặc bạn không có quyền truy cập.")}
@@ -38,25 +39,24 @@ function MeetingDetail({ meetingId }: { meetingId: string }) {
           {!isDenied && (
             <Button onClick={() => void refetch()}>
               <RefreshCw aria-hidden="true" className="h-4 w-4" />
-              <span>Thử Lại</span>
+              <span>Thử lại</span>
             </Button>
           )}
           <Link href="/meetings" className={buttonStyles({ variant: "primary" })}>
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            <span>Trang Chủ</span>
+            <span>Trang chủ</span>
           </Link>
         </div>
       </div>
     );
   }
 
+  if (meeting.phase === "scheduled" || meeting.phase === "draft") return <UpcomingMeeting meeting={meeting} />;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MeetingStatusBanner meeting={meeting} />
-      {(meeting.phase === "live" || meeting.phase === "scheduled" || meeting.phase === "draft") && (
-        <Link href={`/meetings/${meeting.id}/room`} className={buttonStyles({ variant: "primary" })}>Vào phòng</Link>
-      )}
-      <MeetingFollowUp meeting={meeting} />
+      <MeetingHeader meeting={meeting} />
       <MeetingWorkspace meeting={meeting} streamed={events} />
     </div>
   );

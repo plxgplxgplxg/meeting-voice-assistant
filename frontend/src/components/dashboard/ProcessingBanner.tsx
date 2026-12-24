@@ -24,7 +24,7 @@ export function ProcessingBanner({ meeting }: { meeting: Meeting }) {
           href={`/meetings/${meeting.id}`}
           className={buttonStyles({ variant: "primary", size: "sm", className: "shrink-0" })}
         >
-          <span>Xem Tiến Trình</span>
+          <span>Xem tiến trình</span>
           <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         </Link>
       }

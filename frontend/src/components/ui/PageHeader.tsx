@@ -10,7 +10,7 @@ interface PageHeaderProps {
 }
 
 /**
- * Title row shared by every page: optional leading control, light-weight title, metadata
+ * Title row shared by every page: optional leading control, title, metadata
  * line and trailing actions.
  *
  * @param props - Title, optional ``leading`` (selector or back link), ``meta`` and ``actions``.
@@ -23,7 +23,7 @@ export function PageHeader({ title, leading, meta, actions, className }: PageHea
         {leading}
         <div className="min-w-0">
           {typeof title === "string" ? (
-            <h1 className="truncate text-2xl font-light tracking-tight text-ink">{title}</h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight text-ink">{title}</h1>
           ) : (
             title
           )}

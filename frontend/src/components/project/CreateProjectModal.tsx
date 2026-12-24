@@ -37,22 +37,22 @@ export function CreateProjectModal({ onCreated, onClose }: CreateProjectModalPro
   };
 
   return (
-    <Modal title="Dự Án Mới" onClose={onClose}>
+    <Modal title="Dự án mới" onClose={onClose}>
       {createProject.isError && (
         <Alert className="mb-4">{getErrorMessage(createProject.error, "Không thể tạo dự án.")}</Alert>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
-          label="Tên Dự Án"
+          label="Tên dự án"
           type="text"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Ví dụ: Đồ Án Tốt Nghiệp 2024"
+          placeholder="Ví dụ: đồ án tốt nghiệp 2024"
         />
         <TextAreaField
-          label="Mô Tả"
+          label="Mô tả"
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -68,7 +68,7 @@ export function CreateProjectModal({ onCreated, onClose }: CreateProjectModalPro
             loading={createProject.isPending}
             disabled={!name.trim()}
           >
-            {createProject.isPending ? "Đang tạo" : "Tạo Dự Án"}
+            {createProject.isPending ? "Đang tạo" : "Tạo dự án"}
           </Button>
         </ModalActions>
       </form>

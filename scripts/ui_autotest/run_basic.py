@@ -33,8 +33,8 @@ SAFE_JS = {
         "document.querySelector('input[type=email]').required && document.querySelector('input[type=password]').required",
     "document.querySelector('input[type=password]').minLength===6":
         "document.querySelector('input[type=password]').minLength===6",
-    "!!localStorage.getItem('access_token') && !!localStorage.getItem('refresh_token')":
-        "!!localStorage.getItem('access_token') && !!localStorage.getItem('refresh_token')",
+    "!!localStorage.getItem('access_token') && !localStorage.getItem('refresh_token')":
+        "!!localStorage.getItem('access_token') && !localStorage.getItem('refresh_token')",
     "document.querySelector('input[type=email]').validity.valueMissing":
         "document.querySelector('input[type=email]').validity.valueMissing",
     "document.querySelector('input[type=email]').validity.typeMismatch":
@@ -80,10 +80,14 @@ def prepare(page: Page, fixtures: dict, identity: str) -> None:
             'email': fixtures['users'][identity]['email'], 'password': fixtures['password'],
         }, timeout=20)
         response.raise_for_status()
-        TOKENS[identity] = response.json()
+        TOKENS[identity] = {**response.json(), 'refresh_token': response.cookies['refresh_token']}
     tokens = TOKENS[identity]
     page.goto(fixtures['web'] + '/login', wait_until='domcontentloaded')
-    page.evaluate('(tokens) => { localStorage.setItem("access_token",tokens.access_token); localStorage.setItem("refresh_token",tokens.refresh_token); }', tokens)
+    page.evaluate('(token) => localStorage.setItem("access_token", token)', tokens['access_token'])
+    page.context.add_cookies([{
+        'name': 'refresh_token', 'value': tokens['refresh_token'], 'domain': urlsplit(fixtures['api']).hostname,
+        'path': '/api/v1/auth', 'httpOnly': True, 'sameSite': 'Strict',
+    }])
 
 
 def element(page: Page, label: str, regex: bool = False, visible: bool = True) -> Locator:

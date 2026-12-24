@@ -2,40 +2,39 @@
 !include _style.iuml
 skinparam wrapWidth 240
 left to right direction
-actor "Người dùng" as User
-actor "Khách" as Guest
+actor "Người dùng" as U
+actor "Khách" as K
 rectangle "Hệ thống Meeting Voice Assistant" {
-  usecase "Tìm kiếm cuộc họp" as S1
-  usecase "Xem cuộc họp\nliên quan" as S3
-  usecase "Áp dụng thẻ gợi ý" as S4
-  usecase "Quản lý đầu việc" as T1
-  usecase "Xem việc của tôi" as T4
-  usecase "Gửi thư tổng kết" as T3
-  usecase "Sinh tài liệu từ mẫu" as D1
-  usecase "Chia sẻ bằng liên kết" as D3
-  usecase "Chuyển cuộc họp\nvào thùng rác" as D4
-  usecase "Xuất transcript\nvà biên bản" as D2
-  usecase "Lọc kết quả" as S2
-  usecase "Gửi việc cho\nngười phụ trách" as T2
-  usecase "Khôi phục cuộc họp" as D5
+  usecase "UC-07: Quản lý đầu việc" as U7
+  usecase "UC-11: Chia sẻ cuộc họp" as U11
+  usecase "UC-12: Tìm kiếm cuộc họp" as U12
+  usecase "UC-13: Xuất tài liệu" as U13
+  usecase "UC-03: Xem cuộc họp được chia sẻ" as U3
+  usecase "UC-15: Biên tập transcript" as U15
+  usecase "UC-16: Hỏi đáp với trợ lý AI" as U16
+  usecase "Gửi việc cho người phụ trách" as C1
+  usecase "Thêm và sửa đầu việc" as C2
+  usecase "Theo dõi việc được giao" as C3
+  usecase "Thu hồi liên kết" as C4
+  usecase "Xuất transcript" as C5
+  usecase "Xuất biên bản" as C6
 }
-actor "Google Calendar" as GC <<hệ thống>>
-actor "Máy chủ thư" as Mail <<hệ thống>>
-User -- S1
-User -- S3
-User -- S4
-User -- T1
-User -- T4
-User -- T3
-User -- D1
-User -- D3
-User -- D4
-User -- D2
-Guest -- D2
-S1 <.. S2 : <<extend>>
-T1 <.. T2 : <<extend>>
-D4 <.. D5 : <<extend>>
-T2 -- GC
-T2 -- Mail
-T3 -- Mail
+actor "Máy chủ thư" as M <<hệ thống>>
+actor "Google" as G <<hệ thống>>
+U -- U7
+U -- U11
+U -- U12
+U -- U13
+K -- U3
+U7 <.. C1 : <<extend>>
+U7 <.. C2 : <<extend>>
+U7 <.. C3 : <<extend>>
+U11 <.. C4 : <<extend>>
+U13 <|-- C5
+U13 <|-- C6
+C1 -- M
+C1 -- G
+U3 <.. U13 : <<extend>>
+U3 <.. U16 : <<extend>>
+U3 <.. U15 : <<extend>>
 @enduml

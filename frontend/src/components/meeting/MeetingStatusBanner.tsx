@@ -43,7 +43,7 @@ export function MeetingStatusBanner({ meeting }: MeetingStatusBannerProps) {
         <div className="flex items-center gap-3">
           <StatusDot tone="danger" live />
           <div>
-            <h4 className="text-sm font-medium">Bản Ghi Đang Được Ghi Âm</h4>
+            <h4 className="text-sm font-medium">Bản ghi đang được ghi âm</h4>
             <p className="mt-0.5 text-[13px]">
               Bản ghi tạm hiện bên dưới, chưa phân biệt người nói. Sau khi dừng ghi, hệ thống sẽ phiên âm chính thức và thay thế bản này.
             </p>
@@ -57,7 +57,6 @@ export function MeetingStatusBanner({ meeting }: MeetingStatusBannerProps) {
     return (
       <Alert tone="warning" action={<Spinner />}>
         <div className="flex items-center gap-3">
-          <StatusDot tone="warning" live />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-3">
               <h4 className="text-sm font-medium">{meeting.progress ? stageLabel(meeting.progress) : statusLabel(meeting.status)}</h4>
@@ -87,11 +86,11 @@ export function MeetingStatusBanner({ meeting }: MeetingStatusBannerProps) {
       action={
         <Button variant="danger" size="sm" loading={reprocess.isPending} onClick={() => reprocess.mutate()} className="shrink-0">
           {!reprocess.isPending && <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
-          <span>Thử Lại</span>
+          <span>Thử lại</span>
         </Button>
       }
     >
-      <h4 className="text-sm font-medium">Xử Lý Thất Bại</h4>
+      <h4 className="text-sm font-medium">Xử lý thất bại</h4>
       {meeting.failure_reason && <p className="mt-0.5 text-[13px]">{meeting.failure_reason}</p>}
       {reprocess.isError && (
         <p className="mt-0.5 text-[13px] font-medium">

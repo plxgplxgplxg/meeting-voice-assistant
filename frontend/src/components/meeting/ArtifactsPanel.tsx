@@ -39,7 +39,7 @@ export function ArtifactsPanel({ meetingId, canDelete }: ArtifactsPanelProps) {
   const failure = download.error ?? remove.error;
 
   return (
-    <Card className="h-full space-y-2.5 overflow-y-auto">
+    <Card className="h-full space-y-2.5 overflow-y-auto rounded-none shadow-none">
       {isLoading && <Spinner className="text-ink-muted" />}
       {error && <p className="text-sm text-danger-ink">Không thể tải danh sách tài liệu. {getErrorMessage(error, "")}</p>}
       {failure && <p className="text-sm font-medium text-danger-ink">{getErrorMessage(failure, "Thao tác thất bại.")}</p>}

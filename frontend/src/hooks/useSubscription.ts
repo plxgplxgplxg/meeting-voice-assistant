@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createCheckout,
   getMySubscription,
@@ -9,6 +9,7 @@ import {
   listPlans,
 } from "@/lib/api/billing";
 import { useAuth } from "@/lib/auth-context";
+import { readPendingOrder } from "@/lib/checkout";
 import { allowedExportFormats } from "@/lib/plan-display";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -45,12 +46,39 @@ export function usePlans(enabled: boolean) {
 }
 
 /**
- * Start a VietQR checkout for a plan.
+ * Payment order of a plan: reuses the unexpired order of this tab, otherwise creates one.
  *
- * @returns Mutation resolving to the bank transfer details.
+ * Keeping the order in ``sessionStorage`` means reloading the page shows the same QR code, so a
+ * transfer already sent still matches the order on screen.
+ *
+ * @param planSlug - Slug of the plan to buy, or null when none was chosen.
+ * @returns Query with the bank transfer details; ``renew`` discards the order and creates another.
  */
-export function useCheckout() {
-  return useMutation({ mutationFn: createCheckout });
+export function useCheckoutOrder(planSlug: string | null) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const storageKey = `checkout:${userId}:${planSlug}`;
+  const query = useQuery({
+    queryKey: ["checkout", userId, planSlug],
+    queryFn: async () => {
+      const saved = readPendingOrder(sessionStorage.getItem(storageKey), Date.now());
+      if (saved) return saved;
+      const created = await createCheckout(planSlug ?? "");
+      sessionStorage.setItem(storageKey, JSON.stringify(created));
+      return created;
+    },
+    enabled: userId !== null && planSlug !== null,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const forget = useCallback((): void => sessionStorage.removeItem(storageKey), [storageKey]);
+  const renew = (): void => {
+    forget();
+    void query.refetch();
+  };
+  return { ...query, renew, forget };
 }
 
 /**

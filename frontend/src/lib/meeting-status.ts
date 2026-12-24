@@ -19,13 +19,13 @@ const PROCESSING_STATUSES: ReadonlySet<MeetingStatus> = new Set<MeetingStatus>([
 
 const STATUS_LABELS: Record<MeetingStatus, string> = {
   draft: "Nháp",
-  recording: "Đang Ghi Âm",
-  uploaded: "Đang Chờ Xử Lý",
-  transcribing: "Đang Phiên Âm",
-  summarizing: "Đang Tóm Tắt",
-  indexing: "Đang Lập Chỉ Mục",
-  ready: "Đã Xong",
-  failed: "Thất Bại",
+  recording: "Đang ghi âm",
+  uploaded: "Đang chờ xử lý",
+  transcribing: "Đang phiên âm",
+  summarizing: "Đang tóm tắt",
+  indexing: "Đang lập chỉ mục",
+  ready: "Đã xong",
+  failed: "Thất bại",
 };
 
 const STATUS_TONES: Record<MeetingStatus, StatusTone> = {

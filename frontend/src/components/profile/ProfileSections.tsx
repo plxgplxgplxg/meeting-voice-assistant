@@ -78,7 +78,7 @@ export function ProfileInfoForm() {
   };
 
   return (
-    <FormCard title="Thông Tin Cá Nhân" feedback={feedback}>
+    <FormCard title="Thông tin cá nhân" feedback={feedback}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center gap-4">
           <UserAvatar name={fullName || user?.email || ""} url={user?.avatar_url} size="lg" />
@@ -92,9 +92,9 @@ export function ProfileInfoForm() {
             <p className="text-ink-muted">JPG, PNG hoặc WebP, tối đa 5 MB.</p>
           </div>
         </div>
-        <TextField label="Địa Chỉ Email" type="email" disabled value={user?.email || ""} readOnly />
+        <TextField label="Địa chỉ email" type="email" disabled value={user?.email || ""} readOnly />
         <TextField
-          label="Họ Và Tên"
+          label="Họ và tên"
           type="text"
           required
           minLength={2}
@@ -102,7 +102,7 @@ export function ProfileInfoForm() {
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
         />
         <TextField
-          label="Số Điện Thoại"
+          label="Số điện thoại"
           type="tel"
           autoComplete="tel"
           maxLength={20}
@@ -111,7 +111,7 @@ export function ProfileInfoForm() {
           placeholder="+84 912 345 678"
         />
         <TextAreaField
-          label="Giới Thiệu Ngắn"
+          label="Giới thiệu ngắn"
           rows={3}
           maxLength={500}
           value={bio}
@@ -119,7 +119,7 @@ export function ProfileInfoForm() {
         />
         <div className="flex justify-end pt-2">
           <Button type="submit" variant="primary" loading={isSaving}>
-            {isSaving ? "Đang lưu..." : "Lưu Thay Đổi"}
+            {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
           </Button>
         </div>
       </form>
@@ -172,7 +172,7 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <FormCard title={hasPassword ? "Đổi Mật Khẩu" : "Tạo Mật Khẩu"} feedback={feedback}>
+    <FormCard title={hasPassword ? "Đổi mật khẩu" : "Tạo mật khẩu"} feedback={feedback}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {!hasPassword && (
           <p className="text-sm text-ink-muted">
@@ -181,7 +181,7 @@ export function ChangePasswordForm() {
         )}
         {hasPassword && (
           <TextField
-            label="Mật Khẩu Hiện Tại"
+            label="Mật khẩu hiện tại"
             type="password"
             autoComplete="current-password"
             required
@@ -191,7 +191,7 @@ export function ChangePasswordForm() {
           />
         )}
         <TextField
-          label="Mật Khẩu Mới (Tối thiểu 6 ký tự)"
+          label="Mật khẩu mới (Tối thiểu 6 ký tự)"
           type="password"
           autoComplete="new-password"
           required
@@ -208,7 +208,7 @@ export function ChangePasswordForm() {
         />
         <div className="flex justify-end pt-2">
           <Button type="submit" variant="primary" loading={isSaving} disabled={!isCompleteOtp(code)}>
-            {isSaving ? "Đang cập nhật..." : hasPassword ? "Cập Nhật Mật Khẩu" : "Tạo Mật Khẩu"}
+            {isSaving ? "Đang cập nhật..." : hasPassword ? "Cập nhật mật khẩu" : "Tạo mật khẩu"}
           </Button>
         </div>
       </form>
@@ -258,10 +258,10 @@ export function ChangeEmailForm() {
   };
 
   return (
-    <FormCard title="Đổi Email" feedback={feedback}>
+    <FormCard title="Đổi email" feedback={feedback}>
       <form onSubmit={(event) => void confirm(event)} className="space-y-4">
         <TextField
-          label="Email Mới"
+          label="Email mới"
           type="email"
           autoComplete="email"
           required
@@ -271,7 +271,7 @@ export function ChangeEmailForm() {
         />
         {hasPassword && (
           <TextField
-            label="Mật Khẩu Hiện Tại"
+            label="Mật khẩu hiện tại"
             type="password"
             autoComplete="current-password"
             required

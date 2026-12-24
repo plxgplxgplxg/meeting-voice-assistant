@@ -67,7 +67,7 @@ export function JoinMeeting({ initialCode = "" }: { initialCode?: string }) {
       aria-label={locale === "vi" ? "Mã vào phòng" : "Meeting code"} placeholder={locale === "vi" ? "Mã vào phòng" : "Meeting code"}
       className="w-full rounded-lg border border-line px-3 py-2 uppercase" />}
     {(error || membership.error) && <p role="alert" className="text-danger-ink">{error || getErrorMessage(membership.error, t("join"))}</p>}
-    <Button type="submit" loading={busy} disabled={waiting && !ready}>{t("join")}</Button>
+    <Button type="submit" variant="primary" loading={busy} disabled={waiting && !ready}>{t("join")}</Button>
     {preview && <Button type="button" variant="ghost" onClick={() => { setPreview(null); setWaiting(false); }}>{t("cancel")}</Button>}
   </form>;
 }

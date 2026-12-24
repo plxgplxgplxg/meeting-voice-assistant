@@ -72,7 +72,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           Tất cả dự án
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 truncate text-xl font-light tracking-tight text-ink sm:text-2xl">{project.name}</h1>
+          <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-ink sm:text-2xl">{project.name}</h1>
           {role && <Badge tone={isOwner ? "info" : "neutral"}>{ROLE_LABELS[role] ?? role}</Badge>}
         </div>
         {project.description && <p className="max-w-2xl text-sm text-ink-muted">{project.description}</p>}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Pencil, X } from "lucide-react";
+import { MeetingFollowUp } from "@/components/meeting-centric/MeetingFollowUp";
 import { MeetingStatusBadge } from "@/components/meeting/MeetingStatusBadge";
 import { getErrorMessage } from "@/lib/api";
 import { displaySpeaker } from "@/lib/speaker-label";
@@ -206,8 +207,7 @@ export function MeetingDetailsPanel({
     },
     { label: "Người tạo", value: owner },
     { label: "Quyền của bạn", value: PERMISSION_LABELS[meeting.my_permission] },
-    { label: "Trạng thái", value: <MeetingStatusBadge status={meeting.status} /> },
-    { label: "Mã bản ghi", value: <span className="font-mono text-xs">{meeting.id.slice(0, 8)}</span> },
+    { label: "Trạng thái", value: <MeetingStatusBadge meeting={meeting} /> },
   ];
 
   return (
@@ -247,6 +247,8 @@ export function MeetingDetailsPanel({
           ))}
         </dl>
       </section>
+
+      <MeetingFollowUp meeting={meeting} />
     </div>
   );
 }

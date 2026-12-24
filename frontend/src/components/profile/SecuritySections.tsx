@@ -70,7 +70,7 @@ export function SessionsCard() {
   const others = (sessions.data ?? []).filter((s) => !s.is_current).length;
 
   return (
-    <SectionCard title="Thiết Bị Đăng Nhập" description="Các thiết bị đang đăng nhập vào tài khoản của bạn.">
+    <SectionCard title="Thiết bị đăng nhập" description="Các thiết bị đang đăng nhập vào tài khoản của bạn.">
       {error && <Alert className="mb-3">{error}</Alert>}
       {sessions.isLoading ? (
         <Spinner />
@@ -127,7 +127,7 @@ export function SessionsCard() {
 export function LoginHistoryCard() {
   const history = useQuery({ queryKey: queryKeys.loginHistory, queryFn: listLoginHistory });
   return (
-    <SectionCard title="Lịch Sử Đăng Nhập" description="Kiểm tra các lần đăng nhập gần đây để phát hiện truy cập lạ.">
+    <SectionCard title="Lịch sử đăng nhập" description="Kiểm tra các lần đăng nhập gần đây để phát hiện truy cập lạ.">
       {history.isLoading ? (
         <Spinner />
       ) : (history.data ?? []).length === 0 ? (
@@ -181,7 +181,7 @@ export function DeleteAccountCard() {
   };
 
   return (
-    <SectionCard title="Xóa Tài Khoản" description="Tài khoản bị đóng và email được giải phóng. Bản ghi bạn tạo không còn truy cập được.">
+    <SectionCard title="Xóa tài khoản" description="Tài khoản bị đóng và email được giải phóng. Bản ghi bạn tạo không còn truy cập được.">
       {preview.data && !preview.data.can_delete && (
         <Alert tone="warning" className="mb-3">
           Bạn đang sở hữu {preview.data.owned_projects_with_members} dự án chia sẻ với người khác. Hãy chuyển quyền hoặc xóa

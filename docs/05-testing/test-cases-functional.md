@@ -56,7 +56,7 @@ Một test case **đạt** khi mọi điều kiện trong "Kết quả mong đ�
 
 | ID | Tiêu đề | Yêu cầu | Tiền điều kiện | Bước / Dữ liệu | Kết quả mong đợi | Mức | Kỹ thuật | Tự động hóa |
 |---|---|---|---|---|---|---|---|---|
-| TC-AUTH-01 | Đăng ký hợp lệ | FR-AUTH-01 | Email chưa tồn tại | `POST /auth/register` `{email, full_name:"Nguyễn An", password:"Passw0rd!"}` | 201; trả `access_token`, `refresh_token`, `user`; DB có subscription Free `active` | P1 | EP | BE: test_auth::test_auth_register_and_login_flow |
+| TC-AUTH-01 | Đăng ký hợp lệ | FR-AUTH-01 | Email chưa tồn tại | `POST /auth/register` `{email, full_name:"Nguyễn An", password:"Passw0rd!"}` | 201; trả `access_token`, `user`; refresh token nằm trong cookie HttpOnly; DB có subscription Free `active` | P1 | EP | BE: test_auth::test_auth_register_and_login_flow |
 | TC-AUTH-02 | Đăng ký email trùng | FR-AUTH-01 | U-FREE tồn tại | Đăng ký lại `free@test.local` | 409 `EMAIL_ALREADY_REGISTERED` | P1 | EP | TODO |
 | TC-AUTH-03 | Biên mật khẩu và họ tên | FR-AUTH-01 | — | password dài 5, 6, 128, 129; full_name dài 1, 2 | 5 và 129 ký tự, tên 1 ký tự: 422 `VALIDATION_FAILED`; 6, 128, tên 2 ký tự: 201 | P2 | BVA | TODO |
 | TC-AUTH-04 | Email sai định dạng | FR-AUTH-01 | — | `email:"abc"` | 422 | P3 | EP | TODO |

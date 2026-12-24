@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import openpyxl
@@ -60,7 +61,7 @@ class Env:
                     time.sleep(int(reply.headers.get("Retry-After", "10")) + 1)
                     continue
                 reply.raise_for_status()
-                TOKENS[email] = reply.json()
+                TOKENS[email] = {**reply.json(), "refresh_token": reply.cookies["refresh_token"]}
                 break
         return TOKENS[email]
 
@@ -71,7 +72,11 @@ class Env:
         if email:
             token = self.token(email)
             page.goto(self.web + "/login", wait_until="domcontentloaded")
-            page.evaluate("t=>{localStorage.setItem('access_token',t.access_token);localStorage.setItem('refresh_token',t.refresh_token)}", token)
+            page.evaluate("t=>localStorage.setItem('access_token',t)", token["access_token"])
+            context.add_cookies([
+                {"name": "refresh_token", "value": token["refresh_token"], "domain": urlsplit(self.api).hostname,
+                 "path": "/api/v1/auth", "httpOnly": True, "sameSite": "Strict"}
+            ])
         return context, page
 
     def user(self, key: str) -> str:
